@@ -35,7 +35,7 @@ it. A unified library with an editor."
    Sculptor" for what the Sculptor already takes. The Bestiary's notes kept.
 2. **Clone** — any entry copied into `library/<class>/<id>.json`, renamed, listed beside its base; the game reads clones
    where it reads their base kind (a cloned mob placeable in a region, a cloned weapon in the item tables).
-3. **Props and wearables in the Sculptor** — the mesh-layer adapter (points), parameters and colours.
+3. **Props and wearables in the Sculptor** — the mesh-layer adapter (points), parameters and colours. DONE 2026-11-28 for props (27 + the chest), weapons (18), trees (4) and houses (5): models/v2/props.js, each in its own layer (prop_/weapon_/tree_/house_<id>), points + paint + Size sliders ("@size"); the game takes props and weapons in their sculpted shape (buildProp/buildWeapon → shapedProp; zero cost while a layer is empty). Not yet: wearables (they are parts of a character's body build), trees in the world (instanced) and houses in the world (built from parameters per place).
 4. **Forge round trip** — accessories edited per character; the Forge lists Library clones of parts.
 
 ## Decisions (the user, 2026-11-27)

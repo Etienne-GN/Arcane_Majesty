@@ -1,6 +1,7 @@
 // Weapon models, built in code — one per amo weapon type. Each is a group whose grip sits at the
 // origin and whose length runs along +y (the hand mounts tilt it). `tip` marks where spells leave.
 import * as THREE from 'three';
+import { shapedProp } from './v2/props.js';
 
 const mat = (color, opts = {}) => new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.6, ...opts });
 const STEEL = () => mat(0xc9ccd2, { metalness: 0.75, roughness: 0.3 });
@@ -19,7 +20,7 @@ function part(group, geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
 }
 
 // accent: the item's colour (amo item.color), used for gems, wraps and trims.
-export function buildWeapon(type, { accent = 0x8855ff, crystalMat = null } = {}) {
+export function buildWeapon(type, { accent = 0x8855ff, crystalMat = null, raw = false } = {}) {
     const g = new THREE.Group();
     const tip = new THREE.Object3D();
     g.add(tip);
@@ -230,5 +231,5 @@ export function buildWeapon(type, { accent = 0x8855ff, crystalMat = null } = {})
         default: // fists: nothing in hand
             break;
     }
-    return { group: g, tip, crystal };
+    return { group: raw ? g : shapedProp(`weapon_${type}`, g), tip, crystal };   // (its layer from the Sculptor, if it has one)
 }

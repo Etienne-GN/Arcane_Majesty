@@ -212,7 +212,10 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
     // A point that is not drawn but that drawn points are derived from (the chin's old corner, under its rounded tip): mapped
     // with its own structural key, so the layers can move it — and what follows it follows.
     function note(o, t) { const k = pointKey(o.p); if (!pts.has(k)) { const wl = typeof o.w === 'function' ? o.w() : o.w; let bi = 0, bw = -1; for (const [b, v] of wl ?? []) if (v > bw) { bw = v; bi = index.get(b) ?? 0; } pts.set(k, { t, p: o.p.clone(), bone: bi, derived: false }); } return o; }
-    return { at, loft, tube, poly, build, section, note, get points() { return pts; } };
+    // Ready-made faces (2026-11-28, LIBRARY_PLAN phase 3 — props and weapons in the Sculptor): [[a, b, c, colour]…], each
+    // corner { p, w, t } with its own structural key t, kept as given (already turned outward by the model they come from)
+    function faces(list) { for (const [a, b, c, col] of list) tri('double', a, b, c, tmp.set(col).clone()); }
+    return { at, loft, tube, poly, faces, build, section, note, get points() { return pts; } };
 }
 
 // A hand-placed ring: half its outline on the +x side, from the front centre (x = 0, z > 0) round to the back centre

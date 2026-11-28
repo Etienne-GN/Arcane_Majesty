@@ -80,6 +80,24 @@ for (const c of LIBRARY) {
     };
     SUBJECTS[c.id] = { name: `${c.name} (clone)`, sex: c.id, creature: { name: c.name, build }, vers: ['new'] };
 }
+// World objects and weapons (2026-11-28, LIBRARY_PLAN phase 3): each a subject shaped in its own layer (prop_<type>,
+// weapon_<type>, tree_<kind>, house_<preset>) — points, paint and sizes; the game takes props and weapons in that shape
+{
+    const P = () => import('../content/models/v2/props.js');
+    const subj = (layer, name, make) => { SUBJECTS[layer] = { name, sex: layer, vers: ['new'], creature: { name, build: async () => { const { buildPropLayered } = await P(); return buildPropLayered(layer, await make()); } } }; };
+    const title = s2 => s2.replace(/(^|_)([a-z])/g, (m, a2, b) => `${a2 ? ' ' : ''}${b.toUpperCase()}`);
+    const B2 = () => import('../content/models/buildings.js'), Wp = () => import('../content/models/weapons.js'), Fl = () => import('../content/models/flora.js'), Ch = () => import('../game/chest.js');
+    for (const k of ['barrel', 'crate', 'fence', 'stone_wall', 'ruin_wall', 'bench', 'stall', 'cart', 'well', 'lamp', 'signpost', 'boat', 'pier', 'steps', 'arch', 'column', 'pedestal', 'runestone', 'weeping_stone', 'heap', 'flowers', 'rails', 'chimney', 'platform', 'golem', 'keeper', 'crucible'])
+        subj(`prop_${k}`, `Prop · ${title(k)}`, async () => { const { buildProp } = await B2(); return () => buildProp(k, { raw: true }); });
+    subj('prop_chest', 'Prop · Chest', async () => { const { buildChest } = await Ch(); return () => { const g = new THREE.Group(); buildChest(g, 0, 0, 0); return g; }; });
+    for (const k of ['sword', 'greatsword', 'claymore', 'dagger', 'axe', 'mace', 'spear', 'halberd', 'bo', 'staff', 'rod', 'wand', 'bow', 'crossbow', 'shield', 'torch', 'pickaxe', 'sickle'])
+        subj(`weapon_${k}`, `Weapon · ${title(k)}`, async () => { const { buildWeapon } = await Wp(); return () => buildWeapon(k, { raw: true }).group; });
+    const TREE_COL = { pine: 0x2f5a34, broad: 0x4a7a3a, birch: 0x8aa84a };
+    for (const k of ['pine', 'broad', 'birch', 'dead'])
+        subj(`tree_${k}`, `Tree · ${title(k)}`, async () => { const { treeKinds } = await Fl(); return () => { const K = treeKinds()[k], g = new THREE.Group(), fl = c => new THREE.MeshStandardMaterial({ color: c, flatShading: true }); g.add(new THREE.Mesh(K.trunk, fl(K.trunkColor ?? 0x5e4630))); if (K.crown && TREE_COL[k]) g.add(new THREE.Mesh(K.crown, fl(TREE_COL[k]))); return g; }; });
+    const HOUSES = { cottage: {}, townhouse: { w: 7, d: 6, h: 6, chimney: true, lantern: true }, stone_house: { stone: true, roof: 0x4a4a52 }, inn: { w: 9, d: 7, h: 5.5, sign: 'inn', lantern: true }, ruin: { roofType: 'ruin' } };
+    for (const [k, o] of Object.entries(HOUSES)) subj(`house_${k}`, `House · ${title(k)}`, async () => { const { buildHouse } = await B2(); return () => buildHouse(o); });
+}
 // Every mob (2026-11-27, the user: "continue adding all the mobs to the sculptor"): built as the game builds it (the same
 // create functions as the Bestiary, on a flat stand-in ground), still on the stage. The ones already on a v2 body (the
 // shadow soldiers, the Cursed Knight: the male body) can be shaped — the rest are shown until each has its own v2 body.

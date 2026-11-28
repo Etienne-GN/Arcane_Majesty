@@ -27,6 +27,8 @@ import { treeKinds } from '../content/models/flora.js';
 import { npcCast } from '../content/castList.js';
 import { buildChest } from '../game/chest.js';
 import { paletteOf, applyPalette } from '../content/palette.js';
+import { shapedProp } from '../content/models/v2/props.js';
+const propUrl = layer => `sculptor.html?a=${layer}:new&b=base_male:new&edit=0`;   // (LIBRARY_PLAN phase 3: world objects and weapons in the Sculptor)
 import { settings, setSetting } from '../engine/settings.js';
 
 const ET = worldMap.ENEMY_TYPES, LORE = BS.BESTIARY_LORE ?? {};
@@ -55,15 +57,16 @@ const SCULPT_CAST = new Set(['eldrin', 'seraphina', 'seraphina_rebel', 'anya']);
 for (const p of npcCast()) ENTRIES.push(person(p.id, p.name, p.group === 'Story' ? 'The story' : p.group === 'Thaloria' ? 'Thaloria' : `Villagers — ${p.group}`, p.look, { look: p.look }));
 // world objects
 const TREE_COL = { pine: 0x2f5a34, broad: 0x4a7a3a, birch: 0x8aa84a, dead: null };
-for (const [k] of Object.entries(treeKinds())) ENTRIES.push({ id: `tree_${k}`, cls: ['World', 'Trees'], name: `${title(k)} tree`, notes: 'item', make: s => { const K = treeKinds()[k]; const g = new THREE.Group(); const t = new THREE.Mesh(K.trunk, flat(K.trunkColor ?? 0x5e4630)); t.castShadow = true; g.add(t); if (K.crown && TREE_COL[k] !== null) { const c = new THREE.Mesh(K.crown, flat(TREE_COL[k] ?? 0x4a7a3a)); c.castShadow = true; g.add(c); } s.add(g); return []; } });
+for (const [k] of Object.entries(treeKinds())) ENTRIES.push({ id: `tree_${k}`, cls: ['World', 'Trees'], name: `${title(k)} tree`, notes: 'item', sculpt: propUrl(`tree_${k}`), make: s => { const K = treeKinds()[k]; const g = new THREE.Group(); const t = new THREE.Mesh(K.trunk, flat(K.trunkColor ?? 0x5e4630)); t.castShadow = true; g.add(t); if (K.crown && TREE_COL[k] !== null) { const c = new THREE.Mesh(K.crown, flat(TREE_COL[k] ?? 0x4a7a3a)); c.castShadow = true; g.add(c); } s.add(shapedProp(`tree_${k}`, g)); return []; } });
 const HOUSES = [['cottage', 'Cottage', {}], ['townhouse', 'Town house', { w: 7, d: 6, h: 6, chimney: true, lantern: true }], ['stone_house', 'Stone house', { stone: true, roof: 0x4a4a52 }], ['inn', 'Inn (with a sign)', { w: 9, d: 7, h: 5.5, sign: 'inn', lantern: true }], ['ruin', 'Ruined house', { roofType: 'ruin' }]];
-for (const [k, name, o] of HOUSES) ENTRIES.push({ id: `house_${k}`, cls: ['World', 'Houses'], name, notes: 'item', make: s => { s.add(buildHouse(o)); return []; } });
+for (const [k, name, o] of HOUSES) ENTRIES.push({ id: `house_${k}`, cls: ['World', 'Houses'], name, notes: 'item', sculpt: propUrl(`house_${k}`), make: s => { s.add(shapedProp(`house_${k}`, buildHouse(o))); return []; } });
 const PROPS = ['barrel', 'crate', 'fence', 'stone_wall', 'ruin_wall', 'bench', 'stall', 'cart', 'well', 'lamp', 'signpost', 'boat', 'pier', 'steps', 'arch', 'column', 'pedestal', 'runestone', 'weeping_stone', 'heap', 'flowers', 'rails', 'mine', 'chimney', 'platform', 'glass_stair', 'umbral_arch', 'umbral_column', 'umbral_spire', 'ancient_door', 'dead_gate', 'flame_gate', 'crucible', 'golem', 'keeper', 'keep', 'citadel', 'glow'];
-ENTRIES.push({ id: 'prop_chest', cls: ['World', 'Props'], name: 'Chest', notes: 'item', make: s => { buildChest(s, 0, 0, 0); return []; } });
-for (const k of PROPS) ENTRIES.push({ id: `prop_${k}`, cls: ['World', 'Props'], name: title(k), notes: 'item', make: s => { const g = buildProp(k); if (!g || !g.children?.length) throw new Error('no such prop yet'); s.add(g); return []; } });
+ENTRIES.push({ id: 'prop_chest', cls: ['World', 'Props'], name: 'Chest', notes: 'item', sculpt: propUrl('prop_chest'), make: s => { const g = new THREE.Group(); buildChest(g, 0, 0, 0); s.add(shapedProp('prop_chest', g)); return []; } });
+const SCULPT_PROPS = new Set(['barrel', 'crate', 'fence', 'stone_wall', 'ruin_wall', 'bench', 'stall', 'cart', 'well', 'lamp', 'signpost', 'boat', 'pier', 'steps', 'arch', 'column', 'pedestal', 'runestone', 'weeping_stone', 'heap', 'flowers', 'rails', 'chimney', 'platform', 'golem', 'keeper', 'crucible']);
+for (const k of PROPS) ENTRIES.push({ id: `prop_${k}`, cls: ['World', 'Props'], name: title(k), notes: 'item', sculpt: SCULPT_PROPS.has(k) ? propUrl(`prop_${k}`) : null, make: s => { const g = buildProp(k); if (!g || !g.children?.length) throw new Error('no such prop yet'); s.add(g); return []; } });
 // equipment: weapons on their own; each wearable on a plain figure
 const WEAPONS = ['sword', 'greatsword', 'claymore', 'dagger', 'axe', 'mace', 'spear', 'halberd', 'bo', 'staff', 'rod', 'wand', 'bow', 'crossbow', 'shield', 'torch', 'pickaxe', 'sickle'];
-for (const k of WEAPONS) ENTRIES.push({ id: `weapon_${k}`, cls: ['Equipment', 'Weapons'], name: title(k), notes: 'item', make: s => { const w = buildWeapon(k); const g = w.group ?? w; g.position.y = 1.0; s.add(g); return []; } });
+for (const k of WEAPONS) ENTRIES.push({ id: `weapon_${k}`, cls: ['Equipment', 'Weapons'], name: title(k), notes: 'item', sculpt: propUrl(`weapon_${k}`), make: s => { const w = buildWeapon(k); const g = w.group ?? w; g.position.y = 1.0; s.add(g); return []; } });
 const PLAIN = Object.fromEntries([...Object.keys(PART_CATALOG), 'left', 'right'].map(k => [k, { id: 'none' }]));
 const SLOT_NAME = { torso: 'Torso', legs: 'Legs', feet: 'Feet', arms: 'Arms', shoulders: 'Shoulders', waist: 'Waist', neck: 'Neck', headgear: 'Headgear', cape: 'Capes', back: 'Back', accessory: 'Accessories' };
 for (const [slot, list] of Object.entries(PART_CATALOG)) for (const p of list ?? []) {

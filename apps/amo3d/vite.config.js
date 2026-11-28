@@ -87,7 +87,7 @@ function v2EditsApi() {
             });
             // The shape layers (docs/3d/characters/LAYERS_PLAN.md): models/v2/layers/<layer>.json — { structural key: [dx, dy, dz] }
             // the layers: every file in layers/ (the characters' and each creature kind's — LAYERS_PLAN step 6), looked up live
-            const LAYER_NAMES = { includes: l => typeof l === 'string' && /^[a-z0-9_]{2,40}$/.test(l) && (existsSync(join(v2Dir, 'layers', `${l}.json`)) || existsSync(join(libraryDir, `${l}.json`))),   /* (or a Library clone's own layer — created on its first save) */ map: f => readdirSync(join(v2Dir, 'layers')).filter(n => n.endsWith('.json')).map(n => n.slice(0, -5)).map(f) },
+            const LAYER_NAMES = { includes: l => typeof l === 'string' && /^[a-z0-9_]{2,40}$/.test(l) && (existsSync(join(v2Dir, 'layers', `${l}.json`)) || existsSync(join(libraryDir, `${l}.json`)) || /^(prop|weapon|tree|house)_[a-z0-9_]+$/.test(l)),   /* (a prop's or weapon's own layer: made on its first save — LIBRARY_PLAN phase 3) */   /* (or a Library clone's own layer — created on its first save) */ map: f => readdirSync(join(v2Dir, 'layers')).filter(n => n.endsWith('.json')).map(n => n.slice(0, -5)).map(f) },
                 ALT_RE = /^[a-z0-9_-]{1,40}$/;
             const layerFile = (layer, alt) => alt ? join(v2Dir, 'layers', 'alt', layer, `${alt}.json`) : join(v2Dir, 'layers', `${layer}.json`);
             // Each save keeps the version it replaces (layers/history/<layer>[~alt]/<time>.json, the last 50; not in git), so the
@@ -133,7 +133,7 @@ function v2EditsApi() {
                 if (req.method === 'GET') {
                     const q = new URL(req.url, 'http://x').searchParams, layer = q.get('layer'), alt = q.get('alt');
                     if (!LAYER_NAMES.includes(layer) || (alt && !ALT_RE.test(alt))) return send(400, { error: 'layer' });
-                    const f = layerFile(layer, alt); if (!existsSync(f)) return send(404, { error: 'no such alternate' });
+                    const f = layerFile(layer, alt); if (!existsSync(f)) return alt ? send(404, { error: 'no such alternate' }) : send(200, {});   /* (a layer not saved yet: empty) */
                     return send(200, JSON.parse(readFileSync(f, 'utf8')));
                 }
                 if (req.method !== 'POST') return send(405, { error: 'GET or POST' });
@@ -150,6 +150,10 @@ function v2EditsApi() {
                         const keyRe = /^[a-z]+\.[A-Za-z0-9.?-]{1,40}$/, out = {}, entries = Object.entries(points);
                         if (entries.length > 20000) return send(400, { error: 'too many points' });
                         for (const [k, v] of entries) {
+                            if (k === '@size') {   // a prop's sizes: [width, height, depth] (2026-11-28)
+                                if (!Array.isArray(v) || v.length !== 3 || !v.every(n => typeof n === 'number' && n > 0.05 && n < 20)) return send(400, { error: 'bad @size' });
+                                out[k] = v; continue;
+                            }
                             if (k === '@paint') {   // painted faces: { 'key|key|key': '#rrggbb' | null } (2026-11-27)
                                 if (!v || typeof v !== 'object' || Array.isArray(v) || Object.keys(v).length > 20000 || !Object.entries(v).every(([fk, c]) => fk.split('|').length === 3 && fk.split('|').every(t => keyRe.test(t)) && (c === null || /^#[0-9a-f]{6}$/i.test(c)))) return send(400, { error: 'bad @paint' });
                                 out[k] = v; continue;

@@ -5,6 +5,7 @@
 // at its origin (y = 0 is the ground), facing +z (its door side).
 import { umbralSpire, umbralArch, umbralColumn } from './umbral.js';
 import * as THREE from 'three';
+import { shapedProp } from './v2/props.js';
 import { buildCitadel } from './citadel.js';
 
 const M = {};
@@ -80,7 +81,7 @@ export function buildHouse({ w = 6, d = 5, h = 3.2, wall = 0xd8ccb0, roof = 0x8a
     return g;
 }
 
-export function buildProp(type, { len = 4, color = 0x8a3a2a, dark: blackStone = false } = {}) {
+export function buildProp(type, { len = 4, color = 0x8a3a2a, dark: blackStone = false, raw = false } = {}) {   // (raw: as coded, without its Sculptor layer — the Sculptor's own build)
     const g = new THREE.Group(), wood = 0x6b4a2b, dark = 0x3a2a1a;
     switch (type) {
         case 'stall':   // a market stall: counter, four posts, a striped awning
@@ -254,7 +255,7 @@ export function buildProp(type, { len = 4, color = 0x8a3a2a, dark: blackStone = 
         case 'umbral_column': g.add(umbralColumn(Math.round((len ?? 4) * 3))); break;
         default: box(g, 0.5, 0.5, 0.5, 0x8a867e, 0, 0.25, 0);
     }
-    return g;
+    return raw ? g : shapedProp(`prop_${type}`, g);   // (its layer from the Sculptor, if it has one: LIBRARY_PLAN phase 3)
 }
 // Footprint radius for a prop's collider (0 = walk through).
 export const PROP_R = { stall: 1.2, well: 1.0, lamp: 0.15, cart: 1.0, barrel: 0.4, crate: 0.45, bench: 0, signpost: 0.15, fence: 0, column: 0.45, ruin_wall: 0, steps: 0, platform: 0, pier: 0, boat: 0.9, glow: 0, mine: 2.6, heap: 2.4, chimney: 1.2, rails: 0, weeping_stone: 0.8, flowers: 0, keep: 0, stone_wall: 0, glass_stair: 0, runestone: 0.5, flame_gate: 0, golem: 1.0, crucible: 0, arch: 0, keeper: 0.7, dead_gate: 0, pedestal: 0.9, ancient_door: 0, citadel: 0, umbral_spire: 3.2, umbral_arch: 0, umbral_column: 0.6 };

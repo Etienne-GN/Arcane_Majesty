@@ -369,6 +369,22 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         modeBtns[m] = button(paintRow, t, () => { paintMode = m; for (const [k, b] of Object.entries(modeBtns)) b.classList.toggle('on', k === m); if (prefs.tool !== 'paint') setTool('paint'); }, title);
     }
     modeBtns.brush.classList.add('on');
+    // ---- Size (2026-11-28, LIBRARY_PLAN phase 3: a prop's or weapon's sizes — width, height, depth — saved as its layer's "@size") ----
+    const sizeH4 = make('h4', '', panel, 'Size'), sizeBox = make('div', 'pe-dc', panel), sizeIn = {};
+    for (const [k, label] of [['w', 'Width'], ['h', 'Height'], ['d', 'Depth']]) {
+        const lab = make('div', 'pe-slider', sizeBox); make('span', '', lab, label); const val = make('b', '', lab);
+        const inp = make('input', '', sizeBox); Object.assign(inp, { type: 'range', min: 0.3, max: 3, step: 0.05, value: 1 });
+        inp.oninput = () => { val.textContent = `×${(+inp.value).toFixed(2)}`; }; sizeIn[k] = { inp, val };
+    }
+    const sizeRow = make('div', 'pe-row', sizeBox);
+    button(sizeRow, 'Apply size', async () => { const v = ['w', 'h', 'd'].map(k => +sizeIn[k].inp.value); info.textContent = 'Saving the size…'; await saveTo(B?.alt?.layer === layer ? B.alt.name : null, null, { '@size': v }); }, 'Save these sizes into its layer (the game builds it so)');
+    button(sizeRow, 'Reset', () => { for (const k of ['w', 'h', 'd']) { sizeIn[k].inp.value = 1; sizeIn[k].inp.oninput(); } }, 'Back to its own sizes (then Apply)');
+    const isProp = () => /^(prop|weapon|tree|house)_/.test(layer ?? '');
+    async function showSize() {
+        sizeH4.style.display = sizeBox.style.display = isProp() ? '' : 'none'; if (!isProp() || !B) return;
+        const L = await readL(layer).catch(() => ({})), v = Array.isArray(L?.['@size']) ? L['@size'] : [1, 1, 1];
+        ['w', 'h', 'd'].forEach((k, i) => { sizeIn[k].inp.value = v[i]; sizeIn[k].inp.oninput(); });
+    }
     make('h4', '', panel, 'Point');
     const ptRow = make('div', 'pe-row', panel);
     button(ptRow, 'Fuse overlapping points', () => fuseOverlapping(), 'Every pair of points within 3 mm of each other becomes one point (the faces between them go): fewer polygons, the same shape').classList.add('wide');
@@ -646,13 +662,14 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         const top = T ? Math.max(...T.P.filter((_, j) => j % 3 === 1)) : 1.85;   // (the crown's height: frame from it)
         if (T && !HUMAN(sex)) {   // a creature: framed from its own size — the head is its front end (+z), the upper body its front half
             const b = new THREE.Box3().setFromArray(T.P), c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3()), big = Math.max(z.x, z.y, z.z);
-            if (r === 'head') { target.set(c.x, c.y + z.y * 0.25, b.max.z - z.z * 0.12); dist = big * 0.75; } else if (r === 'upper') { target.set(c.x, c.y, c.z + z.z * 0.25); dist = big * 1.2; } else { target.copy(c); dist = big * 2; }
+            if (isProp()) { target.copy(c); dist = big * (r === 'head' ? 2.0 : r === 'upper' ? 2.4 : 3.0); }   // (a prop or a weapon: framed whole — it has no head)
+            else if (r === 'head') { target.set(c.x, c.y + z.y * 0.25, b.max.z - z.z * 0.12); dist = big * 0.75; } else if (r === 'upper') { target.set(c.x, c.y, c.z + z.z * 0.25); dist = big * 1.2; } else { target.copy(c); dist = big * 2; }
         } else if (r === 'head') { target.set(0, top - 0.19, 0.02); dist = 0.78; } else if (r === 'upper') { target.set(0, top - 0.45, 0); dist = 1.3; } else { target.set(0, top / 2, 0); dist = 3.6; }
         if (T) buildDots();
         drawRef(true);
     }
     const inRegion = i => {
-        if (!HUMAN(sex)) { if (region === 'all') return true; const zs = T.P.filter((_, j) => j % 3 === 2), z0 = Math.min(...zs), z1 = Math.max(...zs), z = T.P[i * 3 + 2]; return region === 'head' ? z > z1 - (z1 - z0) * 0.3 : z > (z0 + z1) / 2; }   // (a creature: by its length)
+        if (!HUMAN(sex)) { if (region === 'all' || isProp()) return true;   /* (a prop: every point, whatever the frame) */ const zs = T.P.filter((_, j) => j % 3 === 2), z0 = Math.min(...zs), z1 = Math.max(...zs), z = T.P[i * 3 + 2]; return region === 'head' ? z > z1 - (z1 - z0) * 0.3 : z > (z0 + z1) / 2; }   // (a creature: by its length)
         const y = T.P[i * 3 + 1], top = T.P.reduce((m, v, j) => (j % 3 === 1 && v > m ? v : m), 0); return region === 'all' || (region === 'head' ? y > top - 0.42 : y > top - 0.9);
     };
 
@@ -668,7 +685,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         who = s; B = getBody(s); T = B.table;
         { const go0 = B.go; B.go = ch => { stashView(); go0(ch); }; }   /* (every reload keeps the view and the settings: restored below) */ bodyMesh = B.mesh; sex = bodyMesh.userData.editSex ?? 'male'; sel = -1; hover = -1; undo.length = 0; redo.length = 0; paintEdits = {};
         bodySel.value = String(s); showDress();
-        const Ls = stackOf(); if (!Ls.includes(layer)) layer = Ls.at(-1); showLayers();   // (by default the body's own: its age layer, else its sex)
+        const Ls = stackOf(); if (!Ls.includes(layer)) layer = Ls.at(-1); showLayers(); showSize();   // (by default the body's own: its age layer, else its sex)
         group.clear();
         geo = new THREE.BufferGeometry();
         bind = Float32Array.from(T.P); loaded = Float32Array.from(T.P);   // (loaded: as it came — what was moved here, at saving)   // the rest shape (what is saved); the view shows it posed (T.L, T.t: the A-pose)
