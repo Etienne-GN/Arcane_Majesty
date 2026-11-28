@@ -4,10 +4,22 @@ export function createPerf(renderer, quality) {
     const el = document.createElement('div');
     // one slim bar, centred along the top between the health bars and the menu (it was a box over the menu, and a second bar)
     el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:6px;z-index:6;pointer-events:none;font:calc(11px * var(--ui, 1))/1.4 monospace;'
-        + 'color:#cfe;background:#0008;padding:3px 9px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40vw;display:none';
+        + 'color:#cfe;background:#0008;padding:3px 9px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70vw;display:none';
     document.body.append(el);
     let on = new URLSearchParams(location.search).get('perf') === '1';
     let frames = 0, acc = 0, worst = 0, last = performance.now(), fps = 0;
+    // (2026-11-28, the user: "the web version struggles to get 30 fps on low, the phone does 60") — which renderer the browser
+    // draws with (a software one — SwiftShader, llvmpipe… — means the graphics card is not used: the browser's hardware
+    // acceleration is off or blocked) and how many pixels each frame draws
+    const gpu = (() => { try { const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); return String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); } catch { return '?'; } })();
+    const software = /swiftshader|llvmpipe|software|basic render|microsoft basic|softpipe/i.test(gpu);
+    const shortGpu = gpu.replace(/^ANGLE \((.*)\)$/, '$1').replace(/Direct3D.*$|vs_\d.*$/i, '').replace(/\s+/g, ' ').trim().slice(0, 48);
+    if (software) setTimeout(() => {
+        const w = document.createElement('div');
+        w.style.cssText = 'position:fixed;left:50%;top:40px;transform:translateX(-50%);z-index:60;max-width:min(560px,92vw);padding:10px 14px;font:14px Georgia,serif;color:#ffe;background:#5a1a10ee;border:1px solid #ffb08a;border-radius:8px;text-align:center';
+        w.textContent = `Your browser is drawing the game without the graphics card (${shortGpu}), so it will be slow. Turn on hardware acceleration in the browser's settings (Chrome: chrome://settings/system; Firefox: Settings › Performance), then restart it.`;
+        w.onclick = () => w.remove(); document.body.append(w); setTimeout(() => w.remove(), 20000);
+    }, 3000);
 
     return {
         extra: null,   // () => more to show (the open world's streaming)
@@ -22,7 +34,8 @@ export function createPerf(renderer, quality) {
                 fps = (frames * 1000) / acc;
                 const info = renderer.info.render;
                 const more = this.extra?.();
-                el.textContent = `${fps.toFixed(0)} fps · worst ${worst.toFixed(0)} ms · ${info.calls} draws · ${(info.triangles / 1000).toFixed(0)}k tris · ${quality.name}${more ? ' · ' + more : ''}`;
+                const c = renderer.domElement, px = ((c.width * c.height) / 1e6).toFixed(1);
+                el.textContent = `${fps.toFixed(0)} fps · worst ${worst.toFixed(0)} ms · ${info.calls} draws · ${(info.triangles / 1000).toFixed(0)}k tris · ${quality.name} · ${c.width}×${c.height} (${px} MP) · ${software ? 'SOFTWARE ' : ''}${shortGpu}${more ? ' · ' + more : ''}`;;
                 frames = 0; acc = 0; worst = 0;
             }
             el.style.display = on ? 'block' : 'none';

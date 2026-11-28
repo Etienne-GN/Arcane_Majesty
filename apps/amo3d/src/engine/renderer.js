@@ -3,8 +3,11 @@ import * as THREE from 'three';
 
 export function createRenderer(quality) {
     const renderer = new THREE.WebGLRenderer({ antialias: quality.antialias, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, quality.pixelRatio));
-    renderer.setSize(innerWidth, innerHeight);
+    // (2026-11-28: a big screen drew every one of its pixels even on low — a 4K one, 8 million a frame) the low preset draws at
+    // most ~2 million (1080p), the medium ~3.7 million (1440p); the picture is scaled up to fill the screen
+    const CAP = { low: 2.1e6, medium: 3.7e6 }[quality.name] ?? Infinity;
+    const fit = () => { const r = Math.min(devicePixelRatio, quality.pixelRatio), k = Math.min(1, Math.sqrt(CAP / (innerWidth * innerHeight * r * r))); renderer.setPixelRatio(r * k); renderer.setSize(innerWidth, innerHeight); };
+    fit();
     renderer.localClippingEnabled = true;   // the open world clips a stamped place's ground to its footprint
     renderer.shadowMap.enabled = quality.shadows;
     renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -16,7 +19,7 @@ export function createRenderer(quality) {
     addEventListener('resize', () => {
         camera.aspect = innerWidth / innerHeight;
         camera.updateProjectionMatrix();
-        renderer.setSize(innerWidth, innerHeight);
+        fit();
     });
     return { renderer, camera };
 }
