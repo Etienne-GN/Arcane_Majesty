@@ -1,0 +1,111 @@
+{
+  "id": "story_hermit",
+  "name": "The Hermit",
+  "lore": "",
+  "classId": "mage",
+  "look": {
+    "body": {
+      "preset": "adult_male",
+      "race": "human",
+      "height": 1,
+      "width": 1,
+      "skin": "#d4beab"
+    },
+    "face": {
+      "eyes": "#5aa8b0"
+    },
+    "hair": {
+      "style": "long",
+      "color": "#c8c4b8"
+    },
+    "facialHair": {
+      "style": "beard",
+      "color": "#c8c4b8"
+    },
+    "parts": {
+      "torso": {
+        "id": "robe",
+        "colors": {
+          "primary": "#4a6a3a",
+          "collar": "#2e4a26",
+          "trim": "#8a7a4a",
+          "vest": "#3a4a2a",
+          "shirt": "#b8b0a0",
+          "leather": "#5a3a22",
+          "steel": "#9aa0a8"
+        }
+      },
+      "legs": {
+        "id": "trousers",
+        "colors": {
+          "primary": "#3a3a30",
+          "dark": "#3a3a30"
+        }
+      },
+      "feet": {
+        "id": "boots",
+        "colors": {
+          "primary": "#5a3a22",
+          "dark": "#3a2618"
+        }
+      },
+      "arms": {
+        "id": "sleeves",
+        "colors": {
+          "primary": "#5a3a22",
+          "trim": "#8a7a4a",
+          "sleeve": "#4a6a3a"
+        }
+      },
+      "shoulders": {
+        "id": "none",
+        "colors": {
+          "primary": "#3a2618",
+          "trim": "#8a7a4a",
+          "steel": "#9aa0a8"
+        }
+      },
+      "waist": {
+        "id": "sash",
+        "colors": {
+          "primary": "#2e4a26",
+          "trim": "#8a7a4a",
+          "dark": "#3e2416"
+        }
+      },
+      "neck": {
+        "id": "none",
+        "colors": {}
+      },
+      "headgear": {
+        "id": "none",
+        "colors": {}
+      },
+      "cape": {
+        "id": "none",
+        "colors": {}
+      },
+      "back": {
+        "id": "satchel",
+        "colors": {
+          "primary": "#5a3a22",
+          "dark": "#3a2618",
+          "trim": "#8a7a4a"
+        }
+      },
+      "accessory": {
+        "id": "none",
+        "colors": {}
+      },
+      "left": {
+        "id": "none",
+        "colors": {}
+      },
+      "right": {
+        "id": "staff",
+        "accent": "#7ff5e6",
+        "colors": {}
+      }
+    }
+  }
+}

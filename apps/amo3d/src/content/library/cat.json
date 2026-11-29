@@ -1,0 +1,15 @@
+{
+  "id": "cat",
+  "base": "forest_fox",
+  "cls": [
+    "Creatures",
+    "Animals"
+  ],
+  "name": "Cat",
+  "scale": 1,
+  "created": "2026-11-28T02:43:31.127Z",
+  "colors": {
+    "#c8642a": "#5e5a56",
+    "#f0e6d8": "#ffffff"
+  }
+}
