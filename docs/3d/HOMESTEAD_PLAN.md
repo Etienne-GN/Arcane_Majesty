@@ -31,7 +31,7 @@ tower — a floor is missing: give him a bedroom.
    'outdoor'; boat y = m.waterAt(x,z) − 0.05, not the fixed −2.05). `fishing` spots (yields `lake_fish`) out on the lake +
    one off the dock end; gathering.js: a `fishing` node look (ripples at waterAt), reach ~3.2 m for it; main.js: when
    in the boat and a fishing spot is near, G fishes instead of "Step ashore".
-6. Trees — ON HOLD (the user, 2026-11-28: leave the trees for now). Tried: crown spacing (dropped 980→395 trees, too sparse) and lifted crowns (taller trunks) — both reverted.
+6. Trees DONE 2026-11-28 — crowns no longer overlap (fewer trees, ~400, none re-added: the user wants it so), trunks taller and crowns lifted so the hero stands clear under them.
 7. ~~fewer animals~~ DROPPED — the user (2026-11-28): the current number is fine. Only the henhouse ones (step 2) get added.
    wolf den > ~45 m from ELDRIN.T and the farm.
 8. **Tower bedroom** (eldrinTower.js): LEVEL y 10 "The Bedchamber"; floor at 10 with a hole over a new ramp study→bed

@@ -184,6 +184,16 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         ]),
     };
     const trees = [];
+    // Room for each crown (2026-11-28, the user: many trees overlapped): a tree is kept only where its crown clears its
+    // neighbours' — pines may stand closer than the broad oaks and maples (a grid of 8 m cells keeps the test cheap).
+    const CROWN = { pine: 1.25, oak: 1.9, maple: 1.9, birch: 1.0 }, cells = new Map(), cellOf = (x, z) => `${Math.floor(x / 8)},${Math.floor(z / 8)}`;
+    const roomFor = (x, z, kind, s) => {
+        const r = CROWN[kind] * s, cx = Math.floor(x / 8), cz = Math.floor(z / 8);
+        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const t of cells.get(`${cx + i},${cz + j}`) ?? [])
+            if (Math.hypot(t.x - x, t.z - z) < (r + CROWN[t.kind] * t.s) * 0.85) return false;
+        return true;
+    };
+    const plant = t => { const k = cellOf(t.x, t.z); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(t); trees.push(t); };
     for (let i = 0; i < 3200 && trees.length < 700; i++) {
         const a = rng() * Math.PI * 2, d = 8 + Math.sqrt(rng()) * 88;
         const x = Math.cos(a) * d, z = Math.sin(a) * d;
@@ -193,7 +203,9 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         const conifer = rng() < Math.min(0.9, Math.max(0.12, (d - 32) / 45 + (h > 4 ? 0.35 : 0)));
         const r = rng();
         const kind = conifer ? 'pine' : r < 0.55 ? 'oak' : r < 0.85 ? 'birch' : 'maple';
-        trees.push({ x, z, h, kind, s: 0.75 + rng() * 0.6, rot: rng() * 6.28, tint: rng() });
+        const ts = 0.75 + rng() * 0.6;
+        if (!roomFor(x, z, kind, ts)) continue;
+        plant({ x, z, h, kind, s: ts, rot: rng() * 6.28, tint: rng() });
     }
     // Eldrin's vale: tall dark pines crowding the cliff top and flanks, a few big oaks in front.
     for (let i = 0; i < 2500 && trees.length < 980; i++) {
@@ -204,12 +216,14 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         const e = 0.8, slope = Math.hypot(heightAt(x + e, z) - heightAt(x - e, z), heightAt(x, z + e) - heightAt(x, z - e)) / (2 * e);
         if (slope > 1.3) continue;
         const oak = h < 3 && rng() < 0.3;
-        trees.push({ x, z, h, kind: oak ? 'oak' : 'pine', s: oak ? 1.2 + rng() * 0.5 : 1.3 + rng() * 0.9, rot: rng() * 6.28, tint: rng() * 0.6 });
+        const ts = oak ? 1.2 + rng() * 0.5 : 1.3 + rng() * 0.9, kind = oak ? 'oak' : 'pine';
+        if (!roomFor(x, z, kind, ts)) continue;
+        plant({ x, z, h, kind, s: ts, rot: rng() * 6.28, tint: rng() * 0.6 });
     }
     const groups = {
-        pine: { trunk: G.pineTrunk, crown: G.pine, trunkColor: 0x5a3d26, r: 0.3, list: [] },
-        broad: { trunk: G.broadTrunk, crown: G.broad, trunkColor: 0x5e4630, r: 0.38, list: [] },
-        birch: { trunk: G.birchTrunk, crown: G.birch, trunkColor: 0xe8e4da, r: 0.2, list: [] },
+        pine: { trunkH: 2.0, lift: 1.3, trunk: G.pineTrunk, crown: G.pine, trunkColor: 0x5a3d26, r: 0.3, list: [] },
+        broad: { trunkH: 2.8, lift: 1.1, trunk: G.broadTrunk, crown: G.broad, trunkColor: 0x5e4630, r: 0.38, list: [] },
+        birch: { trunkH: 4.4, lift: 0.6, trunk: G.birchTrunk, crown: G.birch, trunkColor: 0xe8e4da, r: 0.2, list: [] },
     };
     for (const t of trees) groups[t.kind === 'pine' ? 'pine' : t.kind === 'birch' ? 'birch' : 'broad'].list.push(t);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
@@ -220,15 +234,19 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         const crowns = new THREE.InstancedMesh(g.crown, flat(0xffffff), g.list.length);
         g.list.forEach((t, i) => {
             q.setFromAxisAngle(Y, t.rot);
-            m4.compose(v.set(t.x, t.h - 0.1, t.z), q, sc.set(t.s * (gname === 'pine' && t.tint > 0.6 ? 0.8 : 1), t.s, t.s));
+            // Taller trunks, crowns lifted (2026-11-28, the user: the hero should stand clear under them): the trunk
+            // stretched by the lift, the crown raised by it.
+            const sx = t.s * (gname === 'pine' && t.tint > 0.6 ? 0.8 : 1);
+            m4.compose(v.set(t.x, t.h - 0.1, t.z), q, sc.set(sx, t.s * (g.trunkH + g.lift) / g.trunkH, t.s));
             trunks.setMatrixAt(i, m4);
+            m4.compose(v.set(t.x, t.h - 0.1 + g.lift * t.s, t.z), q, sc.set(sx, t.s, t.s));
             crowns.setMatrixAt(i, m4);
             if (t.kind === 'pine') col.setHSL(0.33 + t.tint * 0.04, 0.45, 0.2 + t.tint * 0.08);
             else if (t.kind === 'oak') col.setHSL(0.24 + t.tint * 0.07, 0.55, 0.3 + t.tint * 0.1);
             else if (t.kind === 'birch') col.setHSL(0.19 + t.tint * 0.04, 0.6, 0.42 + t.tint * 0.08);
             else col.setHSL(0.02 + t.tint * 0.08, 0.78, 0.42 + t.tint * 0.08);   // autumn maple
             crowns.setColorAt(i, col);
-            addCollider({ x: t.x, z: t.z, r: g.r * t.s, kind: 'wall' }, 5.5 * t.s);
+            addCollider({ x: t.x, z: t.z, r: g.r * t.s, kind: 'wall' }, (5.5 + g.lift) * t.s);
         });
         for (const im of [trunks, crowns]) { im.castShadow = im.receiveShadow = true; scene.add(im); }
     }
