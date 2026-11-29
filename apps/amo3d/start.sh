@@ -5,4 +5,4 @@ systemctl --user daemon-reload
 systemctl --user restart amo3d-dev
 sleep 3
 systemctl --user --no-pager status amo3d-dev | head -5
-echo "Game: http://localhost:5190/  (LAN: http://$(hostname -I | awk '{print $1}'):5190/)"
+echo "Game: http://localhost:5190/  (LAN: http://$(ip -4 route get 1 | awk '{print $7; exit}'):5190/)"
