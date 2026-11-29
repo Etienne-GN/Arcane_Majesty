@@ -39,3 +39,11 @@ tower — a floor is missing: give him a bedroom.
    li≥2; bed, rug, wardrobe, candle light. A `bed` station: campfire.js MODES.bed (rest + "Sleep until morning" → 7:00,
    restore) + STATION_PROMPT.bed.
 9. DONE (headless: each piece rendered, the game loads with them all) — Headless-test the glade (open world, stamp `outdoor`) and the tower, render views, commit.
+
+## Next time (the user, 2026-11-28)
+- **The hill round the farm looks too square**: the levelled field (glade.js `FARM` rect + `farmDist`, 5 m blend) cuts a
+  boxy terrace into the slope. Rework: a rounded/irregular outline (noise on the edge distance, rounded corners, a wider,
+  uneven blend), so the field sits naturally in the hillside.
+- **Sculptor: cloning a sword fails** — the user tried to clone the sword in the Sculptor to make a new one and could not.
+  Weapons (`weapon_<id>` layers, Library phase 3) have no clone path yet (clones exist for creatures only:
+  src/content/clones.js, /api/library). Investigate and add weapon/prop clones.
