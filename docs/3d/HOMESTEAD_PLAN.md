@@ -31,8 +31,8 @@ tower — a floor is missing: give him a bedroom.
    'outdoor'; boat y = m.waterAt(x,z) − 0.05, not the fixed −2.05). `fishing` spots (yields `lake_fish`) out on the lake +
    one off the dock end; gathering.js: a `fishing` node look (ripples at waterAt), reach ~3.2 m for it; main.js: when
    in the boat and a fishing spot is near, G fishes instead of "Step ashore".
-6. **Trees**: minimum spacing between trunks (≈ (s1+s2)×1.6 broad, less for pines), off the farm.
-7. **Animals**: ANIMALS.outdoor down to ~rabbit 3, fox 1, crow 2, squirrel 2, chipmunk 1 (no boar, no snake); deer 3→2;
+6. Trees — ON HOLD (the user, 2026-11-28: leave the trees for now). Tried: crown spacing (dropped 980→395 trees, too sparse) and lifted crowns (taller trunks) — both reverted.
+7. ~~fewer animals~~ DROPPED — the user (2026-11-28): the current number is fine. Only the henhouse ones (step 2) get added.
    wolf den > ~45 m from ELDRIN.T and the farm.
 8. **Tower bedroom** (eldrinTower.js): LEVEL y 10 "The Bedchamber"; floor at 10 with a hole over a new ramp study→bed
    (x 0.5→6.6, z −3.9…−2.3, y 5→10); remove the study bookshelf at angle 5.75; railings; levelOf y>9.5 → 3; wooden floor
