@@ -409,7 +409,7 @@ function cineCamera(dt) {
 }
 // Eldrin's horse (Phase 13, first pass): it waits where you left it (stats.flags.horse, in the open world); G beside it to
 // ride (2.4× as fast, not in deep water), G again to get down. The open world only.
-import('./content/models/horse.js').then(({ buildHorse, buildBoat, buildSailboat, SADDLE_Y }) => { horse.model = buildHorse(); horse.saddle = SADDLE_Y; boat.model = buildBoat(); sailboat.model = buildSailboat(); });
+import('./content/models/horse.js').then(({ buildHorse, buildBoat, buildSailboat, SADDLE_Y }) => { horse.model = buildHorse(); horse.saddle = SADDLE_Y; boat.model = buildBoat(); sailboat.model = buildSailboat(); gladeBoat.model = buildBoat(); });
 const horse = { model: null, saddle: 1.15, station: null, scene: null };
 // A rowboat on Lake Aethera (Phase 13, boats): G at its side to row (water only — G again at a shore to step off).
 const boat = { id: 'boat', model: null, station: null, scene: null, title: 'A rowboat', saddle: 1.35, speed: 1.9 / 0.42, y: -2.05,
@@ -417,20 +417,25 @@ const boat = { id: 'boat', model: null, station: null, scene: null, title: 'A ro
 // A sailing boat moored at Port Silver: board it at the quay, sail the harbour, the eastern ocean and the islands.
 const sailboat = { id: 'sailboat', model: null, station: null, scene: null, title: 'A sailing boat', saddle: 2.1, speed: 4.6 / 0.42, y: -1.95,
     find: m => { const st = m.stamps?.find(s2 => s2.id === 'port_silver'); if (!st) return null; for (let r = 90; r < 220; r += 4) { const x = st.ox + r, z = st.oz + 10, h = m.heightAt(x, z); if (h < -4) return { x, z }; } return null; } };
-const VESSELS = [boat, sailboat];
+// Eldrin's rowboat (2026-11-28), tied at the end of his dock on the tower's lake — row out and fish.
+const gladeBoat = { id: 'glade_boat', model: null, station: null, scene: null, title: "Eldrin's rowboat", saddle: 1.35, speed: 1.9 / 0.42, y: -2.05,
+    yAt: (m, x, z) => (m.waterAt?.(x, z) ?? -2) - 0.05,   // (the lake sits above the world's sea)
+    find: m => { const sp = m.spawns?.['outdoor:dock_boat']; return sp ? { x: sp.x, z: sp.z } : null; } };
+const VESSELS = [boat, sailboat, gladeBoat];
+const vesselY = (v, m, x, z) => v.yAt ? v.yAt(m, x, z) : v.y;
 function placeBoat(v = boat) {
     const m = world.current; if (!v.model || world.id !== 'eldoria') return;
     const flags = (stats.flags.vessels ??= {}); if (v.id === 'boat' && stats.flags.boat && !flags.boat) flags.boat = stats.flags.boat;
     if (!flags[v.id]) { const at = v.find(m); if (!at) return; flags[v.id] = at; }
     if (v.scene !== m.scene) { v.scene?.remove(v.model.root); m.scene.add(v.model.root); v.scene = m.scene; }
     if (player.state.mounted?.id !== v.id) {
-        const at = flags[v.id]; v.model.root.position.set(at.x, v.y, at.z);
-        if (!v.station) { v.station = { mode: 'boat', vessel: v.id, title: v.title, pos: new THREE.Vector3(at.x, m.groundAt(at.x, at.z), at.z) }; m.stations.push(v.station); }
+        const at = flags[v.id]; v.model.root.position.set(at.x, vesselY(v, m, at.x, at.z), at.z);
+        if (!v.station) { v.station = { mode: 'boat', vessel: v.id, title: v.title, pos: new THREE.Vector3(at.x, v.yAt ? vesselY(v, m, at.x, at.z) + 0.4 : m.groundAt(at.x, at.z), at.z) }; m.stations.push(v.station); }   // (a boat by a dock: boarded from the planks)
     }
 }
 function placeHorse() {
     const m = world.current; if (!horse.model || world.id !== 'eldoria') return;
-    if (!stats.flags.horse) { const pd = m.spawns['outdoor:paddock']; const sp = m.spawns['outdoor:start'] ?? m.spawns.start; stats.flags.horse = pd ? { x: pd.x, z: pd.z } : { x: sp.x + 4, z: sp.z + 3 };   // (a new game: the horse waits in Eldrin's paddock) }
+    if (!stats.flags.horse) { const pd = m.spawns['outdoor:paddock']; const sp = m.spawns['outdoor:start'] ?? m.spawns.start; stats.flags.horse = pd ? { x: pd.x, z: pd.z } : { x: sp.x + 4, z: sp.z + 3 }; /* (a new game: the horse waits in Eldrin's paddock) */ }
     const at = stats.flags.horse;
     if (horse.scene !== m.scene) { horse.scene?.remove(horse.model.root); m.scene.add(horse.model.root); horse.scene = m.scene; }
     if (!player.state.mounted) {
@@ -442,7 +447,7 @@ function toggleBoat(on, id = 'boat') {
     const p = player.state, m = world.current, v = VESSELS.find(q => q.id === (on ? id : p.mounted?.id)) ?? boat, flags = (stats.flags.vessels ??= {});
     if (on && !p.mounted) { p.mounted = { kind: 'boat', id: v.id, saddle: v.saddle, speed: v.speed }; const at = flags[v.id]; p.pos.set(at.x, m.groundAt(at.x, at.z), at.z); const i = m.stations.indexOf(v.station); if (i >= 0) m.stations.splice(i, 1); v.station = null; hud.banner(v.id === 'sailboat' ? 'Under sail — G at a shore or a quay to step off' : 'In the boat — G at a shore to step off'); }
     else if (!on && p.mounted?.kind === 'boat') {
-        let shore = null; for (let a = 0; a < 6.28 && !shore; a += 0.4) for (let r = 2; r < 9; r += 1) { const x = p.pos.x + Math.cos(a) * r, z = p.pos.z + Math.sin(a) * r; if (m.heightAt(x, z) > -1.4) { shore = { x, z }; break; } }
+        let shore = null; for (let a = 0; a < 6.28 && !shore; a += 0.4) for (let r = 2; r < 9; r += 1) { const x = p.pos.x + Math.cos(a) * r, z = p.pos.z + Math.sin(a) * r; if (m.heightAt(x, z) > -1.4 || m.groundAt(x, z) > (m.waterAt?.(x, z) ?? -2) + 0.2) { shore = { x, z }; break; } /* (land, or a dock's planks) */ }
         if (!shore) { hud.message('Steer to a shore to step off'); return; }
         flags[v.id] = { x: p.pos.x, z: p.pos.z }; p.mounted = null; p.pos.set(shore.x, m.groundAt(shore.x, shore.z), shore.z); placeBoat(v); save();
     }
@@ -459,7 +464,7 @@ function updateHorse(dt) {
     const p = player.state;
     if (p.mounted && p.mounted.kind !== 'boat') { horse.model.root.position.copy(p.pos); horse.model.root.rotation.y = p.facing; if (world.current.swimming?.(p.pos.x, p.pos.z)) toggleMount(false); }
     horse.model.update(dt, p.mounted && p.mounted.kind !== 'boat' ? p.speed : 0);
-    for (const v of VESSELS) { if (!v.model) continue; placeBoat(v); const mine = p.mounted?.id === v.id; if (mine) { v.model.root.position.set(p.pos.x, v.y, p.pos.z); v.model.root.rotation.y = p.facing; } v.model.update(dt, mine ? p.speed : 0); }
+    for (const v of VESSELS) { if (!v.model) continue; placeBoat(v); const mine = p.mounted?.id === v.id; if (mine) { v.model.root.position.set(p.pos.x, vesselY(v, world.current, p.pos.x, p.pos.z), p.pos.z); v.model.root.rotation.y = p.facing; } v.model.update(dt, mine ? p.speed : 0); }
 }
 let uwShown = false; const uw = document.createElement('div');
 uw.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at 50% 40%, #2c8a9855, #0a3a44cc);opacity:0;transition:opacity .4s';
@@ -867,7 +872,8 @@ function tick(dt) {
     const map = world.current;
     // Gathering: G / Enter / tap the prompt — and gamepad A next to a node (instead of a hop).
     const pp = player.state.pos;
-    if (player.state.mounted && act.gather) { toggleMount(false); act.gather = false; }   // get down from the horse
+    const fishFromBoat = player.state.mounted?.kind === 'boat' && gathering.nearType === 'fishing';   // in the boat by rising fish: G casts a line
+    if (player.state.mounted && act.gather && !fishFromBoat) { toggleMount(false); act.gather = false; }   // get down from the horse
     let station = (map.stations ?? []).filter(st => Math.hypot(st.pos.x - pp.x, st.pos.z - pp.z) < 2.3 && Math.abs(st.pos.y - pp.y) < 1.6)
         .reduce((b, st) => (!b || Math.hypot(st.pos.x - pp.x, st.pos.z - pp.z) < Math.hypot(b.pos.x - pp.x, b.pos.z - pp.z) ? st : b), null);   // the nearest, when two are close
     let person = map.town ? map.town.nearestPerson(pp) : null;
@@ -875,7 +881,7 @@ function tick(dt) {
     if (station && person) { if (Math.hypot(person.pos.x - pp.x, person.pos.z - pp.z) < Math.hypot(station.pos.x - pp.x, station.pos.z - pp.z)) station = null; else person = null; }
     const personName = person?.r.npc ? person.r.npc.name.replace(/^./, c => c.toUpperCase()) : null;
     const gatherPrompt = gathering.update(simT * 1000, player.state);   // (every frame: it also hides far nodes)
-    const gatherText = player.state.mounted ? (player.state.mounted.kind === 'boat' ? 'G — Step ashore' : 'G — Get down') : station ? STATION_PROMPT[station.mode] : person ? `G — Talk${personName ? ` to the ${personName}` : ''}` : gatherPrompt;
+    const gatherText = fishFromBoat ? gatherPrompt : player.state.mounted ? (player.state.mounted.kind === 'boat' ? 'G — Step ashore' : 'G — Get down') : station ? STATION_PROMPT[station.mode] : person ? `G — Talk${personName ? ` to the ${personName}` : ''}` : gatherPrompt;
     if (gatherText && (act.gather || (act.hop && input.device === 'gamepad'))) {
         if (station?.mode === 'chest') { seedChest(station); chests.toggle(station.key, station.title); }
         else if (station?.mode === 'sign') { dialogue.start([{ speaker: '', text: station.text }]); quests.manager.onReadSign(station.id ?? null); station.onUse?.({ quests, stats }); }

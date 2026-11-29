@@ -25,7 +25,7 @@ tower — a floor is missing: give him a bedroom.
    **Chopping block** + woodpile on the plateau behind the pavilion (≈u −12.5, v 3) → `chopping` spot.
 4. DONE 2026-11-28 (LAKE {x:-25,z:-33,r:32}, ~44×50 m) — **Lake**: the tower lake is mostly the vale's (valeHeight: v<−24 → −4.5); grow the raw LAKE east/south, e.g.
    `{x:-28,z:-30,r:26}` (road/start/campfire stay clear — check). Update the "The Lake" landmark.
-5. **Dock + rowboat**: dock from the shore at ≈u −10, v −13.5 out 8 m (deck ≈ WATER+0.6); make it walkable via
+5. DONE 2026-11-28 — **Dock + rowboat**: dock from the shore at ≈u −10, v −13.5 out 8 m (deck ≈ WATER+0.6); make it walkable via
    map.deckAt/groundAt (like bridgeDeck) and not blocked by deep water. A tackle chest on the dock: station
    `{mode:'chest', seed:['fishing_rod'], restock:true}`. Vessel `glade_boat` in main.js VESSELS (find via stamp
    'outdoor'; boat y = m.waterAt(x,z) − 0.05, not the fixed −2.05). `fishing` spots (yields `lake_fish`) out on the lake +
@@ -38,4 +38,4 @@ tower — a floor is missing: give him a bedroom.
    (x 0.5→6.6, z −3.9…−2.3, y 5→10); remove the study bookshelf at angle 5.75; railings; levelOf y>9.5 → 3; wooden floor
    li≥2; bed, rug, wardrobe, candle light. A `bed` station: campfire.js MODES.bed (rest + "Sleep until morning" → 7:00,
    restore) + STATION_PROMPT.bed.
-9. Headless-test the glade (open world, stamp `outdoor`) and the tower, render views, commit.
+9. DONE (headless: each piece rendered, the game loads with them all) — Headless-test the glade (open world, stamp `outdoor`) and the tower, render views, commit.

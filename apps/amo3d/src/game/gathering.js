@@ -46,6 +46,9 @@ function buildNode(type, rng) {
             add(new THREE.DodecahedronGeometry(0.4, 0), flat(0x8a8e96), 0, 0.2, 0);
             for (let i = 0; i < 5; i++) { const c = add(new THREE.OctahedronGeometry(0.12), new THREE.MeshStandardMaterial({ color: 0xbfe8ff, emissive: 0x6ac8ff, emissiveIntensity: 0.8, flatShading: true }), (rng() - 0.5) * 0.5, 0.45 + rng() * 0.2, (rng() - 0.5) * 0.5); c.scale.y = 2.2; c.rotation.z = (rng() - 0.5) * 0.6; }
             break;
+        case 'fishing':   // rings spreading on the water where fish rise (animated below)
+            for (let i = 0; i < 3; i++) { const r = add(new THREE.RingGeometry(0.3, 0.36, 18).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xd8f0ff, transparent: true, opacity: 0.5, depthWrite: false }), 0, 0.03, 0); r.userData.ripple = i / 3; r.castShadow = false; }
+            break;
         case 'reeds':
             for (let i = 0; i < 14; i++) { const r = add(new THREE.ConeGeometry(0.025, 1.2 + rng() * 0.5, 3), flat(0x9aab5c), (rng() - 0.5) * 0.7, 0.6, (rng() - 0.5) * 0.7); r.rotation.set((rng() - 0.5) * 0.3, 0, (rng() - 0.5) * 0.3); }
             break;
@@ -64,8 +67,8 @@ export function createGathering({ stats, hud, onGather, onWork = null }) {
         scene = map.scene;
         for (const spot of map.gatherSpots ?? []) {
             const mesh = buildNode(spot.type, rng);
-            const y = map.groundAt(spot.x, spot.z, 1e3);
-            mesh.position.set(spot.x, spot.type === 'shallows' ? Math.max(y, -1.2) : y, spot.z);
+            const y = map.groundAt(spot.x, spot.z, 1e3), wl = map.waterAt?.(spot.x, spot.z) ?? map.waterLevel ?? -1.2;
+            mesh.position.set(spot.x, spot.type === 'shallows' ? Math.max(y, wl) : spot.type === 'fishing' ? wl : y, spot.z);
             mesh.rotation.y = rng() * 6.28;
             scene.add(mesh);
             nodes.push({ def: { type: spot.type, ...(spot.yields ? { yields: spot.yields } : {}) }, mesh, pos: mesh.position, readyAt: 0 });
@@ -95,20 +98,21 @@ export function createGathering({ stats, hud, onGather, onWork = null }) {
 
     function update(now, player) {
         nearest = null;
-        let best = REACH;
+        let best = Infinity;
         for (const n of nodes) {
-            const d = Math.hypot(n.pos.x - player.pos.x, n.pos.z - player.pos.z);
+            const d = Math.hypot(n.pos.x - player.pos.x, n.pos.z - player.pos.z), reach = n.def.type === 'fishing' ? 3.4 : REACH;   // (a line reaches further than a hand)
             n.mesh.visible = d < SHOW_M;   // (2026-11-25: every node of the open world was drawn, ~1,000 draw calls of reeds and herbs km away)
             if (!n.mesh.visible) continue;
             const ready = now >= n.readyAt;
             const k = ready ? 1 : 0.35;   // harvested nodes thin out until they regrow
             n.mesh.scale.y += (k - n.mesh.scale.y) * 0.1;
-            if (ready && d < best) { best = d; nearest = n; }
+            if (n.mesh.children[0]?.userData.ripple !== undefined) for (const c of n.mesh.children) { const k = ((now / 2200 + c.userData.ripple) % 1); c.scale.setScalar(0.6 + k * 2.2); c.material.opacity = ready ? 0.55 * (1 - k) : 0; }
+            if (ready && d < reach && d < best) { best = d; nearest = n; }
         }
         if (!nearest) return null;
         const { type, tool } = resolveNode(nearest.def);
         return `G — Gather ${type.label}${tool && !hasTool(tool) ? ` (needs ${ITEMS[tool]?.name ?? tool})` : ''}`;
     }
 
-    return { setMap, harvest, update, get near() { return !!nearest; }, get count() { return nodes.length; } };
+    return { setMap, harvest, update, get near() { return !!nearest; }, get nearType() { return nearest?.def.type ?? null; }, get count() { return nodes.length; } };
 }

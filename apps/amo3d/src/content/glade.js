@@ -52,6 +52,14 @@ function roadDist(x, z) {
 // eldrinVale toLocal) for the paddock, the garden and the henhouse.
 export const FARM = { u0: -36, u1: -18.5, v0: -13, v1: 9, y: 0.75 };
 function farmDist(x, z) { if (Math.hypot(x - ELDRIN.T.x, z - ELDRIN.T.z) > 60) return 99; const { u, v } = toLocal(x, z); return Math.hypot(Math.max(FARM.u0 - u, u - FARM.u1, 0), Math.max(FARM.v0 - v, v - FARM.v1, 0)); }
+// The dock on the lake (filled in createOutdoor): a plank deck you walk on, out over the water.
+const DOCK = { ax: 0, az: 0, bx: 0, bz: 0, w: 0.95, y: WATER + 0.5, on: false };
+function dockDeck(x, z) {
+    if (!DOCK.on) return null;
+    const dx = DOCK.bx - DOCK.ax, dz = DOCK.bz - DOCK.az, L2 = dx * dx + dz * dz, k = ((x - DOCK.ax) * dx + (z - DOCK.az) * dz) / L2;
+    if (k < -0.02 || k > 1.02) return null;
+    return Math.hypot(x - DOCK.ax - dx * k, z - DOCK.az - dz * k) <= DOCK.w ? DOCK.y : null;
+}
 export function heightAt(x, z) {
     let h = rawHeight(x, z);
     h -= smoothstep(STONES.r + 4, STONES.r - 1, Math.hypot(x - STONES.x, z - STONES.z)) * (h - 0.4);
@@ -425,9 +433,9 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     const map = {
         name: 'Thaloria Glade', scene, heightAt, terrain: true, colliders,
         camera: { maxDist: 22, pitch: 0.38, dist: 8 },
-        deckAt: (x, z) => bridgeDeck(x, z, heightAt),   // (the open world stands you on it: engine/stream.js groundAt)
+        deckAt: (x, z) => bridgeDeck(x, z, heightAt) ?? dockDeck(x, z),   // (the open world stands you on it: engine/stream.js groundAt)
         groundAt(x, z) {
-            const g = heightAt(x, z), deck = bridgeDeck(x, z, heightAt);
+            const g = heightAt(x, z), deck = bridgeDeck(x, z, heightAt) ?? dockDeck(x, z);
             return deck !== null && deck > g ? deck : g;
         },
         waterLevel: WATER,   // (its lake and pool sit above the world's sea: the open world asks it — engine/stream.js placeWater)
@@ -435,11 +443,11 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         blockedAt(x, z, r, y = heightAt(x, z)) {
             const c = colliderAt(colliders, x, z, r, y);
             if (c) return c.kind;
-            if (heightAt(x, z) < WATER - 0.7 || Math.hypot(x, z) > WORLD_R) return 'wall';
+            if ((heightAt(x, z) < WATER - 0.7 && dockDeck(x, z) === null) || Math.hypot(x, z) > WORLD_R) return 'wall';
             return null;
         },
         resolve: (pos, r) => pushOut(colliders, pos, r),
-        passable: (x, z) => heightAt(x, z) >= WATER - 0.7 && Math.hypot(x, z) <= WORLD_R,
+        passable: (x, z) => (heightAt(x, z) >= WATER - 0.7 || dockDeck(x, z) !== null) && Math.hypot(x, z) <= WORLD_R,
         projectileHit(p) {
             if (p.y < heightAt(p.x, p.z) + 0.05) return 'ground';
             const c = colliderAt(colliders, p.x, p.z, 0.15, p.y);
@@ -650,6 +658,37 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     addCollider({ x: fireAt.x, z: fireAt.z, r: 0.6, kind: 'hop' }, 0.6);
     map.stations = [{ mode: 'campfire', pos: map.campfire.pos }, ...eldrin.stations];
 
+    // ---------- the dock: planks out over the lake from below the stairs, a tackle box, the rowboat tied at its end ----------
+    {
+        let v0 = -12; while (v0 > -22 && (() => { const p = toWorld(-10, v0); return heightAt(p.x, p.z) > -0.55; })()) v0 -= 0.25;
+        const A = toWorld(-10, v0 + 1.2), B = toWorld(-10, v0 - 8.5);
+        Object.assign(DOCK, { ax: A.x, az: A.z, bx: B.x, bz: B.z, on: true });
+        const len = Math.hypot(B.x - A.x, B.z - A.z), ry = Math.atan2(B.x - A.x, B.z - A.z), ux = (B.x - A.x) / len, uz = (B.z - A.z) / len;
+        const dock = new THREE.Group(), plank = flat(0x8a6a44), plank2 = flat(0x7a5a38), postM = flat(0x4a3220);
+        for (let t = 0; t < len; t += 0.32) { const pl = new THREE.Mesh(new THREE.BoxGeometry(DOCK.w * 2, 0.07, 0.29), (Math.round(t / 0.32) % 3) ? plank : plank2); pl.position.set(0, -0.035, t + 0.16); pl.rotation.y = (Math.sin(t * 7) * 0.02); dock.add(pl); }
+        for (let t = 0.3; t < len; t += 2.2) for (const sx of [-1, 1]) { const po = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 3.2, 6), postM); po.position.set(sx * (DOCK.w - 0.05), -1.45, t); dock.add(po); }
+        for (const sx of [-1, 1]) { const bol = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.5, 6), postM); bol.position.set(sx * (DOCK.w - 0.08), 0.22, len - 0.3); dock.add(bol); }
+        const tackle = new THREE.Group(); { const bx = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.4, 0.45), plank2); bx.position.y = 0.2; tackle.add(bx);
+            const lid = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.06, 0.49), postM); lid.position.y = 0.42; tackle.add(lid);
+            const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.02, 2.2, 4), flat(0x6a4a2a)); rod.position.set(0.3, 1.0, 0); rod.rotation.z = -0.25; tackle.add(rod); }
+        tackle.position.set(-(DOCK.w - 0.45), 0, 1.6); dock.add(tackle);
+        dock.position.set(A.x, DOCK.y, A.z); dock.rotation.y = ry;
+        dock.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+        scene.add(dock);
+        // (the tackle box sits on the dock's left: right of the walk out is +x local → world −(uz, −ux)… it is simply 1.6 m along, to the side)
+        const tb = { x: A.x + ux * 1.6 + uz * (DOCK.w - 0.45), z: A.z + uz * 1.6 - ux * (DOCK.w - 0.45) };
+        map.stations.push({ mode: 'chest', key: 'eldrin_dock_tackle', title: 'Tackle Box', pos: new THREE.Vector3(tb.x, DOCK.y, tb.z), seed: ['fishing_rod'], restock: true });
+        map.spawns.dock_boat = { x: B.x + ux * 1.4 - uz * 1.6, z: B.z + uz * 1.4 + ux * 1.6, facing: ry };   // the rowboat, tied at the end (main.js glade boat)
+        map.dockEnd = { x: B.x, z: B.z };
+        // fish rise off the dock's end and out on the deep water
+        spots.push({ type: 'fishing', yields: 'lake_fish', x: B.x + ux * 2.2, z: B.z + uz * 2.2 });
+        let n = 0; for (let i = 0; i < 400 && n < 4; i++) {
+            const a = rng() * 6.28, r = Math.sqrt(rng()) * LAKE.r, x = LAKE.x + Math.cos(a) * r, z = LAKE.z + Math.sin(a) * r;
+            if (heightAt(x, z) > -3.2 || spots.some(sp => sp.type === 'fishing' && Math.hypot(sp.x - x, sp.z - z) < 12)) continue;
+            spots.push({ type: 'fishing', yields: 'lake_fish', x, z }); n++;
+        }
+    }
+
     // ---------- rift-gate monoliths (fast travel, amo attunedGates) ----------
     const freeNear = (x, z) => {
         for (let i = 0; i < 60; i++) {
@@ -696,7 +735,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
             { name: "Eldrin's Tower", x: ELDRIN.T.x, z: ELDRIN.T.z, icon: 'tower' },
             { name: 'Standing Stones', x: STONES.x, z: STONES.z, icon: 'stones' },
             { name: 'The Lake', x: LAKE.x, z: LAKE.z, icon: 'water' },
-            { name: 'Well', x: WELL.x, z: WELL.z, icon: 'water' },
+            { name: 'Well', x: WELL.x, z: WELL.z, icon: 'water' }, { name: 'Dock', x: map.dockEnd.x, z: map.dockEnd.z, icon: 'dot' },
             { name: 'Henhouse', x: HENHOUSE.x, z: HENHOUSE.z, icon: 'dot' }, { name: 'Garden', x: GARDEN.x, z: GARDEN.z, icon: 'dot' }, { name: 'Paddock', x: PADDOCK.x, z: PADDOCK.z, icon: 'dot' },
             { name: 'Campfire', x: map.campfire.pos.x, z: map.campfire.pos.z, icon: 'fire' },
             { name: '→ Whisper-Wood', x: ARCH.x, z: ARCH.z, icon: 'gate' },
