@@ -19,7 +19,7 @@ import { buildArch } from '../engine/region.js';
 
 export const WATER = -1.2;
 export const WORLD_R = 98;
-const LAKE = { x: -36, z: -28, r: 22 };
+const LAKE = { x: -25, z: -33, r: 32 };   // (2026-11-28: grown to the east and south — room to row and fish)
 const STONES = { x: -16, z: 22, r: 6.5 };
 const PEN = { x: 9, z: 8, hw: 5, hd: 4 };
 const ARCH_THALORIA = { x: -16, z: 56 };   // the road north to Thaloria
