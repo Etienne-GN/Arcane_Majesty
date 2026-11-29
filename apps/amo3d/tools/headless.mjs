@@ -20,7 +20,16 @@ const chrome = spawn(browser, [
     '--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,
     `--window-size=${W},${H}`, '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
     'about:blank',
-], { stdio: 'ignore' });
+], { stdio: 'ignore', detached: true });   // (its own process group: killed whole, renderers and GPU process too)
+// Chrome never outlives this script (2026-11-28, the user: stray headless Chromes left spinning — a run that threw
+// before the end never killed it): on any exit, crash or signal, and after HL_MAX_MS (3 min) at most.
+let reaped = false;
+function reap() { if (reaped) return; reaped = true; try { process.kill(-chrome.pid, 'SIGKILL'); } catch { try { chrome.kill('SIGKILL'); } catch {} } try { rmSync(profile, { recursive: true, force: true }); } catch {} }
+process.on('exit', reap);
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { reap(); process.exit(130); });
+process.on('uncaughtException', e => { console.error('[error]', e?.stack ?? e); reap(); process.exit(1); });
+process.on('unhandledRejection', e => { console.error('[error]', e?.stack ?? e); reap(); process.exit(1); });
+setTimeout(() => { console.error('[error] headless run over its time limit — Chrome killed'); reap(); process.exit(2); }, +(process.env.HL_MAX_MS ?? 180000)).unref();
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let target;
@@ -61,7 +70,5 @@ for (const [op, arg] of script) {
     }
 }
 ws.close();
-chrome.kill();
-await sleep(500);
-try { rmSync(profile, { recursive: true, force: true }); } catch {}
+reap();
 process.exit(0);
