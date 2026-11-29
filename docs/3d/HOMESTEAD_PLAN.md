@@ -21,7 +21,7 @@ tower — a floor is missing: give him a bedroom.
    (blend ≥6 m: the rim rises fast beyond d≈90). Lay out paddock (~10×8, fenced, `map.spawns.paddock`; main.js placeHorse
    default → `m.spawns['outdoor:paddock']`), garden (beds → `garden` spots), henhouse + yard (`nest` spot; ANIMALS.outdoor
    `['chicken',4,'Henhouse',4]`, `['cow',1,'Henhouse',7]`, `milking` spot by the cow). Add all to `reserved()` and landmarks.
-3. **Well** by the stair foot (≈u −8, v −12.5, off the road ≥2.4 m; buildProp('well') exists) → `well` spot.
+3. DONE 2026-11-28 — **Well** by the stair foot (≈u −8, v −12.5, off the road ≥2.4 m; buildProp('well') exists) → `well` spot.
    **Chopping block** + woodpile on the plateau behind the pavilion (≈u −12.5, v 3) → `chopping` spot.
 4. **Lake**: the tower lake is mostly the vale's (valeHeight: v<−24 → −4.5); grow the raw LAKE east/south, e.g.
    `{x:-28,z:-30,r:26}` (road/start/campfire stay clear — check). Update the "The Lake" landmark.

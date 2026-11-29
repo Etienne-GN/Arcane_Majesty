@@ -6,7 +6,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { flat, mulberry32, colliderAt, pushOut, fbm, smoothstep, NO_DECOR } from '../engine/lib.js';
-import { valeHeight, valeReserved, valeColor, valeTreeOK, bridgeDeck, inStream, buildEldrin, STAIR_BASE, ELDRIN } from './eldrinVale.js';
+import { valeHeight, valeReserved, valeColor, valeTreeOK, bridgeDeck, inStream, buildEldrin, STAIR_BASE, ELDRIN, toWorld } from './eldrinVale.js';
+import { buildProp } from './models/buildings.js';
 import { createDeer } from './actors/deer.js';
 import { createWolves } from './actors/wolf.js';
 import { bakeStatic } from '../engine/batch.js';
@@ -539,6 +540,25 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         want[type]--;
         spots.push({ type, x, z });
     }
+    // ---------- Eldrin's homestead: the well at the foot of his stairs, the chopping block behind the pavilion ----------
+    // (2026-11-28, docs/3d/HOMESTEAD_PLAN.md — he lives off his own land most of the time)
+    const WELL = toWorld(-8, -12.8), CHOP = toWorld(-11.6, 4.2);
+    {
+        const w = buildProp('well'); w.position.set(WELL.x, heightAt(WELL.x, WELL.z) - 0.05, WELL.z); w.rotation.y = Math.atan2(ELDRIN.T.x - WELL.x, ELDRIN.T.z - WELL.z);
+        scene.add(w); addCollider({ x: WELL.x, z: WELL.z, r: 1.0, kind: 'wall' }, 2.2);
+        const cy = heightAt(CHOP.x, CHOP.z), chop = new THREE.Group(), bark = flat(0x5e4630), cut = flat(0xc8a676), iron = flat(0x8a8e94, { metalness: 0.5 });
+        const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.45, 0.55, 9), [bark, cut, bark]); stump.position.y = 0.27; chop.add(stump);
+        const haft = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.85, 6), flat(0x8a6a44)); haft.position.set(0.12, 0.85, 0); haft.rotation.z = -0.55; chop.add(haft);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 0.24), iron); head.position.set(-0.08, 0.56, 0); head.rotation.z = -0.55; chop.add(head);
+        for (let i = 0; i < 3; i++) { const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.4, 3, 1, false, 0, Math.PI), [bark, cut, cut]); sp.position.set(0.7 + i * 0.15, 0.2, -0.4 + i * 0.35); sp.rotation.set(0, i * 1.3, 0); chop.add(sp); }
+        // the woodpile: split logs stacked against two posts
+        for (let r = 0; r < 4; r++) for (let k = 0; k < 6 - r % 2; k++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.9, 6), [bark, cut, cut]); l.rotation.x = Math.PI / 2; l.position.set(-1.6 + k * 0.23 + (r % 2) * 0.11, 0.12 + r * 0.2, -0.9); chop.add(l); }
+        for (const sx of [-1.75, -0.35]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.0, 0.09), bark); post.position.set(sx, 0.5, -0.9); chop.add(post); }
+        chop.position.set(CHOP.x, cy - 0.02, CHOP.z); chop.rotation.y = Math.atan2(ELDRIN.T.x - CHOP.x, ELDRIN.T.z - CHOP.z) + Math.PI;
+        chop.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+        scene.add(chop); addCollider({ x: CHOP.x, z: CHOP.z, r: 0.45, kind: 'hop' }, 0.6);
+        spots.push({ type: 'well', x: WELL.x, z: WELL.z }, { type: 'chopping', x: CHOP.x, z: CHOP.z });
+    }
     map.gatherSpots = spots;
 
     // ---------- a campfire a few steps from the start ----------
@@ -594,6 +614,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
             { name: "Eldrin's Tower", x: ELDRIN.T.x, z: ELDRIN.T.z, icon: 'tower' },
             { name: 'Standing Stones', x: STONES.x, z: STONES.z, icon: 'stones' },
             { name: 'The Lake', x: LAKE.x, z: LAKE.z, icon: 'water' },
+            { name: 'Well', x: WELL.x, z: WELL.z, icon: 'water' },
             { name: 'Campfire', x: map.campfire.pos.x, z: map.campfire.pos.z, icon: 'fire' },
             { name: '→ Whisper-Wood', x: ARCH.x, z: ARCH.z, icon: 'gate' },
             { name: '→ Thaloria', x: ARCH_THALORIA.x, z: ARCH_THALORIA.z, icon: 'gate' },
