@@ -45,6 +45,13 @@ const G = {
     itm_ring_01:     (k, c) => `<circle cx="12" cy="14" r="6" ${S('#d8b04a', 2.2)}/><path d="M12 5 L15 8 L12 10 L9 8Z" fill="${c}" stroke="${k}" stroke-width="0.8"/>`,
     itm_necklace_01: (k, c) => `<path d="M5 4 Q12 16 19 4" ${S('#d8b04a', 1.4)}/><path d="M12 13 L15 17 L12 21 L9 17Z" fill="${c}" stroke="${k}" stroke-width="0.9"/>`,
     itm_fish:        (k, c) => `<path d="M3 12 Q9 5 16 12 Q9 19 3 12Z M16 12 L21 8 V16Z" fill="${c}" stroke="${k}" stroke-width="1.1"/><circle cx="7" cy="11" r="0.9" fill="${k}"/>`,
+    // the homestead (2026-11-28)
+    itm_carrot:      (k, c) => `<path d="M7 18 L15 8 Q18 7 17 10 L8 19 Q6 20 7 18Z" fill="${c}" stroke="${k}" stroke-width="1.1"/><path d="M16 8 Q17 3 20 3 M16 8 Q19 5 22 7 M16 8 Q14 4 15 2" ${S('#4a8a30', 1.4)}/><path d="M10 15 L11.5 16 M12 12.5 L13.5 13.5" ${S(k, 0.8)}/>`,
+    itm_cabbage:     (k, c) => `<circle cx="12" cy="13" r="7.5" fill="${c}" stroke="${k}" stroke-width="1.1"/><path d="M12 6 Q8 11 12 20 M12 6 Q16 11 12 20 M5 12 Q12 10 19 12" ${S(k, 0.9)}/>`,
+    itm_potato:      (k, c) => `<path d="M5 13 Q4 7 11 6 Q19 5 20 11 Q21 17 13 18 Q6 19 5 13Z" fill="${c}" stroke="${k}" stroke-width="1.1"/><circle cx="9" cy="11" r="0.8" fill="${k}"/><circle cx="14" cy="9" r="0.8" fill="${k}"/><circle cx="15" cy="14" r="0.8" fill="${k}"/>`,
+    itm_egg:         (k, c) => `<path d="M12 3 Q18 3 18 13 Q18 20 12 20 Q6 20 6 13 Q6 3 12 3Z" fill="${c}" stroke="${k}" stroke-width="1.2"/><path d="M9 9 Q10 7 11 7" ${S('#fff9', 1.2)}/>`,
+    itm_milk:        (k, c) => `<path d="M8 4 H15 L14 7 Q18 9 18 14 V20 H6 V14 Q6 9 10 7Z" fill="${c}" stroke="${k}" stroke-width="1.2"/><path d="M18 11 Q21 11 21 14 Q21 17 18 17" ${S(k, 1.2)}/><path d="M6 13 H18" ${S('#c8b89a', 1)}/>`,
+    itm_water:       (k, c) => `<path d="M9 4 H15 V6 Q19 8 19 14 Q19 20 12 20 Q5 20 5 14 Q5 8 9 6Z" fill="#9a6a3a" stroke="${k}" stroke-width="1.2"/><path d="M12 9 Q15 13 15 15 A3 3 0 0 1 9 15 Q9 13 12 9Z" fill="${c}"/>`,
     ammo:            (k, c) => `<path d="M5 19 L17 7 M8 20 L19 9 M17 7 L14 7.5 M17 7 L16.5 10 M19 9 L16 9.5 M19 9 L18.5 12" ${S(k, 1.3)}/><path d="M4 17 L7 20 M3 19 L5 21" ${S(c, 1.6)}/>`,
     unknown:         (k, c) => `<circle cx="12" cy="12" r="7" fill="${c}" stroke="${k}" stroke-width="1.2"/><path d="M10 10 Q10 8 12 8 Q14 8 14 10 Q14 11.5 12 12 V13.5 M12 16 V16.2" ${S(k, 1.5)}/>`,
 };
