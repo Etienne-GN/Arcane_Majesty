@@ -15,7 +15,7 @@ tower — a floor is missing: give him a bedroom.
 - apps/amo3d/start.sh (starts the amo3d-dev service).
 
 ## To do
-1. **glade.js**: drop createShadows (import, block, `shadows.update`, the shadow-post test in the den search).
+1. ~~drop the shadow soldiers~~ DONE 2026-11-28 (wolf den now >50 m from the tower, >14 m off the road).
 2. **Farm pocket** (surveyed): left of the tower stairs, tower-local u −32…−20, v −12…+10, flat at h≈0.7 (u,v from
    eldrinVale toLocal; u = right seen from the start, v = away). Widen by flattening in heightAt to ~u −34…−19, v −12…8
    (blend ≥6 m: the rim rises fast beyond d≈90). Lay out paddock (~10×8, fenced, `map.spawns.paddock`; main.js placeHorse

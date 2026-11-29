@@ -8,7 +8,6 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { flat, mulberry32, colliderAt, pushOut, fbm, smoothstep, NO_DECOR } from '../engine/lib.js';
 import { valeHeight, valeReserved, valeColor, valeTreeOK, bridgeDeck, inStream, buildEldrin, STAIR_BASE, ELDRIN } from './eldrinVale.js';
 import { createDeer } from './actors/deer.js';
-import { createShadows } from './actors/shadowSoldier.js';
 import { createWolves } from './actors/wolf.js';
 import { bakeStatic } from '../engine/batch.js';
 import { buildCampfire } from '../game/campfire.js';
@@ -454,7 +453,6 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
             eldrin.update(t, dt, moodK);
             map.campfire?.update(t);
             for (const { g, m } of monoliths) m.update(t, (ctx.attunedGates ?? []).includes(g.id));
-            shadows.update(dt);
             // Follow the player, snapped to whole shadow-map texels so edges don't shimmer while walking.
             const texel = (2 * SR) / quality.shadowMap;
             const fx = Math.round(ctx.player.pos.x / texel) * texel, fz = Math.round(ctx.player.pos.z / texel) * texel;
@@ -481,11 +479,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         map.hittables.push(deer);
     });
 
-    // ---------- shadow soldiers ----------
-    // Posts: on the road ahead of the start, at the standing stones, and on the shore road to the tower.
-    const shadows = createShadows({ scene, map, rng, posts: [{ x: -16, z: 3 }, { x: -14, z: 14.5 }, { x: -64, z: -16 }] });
-    map.hittables.push(...shadows.list);
-    map.shadows = shadows;
+    // (no shadow soldiers here since 2026-11-28 — the user: they belong elsewhere)
 
     // ---------- a wolf den in the forest (amo's ENEMY_TYPES.wolf) ----------
     let den = null;
@@ -495,7 +489,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         if (d < 24 || d > 50) continue;
         const x = t.x + (rng() - 0.5) * 6, z = t.z + (rng() - 0.5) * 6;
         if (map.blockedAt(x, z, 1.5) || reserved(x, z) || homes.some(h => Math.hypot(h.x - x, h.z - z) < 18)) continue;
-        if ([[-16, 3], [-14, 14.5], [-64, -16]].some(([px, pz]) => Math.hypot(px - x, pz - z) < 16)) continue;
+        if (Math.hypot(x - ELDRIN.T.x, z - ELDRIN.T.z) < 50 || roadDist(x, z) < 14) continue;   // the pack keeps far from Eldrin's Tower and off his road
         den = { x, z };
     }
     if (den) {
