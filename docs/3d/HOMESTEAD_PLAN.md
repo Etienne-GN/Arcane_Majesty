@@ -34,7 +34,7 @@ tower — a floor is missing: give him a bedroom.
 6. Trees DONE 2026-11-28 — crowns no longer overlap (fewer trees, ~400, none re-added: the user wants it so), trunks taller and crowns lifted so the hero stands clear under them.
 7. ~~fewer animals~~ DROPPED — the user (2026-11-28): the current number is fine. Only the henhouse ones (step 2) get added.
    wolf den > ~45 m from ELDRIN.T and the farm.
-8. **Tower bedroom** (eldrinTower.js): LEVEL y 10 "The Bedchamber"; floor at 10 with a hole over a new ramp study→bed
+8. DONE 2026-11-28 — **Tower bedroom** (eldrinTower.js): LEVEL y 10 "The Bedchamber"; floor at 10 with a hole over a new ramp study→bed
    (x 0.5→6.6, z −3.9…−2.3, y 5→10); remove the study bookshelf at angle 5.75; railings; levelOf y>9.5 → 3; wooden floor
    li≥2; bed, rug, wardrobe, candle light. A `bed` station: campfire.js MODES.bed (rest + "Sleep until morning" → 7:00,
    restore) + STATION_PROMPT.bed.

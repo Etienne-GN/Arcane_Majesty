@@ -886,6 +886,11 @@ function tick(dt) {
         else if (station?.mode === 'mount') toggleMount(true);
         else if (station?.mode === 'boat') toggleBoat(true, station.vessel);
         else if (station?.mode === 'cairn') { stats.respawnPoint = { map: map.id, spawn: station.key }; hud.banner('A cairn — if you fall, you will come back here'); save(); }
+        else if (station?.mode === 'bed') {   // Eldrin's bed (2026-11-28): sleep until 7 in the morning, rested
+            const m0 = stats.gameMinutes ?? clockRules.START_MINUTES, wake = Math.floor(m0 / 1440) * 1440 + 420 + (m0 % 1440 >= 390 ? 1440 : 0);
+            stats.gameMinutes = wake; stats.health = stats.maxHealth; stats.mana = stats.maxMana; stats.vigor = stats.maxVigor; stats.vigorWinded = false; save();
+            hud.banner('You sleep until morning — rested');
+        }
         else if (station) campfire.toggle(station.mode);
         else if (person) { cine = { pos: person.pos.clone(), t: 0 }; if (person.r.onTalk) person.r.onTalk({ start: dialogue.start, quests, stats, hud, save, talk: () => dialogue.talk(person, clock()) }); else dialogue.talk(person, clock()); }   // onTalk: a map's own conversation (the Sanctuary)
         else gathering.harvest(simT * 1000);

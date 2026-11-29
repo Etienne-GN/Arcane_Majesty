@@ -12,18 +12,22 @@ const LEVELS = [
     { y: -5, name: 'The Crypt' },
     { y: 0, name: 'The Hall' },
     { y: 5, name: 'The Study' },
+    { y: 10, name: 'The Bedchamber' },   // (2026-11-28, the user: a floor was missing — Eldrin's bedroom)
 ];
 const HOLE_MAIN = { x0: -4.2, x1: 4.2, z0: -5.8, z1: -4.0 };   // stair well down to the crypt
 const HOLE_UP = { x0: -4.2, x1: 4.2, z0: 4.0, z1: 5.8 };       // stair well up to the study
+const HOLE_BED = { x0: -4.2, x1: 4.2, z0: 2.1, z1: 3.9 };      // stair well up to the bedchamber
 const FLOORS = [
     { y: -5, holes: [] },
     { y: 0, holes: [HOLE_MAIN] },
     { y: 5, holes: [HOLE_UP] },
+    { y: 10, holes: [HOLE_BED] },
 ];
 // Linear ramps (drawn as steps): height goes from yA at x0 to yB at x1.
 const RAMPS = [
-    { x0: -4.2, x1: 4.2, z0: 4.1, z1: 5.7, yA: 0, yB: 5, base: 0 },     // hall → study
-    { x0: -4.2, x1: 4.2, z0: -5.7, z1: -4.1, yA: -5, yB: 0, base: -5 }, // crypt → hall
+    { x0: -4.2, x1: 4.2, z0: 4.1, z1: 5.7, yA: 0, yB: 5, base: 0, lv: 1 },     // hall → study
+    { x0: -4.2, x1: 4.2, z0: -5.7, z1: -4.1, yA: -5, yB: 0, base: -5, lv: 0 }, // crypt → hall
+    { x0: -4.2, x1: 4.2, z0: 2.2, z1: 3.8, yA: 10, yB: 5, base: 5, lv: 2 },    // study → bedchamber (climbing west, from the study stair's top)
 ];
 
 const inRect = (r, x, z) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1;
@@ -117,7 +121,7 @@ export function createTower() {
         slab.position.y = f.y - 0.32;
         groups[li].add(slab);
 
-        const study = li === 2;
+        const study = li >= 2;   // (the study and the bedchamber: wooden boards)
         const shades = li === 0 ? [0x4f4b44, 0x45423b, 0x55513f, 0x3f4a3a] : study ? [0x7a5232, 0x6d4729, 0x845a37, 0x664226] : [0x8a8274, 0x7c7569, 0x948b7b, 0x857d70];
         const tw = study ? 0.48 : 0.96, td = study ? 1.96 : 0.96;
         const pieces = [];
@@ -147,7 +151,7 @@ export function createTower() {
 
     // ---------- staircases ----------
     RAMPS.forEach((r, i) => {
-        const level = i === 0 ? 1 : 0;
+        const level = r.lv;
         const n = 20, run = (r.x1 - r.x0) / n;
         const steps = [];
         for (let s = 0; s < n; s++) {
@@ -161,8 +165,8 @@ export function createTower() {
     });
 
     // Railings round both stair wells (open on the stair's top end).
-    for (const [hole, y, li] of [[HOLE_MAIN, 0, 1], [HOLE_UP, 5, 2]]) {
-        const segs = [[hole.x0, hole.z0, hole.x1, hole.z0], [hole.x0, hole.z1, hole.x1, hole.z1], [hole.x0, hole.z0, hole.x0, hole.z1]];
+    for (const [hole, y, li, openX0] of [[HOLE_MAIN, 0, 1], [HOLE_UP, 5, 2], [HOLE_BED, 10, 3, true]]) {
+        const segs = [[hole.x0, hole.z0, hole.x1, hole.z0], [hole.x0, hole.z1, hole.x1, hole.z1], openX0 ? [hole.x1, hole.z0, hole.x1, hole.z1] : [hole.x0, hole.z0, hole.x0, hole.z1]];
         for (const [ax, az, bx, bz] of segs) {
             const len = Math.hypot(bx - ax, bz - az);
             const rail = box(groups[li], 0.1, 0.1, len, M.darkWood, (ax + bx) / 2, y + 1.0, (az + bz) / 2, Math.atan2(bx - ax, bz - az));
@@ -346,6 +350,40 @@ export function createTower() {
     }
     addLight(2, 0xcfe0ff, 12, 13, 5.5, Y5 + 3, 0.6, 0);
 
+    // ================= THE BEDCHAMBER (y 10) =================
+    const B = groups[3], Y10 = 10;
+    const BED = { x: -1.2, z: -5.4 };   // against the back wall, the headboard to the north
+    box(B, 2.3, 0.35, 1.5, M.darkWood, BED.x, Y10 + 0.3, BED.z).castShadow = true;                     // frame
+    box(B, 2.1, 0.2, 1.36, flat(0xe8e0cc), BED.x, Y10 + 0.57, BED.z);                                  // mattress
+    box(B, 1.5, 0.08, 1.42, flat(0x2f4a6e), BED.x + 0.3, Y10 + 0.69, BED.z);                           // blanket
+    box(B, 0.45, 0.14, 1.0, flat(0xf2ecdc), BED.x - 0.75, Y10 + 0.73, BED.z);                          // pillow
+    box(B, 0.12, 1.2, 1.6, M.darkWood, BED.x - 1.2, Y10 + 0.6, BED.z).castShadow = true;               // headboard
+    box(B, 0.1, 0.7, 1.6, M.darkWood, BED.x + 1.17, Y10 + 0.35, BED.z);                                // footboard
+    solid(3, { ax: BED.x - 1.1, az: BED.z, bx: BED.x + 1.1, bz: BED.z, r: 0.75 }, 1.0);
+    // a nightstand with a candle, a rug, a wardrobe, a washstand, a chest at the foot
+    box(B, 0.55, 0.6, 0.5, M.wood, BED.x - 1.9, Y10 + 0.3, BED.z + 0.2);
+    cyl(B, 0.05, 0.05, 0.22, flat(0xeee5cf), BED.x - 1.9, Y10 + 0.71, BED.z + 0.2, 6);
+    const bf = cyl(B, 0, 0.035, 0.09, M.flame, BED.x - 1.9, Y10 + 0.87, BED.z + 0.2, 5);
+    animated.push(t => { bf.scale.y = 0.8 + Math.abs(Math.sin(t * 10)) * 0.6; });
+    addLight(3, 0xffb066, 9, 9, BED.x - 1.9, Y10 + 1.3, BED.z + 0.4, 0.2);
+    solid(3, { x: BED.x - 1.9, z: BED.z + 0.2, r: 0.35 }, 0.7);
+    const bedRug = new THREE.Mesh(new THREE.CircleGeometry(1.7, 20).rotateX(-Math.PI / 2), flat(0x6a3a2a));
+    bedRug.position.set(0.4, Y10 + 0.012, -2.4); bedRug.receiveShadow = true; B.add(bedRug);
+    const WR = { a: 3.35 }; WR.x = Math.cos(WR.a) * (R - 0.5); WR.z = Math.sin(WR.a) * (R - 0.5);
+    box(B, 1.5, 2.3, 0.7, M.wood, WR.x, Y10 + 1.15, WR.z, Math.atan2(-Math.cos(WR.a), -Math.sin(WR.a))).castShadow = true;
+    box(B, 0.04, 2.0, 0.02, M.darkWood, WR.x + Math.cos(WR.a) * -0.36, Y10 + 1.15, WR.z + Math.sin(WR.a) * -0.36, Math.atan2(-Math.cos(WR.a), -Math.sin(WR.a)));
+    solid(3, { x: WR.x, z: WR.z, r: 0.8 }, 2.3);
+    box(B, 0.9, 0.8, 0.55, M.darkWood, 5.6, Y10 + 0.4, -2.6, 0.5);                                     // washstand
+    cyl(B, 0.28, 0.2, 0.12, flat(0xd8d4c8), 5.6, Y10 + 0.86, -2.6, 10);
+    solid(3, { x: 5.6, z: -2.6, r: 0.6 }, 0.9);
+    box(B, 0.9, 0.5, 0.55, M.darkWood, BED.x + 1.75, Y10 + 0.25, BED.z, 0).castShadow = true;           // chest at the foot
+    box(B, 0.95, 0.06, 0.6, M.iron, BED.x + 1.75, Y10 + 0.52, BED.z);
+    solid(3, { x: BED.x + 1.75, z: BED.z, r: 0.5 }, 0.6);
+    // a window over the bed, moonlight
+    { const a = 4.6, wx = Math.cos(a) * (R - 0.02), wz = Math.sin(a) * (R - 0.02);
+      const pane = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.4), paneMat); pane.position.set(wx, Y10 + 2.4, wz); pane.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); B.add(pane); }
+    addLight(3, 0xbcd0ff, 7, 12, 0, Y10 + 3.2, 0, 0);
+
     // ================= THE CRYPT (y −5) =================
     const C = groups[0];
     const Y0 = -5;
@@ -431,7 +469,7 @@ export function createTower() {
     });
 
     // ---------- map interface ----------
-    const levelOf = y => (y > 4.5 ? 2 : y > -0.5 ? 1 : 0);
+    const levelOf = y => (y > 9.5 ? 3 : y > 4.5 ? 2 : y > -0.5 ? 1 : 0);
     const map = {
         name: "Eldrin's Tower", scene, colliders, terrain: false,
         camera: { maxDist: 12, pitch: 0.85, dist: 8.5 },
@@ -471,6 +509,7 @@ export function createTower() {
         hittables: [],
         stations: [
             { mode: 'hearth', pos: new THREE.Vector3(FP.x - 1.3, 0, FP.z) },   // the hall's fireplace
+            { mode: 'bed', pos: new THREE.Vector3(BED.x + 0.2, 10, BED.z + 1.1) },   // Eldrin's bed: sleep until morning
             // TESTING: one weapon of every type (+ shield, torch, arrows, bolts) to try the fighting styles;
             // restock: missing pieces come back on opening, for saves that opened the chest before (main.js).
             { mode: 'chest', key: 'eldrin_tower_hall', title: "Eldrin's Chest", pos: new THREE.Vector3(CH.x, 0, CH.z - 0.9), seed: TEST_WEAPON_KIT, restock: true },
