@@ -82,7 +82,7 @@ import { populate } from './content/actors/animals.js';
 import { dailyRng } from './content/actors/beast.js';
 // Animals per map (amo ENEMY_TYPES): [type, count, near (landmark or point), radius].
 const ANIMALS = {
-    outdoor: [['rabbit', 5], ['forest_fox', 2], ['crow', 4], ['feral_boar', 2], ['squirrel', 3], ['chipmunk', 3], ['snake', 1]],
+    outdoor: [['rabbit', 5], ['forest_fox', 2], ['crow', 4], ['feral_boar', 2], ['squirrel', 3], ['chipmunk', 3], ['snake', 1], ['chicken', 4, 'Henhouse', 3], ['cow', 1, 'Henhouse', 3.5]],   // (Eldrin's hens and cow, 2026-11-28)
     thaloria: [['chicken', 6, 'Thaloria Market', 9], ['pig', 2, 'Thaloria Market', 10], ['crow', 3], ['dog', 2, 'Thaloria Market', 14], ['rat', 4]],
     east_road: [['rabbit', 4], ['forest_fox', 2], ['crow', 5], ['feral_boar', 3], ['black_bear', 1], ['cow', 3, 'The Shepherd\'s Lean-to', 14], ['sheep', 4, 'The Shepherd\'s Lean-to', 14], ['dog', 1, 'The Shepherd\'s Lean-to', 10], ['snake', 1]],   // (the shepherd's dog)
     summit_of_despair: [['crow', 3], ['goat', 3]],
@@ -430,7 +430,7 @@ function placeBoat(v = boat) {
 }
 function placeHorse() {
     const m = world.current; if (!horse.model || world.id !== 'eldoria') return;
-    if (!stats.flags.horse) { const sp = m.spawns['outdoor:start'] ?? m.spawns.start; stats.flags.horse = { x: sp.x + 4, z: sp.z + 3 }; }
+    if (!stats.flags.horse) { const pd = m.spawns['outdoor:paddock']; const sp = m.spawns['outdoor:start'] ?? m.spawns.start; stats.flags.horse = pd ? { x: pd.x, z: pd.z } : { x: sp.x + 4, z: sp.z + 3 };   // (a new game: the horse waits in Eldrin's paddock) }
     const at = stats.flags.horse;
     if (horse.scene !== m.scene) { horse.scene?.remove(horse.model.root); m.scene.add(horse.model.root); horse.scene = m.scene; }
     if (!player.state.mounted) {

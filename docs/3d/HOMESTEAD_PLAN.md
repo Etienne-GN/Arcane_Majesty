@@ -16,7 +16,7 @@ tower — a floor is missing: give him a bedroom.
 
 ## To do
 1. ~~drop the shadow soldiers~~ DONE 2026-11-28 (wolf den now >50 m from the tower, >14 m off the road).
-2. **Farm pocket** (surveyed): left of the tower stairs, tower-local u −32…−20, v −12…+10, flat at h≈0.7 (u,v from
+2. DONE 2026-11-28 — **Farm pocket** (surveyed): left of the tower stairs, tower-local u −32…−20, v −12…+10, flat at h≈0.7 (u,v from
    eldrinVale toLocal; u = right seen from the start, v = away). Widen by flattening in heightAt to ~u −34…−19, v −12…8
    (blend ≥6 m: the rim rises fast beyond d≈90). Lay out paddock (~10×8, fenced, `map.spawns.paddock`; main.js placeHorse
    default → `m.spawns['outdoor:paddock']`), garden (beds → `garden` spots), henhouse + yard (`nest` spot; ANIMALS.outdoor

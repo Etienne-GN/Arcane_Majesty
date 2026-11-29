@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { flat, mulberry32, colliderAt, pushOut, fbm, smoothstep, NO_DECOR } from '../engine/lib.js';
-import { valeHeight, valeReserved, valeColor, valeTreeOK, bridgeDeck, inStream, buildEldrin, STAIR_BASE, ELDRIN, toWorld } from './eldrinVale.js';
+import { valeHeight, valeReserved, valeColor, valeTreeOK, bridgeDeck, inStream, buildEldrin, STAIR_BASE, ELDRIN, toWorld, toLocal } from './eldrinVale.js';
 import { buildProp } from './models/buildings.js';
 import { createDeer } from './actors/deer.js';
 import { createWolves } from './actors/wolf.js';
@@ -48,10 +48,15 @@ function roadDist(x, z) {
     return best;
 }
 
+// Eldrin's homestead (2026-11-28, docs/3d/HOMESTEAD_PLAN.md): a level field left of his stairs (tower-local u, v —
+// eldrinVale toLocal) for the paddock, the garden and the henhouse.
+export const FARM = { u0: -36, u1: -18.5, v0: -13, v1: 9, y: 0.75 };
+function farmDist(x, z) { if (Math.hypot(x - ELDRIN.T.x, z - ELDRIN.T.z) > 60) return 99; const { u, v } = toLocal(x, z); return Math.hypot(Math.max(FARM.u0 - u, u - FARM.u1, 0), Math.max(FARM.v0 - v, v - FARM.v1, 0)); }
 export function heightAt(x, z) {
     let h = rawHeight(x, z);
     h -= smoothstep(STONES.r + 4, STONES.r - 1, Math.hypot(x - STONES.x, z - STONES.z)) * (h - 0.4);
     h = valeHeight(h, x, z);
+    const fd = farmDist(x, z); if (fd < 5) h += (FARM.y + fbm(x * 0.15, z * 0.15, 2) * 0.15 - h) * smoothstep(5, 0.5, fd);
     const rd = roadDist(x, z);
     if (rd < 4) h = Math.max(h, h + (WATER + 1.1 - h) * smoothstep(4, 1.6, rd));   // a dry road along the shore
     return h;
@@ -75,7 +80,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     };
     const reserved = (x, z) =>
         Math.hypot(x, z) < 6 || near(x, z, STONES, STONES.r + 3) || near(x, z, ARCH, 7) || near(x, z, ARCH_THALORIA, 7) || valeReserved(x, z) || roadDist(x, z) < 2.4
-        || (Math.abs(x - PEN.x) < PEN.hw + 2 && Math.abs(z - PEN.z) < PEN.hd + 2);
+        || (Math.abs(x - PEN.x) < PEN.hw + 2 && Math.abs(z - PEN.z) < PEN.hd + 2) || farmDist(x, z) < 1.5;
 
     // ---------- sky, fog, light ----------
     const horizon = new THREE.Color(0xc9d6d4);
@@ -559,6 +564,83 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         scene.add(chop); addCollider({ x: CHOP.x, z: CHOP.z, r: 0.45, kind: 'hop' }, 0.6);
         spots.push({ type: 'well', x: WELL.x, z: WELL.z }, { type: 'chopping', x: CHOP.x, z: CHOP.z });
     }
+    // ---------- the homestead field: the horse's paddock, the garden, the henhouse with its hens and the cow ----------
+    const FW = new THREE.Vector2(ELDRIN.T.x, ELDRIN.T.z).normalize(), ANG = Math.atan2(FW.x, FW.y);   // a group turned by ANG: local +z = v, local +x = −u
+    const at = (u, v) => toWorld(u, v), farmMat = { wood: flat(0x7a5634), dark: flat(0x4a3220), roof: flat(0x7a4a2a), soil: flat(0x5a4028), straw: flat(0xd8c070) };
+    const placeLocal = (o, u, v, ry = 0) => { const p = at(u, v); o.position.set(p.x, heightAt(p.x, p.z), p.z); o.rotation.y = ANG + ry; o.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); scene.add(o); return o; };
+    // a fence round a local rectangle, with a gap (the gate) in the middle of one side: 0 = v0 side, 1 = u1, 2 = v1, 3 = u0
+    const fence = (u0, u1, v0, v1, gateSide, gateW = 1.6) => {
+        const C = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+        for (let k = 0; k < 4; k++) {
+            const [a0, b0] = C[k], [a1, b1] = C[(k + 1) % 4], len = Math.hypot(a1 - a0, b1 - b0), n = Math.max(1, Math.round(len / 1.6));
+            for (let j = 0; j < n; j++) {
+                const t0 = j / n, t1 = (j + 1) / n, mid = (t0 + t1) / 2;
+                const pu = a0 + (a1 - a0) * t0, pv = b0 + (b1 - b0) * t0, P = at(pu, pv), py = heightAt(P.x, P.z);
+                const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.15, 0.14), farmMat.dark); post.position.set(P.x, py + 0.5, P.z); post.castShadow = true; scene.add(post);
+                addCollider({ x: P.x, z: P.z, r: 0.2, kind: 'hop' }, 1.1);
+                if (k === gateSide && Math.abs(mid - 0.5) * len < gateW / 2 + 0.8) continue;
+                const Q = at(a0 + (a1 - a0) * t1, b0 + (b1 - b0) * t1), qy = heightAt(Q.x, Q.z), l = Math.hypot(Q.x - P.x, Q.z - P.z);
+                for (const hr of [0.45, 0.85]) { const rail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.1, l), farmMat.wood); rail.position.set((P.x + Q.x) / 2, (py + qy) / 2 + hr, (P.z + Q.z) / 2); rail.rotation.y = Math.atan2(Q.x - P.x, Q.z - P.z); rail.castShadow = true; scene.add(rail); }
+                for (let q2 = 0.25; q2 < 1; q2 += 0.25) { const M2 = at(a0 + (a1 - a0) * (t0 + (t1 - t0) * q2), b0 + (b1 - b0) * (t0 + (t1 - t0) * q2)); addCollider({ x: M2.x, z: M2.z, r: 0.25, kind: 'hop' }, 1.1); }
+            }
+        }
+    };
+    // the paddock (the horse waits here at first), its water trough and a hay rack
+    const PAD = { u0: -34.5, u1: -26, v0: -1.5, v1: 7.5 };
+    fence(PAD.u0, PAD.u1, PAD.v0, PAD.v1, 1, 2.2);
+    { const g = new THREE.Group(); const tr = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.45, 0.6), farmMat.dark); tr.position.y = 0.22; g.add(tr);
+      const wt = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.05, 0.45), flat(0x3a6a8a, { roughness: 0.2 })); wt.position.y = 0.42; g.add(wt); placeLocal(g, -33.4, 1.5, Math.PI / 2);
+      const p = at(-33.4, 1.5); addCollider({ x: p.x, z: p.z, r: 0.5, kind: 'hop' }, 0.5);
+      const hay = new THREE.Group(); const bale = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.55, 0.7), farmMat.straw); bale.position.y = 0.28; hay.add(bale);
+      const b2 = bale.clone(); b2.position.set(0.15, 0.82, 0); b2.rotation.y = 0.3; hay.add(b2); placeLocal(hay, -33.2, 5.6, 0.2);
+      const h2 = at(-33.2, 5.6); addCollider({ x: h2.x, z: h2.z, r: 0.6, kind: 'hop' }, 1.1); }
+    const PADDOCK = at((PAD.u0 + PAD.u1) / 2, (PAD.v0 + PAD.v1) / 2);
+    map.spawns.paddock = { x: PADDOCK.x, z: PADDOCK.z, facing: 0 };
+    // the garden: four raised beds behind a low fence — carrots, cabbages, potatoes, beans on poles
+    const GAR = { u0: -34, u1: -26.5, v0: -11.5, v1: -4.5 };
+    fence(GAR.u0, GAR.u1, GAR.v0, GAR.v1, 1, 1.4);
+    const leafG = flat(0x4f8a3a), leafL = flat(0x7ab04a), carrotTop = flat(0x5aa03a), cabbage = flat(0x8ab858), bean = flat(0x3f7a30), pole = flat(0x8a6a44);
+    for (let b = 0; b < 4; b++) {
+        const g = new THREE.Group(), bu = -32.6 + b * 1.85, bv = -8;
+        const bed = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.22, 5.2), farmMat.soil); bed.position.y = 0.11; g.add(bed);
+        for (const sx of [-1, 1]) { const edge = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.26, 5.3), farmMat.wood); edge.position.set(sx * 0.57, 0.13, 0); g.add(edge); }
+        for (let i = 0; i < 9; i++) for (const sx of [-0.25, 0.25]) {
+            const z0 = -2.2 + i * 0.55;
+            if (b === 0) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.3, 4), carrotTop); c.position.set(sx, 0.36, z0); g.add(c); }
+            else if (b === 1) { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17, 0), i % 2 ? cabbage : leafL); c.position.set(sx, 0.32, z0); c.scale.y = 0.75; g.add(c); }
+            else if (b === 2) { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(0.15, 0), leafG); c.position.set(sx, 0.32, z0); c.scale.set(1, 0.6, 1); g.add(c); }
+            else if (i % 2 === 0) { const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 1.4, 4), pole); pl.position.set(sx, 0.9, z0); g.add(pl); const vine = new THREE.Mesh(new THREE.ConeGeometry(0.12, 1.0, 5), bean); vine.position.set(sx, 0.75, z0); g.add(vine); }
+        }
+        placeLocal(g, bu, bv);
+        const p0 = at(bu, bv - 1.6), p1 = at(bu, bv + 1.6); spots.push({ type: 'garden', x: (p0.x + p1.x) / 2, z: (p0.z + p1.z) / 2 });
+    }
+    // the henhouse: a little timber coop on legs with a ramp, nest boxes, and the cow's lean-to beside it, in a fenced yard
+    const HEN = { u0: -25, u1: -19.5, v0: -2, v1: 6.5 };
+    fence(HEN.u0, HEN.u1, HEN.v0, HEN.v1, 0, 1.6);
+    { const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.3, 1.6), farmMat.wood); body.position.y = 1.15; g.add(body);
+      for (const [lx, lz] of [[-1, -0.7], [1, -0.7], [-1, 0.7], [1, 0.7]]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 0.12), farmMat.dark); leg.position.set(lx, 0.25, lz); g.add(leg); }
+      for (const sx of [-1, 1]) { const r = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.08, 1.15), farmMat.roof); r.position.set(0, 2.02, sx * 0.48); r.rotation.x = sx * 0.55; g.add(r); }
+      const ramp = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.05, 1.2), farmMat.dark); ramp.position.set(0.5, 0.35, -1.25); ramp.rotation.x = -0.45; g.add(ramp);
+      const door = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.45, 0.04), farmMat.dark); door.position.set(0.5, 0.8, -0.81); g.add(door);
+      for (const nx of [-0.9, -0.45]) { const nest = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 0.4), farmMat.straw); nest.position.set(nx, 0.95, -0.95); g.add(nest);
+          for (let e = 0; e < 2; e++) { const egg = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), flat(0xe8d8b8)); egg.scale.y = 1.3; egg.position.set(nx - 0.08 + e * 0.15, 1.12, -0.95); g.add(egg); } }
+      placeLocal(g, -21.2, 4.6, Math.PI);
+      const c = at(-21.2, 4.6); addCollider({ x: c.x, z: c.z, r: 1.25, kind: 'wall' }, 2.2);
+      const nestAt = at(-21.2, 3.5); spots.push({ type: 'nest', x: nestAt.x, z: nestAt.z });
+      // the cow's lean-to: a roof on posts over a hay manger, a stool and a pail
+      const lean = new THREE.Group();
+      for (const [px, pz, ph] of [[-1.3, -0.9, 2.0], [1.3, -0.9, 2.0], [-1.3, 0.9, 1.6], [1.3, 0.9, 1.6]]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, ph, 0.14), farmMat.dark); post.position.set(px, ph / 2, pz); lean.add(post); }
+      const lr = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.08, 2.3), farmMat.roof); lr.position.set(0, 1.85, 0); lr.rotation.x = 0.2; lean.add(lr);
+      const manger = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.5, 0.5), farmMat.dark); manger.position.set(0, 0.4, 0.75); lean.add(manger);
+      const hay = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.12, 0.4), farmMat.straw); hay.position.set(0, 0.68, 0.75); lean.add(hay);
+      const pail = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.13, 0.3, 8), farmMat.wood); pail.position.set(0.9, 0.15, -0.3); lean.add(pail);
+      const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.06, 8), farmMat.wood); stool.position.set(0.4, 0.3, -0.3); lean.add(stool);
+      const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 4), farmMat.dark); sl.position.set(0.4, 0.15, -0.3); lean.add(sl);
+      placeLocal(lean, -22.4, 0.2, 0);
+      const mg = at(-22.4, 0.95); addCollider({ x: mg.x, z: mg.z, r: 0.45, kind: 'hop' }, 0.8);
+      const milk = at(-21.6, -0.1); spots.push({ type: 'milking', x: milk.x, z: milk.z }); }
+    const HENHOUSE = at((HEN.u0 + HEN.u1) / 2, (HEN.v0 + HEN.v1) / 2), GARDEN = at((GAR.u0 + GAR.u1) / 2, (GAR.v0 + GAR.v1) / 2);
     map.gatherSpots = spots;
 
     // ---------- a campfire a few steps from the start ----------
@@ -615,6 +697,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
             { name: 'Standing Stones', x: STONES.x, z: STONES.z, icon: 'stones' },
             { name: 'The Lake', x: LAKE.x, z: LAKE.z, icon: 'water' },
             { name: 'Well', x: WELL.x, z: WELL.z, icon: 'water' },
+            { name: 'Henhouse', x: HENHOUSE.x, z: HENHOUSE.z, icon: 'dot' }, { name: 'Garden', x: GARDEN.x, z: GARDEN.z, icon: 'dot' }, { name: 'Paddock', x: PADDOCK.x, z: PADDOCK.z, icon: 'dot' },
             { name: 'Campfire', x: map.campfire.pos.x, z: map.campfire.pos.z, icon: 'fire' },
             { name: '→ Whisper-Wood', x: ARCH.x, z: ARCH.z, icon: 'gate' },
             { name: '→ Thaloria', x: ARCH_THALORIA.x, z: ARCH_THALORIA.z, icon: 'gate' },
