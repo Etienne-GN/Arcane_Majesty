@@ -11,6 +11,15 @@ import { settings } from '../../engine/settings.js';
 import { V2_MODELS } from './v2/index.js';
 import { buildBase } from './v2/base.js';
 import { wardrobeOutfit, RIGID_SLOTS } from './v2/wardrobe.js';
+import { shapeInPlace } from './v2/props.js';
+
+// The pieces a character is dressed in (2026-12-02, SCULPTOR_EVERYTHING_PLAN step 5): each hair style, beard, the elven ears
+// and every Forge part is shaped in the Sculptor in a layer of its own (hair_<style>, beard_<style>, ears_elven,
+// piece_<slot>_<id>), replayed onto its meshes in place before the rig is baked. The Sculptor builds a character with the
+// piece on and takes its meshes as they stand (setPieceCapture) instead of shaping them.
+let pieceCapture = null;
+export function setPieceCapture(fn) { pieceCapture = fn; }
+const newMeshes = (holder, fn) => { const was = new Set(); holder.traverse(o => { if (o.isMesh) was.add(o); }); fn(); const out = []; holder.traverse(o => { if (o.isMesh && !was.has(o)) out.push(o); }); return out; };
 
 const mat = (color, opts = {}) =>
     new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.85, ...opts });
@@ -83,6 +92,7 @@ export function createCharacter(lookIn = DEFAULT_LOOK) {
     };
     M.ear = M.skin.clone();
     const elvenEars = [];
+    const pieces = [];   // { key: its layer, meshes } — shaped (or captured) just before the rig is baked
 
     // Local forward is +z; the character's left is +x.
     const root = new THREE.Group();
@@ -136,7 +146,7 @@ export function createCharacter(lookIn = DEFAULT_LOOK) {
     const skull = mesh(new THREE.SphereGeometry(0.12, 12, 10), M.skin, 0, 0.13, 0);
     skull.scale.set(0.92, 1.08, 1);
     head.add(skull);
-    if (!bodyDef.wolf) buildFacialHair(L.facialHair.style, head, M.stubble);
+    if (!bodyDef.wolf) pieces.push({ key: `beard_${L.facialHair.style}`, meshes: newMeshes(head, () => buildFacialHair(L.facialHair.style, head, M.stubble)) });
     head.add(mesh(new THREE.BoxGeometry(0.022, 0.05, 0.03), M.skin, 0, 0.12, 0.118));            // nose
     for (const s of [1, -1]) {
         head.add(mesh(new THREE.SphereGeometry(0.016, 6, 5), M.eye, s * 0.042, 0.15, 0.103));
@@ -164,7 +174,8 @@ export function createCharacter(lookIn = DEFAULT_LOOK) {
         const tail = mesh(new THREE.ConeGeometry(0.07, 0.55, 6), M.skin, 0, -0.05, -0.2); tail.rotation.x = -2.3; hips.add(tail);
     }
     const covered = COVERING_HEADGEAR.has(L.parts.headgear?.id);
-    if (!bodyDef.wolf) buildHair(covered ? 'short' : L.hair.style, head, M.hair);
+    if (!bodyDef.wolf) { const st = covered ? 'short' : L.hair.style; pieces.push({ key: `hair_${st}`, meshes: newMeshes(head, () => buildHair(st, head, M.hair)) }); }
+    if (elvenEars.length) pieces.push({ key: 'ears_elven', meshes: elvenEars.map(([ear]) => ear) });
 
     // ---- arms: bare skin; sleeves/bracers are parts ----
     const arms = {};
@@ -226,7 +237,9 @@ export function createCharacter(lookIn = DEFAULT_LOOK) {
         const def = partDef(slot, entry.id); if (!def) continue;
         const colors = { ...(def.colors ?? {}), ...(entry.colors ?? {}) };
         const before = new Set(spine.children);
-        const res = def.build({ ...ctx, colors, slot, entry, mat: (c, o) => { const m = ctx.mat(c, o); keepMats.add(m); return m; } });
+        let res = null;
+        const made = newMeshes(root, () => { res = def.build({ ...ctx, colors, slot, entry, mat: (c, o) => { const m = ctx.mat(c, o); keepMats.add(m); return m; } }); });
+        pieces.push({ key: `piece_${slot}_${entry.id}`, meshes: made });
         if (res?.update) hooks.push(res.update);
         if (slot === 'shoulders' && v2?.mesh) {   // (2026-11-26: seated on this body's own shoulders — the classic spot is a fixed 0.25 m out, 0.52 up)
             const sh = v2Shoulder(v2.mesh);
@@ -242,7 +255,8 @@ export function createCharacter(lookIn = DEFAULT_LOOK) {
         const def = partDef(slot, entry.id);
         if (!def) continue;   // unknown slot content from an old look: skip it
         const colors = { ...(def.colors ?? {}), ...(entry.colors ?? {}) };
-        const res = def.build({ ...ctx, colors, slot, entry });
+        let res = null;
+        pieces.push({ key: `piece_${slot}_${entry.id}`, meshes: newMeshes(root, () => { res = def.build({ ...ctx, colors, slot, entry }); }) });
         if (res?.update) hooks.push(res.update);
     }
 
@@ -254,6 +268,7 @@ export function createCharacter(lookIn = DEFAULT_LOOK) {
     let crystal = null, tip = null, offTip = null, mainType = 'fists', offType = null;
 
     root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    for (const pc of pieces) if (pc.meshes.length) { if (pieceCapture) pieceCapture(pc.key, root, pc.meshes); else shapeInPlace(pc.key, root, pc.meshes); }
     bakeRig(root);
     if (V2) root.traverse(o => { if (o.isMesh && !o.userData.v2) o.visible = keepMats.has(o.material); });   // (the classic body, merged by bakeRig, stays hidden)
 

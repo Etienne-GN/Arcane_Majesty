@@ -321,13 +321,17 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     toggle('ref', 'Reference', () => prefs.refOn, v => { prefs.refOn = v; keep(); layoutRef(); }, 'The reference window');
     toggle('cmp', 'Compare', () => cmpOn, v => { cmpOn = v; showDress?.(); }, 'The other body beside it, from the same angle (pick it under Dress & compare)');
     toggle('hair', 'Hair', () => hairOn, v => { hairOn = v; applyHair(); hairBtn.classList.toggle('on', hairOn); });
-    toggle('eyes', 'Eyes', () => eyesOn, v => { eyesOn = v; if (faceMesh) faceMesh.visible = v && showPart.head; });
-    toggle('mouth', 'Mouth', () => mouthOn, v => { mouthOn = v; if (mouthMesh) mouthMesh.visible = v && showPart.head; });
-    for (const [id, label] of [['arms', 'Arms'], ['head', 'Head'], ['legs', 'Legs']]) toggle(id, label, () => showPart[id], v => { showPart[id] = v; applyHair(); }, `Show or hide the ${label.toLowerCase()} — to judge the body without them (their points can't be picked while hidden)`);
+    toggle('eyes', 'Eyes', () => eyesOn, v => { eyesOn = v; if (faceMesh) faceMesh.visible = v && headShown(); });
+    toggle('mouth', 'Mouth', () => mouthOn, v => { mouthOn = v; if (mouthMesh) mouthMesh.visible = v && headShown(); });
     toggle('wire', 'Wireframe', () => prefs.wireOn, v => { prefs.wireOn = v; keep(); if (wire) wire.visible = v && !polish; });
     toggle('paintbox', 'Paint box', () => prefs.paintBox ?? true, v => { prefs.paintBox = v; keep(); layout(); }, 'The paint box (colour, brush, eraser, eyedropper) — floating at the bottom left on a phone');
     toggle('pad', 'Pad', () => prefs.padOn, v => { prefs.padOn = v; keep(); layout(); }, 'The navigation pad (turn, move, zoom with buttons)');
     toggle('polish', 'Polish', () => polish, v => setPolish(v), 'The model as in the game: no points, no wireframe');
+    // Parts (2026-12-02, the user: "make each body part togglable — human models AND animals and mobs"): one switch per
+    // part the loaded body is built from (its sections: head, face, ears, arms, legs, tail, wings…; an object: each piece),
+    // rebuilt whenever another body is loaded (fillParts) — a hidden part's points can't be picked
+    make('h4', '', panel, 'Parts');
+    const partRow = make('div', 'pe-row pe-parts', panel);
     // Dress & compare (2026-11-27, the user: "test dress my model in the sculptor, and display it in the compare too"): the
     // edited body's dress (painted on: every edit still lands), and what the Compare shows — any subject, its own dress
     make('h4', '', panel, 'Dress & compare');
@@ -379,9 +383,10 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     const sizeRow = make('div', 'pe-row', sizeBox);
     button(sizeRow, 'Apply size', async () => { const v = ['w', 'h', 'd'].map(k => +sizeIn[k].inp.value); info.textContent = 'Saving the size…'; await saveTo(B?.alt?.layer === layer ? B.alt.name : null, null, { '@size': v }); }, 'Save these sizes into its layer (the game builds it so)');
     button(sizeRow, 'Reset', () => { for (const k of ['w', 'h', 'd']) { sizeIn[k].inp.value = 1; sizeIn[k].inp.oninput(); } }, 'Back to its own sizes (then Apply)');
-    const isProp = () => /^(prop|weapon|tree|house)_/.test(layer ?? '');
+    const isProp = () => /^(prop|weapon|tree|house|piece|hair|beard|ears)_/.test(layer ?? '');   // (framed whole: an object, a piece of a character)
+    const hasSize = () => /^(prop|weapon|tree|house)_/.test(layer ?? '');   // (the size sliders: the objects rebuilt whole in the game)
     async function showSize() {
-        sizeH4.style.display = sizeBox.style.display = isProp() ? '' : 'none'; if (!isProp() || !B) return;
+        sizeH4.style.display = sizeBox.style.display = hasSize() ? '' : 'none'; if (!hasSize() || !B) return;
         const L = await readL(layer).catch(() => ({})), v = Array.isArray(L?.['@size']) ? L['@size'] : [1, 1, 1];
         ['w', 'h', 'd'].forEach((k, i) => { sizeIn[k].inp.value = v[i]; sizeIn[k].inp.oninput(); });
     }
@@ -609,8 +614,10 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     }
     async function versionMenu() {
         const cur = B?.alt?.layer === layer ? B.alt.name : '';
-        const what = prompt(`Versions of the ${LAYER_LABEL[layer]} layer${cur ? ` (showing "${cur}")` : ''}:\n1 — save the work as a new alternate${cur ? '\n2 — make this alternate the active layer\n3 — delete this alternate' : ''}`, '1');
-        if (what === '1') { const name = (prompt('Name of the new alternate (a-z, 0-9, _ or -):') ?? '').trim().toLowerCase(); if (name) await saveTo(name); }
+        const nm = LAYER_LABEL[layer] ?? layer, canClone = !!B?.clone && layer !== 'override';
+        const what = prompt(`Versions of the ${nm} layer${cur ? ` (showing the variant "${cur}")` : ''}:\n1 — save the work as a new variant${cur ? '\n2 — make this variant the active one (the game uses it)\n3 — delete this variant' : ''}${canClone ? '\n4 — save the work as a clone (a new thing of its own, in the Library)' : ''}`, '1');
+        if (what === '1') { const name = (prompt('Name of the new variant (a-z, 0-9, _ or -):') ?? '').trim().toLowerCase(); if (name) await saveTo(name); }
+        else if (what === '4' && canClone) await saveAsClone();
         else if (what === '2' && cur) {
             if (sessionMoves() > 0 && !confirm('Unsaved moves will be lost. Make it active anyway?')) return;
             const r = await fetch('/api/v2alts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'activate', layer, alt: cur }) });
@@ -642,17 +649,34 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     // (2026-11-27, the user: "remove arms, remove head, remove legs — so I can make sure the body looks like I want"): each
     // point's part, from the section it was built in (its structural key: 'arms.…', 'legs.…', 'head.…'); a face goes when
     // all its corners are in a hidden part (the faces joining a part to the torso stay: no holes in the body)
-    const PART = { arms: 'arms', legs: 'legs', feet: 'legs', head: 'head', hair: 'head', nose: 'head', ears: 'head', face: 'head', mouth: 'head', eyes: 'head', brows: 'head' };
-    const showPart = { arms: true, head: true, legs: true };
-    let partOf = [];
-    const hiddenPt = i => (!hairOn && T.hair?.[i]) || (partOf[i] && !showPart[partOf[i]]);
+    const PART_LABEL = { torso: 'Torso', body: 'Body', legs: 'Legs', feet: 'Feet', arms: 'Arms', head: 'Head', face: 'Face', ears: 'Ears', hair: 'Hair', nose: 'Nose', mouth: 'Mouth', eyes: 'Eyes', brows: 'Brows', tail: 'Tail', wings: 'Wings', mane: 'Mane', horns: 'Horns', neck: 'Neck' };
+    const showPart = {};   // part id → false when hidden (missing: shown)
+    let partOf = [], partList = [];
+    const partId = t => { const s2 = (t ?? '').split('.'); return s2[0] === 'prop' ? `prop.${s2[1]}` : s2[0] || null; };
+    const hiddenPt = i => (!hairOn && T.hair?.[i]) || (partOf[i] && showPart[partOf[i]] === false);
+    const headShown = () => showPart.head !== false && showPart.face !== false;
+    function fillParts() {   // the switches for the parts of the body now loaded
+        partRow.replaceChildren();
+        const names = bodyMesh?.userData.partNames ?? [];
+        const label = id => (id.startsWith('prop.') ? (names[+id.slice(5)] || `Piece ${+id.slice(5) + 1}`) : PART_LABEL[id] ?? id.replace(/^./, c => c.toUpperCase()));
+        // one switch per label (pieces of the same name together); unnamed pieces, when there are many (a big mob), in tens
+        const groups = new Map(), unnamed = partList.filter(id => id.startsWith('prop.') && !names[+id.slice(5)]);
+        for (const id of partList) {
+            let lb = label(id);
+            if (unnamed.length > 24 && unnamed.includes(id)) { const k = Math.floor(unnamed.indexOf(id) / 10); lb = `Pieces ${k * 10 + 1}–${Math.min(unnamed.length, k * 10 + 10)}`; }
+            if (!groups.has(lb)) groups.set(lb, []); groups.get(lb).push(id);
+        }
+        for (const [lb, ids] of groups) { const shown = () => ids.some(id => showPart[id] !== false); const b = button(partRow, lb, () => { const v = !shown(); for (const id of ids) showPart[id] = v; b.classList.toggle('on', shown()); applyHair(); }, `Show or hide: ${lb} (hidden: its points can't be picked)`); b.classList.add('pe-sw'); b.classList.toggle('on', shown()); }
+        if (partList.length > 2) for (const [t, v] of [['All', true], ['None', false]]) { const b = button(partRow, t, () => { for (const id of partList) showPart[id] = v; fillParts(); applyHair(); }, v ? 'Show every part' : 'Hide every part'); b.classList.add('pe-sw'); }
+    }
     function applyHair() {
         if (!T) return;
-        const pm = bodyMesh.userData.points; partOf = T.keys.map(k => PART[(pm?.get(k)?.t ?? '').split('.')[0]] ?? null);
-        const any = !hairOn || Object.values(showPart).some(v => !v);
+        const pm = bodyMesh.userData.points; partOf = T.keys.map(k => partId(pm?.get(k)?.t));
+        const list = [...new Set(partOf.filter(Boolean))]; if (list.join() !== partList.join()) { partList = list; fillParts(); }
+        const any = !hairOn || partList.some(id => showPart[id] === false);
         const idx = !any ? T.idx : T.idx.filter((_, n, a) => { const b = n - (n % 3); return !(hiddenPt(a[b]) && hiddenPt(a[b + 1]) && hiddenPt(a[b + 2])); });
         geo.setIndex(idx); if (sel >= 0 && hiddenPt(sel)) sel = -1;
-        if (faceMesh) faceMesh.visible = eyesOn && showPart.head; if (mouthMesh) mouthMesh.visible = mouthOn && showPart.head;
+        if (faceMesh) faceMesh.visible = eyesOn && headShown(); if (mouthMesh) mouthMesh.visible = mouthOn && headShown();
         if (wire) { const wg = new THREE.BufferGeometry(); wg.setAttribute('position', geo.attributes.position); wg.setIndex(idx); wire.geometry = wg; }   // (the wireframe keeps its own copy of the faces: a new one, without the hair's)
         buildDots(); describe();
     }
@@ -835,7 +859,23 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         if (!confirm('Remove this point (and its mirror)? It merges into its nearest neighbour; ⤺ Save takes it back.')) return;
         topoOp('remove', i, nb.reduce((a, j) => (d(j) < d(a) ? j : a)));
     }
-    async function saveTo(alt, topoAdd = null, replace = null) {   // alt: the alternate to write (null: the active layer); topoAdd: points added/removed; replace: entries to set as they are
+    // Save as a clone (2026-12-02, the user: "save clones of items … for all the mobs, the props, the equipment, the clothing
+    // and weapons"): a new Library entry built like this one, its own layer starting as this layer with the work done here
+    async function saveAsClone() {
+        const C = B?.clone; if (!C) { info.textContent = 'A person is cloned in the Library (a new cast member).'; return; }
+        const name = (prompt(`A name for the clone of ${C.name}:`, `${C.name} (copy)`) ?? '').trim(); if (!name) return;
+        const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 34) || 'clone';
+        const lib = await fetch('/api/library').then(r => (r.ok ? r.json() : [])).catch(() => []);
+        const taken = new Set([...lib.map(c => c.id), ...Object.keys(alts), ...subjects.map(([v]) => v.split(':')[0])]);
+        let id = /^[a-z]/.test(slug) ? slug : `c_${slug}`, n = 2; while (taken.has(id)) id = `${slug.slice(0, 30)}_${n++}`;
+        const entry = { id, name, base: C.base, sculpt: C.sculpt, cls: C.cls, scale: 1, created: new Date().toISOString() };
+        const r = await fetch('/api/library', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(entry) });
+        if (!r.ok) { info.textContent = `Clone refused: ${(await r.json().catch(() => ({}))).error ?? r.status}`; return; }
+        if (!await saveTo(null, null, null, id)) return;
+        info.textContent = `"${name}" saved as a clone (${id}) — opening it…`;
+        setTimeout(() => B.go({ [B.slotKey]: `${id}:new`, edit: who, layer: id }), 700);
+    }
+    async function saveTo(alt, topoAdd = null, replace = null, into = null) {   // (into: another layer to write the result to — a new clone's own)   // alt: the alternate to write (null: the active layer); topoAdd: points added/removed; replace: entries to set as they are
         // (2026-11-26: saved into the chosen shape layer, as offsets in each point's bone frame, so they land on every body
         // that stacks it whatever its proportions.) The body's total offset from its plain build, less what the other layers
         // of its stack already give, is the chosen layer's entry. Merged into the layer as this body has it (a new alternate
@@ -858,8 +898,9 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         if (topoAdd) points['@topo'] = [...(points['@topo'] ?? []), ...topoAdd];
         if (replace) Object.assign(points, replace);
         if (Array.isArray(points['@topo']) && !points['@topo'].length) delete points['@topo'];
-        const r = await writeL(layer, points, alt);
-        const where = `the ${LAYER_LABEL[layer] ?? layer} layer` + (alt ? ` (alternate "${alt}")` : '');
+        const r = await writeL(into ?? layer, points, into ? null : alt);
+        if (into) { if (!r.ok) info.textContent = `Save refused: ${(await r.json().catch(() => ({}))).error ?? r.status}`; return r.ok; }
+        const where = `the ${LAYER_LABEL[layer] ?? layer} layer` + (alt ? ` (variant "${alt}")` : '');
         info.textContent = r.ok ? `Saved ${changed} moved points into ${where}…` : `Save refused: ${(await r.json().catch(() => ({}))).error ?? r.status}`;
         if (r.ok) { if (!alt && await B.live?.(layer)) { info.textContent = `Saved ${changed} moved points into ${where} — applied live.`; countSaves(); } else setTimeout(() => B.go({ edit: who, layer, alt: alt ? `${layer}:${alt}` : null }), 700); }
     }

@@ -5,7 +5,10 @@
 // ?who=base (the two base bodies), ?who=seraphina (classic beside v2). The base bodies can be reshaped in the point editor,
 // with the other side shown beside it from the same angle (the compare) and the reference sheet, each on or off.
 import * as THREE from 'three';
-import { createCharacter } from '../content/models/character.js';
+import { createCharacter, setPieceCapture } from '../content/models/character.js';
+import { PART_CATALOG } from '../content/models/parts/index.js';
+import { HAIR_STYLES, FACIAL_STYLES } from '../content/models/parts/hair.js';
+import { RIGID_SLOTS } from '../content/models/v2/wardrobe.js';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createPointEditor } from './pointEditor.js';
@@ -17,11 +20,13 @@ import seraphinaRebel from '../content/cast/seraphina_rebel.json';
 import eldrin from '../content/cast/eldrin.json';
 import anya from '../content/cast/anya.json';
 import { layerFromPositions } from '../content/models/v2/skin.js';
-import { applyLayer } from '../content/models/v2/base.js';
+import { applyLayer, LAYERS } from '../content/models/v2/base.js';
 import { applyPalette } from '../content/palette.js';
 import { NAMES as BEAST_NAMES } from '../content/actors/beast.js';
 
 const CAST = { seraphina, seraphina_rebel: seraphinaRebel, eldrin, anya }, Q = new URLSearchParams(location.search);
+// the Library's class for a clone made in the Sculptor (2026-12-02), by the layer it is shaped in
+const CLS_OF = layer => (/^weapon_/.test(layer) ? ['Equipment', 'Weapons'] : /^tree_/.test(layer) ? ['World', 'Trees'] : /^house_/.test(layer) ? ['World', 'Houses'] : /^(piece|hair|beard|ears)_/.test(layer) ? ['Equipment', 'Pieces'] : ['World', 'Props']);
 const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.shadowMap.enabled = true;
 renderer.outputColorSpace = THREE.SRGBColorSpace; document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x3c3c40);
@@ -51,7 +56,7 @@ const CREATURES = { wolf: { name: 'Wolf', build: () => import('../content/actors
 // the animals (animals.js), each kind its own subject and layer
 for (const [k, n] of Object.entries({ rabbit: 'Rabbit', forest_fox: 'Fox', feral_boar: 'Feral boar', black_bear: 'Black bear', grizzly_bear: 'Grizzly bear', sheep: 'Sheep', cow: 'Cow', pig: 'Pig', goat: 'Goat', chicken: 'Chicken', crow: 'Crow', squirrel: 'Squirrel', chipmunk: 'Chipmunk', rat: 'Rat', dog: 'Dog', snake: 'Snake', crocodile: 'Crocodile' }))
     CREATURES[k] = { name: n, build: () => import('../content/actors/animals.js').then(m => m.build(k)) };
-for (const [id, c] of Object.entries(CREATURES)) SUBJECTS[id] = { name: c.name, sex: id, creature: c, vers: ['new'] };
+for (const [id, c] of Object.entries(CREATURES)) SUBJECTS[id] = { name: c.name, sex: id, layer: id, creature: c, vers: ['new'], cloneAs: { base: id, cls: ['Creatures', 'Animals'] } };
 // the mobs on the human body (2026-11-27): a shadow soldier wears the male base — shaping it edits the Male layer, shared
 // The Library's clones (2026-11-27, the user: "I made a clone of the fox, named car — can I edit it in the Sculptor?"): each
 // creature clone a subject of its own, shaped in its own layer (its id) — made, if it has none yet, as a copy of its base's,
@@ -84,7 +89,7 @@ for (const c of LIBRARY) {
 // weapon_<type>, tree_<kind>, house_<preset>) — points, paint and sizes; the game takes props and weapons in that shape
 {
     const P = () => import('../content/models/v2/props.js');
-    const subj = (layer, name, make) => { SUBJECTS[layer] = { name, sex: layer, vers: ['new'], creature: { name, build: async () => { const { buildPropLayered } = await P(); return buildPropLayered(layer, await make()); } } }; };
+    const subj = (layer, name, make) => { const buildWith = async L => { const { buildPropLayered } = await P(); return buildPropLayered(L, await make()); }; SUBJECTS[layer] = { name, sex: layer, layer, buildWith, cloneAs: { base: layer, cls: CLS_OF(layer) }, vers: ['new'], creature: { name, build: () => buildWith(layer) } }; };
     const title = s2 => s2.replace(/(^|_)([a-z])/g, (m, a2, b) => `${a2 ? ' ' : ''}${b.toUpperCase()}`);
     const B2 = () => import('../content/models/buildings.js'), Wp = () => import('../content/models/weapons.js'), Fl = () => import('../content/models/flora.js'), Ch = () => import('../game/chest.js');
     for (const k of ['barrel', 'crate', 'fence', 'stone_wall', 'ruin_wall', 'bench', 'stall', 'cart', 'well', 'lamp', 'signpost', 'boat', 'pier', 'steps', 'arch', 'column', 'pedestal', 'runestone', 'weeping_stone', 'heap', 'flowers', 'rails', 'chimney', 'platform', 'golem', 'keeper', 'crucible'])
@@ -98,6 +103,35 @@ for (const c of LIBRARY) {
     const HOUSES = { cottage: {}, townhouse: { w: 7, d: 6, h: 6, chimney: true, lantern: true }, stone_house: { stone: true, roof: 0x4a4a52 }, inn: { w: 9, d: 7, h: 5.5, sign: 'inn', lantern: true }, ruin: { roofType: 'ruin' } };
     for (const [k, o] of Object.entries(HOUSES)) subj(`house_${k}`, `House · ${title(k)}`, async () => { const { buildHouse } = await B2(); return () => buildHouse(o); });
 }
+// The pieces a character wears (2026-12-02, SCULPTOR_EVERYTHING_PLAN step 5, the user: "ears, hairs, beards, cloths,
+// everything"): each built on a plain character (the male base, nothing else on), its meshes taken as they stand on him
+// (character.js setPieceCapture) and wrapped — shaped in its own layer, which the game replays onto that piece wherever it
+// is worn. The rigid gear (headgear, shoulders, belt, neck, cape, back, accessory) as on the new bodies; the garments
+// (torso, legs, feet, arms) as the classic models wear them.
+{
+    const plain = extra => ({ body: { preset: 'adult_male', race: 'human', skin: '#e2b590' }, hair: { style: 'bald' }, facialHair: { style: 'none' }, parts: { ...Object.fromEntries(Object.keys(PART_CATALOG).map(k => [k, { id: 'none' }])), right: { id: 'none' }, left: { id: 'none' } }, ...extra });
+    const piece = (layer, name, look, mode) => {
+        const buildWith = async L => {
+            const { buildPropLayered, wrapForSculptor } = await import('../content/models/v2/props.js');
+            const make = () => {
+                let got = null; const was = settings.charModels; settings.charModels = mode;
+                setPieceCapture((k, root, meshes) => { if (k !== layer || got) return; got = wrapForSculptor(root, meshes); got.traverse(o => { if (o.isMesh) o.geometry = o.geometry.clone(); }); });
+                try { createCharacter(look()); } finally { setPieceCapture(null); settings.charModels = was; }
+                return got ?? new THREE.Group();
+            };
+            return buildPropLayered(L, make);
+        };
+        SUBJECTS[layer] = { name, sex: layer, layer, buildWith, cloneAs: { base: layer, cls: CLS_OF(layer) }, vers: ['new'], creature: { name, build: () => buildWith(layer) } };
+    };
+    const tc = s2 => s2.replace(/(^|_)([a-z])/g, (m, a2, b) => `${a2 ? ' ' : ''}${b.toUpperCase()}`);
+    for (const st of HAIR_STYLES) if (st !== 'bald') piece(`hair_${st}`, `Hair · ${tc(st)}`, () => plain({ hair: { style: st, color: '#4a3020' } }), 'new');
+    for (const st of FACIAL_STYLES) if (st !== 'none') piece(`beard_${st}`, `Beard · ${tc(st)}`, () => plain({ facialHair: { style: st, color: '#4a3020' } }), 'new');
+    piece('ears_elven', 'Ears · Elven', () => plain({ body: { preset: 'adult_male', race: 'aurorian', skin: '#f4e6d8' } }), 'new');
+    for (const [slot, list] of Object.entries(PART_CATALOG)) for (const d of list ?? []) {
+        if (!d?.id || d.id === 'none') continue;
+        piece(`piece_${slot}_${d.id}`, `${tc(slot)} · ${d.label ?? tc(d.id)}`, () => { const lk = plain(); lk.parts[slot] = { id: d.id }; return lk; }, RIGID_SLOTS.includes(slot) ? 'new' : 'classic');
+    }
+}
 // Every mob (2026-11-27, the user: "continue adding all the mobs to the sculptor"): built as the game builds it (the same
 // create functions as the Bestiary, on a flat stand-in ground), still on the stage. The ones already on a v2 body (the
 // shadow soldiers, the Cursed Knight: the male body) can be shaped — the rest are shown until each has its own v2 body.
@@ -109,15 +143,37 @@ const mobOf = make => async () => {
     return { root: holder };
 };
 const beasts = () => import('../content/actors/beast.js');
+// (2026-12-02, SCULPTOR_EVERYTHING_PLAN step 4) a beast not on a v2 body is wrapped — every mesh of its body a piece, shaped in
+// its own layer mob_<kind> (the game replays it onto the body in place: beast.js shapeInPlace); one on a v2 body is shaped
+// through that body's own layer, as before
+const hasV2 = root => { let f = false; root.traverse(o => { if (o.userData?.editSex) f = true; }); return f; };
+const beastWith = (id, L) => beasts().then(async m => {
+    if (hasV2(m.beastBody(id).root)) return mobOf(h => m.createBeasts({ scene: h, map: MOB_MAP, rng: Math.random, type: id, posts: [{ x: 0, z: 0 }], ...(L !== `mob_${id}` ? { layer: L } : {}) }))();
+    const { buildPropLayered, wrapForSculptor } = await import('../content/models/v2/props.js');
+    const out = buildPropLayered(L, () => wrapForSculptor(m.beastBody(id).root));
+    applyPalette(out.root, RECOLOR[id]); return out;
+});
+// (2026-12-02) a mob built by its own maker, wrapped whole — loadMaker() → a sync () => root, as the game builds it before
+// it shapes it (shapeInPlace in deer.js, werewolf.js, balrog.js)
+const wrapped = (layer, name, libId, loadMaker) => { const buildWith = async L => { const [mk, { buildPropLayered, wrapForSculptor }] = await Promise.all([loadMaker(), import('../content/models/v2/props.js')]); return buildPropLayered(L, () => wrapForSculptor(mk())); }; return { name, layer, buildWith, cloneAs: { base: libId, cls: ['Creatures', 'Monsters'] }, build: () => buildWith(layer) }; };
 const MOBS = {
-    ...Object.fromEntries(Object.entries(BEAST_NAMES).map(([id, n]) => [`mob_${id}`, { name: `Mob · ${n}`, build: mobOf(h => beasts().then(m => m.createBeasts({ scene: h, map: MOB_MAP, rng: Math.random, type: id, posts: [{ x: 0, z: 0 }] }))) }])),
-    mob_werewolf: { name: 'Mob · Guardian of the Wild', build: mobOf(h => import('../content/actors/werewolf.js').then(m => m.createWerewolves({ scene: h, map: MOB_MAP, rng: Math.random, den: { x: 0, z: 0 }, count: 1 }))) },
+    ...Object.fromEntries(Object.entries(BEAST_NAMES).map(([id, n]) => [`mob_${id}`, { name: `Mob · ${n}`, layer: `mob_${id}`, buildWith: L => beastWith(id, L), cloneAs: { base: id, cls: ['Creatures', 'Monsters'] }, build: () => beastWith(id, `mob_${id}`) }])),
+    mob_werewolf: wrapped('mob_werewolf', 'Mob · Guardian of the Wild', 'werewolf', () => import('../content/actors/werewolf.js').then(m => () => m.werewolfBody(true, m.WEREWOLF_COATS[0]).root)),
+    mob_werewolf_pack: wrapped('mob_werewolf_pack', 'Mob · Werewolf of the pack', 'werewolf', () => import('../content/actors/werewolf.js').then(m => () => m.werewolfBody(false, m.WEREWOLF_COATS[1]).root)),
     mob_shadow: { name: 'Mob · Shadow-man', build: mobOf(h => import('../content/actors/shadowSoldier.js').then(m => m.createShadows({ scene: h, map: MOB_MAP, rng: Math.random, posts: [{ x: 0, z: 0 }] }).list)) },
     mob_malphas: { name: 'Mob · Malphas (boss)', build: mobOf(h => import('../content/actors/malphas.js').then(m => { const b = m.createMalphas({ scene: h, map: MOB_MAP, at: { x: 0, y: 0, z: 0 }, rng: Math.random }); h.traverse(o => { if (!o.isSprite && !o.isPoints) o.visible = true; }); return [b]; })) },   // (dormant in the game until he rises: shown here)
-    mob_balrog: { name: 'Mob · The Shadow Balrog (boss)', build: mobOf(h => import('../content/models/balrog.js').then(m => { const b = m.buildBalrog(); h.add(b.root ?? b); return []; })) },
-    mob_deer: { name: 'Mob · Deer', build: mobOf(h => import('../content/actors/deer.js').then(m => [m.createDeer({ home: { x: 0, z: 0 }, stag: true, rng: Math.random, map: MOB_MAP })])) },
+    mob_balrog: wrapped('mob_balrog', 'Mob · The Shadow Balrog (boss)', 'shadow_balrog', () => import('../content/models/balrog.js').then(m => () => m.buildBalrog({ raw: true }).root)),
+    mob_deer: wrapped('mob_deer', 'Mob · Deer (stag)', 'deer', () => import('../content/actors/deer.js').then(m => () => m.buildDeer(true).root)),
+    mob_doe: wrapped('mob_doe', 'Mob · Deer (doe)', 'deer', () => import('../content/actors/deer.js').then(m => () => m.buildDeer(false).root)),
 };
-for (const [id, c] of Object.entries(MOBS)) SUBJECTS[id] = { name: c.name, creature: c, vers: ['new'], ...(id === 'mob_cursed_knight' ? { sex: 'male' } : {}) };
+for (const [id, c] of Object.entries(MOBS)) SUBJECTS[id] = { name: c.name, creature: c, vers: ['new'], ...(c.layer ? { layer: c.layer, buildWith: c.buildWith, cloneAs: c.cloneAs } : {}), ...(id === 'mob_cursed_knight' ? { sex: 'male' } : {}) };
+// Clones made in the Sculptor (2026-12-02, SCULPTOR_EVERYTHING_PLAN step 3): a Library entry { id, name, base (its Library
+// id), sculpt (the subject it is built as), cls } — built like that subject, shaped by its own layer (its id). (The animals'
+// clones go through the Library's own path above.)
+for (const c of LIBRARY) {
+    const S = c.sculpt && SUBJECTS[c.sculpt]; if (!S?.buildWith || SUBJECTS[c.id]) continue;
+    SUBJECTS[c.id] = { name: `${c.name} (clone)`, ...(S.sex ? { sex: c.id } : {}), layer: c.id, buildWith: S.buildWith, cloneAs: S.cloneAs, cloneSrc: c.sculpt, vers: ['new'], creature: { name: c.name, build: () => S.buildWith(c.id) } };
+}
 SUBJECTS.shadow_soldier = { name: 'Shadow soldier', sex: 'male', creature: { name: 'Shadow soldier', build: () => import('../content/actors/shadowSoldier.js').then(m => m.buildSoldier()) }, vers: ['new'] };
 // ?lineup=1: the six bodies side by side (man, woman, boy, girl, old man, old woman), A-pose, to judge them together
 const LINEUP = Q.get('lineup') === '1' ? ['base_male', 'base_female', 'base_boy', 'base_girl', 'base_old_man', 'base_old_woman'] : null;
@@ -137,9 +193,11 @@ const makeCreature = async S => { settings.charModels = 'new'; const d = await S
 // Alternates (other versions of a layer, layers/alt/): ?alt0=boy:round shows the left side's body with its boy layer
 // replaced by the alternate "round", ?alt1=… the right side's — the same body on both sides compares two versions
 const ALTS = await fetch('/api/v2alts').then(r => r.json()).catch(() => ({}));
-const altOf = slots.map((sl, i) => { const [layer, name] = (Q.get(`alt${i}`) ?? '').split(':'); return SUBJECTS[sl.id].sex && ALTS[layer]?.includes(name) ? { layer, name } : null; });
+const altOf = slots.map((sl, i) => { const [layer, name] = (Q.get(`alt${i}`) ?? '').split(':'); return ALTS[layer]?.includes(name) ? { layer, name } : null; });   /* (any layer's variants — a creature's, a mob's, an object's: 2026-12-02) */
 const altData = await Promise.all(altOf.map(a => a ? fetch(`/api/v2layer?layer=${a.layer}&alt=${a.name}`).then(r => r.json()) : null));
-const buildSlot = async (sl, i) => { if (SUBJECTS[sl.id].creature) return makeCreature(SUBJECTS[sl.id]); const lk = SUBJECTS[sl.id].look(); if (SUBJECTS[sl.id].sex) { const dr = dressOf(i); if (dr) lk.sculpt = { ...(lk.sculpt ?? {}), dress: dr }; else if (lk.sculpt) { delete lk.sculpt.dress; if (!Object.keys(lk.sculpt).length) delete lk.sculpt; } } if (altOf[i]) lk.sculpt = { ...(lk.sculpt ?? {}), swap: { [altOf[i].layer]: altData[i] } }; return make(sl.ver, lk); };
+// a creature or an object showing a variant: the variant's data stands in for its layer while that side is built
+const withAlt = async (i, fn) => { const a = altOf[i]; if (!a || !altData[i]) return fn(); const keep = LAYERS[a.layer]; applyLayer(a.layer, altData[i]); try { return await fn(); } finally { applyLayer(a.layer, keep ?? {}); } };
+const buildSlot = async (sl, i) => { if (SUBJECTS[sl.id].creature) return withAlt(i, () => makeCreature(SUBJECTS[sl.id])); const lk = SUBJECTS[sl.id].look(); if (SUBJECTS[sl.id].sex) { const dr = dressOf(i); if (dr) lk.sculpt = { ...(lk.sculpt ?? {}), dress: dr }; else if (lk.sculpt) { delete lk.sculpt.dress; if (!Object.keys(lk.sculpt).length) delete lk.sculpt; } } if (altOf[i]) lk.sculpt = { ...(lk.sculpt ?? {}), swap: { [altOf[i].layer]: altData[i] } }; return make(sl.ver, lk); };
 const models = await Promise.all(slots.map(buildSlot));
 // Live (2026-11-27, the user: "make the Sculptor reload less often — live"): a saved layer is read back, put into the running
 // page (applyLayer) and every body on stage that stacks it is rebuilt where it stood — no page reload
@@ -315,7 +373,7 @@ window.__lab_io = { exportBody, importBody, pointTable, bodyMesh };
 // or a sex for old links; ?layer= the layer to save into)
 // A cast character in v2 built on the base body (Eldrin) can be edited too: its own override ("This character", saved in its
 // cast file as look.sculpt.points) on top of the shared layers
-const EDITABLE = slots.map((sl, i) => ({ id: i, name: SUBJECTS[sl.id].name, sex: SUBJECTS[sl.id].sex ?? (sl.ver === 'new' ? bodyMesh(i)?.userData.editSex : null), cast: !SUBJECTS[sl.id].sex ? sl.id : null })).filter(b => b.sex);
+const EDITABLE = slots.map((sl, i) => ({ id: i, name: SUBJECTS[sl.id].name, sex: SUBJECTS[sl.id].sex ?? (sl.ver === 'new' ? bodyMesh(i)?.userData.editSex : null), cast: CAST[sl.id] ? sl.id : null })).filter(b => b.sex);   /* (only a cast character has an override: a mob does not — 2026-12-02) */
 const castIO = id => ({
     read: async () => ((await fetch('/api/cast').then(r => r.json())).find(d => d.id === id)?.look?.sculpt?.points ?? {}),
     write: async points => {   // (the whole cast file, its look's sculpt part replaced)
@@ -330,7 +388,8 @@ const split = () => !!(editor?.on && editor.showCompare);
 const editor = EDITABLE.length && !LINEUP ? createPointEditor({ refAlias: Object.fromEntries(LIBRARY.filter(c => c.base && CLONE_LAYER_OF[c.base]).map(c => [c.id, CLONE_LAYER_OF[c.base]])), THREE, scene, hairless: HAIRLESS, camera, renderer, bodies: EDITABLE, alts: ALTS,
     dresses: Object.entries(DRESSES).map(([id, d]) => [id, d.label]), dressOf, slotOf: i => `${slots[i].id}:${slots[i].ver}`,
     subjects: Object.entries(SUBJECTS).flatMap(([id, S]) => S.vers.map(ver => [`${id}:${ver}`, `${S.name}${verTag(ver)}`])),
-    getBody: i => { cmpIdx = 1 - i; const cast = EDITABLE.find(b => b.id === i)?.cast; return { table: posedTable(i), mesh: bodyMesh(i), alt: altOf[i], io: cast ? castIO(cast) : null, live: async layer => (altOf[i]?.layer === layer ? false : (await liveLayer(layer)) && (editor.enter(i, layer, true), true)), go: ({ alt, ...ch }) => go({ ...ch, [`alt${i}`]: alt ?? null }) }; },
+    getBody: i => { cmpIdx = 1 - i; const cast = EDITABLE.find(b => b.id === i)?.cast, S = SUBJECTS[slots[i].id]; return { table: posedTable(i), mesh: bodyMesh(i), alt: altOf[i], io: cast ? castIO(cast) : null, slotKey: i ? 'b' : 'a',
+        clone: S.cloneAs && bodyMesh(i)?.userData.layers?.length === 1 ? { ...S.cloneAs, sculpt: S.cloneSrc ?? slots[i].id, name: S.creature?.name ?? S.name } : null,   /* (Save as a clone: a one-layer body — a creature, a mob, an object, a piece) */ live: async layer => (altOf[i]?.layer === layer ? false : (await liveLayer(layer)) && (editor.enter(i, layer, true), true)), go: ({ alt, ...ch }) => go({ ...ch, [`alt${i}`]: alt ?? null }) }; },
     viewRect: () => ({ left: 0, top: 0, width: split() ? Math.floor(innerWidth / 2) : innerWidth, height: innerHeight }),
     onEnter: () => { models.forEach(m => { m.root.visible = false; }); floor.visible = false; for (const id of ['bar', 'labels', 'blender', 'top', 'lnkGame', 'lnkForge']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; } },
     onExit: () => { models.forEach(m => { m.root.visible = true; }); floor.visible = true; for (const id of ['bar', 'labels', 'blender', 'top', 'lnkGame', 'lnkForge']) { const e = document.getElementById(id); if (e) e.style.display = ''; } resize(); } }) : null;

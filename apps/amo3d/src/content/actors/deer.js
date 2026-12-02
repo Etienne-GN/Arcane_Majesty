@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { flat, shadows } from '../../engine/lib.js';
 import { bakeRig } from '../../engine/batch.js';
+import { shapeInPlace } from '../models/v2/props.js';
 
 function limb(len, r0, r1, m) {
     const j = new THREE.Group();
@@ -12,6 +13,7 @@ function limb(len, r0, r1, m) {
 }
 const part = (geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); return o; };
 
+export { buildDeer };   // (the Sculptor wraps it: mob_deer, the stag — mob_doe, the doe)
 function buildDeer(stag) {
     const M = { fur: flat(stag ? 0x7d4f2c : 0x9a6a3e), belly: flat(0xd9c3a0), dark: flat(0x2a1d14), antler: flat(0xd8c9a8) };
     const root = new THREE.Group();
@@ -77,6 +79,7 @@ function buildDeer(stag) {
 
 export function createDeer({ home, stag = false, rng, map }) {
     const d = buildDeer(stag);
+    shapeInPlace(stag ? 'mob_deer' : 'mob_doe', d.root);   // (as shaped in the Sculptor, 2026-12-02)
     const pos = new THREE.Vector3(home.x, map.heightAt(home.x, home.z), home.z);
     const s = {
         state: 'graze', timer: 2 + rng() * 4, target: null, heading: rng() * Math.PI * 2, speed: 0,

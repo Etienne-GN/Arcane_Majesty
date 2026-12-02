@@ -57,16 +57,16 @@ const SCULPT_CAST = new Set(['eldrin', 'seraphina', 'seraphina_rebel', 'anya']);
 for (const p of npcCast()) ENTRIES.push(person(p.id, p.name, p.group === 'Story' ? 'The story' : p.group === 'Thaloria' ? 'Thaloria' : `Villagers — ${p.group}`, p.look, { look: p.look }));
 // world objects
 const TREE_COL = { pine: 0x2f5a34, broad: 0x4a7a3a, birch: 0x8aa84a, dead: null };
-for (const [k] of Object.entries(treeKinds())) ENTRIES.push({ id: `tree_${k}`, cls: ['World', 'Trees'], name: `${title(k)} tree`, notes: 'item', sculpt: propUrl(`tree_${k}`), make: s => { const K = treeKinds()[k]; const g = new THREE.Group(); const t = new THREE.Mesh(K.trunk, flat(K.trunkColor ?? 0x5e4630)); t.castShadow = true; g.add(t); if (K.crown && TREE_COL[k] !== null) { const c = new THREE.Mesh(K.crown, flat(TREE_COL[k] ?? 0x4a7a3a)); c.castShadow = true; g.add(c); } s.add(shapedProp(`tree_${k}`, g)); return []; } });
+for (const [k] of Object.entries(treeKinds())) ENTRIES.push({ id: `tree_${k}`, cls: ['World', 'Trees'], name: `${title(k)} tree`, notes: 'item', sculpt: propUrl(`tree_${k}`), make: (s, m, layer) => { const K = treeKinds()[k]; const g = new THREE.Group(); const t = new THREE.Mesh(K.trunk, flat(K.trunkColor ?? 0x5e4630)); t.castShadow = true; g.add(t); if (K.crown && TREE_COL[k] !== null) { const c = new THREE.Mesh(K.crown, flat(TREE_COL[k] ?? 0x4a7a3a)); c.castShadow = true; g.add(c); } s.add(shapedProp(layer ?? `tree_${k}`, g)); return []; } });
 const HOUSES = [['cottage', 'Cottage', {}], ['townhouse', 'Town house', { w: 7, d: 6, h: 6, chimney: true, lantern: true }], ['stone_house', 'Stone house', { stone: true, roof: 0x4a4a52 }], ['inn', 'Inn (with a sign)', { w: 9, d: 7, h: 5.5, sign: 'inn', lantern: true }], ['ruin', 'Ruined house', { roofType: 'ruin' }]];
-for (const [k, name, o] of HOUSES) ENTRIES.push({ id: `house_${k}`, cls: ['World', 'Houses'], name, notes: 'item', sculpt: propUrl(`house_${k}`), make: s => { s.add(shapedProp(`house_${k}`, buildHouse(o))); return []; } });
+for (const [k, name, o] of HOUSES) ENTRIES.push({ id: `house_${k}`, cls: ['World', 'Houses'], name, notes: 'item', sculpt: propUrl(`house_${k}`), make: (s, m, layer) => { s.add(shapedProp(layer ?? `house_${k}`, buildHouse(o))); return []; } });
 const PROPS = ['barrel', 'crate', 'fence', 'stone_wall', 'ruin_wall', 'bench', 'stall', 'cart', 'well', 'lamp', 'signpost', 'boat', 'pier', 'steps', 'arch', 'column', 'pedestal', 'runestone', 'weeping_stone', 'heap', 'flowers', 'rails', 'mine', 'chimney', 'platform', 'glass_stair', 'umbral_arch', 'umbral_column', 'umbral_spire', 'ancient_door', 'dead_gate', 'flame_gate', 'crucible', 'golem', 'keeper', 'keep', 'citadel', 'glow'];
-ENTRIES.push({ id: 'prop_chest', cls: ['World', 'Props'], name: 'Chest', notes: 'item', sculpt: propUrl('prop_chest'), make: s => { const g = new THREE.Group(); buildChest(g, 0, 0, 0); s.add(shapedProp('prop_chest', g)); return []; } });
+ENTRIES.push({ id: 'prop_chest', cls: ['World', 'Props'], name: 'Chest', notes: 'item', sculpt: propUrl('prop_chest'), make: (s, m, layer) => { const g = new THREE.Group(); buildChest(g, 0, 0, 0); s.add(shapedProp(layer ?? 'prop_chest', g)); return []; } });
 const SCULPT_PROPS = new Set(['barrel', 'crate', 'fence', 'stone_wall', 'ruin_wall', 'bench', 'stall', 'cart', 'well', 'lamp', 'signpost', 'boat', 'pier', 'steps', 'arch', 'column', 'pedestal', 'runestone', 'weeping_stone', 'heap', 'flowers', 'rails', 'chimney', 'platform', 'golem', 'keeper', 'crucible']);
-for (const k of PROPS) ENTRIES.push({ id: `prop_${k}`, cls: ['World', 'Props'], name: title(k), notes: 'item', sculpt: SCULPT_PROPS.has(k) ? propUrl(`prop_${k}`) : null, make: s => { const g = buildProp(k); if (!g || !g.children?.length) throw new Error('no such prop yet'); s.add(g); return []; } });
+for (const k of PROPS) ENTRIES.push({ id: `prop_${k}`, cls: ['World', 'Props'], name: title(k), notes: 'item', sculpt: SCULPT_PROPS.has(k) ? propUrl(`prop_${k}`) : null, make: (s, m, layer) => { const g = layer ? shapedProp(layer, buildProp(k, { raw: true })) : buildProp(k); if (!g || !g.children?.length) throw new Error('no such prop yet'); s.add(g); return []; } });   /* (layer: a clone's own — 2026-12-02) */
 // equipment: weapons on their own; each wearable on a plain figure
 const WEAPONS = ['sword', 'greatsword', 'claymore', 'dagger', 'axe', 'mace', 'spear', 'halberd', 'bo', 'staff', 'rod', 'wand', 'bow', 'crossbow', 'shield', 'torch', 'pickaxe', 'sickle'];
-for (const k of WEAPONS) ENTRIES.push({ id: `weapon_${k}`, cls: ['Equipment', 'Weapons'], name: title(k), notes: 'item', sculpt: propUrl(`weapon_${k}`), make: s => { const w = buildWeapon(k); const g = w.group ?? w; g.position.y = 1.0; s.add(g); return []; } });
+for (const k of WEAPONS) ENTRIES.push({ id: `weapon_${k}`, cls: ['Equipment', 'Weapons'], name: title(k), notes: 'item', sculpt: propUrl(`weapon_${k}`), make: (s, m, layer) => { const w = layer ? { group: shapedProp(layer, buildWeapon(k, { raw: true }).group) } : buildWeapon(k); const g = w.group ?? w; g.position.y = 1.0; s.add(g); return []; } });
 const PLAIN = Object.fromEntries([...Object.keys(PART_CATALOG), 'left', 'right'].map(k => [k, { id: 'none' }]));
 const SLOT_NAME = { torso: 'Torso', legs: 'Legs', feet: 'Feet', arms: 'Arms', shoulders: 'Shoulders', waist: 'Waist', neck: 'Neck', headgear: 'Headgear', cape: 'Capes', back: 'Back', accessory: 'Accessories' };
 for (const [slot, list] of Object.entries(PART_CATALOG)) for (const p of list ?? []) {
@@ -275,6 +275,7 @@ const LAYER_OF = { wolf: 'wolf', void_stalker: 'wolf', blind_stalker: 'wolf', ho
 async function ensureCloneLayer(c) {   // the clone's own layer: made once, a copy of its base's (so its shape starts as the base's)
     const has = await fetch(`api/v2layer?layer=${c.id}`).then(r => (r.ok ? r.json() : null)).catch(() => null);
     if (has && Object.keys(has).length) return true;
+    if (!LAYER_OF[c.base]) return true;   // (a clone made in the Sculptor: its layer was written there; an object's starts empty — its base's shape)
     const base = await fetch(`api/v2layer?layer=${LAYER_OF[c.base]}`).then(r => (r.ok ? r.json() : {})).catch(() => ({}));
     const r = await fetch('api/v2layer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ layer: c.id, points: Object.keys(base).length ? base : { '@topo': [] } }) });
     return r.ok;
@@ -282,7 +283,7 @@ async function ensureCloneLayer(c) {   // the clone's own layer: made once, a co
 const slug = s2 => String(s2).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 34);
 function cloneEntry(c) {
     const base = ENTRIES.find(x => x.id === c.base); if (!base) return null;
-    const layered = !!LAYER_OF[c.base];   // (shaped in the Sculptor in its own layer)
+    const layered = !!LAYER_OF[c.base] || !!c.sculpt;   // (shaped in the Sculptor in its own layer — c.sculpt: a clone made in the Sculptor, 2026-12-02)
     return { ...base, id: c.id, name: c.name, clone: c, baseEntry: base, sculpt: layered ? `sculptor.html?a=${c.id}:new&b=${base.sculpt ? base.sculpt.match(/a=([^:&]+)/)[1] : 'base_male'}:new&edit=0` : null, layered,
         make: (s2, m) => { const g = new THREE.Group(); s2.add(g); const a = base.make(g, m, layered ? c.id : undefined) ?? []; g.scale.setScalar(c.scale ?? 1); return a; } };
 }

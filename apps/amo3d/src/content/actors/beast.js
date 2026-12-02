@@ -19,9 +19,12 @@ import { humanV2, walkLegs } from './humanRig.js';
 import { beastClone, RECOLORS } from '../clones.js';
 import { applyPalette } from '../palette.js';
 import { buildWolf } from './wolf.js';
+import { shapeInPlace } from '../models/v2/props.js';
+import { LAYERS } from '../models/v2/base.js';
 export const NAMES = { ...NAMES2, grave_wraith: 'Grave-Wraith', cursed_knight: 'Cursed Knight', lava_elemental: 'Magma-Eater', ember_imp: 'Cinder-Soul', stone_golem: 'Obsidian Golem', cave_bat: 'Cave Bat', blind_stalker: 'Blind Stalker', deep_horror: 'Deep Horror', gloom_beak: 'Gloom-Beak', frost_shade: 'Frost-Shade', crag_fiend: 'Crag-Fiend', void_stalker: 'Void-Stalker', blight_ent: 'Blight-Ent', root_wraith: 'Root-Wraith', corrupted_sentinel: 'Corrupted Sentinel' };
 const TUNE = { sight: 2.6, reach: 2, speed: 1.4 };
 
+export { body as beastBody };   // (the Sculptor builds a mob's body as the game does — then wraps it to shape it)
 function body(type, layer = null) {   // (layer: a Library clone's own, where its body has layers)
     const b2 = body2(type, layer); if (b2) return b2;   // the newer families (bodies2.js)
     const root = new THREE.Group(), parts = {};
@@ -240,6 +243,7 @@ function createBeast({ scene, map, rng, type, home, elite = null, name = null, l
     const C = beastClone(type);   // (a Library clone: its base kind's body and AI, its own name, size and numbers)
     if (C) { type = C.base; name ??= C.name; }
     const { root, parts } = body(type, layer ?? C?.id ?? null);
+    { const own = layer ?? C?.id; shapeInPlace(own && LAYERS[own] ? own : `mob_${type}`, root); }   // (2026-12-02: a mob not on a v2 body, as shaped in the Sculptor — its layer mob_<type>, a clone's its own)
     applyPalette(root, RECOLORS[type]); if (C?.colors) applyPalette(root, C.colors);   // (the Library's palettes: the kind's own colours, then the clone's)
     scene.add(root);
     root.scale.setScalar((elite ? (elite.boss ? 1.7 : 1.2) : 1) * (C?.scale ?? 1));

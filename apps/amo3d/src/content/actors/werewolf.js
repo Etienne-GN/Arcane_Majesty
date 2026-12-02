@@ -9,11 +9,13 @@ import { sfx } from '../../engine/sfx.js';
 // coats; the Alpha bigger, silvered. Built on the shared enemy core (health, damage, XP, codex, nameplate).
 import * as THREE from 'three';
 import { createEnemyCore, PX } from './enemyCore.js';
+import { shapeInPlace } from '../models/v2/props.js';
 
 const CORRUPT = new Set(['void_stalker', 'shadow', 'root_wraith', 'blight_ent', 'corrupted_sentinel', 'mirror_shade', 'void_spawn']);
 const DEF = { health: 120, damage: 14, speed: 120, sightRange: 160, attackRange: 30, xpReward: 70, goldDrop: 0, lootTable: [{ id: 'wolf_pelt', chance: 0.5 }, { id: 'forest_herb', chance: 0.3 }] };
 const COATS = [[0x6a6a6e, 0x4a4a50], [0x6a4e36, 0x4a3424], [0x2a2a2e, 0x1a1a1e], [0x8a8070, 0x5a5448]];
 
+export { body as werewolfBody, COATS as WEREWOLF_COATS };   // (the Sculptor wraps it: mob_werewolf, the alpha — mob_werewolf_pack, the others)
 function body(alpha, coat) {
     const root = new THREE.Group(), fur = new THREE.MeshStandardMaterial({ color: coat[0], flatShading: true, roughness: 0.95 });
     const dark = new THREE.MeshStandardMaterial({ color: coat[1], flatShading: true, roughness: 0.95 }), claw = new THREE.MeshStandardMaterial({ color: 0xe8e0d0, flatShading: true });
@@ -78,6 +80,7 @@ export function createWerewolves({ scene, map, rng, den, count = 4 }) {
 
 function createWerewolf({ scene, map, rng, home, den, alpha, coat, pack }) {
     const { root, parts } = body(alpha, coat);
+    shapeInPlace(alpha ? 'mob_werewolf' : 'mob_werewolf_pack', root);   // (as shaped in the Sculptor, 2026-12-02)
     scene.add(root);
     const pos = new THREE.Vector3(home.x, map.heightAt(home.x, home.z), home.z);
     const def = alpha ? { ...DEF, health: 200, damage: 20, xpReward: 120 } : DEF;

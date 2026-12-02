@@ -10,8 +10,9 @@
 // Same interface as a character model: { root, update(dt, { speed, strikeK, castK }) }. ~7 m tall upright at scale 1.
 import * as THREE from 'three';
 import { radialTexture } from '../../engine/lib.js';
+import { shapeInPlace } from './v2/props.js';
 
-export function buildBalrog() {
+export function buildBalrog({ raw = false } = {}) {
     const root = new THREE.Group();
     const body = new THREE.Group(); root.add(body);   // risen out of the pool (body.position.y goes from −8 to 0)
     const mat = (c, rough = 1, metal = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal, flatShading: true });
@@ -233,5 +234,6 @@ export function buildBalrog() {
             m.sp.material.opacity = Math.sin(m.k * Math.PI) * 0.9 * rise;
         }
     }
+    if (!raw) shapeInPlace('mob_balrog', root);   // (as shaped in the Sculptor, 2026-12-02 — raw: the Sculptor's own build)
     return { root, update };
 }
