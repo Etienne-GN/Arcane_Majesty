@@ -153,7 +153,8 @@
       "roofType": "hip",
       "sign": "The Worn Stone",
       "signText": "THE WORN STONE \u2014 beds, bread and ale. Travellers from every road welcome.",
-      "name": "The Worn Stone (inn)"
+      "name": "The Worn Stone (inn)",
+      "interior": "inn"
     },
     {
       "x": -15,
@@ -161,7 +162,8 @@
       "w": 7,
       "d": 5,
       "wall": "#d8ccb0",
-      "roof": "#8a3a2a"
+      "roof": "#8a3a2a",
+      "interior": "house"
     },
     {
       "x": -26,
@@ -169,7 +171,8 @@
       "w": 6,
       "d": 5,
       "wall": "#e0d4b8",
-      "roof": "#6a4a30"
+      "roof": "#6a4a30",
+      "interior": "house"
     },
     {
       "x": 31,
@@ -198,7 +201,8 @@
       "roof": "#8a3a2a",
       "sign": "Smith",
       "signText": "The Crossroads smithy \u2014 shoes for horses and blades for travellers.",
-      "name": "The smithy"
+      "name": "The smithy",
+      "interior": "shop"
     },
     {
       "x": -27,

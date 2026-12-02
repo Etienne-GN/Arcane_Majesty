@@ -94,7 +94,8 @@
       "roof": "#3a3a32",
       "timber": "#2a2018",
       "horseshoe": true,
-      "lantern": true
+      "lantern": true,
+      "interior": "house"
     },
     {
       "x": -4,
@@ -111,7 +112,8 @@
       "stone": true,
       "sign": "The Last Lamp",
       "signText": "THE LAST LAMP \u2014 a hearth, a bed, a bolted door. Keep your lantern lit; the wood is close.",
-      "name": "The Last Lamp (inn)"
+      "name": "The Last Lamp (inn)",
+      "interior": "inn"
     },
     {
       "x": 8,
@@ -124,7 +126,8 @@
       "roof": "#3a3a32",
       "timber": "#2a2018",
       "horseshoe": true,
-      "lantern": true
+      "lantern": true,
+      "interior": "house"
     },
     {
       "x": 18,

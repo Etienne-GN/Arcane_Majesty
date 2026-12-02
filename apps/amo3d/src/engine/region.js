@@ -317,7 +317,7 @@ export function buildRegion(def, { quality = { foliage: 1, shadows: true, shadow
     for (const [k, sp] of Object.entries(def.spawns ?? {})) map.spawns[k] = { ...sp };   // named arrival points (a starter village…)
     for (const d of def.doors ?? []) { map.triggers.push({ x: d.x, z: d.z, r: d.r ?? 1.4, label: d.label, to: d.to, spawn: d.toSpawn, requires: d.requires, lockedLabel: d.lockedLabel }); if (d.spawn) map.spawns[d.spawn] = { x: d.x, z: d.z + (d.out ?? 3), facing: d.facing ?? 0 }; }
     // Settlement buildings and street props.
-    for (const b of def.buildings ?? []) {
+    (def.buildings ?? []).forEach((b, bi) => {
         const g = buildHouse(b), y = heightAt(b.x, b.z);
         g.position.set(b.x, y, b.z); g.rotation.y = b.ry ?? 0; scene.add(g);
         const c = Math.cos(b.ry ?? 0), sn = Math.sin(b.ry ?? 0), hw = (b.w ?? 6) / 2, hd = (b.d ?? 5) / 2;
@@ -325,7 +325,12 @@ export function buildRegion(def, { quality = { foliage: 1, shadows: true, shadow
         const k = [corner(-hw, -hd), corner(hw, -hd), corner(hw, hd), corner(-hw, hd)];
         for (let i = 0; i < 4; i++) { const [ax, az] = k[i], [bx, bz] = k[(i + 1) % 4]; colliders.push({ ax, az, bx, bz, r: 0.2, kind: 'wall', y0: y - 1, y1: y + (b.h ?? 3.2) + 3 }); }
         if (b.sign) map.stations.push({ mode: 'sign', text: b.signText ?? b.sign, pos: new THREE.Vector3(...[corner(0.95, hd + 0.8)].map(([px, pz]) => [px, y, pz])[0]) });
-    }
+        if (b.interior) {   // (2026-12-02, TODO §10) a door on its front wall into its room (content/townInteriors.js), and where you come back out
+            const iid = `${def.id}_in_${bi}`, [dx, dz] = corner(0, hd + 0.75), [ox, oz] = corner(0, hd + 2.4);
+            map.triggers.push({ x: dx, z: dz, r: 1.0, label: `Enter — ${b.name ? b.name.replace(/\s*\(.*\)$/, '') : 'the house'}`, to: iid, spawn: 'enter' });
+            map.spawns[`door:${iid}`] = { x: ox, z: oz, facing: b.ry ?? 0 };
+        }
+    });
     let propLights = 0;
     for (const pr of props) {
         const g = buildProp(pr.type, pr), y = pr.float ? Math.max(heightAt(pr.x, pr.z), WATER - 0.3) : heightAt(pr.x, pr.z);   // float: boats ride the water

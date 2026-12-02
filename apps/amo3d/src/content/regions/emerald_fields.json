@@ -138,7 +138,7 @@
    "roof": "#4a5a3a",
    "timber": 5913122,
    "chimney": true,
-   "name": "The Hidden Cabin"
+   "name": "The Hidden Cabin", "interior": "house"
   },
   {
    "x": 50,
@@ -151,7 +151,7 @@
    "roof": "#6a2e22",
    "wall": "#d8ccb0",
    "timber": "#4a3220",
-   "name": "The inn",
+   "name": "The inn", "interior": "inn",
    "tag": "village"
   },
   {
@@ -165,7 +165,7 @@
    "roof": "#7a3a2a",
    "wall": "#d8ccb0",
    "timber": "#4a3220",
-   "name": "The general store",
+   "name": "The general store", "interior": "shop",
    "tag": "village"
   },
   {
@@ -196,7 +196,7 @@
   },
   {
    "x": 62,
-   "z": 32,
+   "z": 32, "interior": "house",
    "w": 7,
    "d": 5,
    "h": 3.2,
@@ -209,7 +209,7 @@
   },
   {
    "x": 56,
-   "z": 40,
+   "z": 40, "interior": "house",
    "w": 6,
    "d": 5,
    "h": 3.0,

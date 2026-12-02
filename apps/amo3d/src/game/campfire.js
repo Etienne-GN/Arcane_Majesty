@@ -21,7 +21,7 @@ export const STATION_PROMPT = {
     mount: 'G — Ride your horse',
     boat: 'G — Board the boat',
     campfire: 'G — Cook or rest at the campfire', hearth: 'G — Cook at the hearth',
-    bed: 'G — Sleep until morning',
+    bed: 'G — Sleep until morning', lever: 'G — Pull the lever', rune: 'G — Touch the rune stone',
     alchemy: 'G — Brew at the cauldron', workbench: 'G — Craft at the workbench', chest: 'G — Open the chest', gate: 'G — Touch the monolith', sign: 'G — Read', cairn: 'G — Touch the cairn', board: 'G — Read the bounty board', desk: 'G — Sit and write up the codex',
 };
 const CSS = `

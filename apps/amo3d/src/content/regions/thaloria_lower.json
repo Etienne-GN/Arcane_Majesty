@@ -120,7 +120,8 @@
       "name": "The Inkwell (inn)",
       "sign": "The Inkwell",
       "signText": "THE INKWELL \u2014 beds for scholars, pilgrims and anyone who pays",
-      "stone": true
+      "stone": true,
+      "interior": "inn"
     },
     {
       "x": 9,
@@ -135,7 +136,8 @@
       "chimney": true,
       "name": "Booksellers\u2019 Row",
       "sign": "Books",
-      "signText": "BOOKS BOUGHT AND SOLD \u2014 copies made to order"
+      "signText": "BOOKS BOUGHT AND SOLD \u2014 copies made to order",
+      "interior": "shop"
     },
     {
       "x": -9,
@@ -390,7 +392,8 @@
       "chimney": true,
       "name": "The tailor",
       "sign": "Tailor",
-      "signText": "CLOTH, CLOAKS AND MAIL \u2014 fitted while you wait"
+      "signText": "CLOTH, CLOAKS AND MAIL \u2014 fitted while you wait",
+      "interior": "shop"
     },
     {
       "x": 24,
@@ -464,7 +467,8 @@
       "timber": "#4a3220",
       "chimney": true,
       "name": "The scriptorium",
-      "stone": true
+      "stone": true,
+      "interior": "shop"
     },
     {
       "x": -24,

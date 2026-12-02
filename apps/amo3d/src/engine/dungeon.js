@@ -20,6 +20,7 @@ const THEMES = {
     mine: { floor: [0x5a4e42, 0x665848], wall: 0x6a5e50, wallTop: 0x4a4238, fog: 0x0c0a08, torch: 0xffa850, ambient: 0x6a5a48, timber: 0x5a3e24 },
     inferno: { floor: [0x4a3e3a, 0x564842], wall: 0x3e3644, wallTop: 0x5a4e5e, fog: 0x2a1008, torch: 0xff7a30, ambient: 0xb87a5a, timber: 0x2a2020, cracks: 0xc8481a },
     crypt: { floor: [0x5a5862, 0x66646e], wall: 0x4e4c58, wallTop: 0x6a6876, fog: 0x0e0e16, torch: 0xb8d0ff, ambient: 0x8a8aa8, timber: 0x3a3430 },
+    cave: { floor: [0x4a4642, 0x524e48], wall: 0x55504a, wallTop: 0x3e3a36, fog: 0x07090b, torch: 0x8ad8e8, ambient: 0x5a6a7a, timber: 0x3a3028 },   // (2026-12-02) a natural cave: dark rock, cold glowing mushrooms, boulders
     sanguine: { floor: [0x5e4044, 0x6a484c], wall: 0x4a2c32, wallTop: 0x6a343c, fog: 0x1a0a0e, torch: 0xe8505a, ambient: 0xb87880, timber: 0x2a1a1c, cracks: 0x6a0a14 },   // the Sanguine Vaults: dark red stone, crimson lamps, old stains in the floor
 };
 
@@ -136,6 +137,20 @@ function buildDungeonLevel(def) {
             }
         }
     }
+    if (def.theme === 'cave') {   // boulders along the room walls, glowing mushrooms in clusters
+        const rock = flat(0x5a5650), rockD = flat(0x45423e), cap = new THREE.MeshStandardMaterial({ color: 0x9af0e0, emissive: 0x3ab8a8, emissiveIntensity: 1.4, flatShading: true }), stem = flat(0xd8d0c0);
+        for (const r of rooms) {
+            for (let k = 0; k < 3; k++) {
+                const i = r.x + Math.floor(rng() * r.w), j = rng() < 0.5 ? r.y : r.y + r.h - 1, x = wx(i) + (rng() - 0.5) * 1.6, z = wz(j) + (j === r.y ? -1.1 : 1.1), sc = 0.6 + rng() * 0.8;
+                const b = new THREE.Mesh(new THREE.DodecahedronGeometry(0.8, 0), rng() < 0.5 ? rock : rockD); b.position.set(x, sc * 0.4, z); b.scale.set(sc * 1.2, sc * 0.8, sc); b.rotation.set(rng(), rng() * 6, rng()); b.castShadow = b.receiveShadow = true; scene.add(b);
+                colliders.push({ x, z, r: sc * 0.8, kind: 'wall', y0: -1, y1: sc });
+            }
+            if (r === entry || rng() < 0.4) continue;
+            const mx = wx(r.x + r.w - 1) + 0.9, mz = wz(r.cy);
+            for (let k = 0; k < 6; k++) { const a = k * 1.1, d = 0.15 + (k % 3) * 0.18; const st = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, 0.25 + k * 0.04, 5), stem); st.position.set(mx + Math.cos(a) * d, 0.13, mz + Math.sin(a) * d); scene.add(st); const c = new THREE.Mesh(new THREE.SphereGeometry(0.11 + (k % 3) * 0.03, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2), cap); c.position.set(mx + Math.cos(a) * d, 0.26 + k * 0.04, mz + Math.sin(a) * d); scene.add(c); }
+            if (lights.length < 12) { const l = new THREE.PointLight(0x7ad8c8, 6, 9, 1.6); l.position.set(mx, 0.8, mz); scene.add(l); lights.push({ l, seed: mx + mz, base: 6 }); }
+        }
+    }
     // torches: one or two per room on a wall (lights capped), a brazier in the boss room
     const torchMat = new THREE.MeshStandardMaterial({ color: 0xffd090, emissive: T.torch, emissiveIntensity: 2 });
     for (const r of rooms) {
@@ -220,11 +235,84 @@ function buildDungeonLevel(def) {
     });
     map.stations.push({ mode: 'desk', pos: new THREE.Vector3(wx(entry.x + entry.w - 1), 0, wz(entry.y)) });
 
+    // ---- puzzles (2026-12-02, TODO §10, the user: "dungeons and caves with puzzles"): def.puzzles —
+    //   { type: 'levers', count }: iron bars across every way into the boss's room, raised when every lever (in other rooms)
+    //     is pulled; a tablet at the way in says so.
+    //   { type: 'runes', count, reward: [item ids] }: rune stones in a room, each crowned with its own glowing sign; a tablet
+    //     tells the order in a riddle; touched in that order, a hidden chest is opened — a wrong touch and they go dark.
+    const puzzleUpdates = [], inBoss = (i, j) => i >= boss.x && i < boss.x + boss.w && j >= boss.y && j < boss.y + boss.h;
+    const usedRooms = new Set([entry, boss]), freeRoom = () => { const pool = rooms.filter(r => !usedRooms.has(r)); const r = pool.length ? pool[Math.floor(rng() * pool.length)] : rooms.find(q => q !== entry && q !== boss) ?? entry; usedRooms.add(r); return r; };
+    const iron = flat(0x3a3a40, { metalness: 0.6, roughness: 0.45 }), stoneM = flat(0x6a6660), wood = flat(0x5a3e24);
+    for (const P of def.puzzles ?? []) {
+        if (P.type === 'levers' && def.boss) {
+            const gates = [];
+            for (let j = boss.y - 1; j <= boss.y + boss.h; j++) for (let i = boss.x - 1; i <= boss.x + boss.w; i++) {
+                if (inBoss(i, j) || !grid[j]?.[i]) continue;
+                const into = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([a, b]) => inBoss(i + a, j + b)); if (!into) continue;
+                const x = wx(i) + into[0] * C * 0.45, z = wz(j) + into[1] * C * 0.45, alongX = into[1] !== 0;   // (the bars on the room's edge, across the way in)
+                const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
+                for (let k = -3; k <= 3; k++) { const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3.4, 6), iron); bar.position.set(alongX ? k * 0.45 : 0, 1.7, alongX ? 0 : k * 0.45); bar.castShadow = true; g.add(bar); }
+                const rail = new THREE.Mesh(new THREE.BoxGeometry(alongX ? 3.2 : 0.12, 0.12, alongX ? 0.12 : 3.2), iron); rail.position.y = 3.2; g.add(rail);
+                const c = alongX ? { ax: x - C / 2, az: z, bx: x + C / 2, bz: z, r: 0.2, kind: 'wall', y0: -1, y1: 5 } : { ax: x, az: z - C / 2, bx: x, bz: z + C / 2, r: 0.2, kind: 'wall', y0: -1, y1: 5 };
+                colliders.push(c); gates.push({ g, c });
+            }
+            const n = Math.max(1, P.count ?? 2); let pulled = 0, open = false;
+            for (let k = 0; k < n; k++) {
+                const r = freeRoom(), x = wx(r.x) - C * 0.38, z = wz(r.y + Math.floor(r.h / 2));
+                const base = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.6, 0.5), stoneM); base.position.set(x, 0.3, z); scene.add(base);
+                const handle = new THREE.Group(); handle.position.set(x + 0.1, 0.6, z); handle.rotation.z = -0.7; scene.add(handle);
+                const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.8, 5), wood); stick.position.y = 0.4; handle.add(stick);
+                const knob = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 5), iron); knob.position.y = 0.8; handle.add(knob);
+                colliders.push({ x, z, r: 0.35, kind: 'wall', y0: -1, y1: 1 });
+                let done = false;
+                map.stations.push({ mode: 'lever', pos: new THREE.Vector3(x + 0.7, 0, z), onUse: ({ hud }) => {
+                    if (done) { hud?.message?.('The lever is already down.'); return; }
+                    done = true; pulled++; handle.rotation.z = 0.7;
+                    if (pulled < n) { hud?.message?.(`A lever grinds down — ${pulled} of ${n}. Somewhere, a chain shifts.`); return; }
+                    open = true; for (const G of gates) { const i = colliders.indexOf(G.c); if (i >= 0) colliders.splice(i, 1); }
+                    hud?.banner?.(`The bars before ${def.boss.name} rise.`);
+                } });
+                map.mapInfo.landmarks.push({ name: 'A lever', x, z, icon: 'dot' });
+            }
+            map.stations.push({ mode: 'sign', text: `Scratched into the stone: "${def.boss.name} sleeps behind iron. ${n === 1 ? 'One lever lifts it' : `${n} levers lift it`} — in the halls that lead there."`, pos: new THREE.Vector3(wx(entry.x), 0, wz(entry.y)) });
+            puzzleUpdates.push((t, dt) => { if (open) for (const G of gates) if (G.g.position.y < 3.3) G.g.position.y = Math.min(3.3, G.g.position.y + dt * 1.2); });
+        }
+        if (P.type === 'runes') {
+            const SIGNS = [['the flame', new THREE.ConeGeometry(0.16, 0.36, 5), 0xff7a30], ['the moon', new THREE.SphereGeometry(0.17, 10, 8), 0xd8e0ff], ['the diamond', new THREE.OctahedronGeometry(0.2), 0x6ad8ff], ['the ring', new THREE.TorusGeometry(0.15, 0.05, 6, 14), 0xffd060], ['the leaf', new THREE.TetrahedronGeometry(0.2), 0x7aff6a]];
+            const n = Math.min(SIGNS.length, Math.max(3, P.count ?? 4)), r = freeRoom(), order = [...Array(n).keys()].sort(() => rng() - 0.5);
+            const stones = [];
+            for (let k = 0; k < n; k++) {
+                const a = (k / n) * Math.PI * 2, x = wx(r.cx) + Math.cos(a) * Math.min(r.w, r.h) * C * 0.28, z = wz(r.cy) + Math.sin(a) * Math.min(r.w, r.h) * C * 0.28;
+                const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.1, 0.45), stoneM); pillar.position.set(x, 0.55, z); pillar.castShadow = true; scene.add(pillar);
+                const mat = new THREE.MeshStandardMaterial({ color: SIGNS[k][2], emissive: SIGNS[k][2], emissiveIntensity: 0.25, flatShading: true });
+                const sign = new THREE.Mesh(SIGNS[k][1], mat); sign.position.set(x, 1.4, z); scene.add(sign);
+                colliders.push({ x, z, r: 0.35, kind: 'wall', y0: -1, y1: 1.2 });
+                stones.push({ x, z, mat, sign });
+            }
+            let step = 0, solved = false;
+            const reset = () => { step = 0; for (const S of stones) S.mat.emissiveIntensity = 0.25; };
+            stones.forEach((S, k) => map.stations.push({ mode: 'rune', pos: new THREE.Vector3(S.x, 0, S.z + 0.7), onUse: ({ hud }) => {
+                if (solved) { hud?.message?.('The rune hums, content.'); return; }
+                if (order[step] !== k) { reset(); hud?.message?.('The runes go dark. Begin again.'); return; }
+                S.mat.emissiveIntensity = 2.2; step++;
+                if (step < n) { hud?.message?.(`${SIGNS[k][0][0].toUpperCase()}${SIGNS[k][0].slice(1)} answers.`); return; }
+                solved = true;   // the reward: a slab grinds aside — a hidden chest
+                const cx = wx(r.cx), cz = wz(r.cy);
+                buildChest(scene, cx, 0, cz, 0); colliders.push({ x: cx, z: cz, r: 0.55, kind: 'wall', y0: -1, y1: 1 });
+                map.stations.push({ mode: 'chest', key: `${def.id}_runes`, title: 'A hidden chest', seed: P.reward ?? ['health_potion', 'mana_potion'], pos: new THREE.Vector3(cx, 0, cz + 0.9) });
+                hud?.banner?.('The runes blaze together — a slab grinds aside.');
+            } }));
+            const names = order.map(k => SIGNS[k][0]);
+            map.stations.push({ mode: 'sign', text: `A tablet among the stones: "Wake them as the keepers did — first ${names[0]}, then ${names.slice(1, -1).join(', then ')}${n > 2 ? ', and last ' : ' and '}${names.at(-1)}."`, pos: new THREE.Vector3(wx(r.x), 0, wz(r.y)) });
+            puzzleUpdates.push(t => { for (const S of stones) { S.sign.rotation.y = t * 0.8; S.sign.position.y = 1.4 + Math.sin(t * 2 + S.x) * 0.04; } });
+        }
+    }
     map.nav = createNav({ colliders, passable: map.passable, half, cell: 1 });
     for (const h of map.hittables) if (h.root) h.root.userData.dynamic = true;
     map.update = (t, dt, ctx) => {
         for (const h of map.hittables) h.update(dt, ctx);
-        for (const L of lights) L.l.intensity = 16 * (1 + Math.sin(t * 9 + L.seed) * 0.08 + Math.sin(t * 23 + L.seed * 2) * 0.05);
+        for (const L of lights) L.l.intensity = (L.base ?? 16) * (1 + Math.sin(t * 9 + L.seed) * 0.08 + Math.sin(t * 23 + L.seed * 2) * 0.05);
+        for (const fn of puzzleUpdates) fn(t, dt, ctx);
         if (downT && !downT.to && bossBeast && !bossBeast.alive) { downT.to = downT._to; downT.label = def.down.label; ctx.message?.(`${def.boss.name} is dead. The way down is open.`); }
         glow.material.opacity = 0.25 + Math.sin(t * 2) * 0.1;
     };

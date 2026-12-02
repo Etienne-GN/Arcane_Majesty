@@ -3203,7 +3203,7 @@
    "roof": "#1e1a26",
    "wall": "#3a3644",
    "timber": "#16121c",
-   "name": "The Spire Hall of the Legion"
+   "name": "The Spire Hall of the Legion", "interior": "barracks"
   },
   {
    "x": 70,
@@ -3216,7 +3216,7 @@
    "roof": "#1e1a26",
    "wall": "#3a3644",
    "timber": "#16121c",
-   "name": "The Black Raven (inn)"
+   "name": "The Black Raven (inn)", "interior": "inn"
   },
   {
    "x": -78,
@@ -3229,7 +3229,7 @@
    "roof": "#1e1a26",
    "wall": "#3a3644",
    "timber": "#16121c",
-   "name": "The Legion Armoury"
+   "name": "The Legion Armoury", "interior": "shop"
   },
   {
    "x": -8,
@@ -3242,7 +3242,7 @@
    "roof": "#1e1a26",
    "wall": "#3a3644",
    "timber": "#16121c",
-   "name": "The Guild Exchange"
+   "name": "The Guild Exchange", "interior": "shop"
   },
   {
    "x": 34,
@@ -3255,7 +3255,7 @@
    "roof": "#1e1a26",
    "wall": "#3a3644",
    "timber": "#16121c",
-   "name": "The Herald's House"
+   "name": "The Herald's House", "interior": "house"
   },
   {
    "x": -64,

@@ -153,7 +153,8 @@
       "roofType": "hip",
       "sign": "The Grinding Wheel",
       "signText": "THE GRINDING WHEEL \u2014 ale for the shift's end. Leave the dust at the door.",
-      "name": "The Grinding Wheel (tavern)"
+      "name": "The Grinding Wheel (tavern)",
+      "interior": "inn"
     },
     {
       "x": 10,
@@ -162,7 +163,8 @@
       "d": 5,
       "ry": 3.1416,
       "stone": true,
-      "roof": "#3a3430"
+      "roof": "#3a3430",
+      "interior": "house"
     },
     {
       "x": 21,
@@ -171,7 +173,8 @@
       "d": 5,
       "ry": 3.1416,
       "stone": true,
-      "roof": "#2e2a28"
+      "roof": "#2e2a28",
+      "interior": "house"
     },
     {
       "x": -20,
@@ -189,7 +192,8 @@
       "d": 5,
       "stone": true,
       "roof": "#2e2a28",
-      "name": "The foreman's house"
+      "name": "The foreman's house",
+      "interior": "house"
     },
     {
       "x": -18,
@@ -199,7 +203,8 @@
       "wall": "#8a8070",
       "roof": "#3a3430",
       "chimney": true,
-      "name": "The ore shed"
+      "name": "The ore shed",
+      "interior": "house"
     }
   ],
   "props": [

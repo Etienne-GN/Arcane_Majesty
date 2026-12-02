@@ -91,6 +91,7 @@ const ANIMALS = {
     lake_aethera: [['crocodile', 2]],   // (2026-11-27: on the lake's shores)
 };
 import { createInterior } from './content/interior.js';
+import { TOWN_INTERIORS } from './content/townInteriors.js';
 import THALORIA_DOORS from '../../../packages/rules/src/data/maps/interiors/doors.json';
 import * as OUT from './game/outsider.js';
 import { createSight } from './game/sight.js';
@@ -100,6 +101,8 @@ import { createCrossing } from './game/crossing.js';
 const INTERIORS = Object.fromEntries(Object.entries(import.meta.glob(['../../../packages/rules/src/data/maps/interiors/thaloria_*.js', '../../../packages/rules/src/data/maps/interiors/east_road_cave.js'], { eager: true, import: 'MAP' }))
     .map(([path, def]) => [path.split('/').pop().replace('.js', ''), def]));
 const parentOf = {};
+// the open world's towns' rooms (2026-12-02, TODO §10): each building with an interior in its region file (content/townInteriors.js)
+for (const [id, t] of Object.entries(TOWN_INTERIORS)) { INTERIORS[id] = t.def; parentOf[id] = { map: t.region, spawn: `door:${id}` }; }
 for (const d of THALORIA_DOORS.thaloria ?? []) if (INTERIORS[d.interior]) { INTERIOR_IDS.add(d.interior); parentOf[d.interior] = { map: 'thaloria', spawn: `door:${d.interior}` }; }
 for (const d of THALORIA_DOORS.east_road ?? []) if (INTERIORS[d.interior]) parentOf[d.interior] = { map: 'east_road', spawn: `door:${d.interior}` };   // the Hollow
 for (const [id, def] of Object.entries(INTERIORS)) for (const d of def.spawns?.doors ?? []) if (INTERIORS[d.interior]) parentOf[d.interior] = { map: id, spawn: `door:${d.interior}` };
@@ -897,6 +900,7 @@ function tick(dt) {
             stats.gameMinutes = wake; stats.health = stats.maxHealth; stats.mana = stats.maxMana; stats.vigor = stats.maxVigor; stats.vigorWinded = false; save();
             hud.banner('You sleep until morning — rested');
         }
+        else if (station?.onUse) station.onUse({ hud, stats, save, quests });   // (a station with its own action: a dungeon's levers and rune stones — 2026-12-02)
         else if (station) campfire.toggle(station.mode);
         else if (person) { cine = { pos: person.pos.clone(), t: 0 }; if (person.r.onTalk) person.r.onTalk({ start: dialogue.start, quests, stats, hud, save, talk: () => dialogue.talk(person, clock()) }); else dialogue.talk(person, clock()); }   // onTalk: a map's own conversation (the Sanctuary)
         else gathering.harvest(simT * 1000);

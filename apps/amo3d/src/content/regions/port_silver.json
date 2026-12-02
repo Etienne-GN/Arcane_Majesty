@@ -163,7 +163,8 @@
       "roofType": "hip",
       "sign": "The Salt Cask",
       "signText": "THE SALT CASK \u2014 salty ale, hot fish stew. All flags drink here; quarrels are taken outside.",
-      "name": "The Salt Cask (tavern)"
+      "name": "The Salt Cask (tavern)",
+      "interior": "inn"
     },
     {
       "x": 18,
@@ -172,7 +173,8 @@
       "d": 5,
       "wall": "#d0ccc0",
       "roof": "#4a5a6a",
-      "name": "The harbour master"
+      "name": "The harbour master",
+      "interior": "shop"
     },
     {
       "x": 3,
@@ -181,7 +183,8 @@
       "d": 5,
       "ry": 3.1416,
       "wall": "#d8d0bc",
-      "roof": "#6a4a3a"
+      "roof": "#6a4a3a",
+      "interior": "house"
     },
     {
       "x": 18,
@@ -190,7 +193,8 @@
       "d": 5,
       "ry": 3.1416,
       "wall": "#ccc4b0",
-      "roof": "#4a5a6a"
+      "roof": "#4a5a6a",
+      "interior": "house"
     },
     {
       "x": -10,
@@ -218,7 +222,8 @@
       "wall": "#b8b0a0",
       "roof": "#5a5a5a",
       "chimney": false,
-      "name": "The warehouse"
+      "name": "The warehouse",
+      "interior": "shop"
     }
   ],
   "props": [
