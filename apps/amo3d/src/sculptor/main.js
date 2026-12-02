@@ -26,7 +26,8 @@ setKeepGarments(true);   // (each garment stays a mesh of its own here, to be ed
 import { applyPalette } from '../content/palette.js';
 import { NAMES as BEAST_NAMES } from '../content/actors/beast.js';
 
-const CAST = { seraphina, seraphina_rebel: seraphinaRebel, eldrin, anya }, Q = new URLSearchParams(location.search);
+// every cast file (2026-12-02: the characters from the user's sheets too — Kael, Valhen, Acheron, Nychtoros, Anya ×2)
+const CAST = { ...Object.fromEntries(Object.values(import.meta.glob('../content/cast/*.json', { eager: true, import: 'default' })).filter(c => c?.id && c.look).map(c => [c.id, c])), seraphina, seraphina_rebel: seraphinaRebel, eldrin, anya }, Q = new URLSearchParams(location.search);
 // the Library's class for a clone made in the Sculptor (2026-12-02), by the layer it is shaped in
 const CLS_OF = layer => (/^weapon_/.test(layer) ? ['Equipment', 'Weapons'] : /^tree_/.test(layer) ? ['World', 'Trees'] : /^house_/.test(layer) ? ['World', 'Houses'] : /^(piece|hair|beard|ears)_/.test(layer) ? ['Equipment', 'Pieces'] : /^garment_/.test(layer) ? ['Equipment', 'Garments'] : ['World', 'Props']);
 const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.shadowMap.enabled = true;
@@ -208,7 +209,7 @@ for (const c of LIBRARY) {
 SUBJECTS.shadow_soldier = { name: 'Shadow soldier', sex: 'male', creature: { name: 'Shadow soldier', build: () => import('../content/actors/shadowSoldier.js').then(m => m.buildSoldier()) }, vers: ['new'] };
 // ?lineup=1: the six bodies side by side (man, woman, boy, girl, old man, old woman), A-pose, to judge them together
 const LINEUP = Q.get('lineup') === '1' ? ['base_male', 'base_female', 'base_boy', 'base_girl', 'base_old_man', 'base_old_woman'] : null;
-for (const [id, c] of Object.entries(CAST)) SUBJECTS[id] = { name: c.name, vers: Object.hasOwn(V2_MODELS, c.look.v2 ?? '') ? ['classic', 'new'] : ['classic'],
+for (const [id, c] of Object.entries(CAST)) SUBJECTS[id] = { name: c.name, vers: Object.hasOwn(V2_MODELS, c.look.v2 ?? '') || !c.look.v2 ? ['classic', 'new'] : ['classic'],   /* (no model of its own: the new body, dressed by the wardrobe) */
     look: () => { const lk = JSON.parse(JSON.stringify(c.look)); if (id === 'seraphina') lk.parts.right = { id: 'spear' }; return lk; } };   // (the Queen of Carnage's glaive; the Rebel holds her daggers)
 const VER = { new: '', classic: 'classic' };   // (2026-11-27, the user: no 'v2' in the models' names — only the classic ones say so)
 const verTag = v => (VER[v] ? ` — ${VER[v]}` : '');

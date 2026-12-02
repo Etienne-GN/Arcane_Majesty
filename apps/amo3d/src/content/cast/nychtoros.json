@@ -1,0 +1,83 @@
+{
+ "id": "nychtoros",
+ "name": "Nychtoros",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "race": "human",
+   "height": 1.22,
+   "width": 1.05,
+   "skin": "#0c0a10"
+  },
+  "face": {
+   "eyes": "#b07aff"
+  },
+  "hair": {
+   "style": "bald",
+   "color": "#0c0a10"
+  },
+  "facialHair": {
+   "style": "none"
+  },
+  "parts": {
+   "torso": {
+    "id": "robe",
+    "colors": {
+     "primary": "#3a3a40"
+    }
+   },
+   "legs": {
+    "id": "none"
+   },
+   "feet": {
+    "id": "boots",
+    "colors": {
+     "primary": "#1a1a1e"
+    }
+   },
+   "arms": {
+    "id": "gauntlets",
+    "colors": {
+     "primary": "#4a4234",
+     "sleeve": "#3a3a40"
+    }
+   },
+   "shoulders": {
+    "id": "none"
+   },
+   "waist": {
+    "id": "none"
+   },
+   "neck": {
+    "id": "none"
+   },
+   "headgear": {
+    "id": "hood",
+    "colors": {
+     "primary": "#34343a"
+    }
+   },
+   "cape": {
+    "id": "travelling_cloak",
+    "colors": {
+     "primary": "#2a2a30",
+     "trim": "#2a2a30"
+    }
+   },
+   "back": {
+    "id": "none"
+   },
+   "accessory": {
+    "id": "none"
+   },
+   "right": {
+    "id": "claymore",
+    "accent": "#3a2a4a"
+   },
+   "left": {
+    "id": "none"
+   }
+  }
+ },
+ "note": "Look after the user's reference sheet (docs/3d/characters/), 2026-12-02 \u2014 no lore yet (check the lore DB before adding any)."
+}

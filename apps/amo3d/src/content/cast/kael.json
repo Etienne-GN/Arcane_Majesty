@@ -1,0 +1,93 @@
+{
+ "id": "kael",
+ "name": "Kael",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "race": "human",
+   "height": 1.03,
+   "width": 1.05,
+   "skin": "#e4d2c4"
+  },
+  "face": {
+   "eyes": "#8a4a3a"
+  },
+  "hair": {
+   "style": "tousled",
+   "color": "#d8dcdc"
+  },
+  "facialHair": {
+   "style": "none"
+  },
+  "parts": {
+   "torso": {
+    "id": "plate_cuirass",
+    "colors": {
+     "primary": "#1e2026",
+     "steel": "#2a2c32",
+     "trim": "#3a3c44"
+    }
+   },
+   "legs": {
+    "id": "trousers",
+    "colors": {
+     "primary": "#1a1c22"
+    }
+   },
+   "feet": {
+    "id": "sabatons",
+    "colors": {
+     "primary": "#24262c"
+    }
+   },
+   "arms": {
+    "id": "gauntlets",
+    "colors": {
+     "primary": "#2a2c32",
+     "sleeve": "#1e2026"
+    }
+   },
+   "shoulders": {
+    "id": "steel_pauldrons",
+    "colors": {
+     "primary": "#2a2c32",
+     "trim": "#4a4c54"
+    }
+   },
+   "waist": {
+    "id": "belt",
+    "colors": {
+     "primary": "#141418",
+     "trim": "#a0a4ac"
+    }
+   },
+   "neck": {
+    "id": "none"
+   },
+   "headgear": {
+    "id": "none"
+   },
+   "cape": {
+    "id": "travelling_cloak",
+    "colors": {
+     "primary": "#141418",
+     "trim": "#141418"
+    }
+   },
+   "back": {
+    "id": "none"
+   },
+   "accessory": {
+    "id": "none"
+   },
+   "right": {
+    "id": "sword",
+    "accent": "#9aa0a8"
+   },
+   "left": {
+    "id": "none"
+   }
+  }
+ },
+ "note": "Look after the user's reference sheet (docs/3d/characters/), 2026-12-02 \u2014 no lore yet (check the lore DB before adding any)."
+}

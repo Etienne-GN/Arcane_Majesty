@@ -1,0 +1,91 @@
+{
+ "id": "anya_battle",
+ "name": "Anya (battle)",
+ "look": {
+  "body": {
+   "preset": "adult_female",
+   "race": "aurorian",
+   "height": 0.98,
+   "width": 0.9,
+   "skin": "#f4e8dc"
+  },
+  "face": {
+   "eyes": "#c8d0d8"
+  },
+  "hair": {
+   "style": "long",
+   "color": "#ece6dc"
+  },
+  "facialHair": {
+   "style": "none"
+  },
+  "parts": {
+   "torso": {
+    "id": "leather_jerkin",
+    "colors": {
+     "primary": "#2a1e1a",
+     "collar": "#3a2420",
+     "trim": "#b89a5a",
+     "shirt": "#e8e2d8"
+    }
+   },
+   "legs": {
+    "id": "skirt",
+    "colors": {
+     "primary": "#e2ddd2",
+     "trim": "#9a8a6a"
+    }
+   },
+   "feet": {
+    "id": "riding_boots",
+    "colors": {
+     "primary": "#3a2a20",
+     "dark": "#1a1210"
+    }
+   },
+   "arms": {
+    "id": "bracers",
+    "colors": {
+     "primary": "#3a2a20",
+     "sleeve": "#2a1e1a"
+    }
+   },
+   "shoulders": {
+    "id": "none"
+   },
+   "waist": {
+    "id": "belt",
+    "colors": {
+     "primary": "#3a2820",
+     "trim": "#9a8a6a"
+    }
+   },
+   "neck": {
+    "id": "none"
+   },
+   "headgear": {
+    "id": "none"
+   },
+   "cape": {
+    "id": "travelling_cloak",
+    "colors": {
+     "primary": "#1a1620",
+     "trim": "#6a3a9a"
+    }
+   },
+   "back": {
+    "id": "none"
+   },
+   "accessory": {
+    "id": "earrings"
+   },
+   "right": {
+    "id": "none"
+   },
+   "left": {
+    "id": "none"
+   }
+  }
+ },
+ "note": "Look after the user's reference sheet (docs/3d/characters/), 2026-12-02 \u2014 no lore yet (check the lore DB before adding any)."
+}

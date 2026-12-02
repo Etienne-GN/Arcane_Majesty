@@ -1,0 +1,91 @@
+{
+ "id": "valhen",
+ "name": "Valhen",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "race": "human",
+   "height": 1.0,
+   "width": 1.08,
+   "skin": "#d8b090"
+  },
+  "face": {
+   "eyes": "#5a4a3a"
+  },
+  "hair": {
+   "style": "short",
+   "color": "#3a2a1e"
+  },
+  "facialHair": {
+   "style": "none"
+  },
+  "parts": {
+   "torso": {
+    "id": "armour",
+    "colors": {
+     "primary": "#2a2a30",
+     "steel": "#4a4a52",
+     "trim": "#5a3a22"
+    }
+   },
+   "legs": {
+    "id": "trousers",
+    "colors": {
+     "primary": "#26262c"
+    }
+   },
+   "feet": {
+    "id": "boots",
+    "colors": {
+     "primary": "#2e2e34"
+    }
+   },
+   "arms": {
+    "id": "bracers",
+    "colors": {
+     "primary": "#4a4a52",
+     "sleeve": "#1e2822"
+    }
+   },
+   "shoulders": {
+    "id": "pauldron",
+    "colors": {
+     "primary": "#3a3a42"
+    }
+   },
+   "waist": {
+    "id": "belt",
+    "colors": {
+     "primary": "#5a3a22",
+     "trim": "#9a9a9a"
+    }
+   },
+   "neck": {
+    "id": "scarf",
+    "colors": {
+     "primary": "#1e2a24"
+    }
+   },
+   "headgear": {
+    "id": "none"
+   },
+   "cape": {
+    "id": "none"
+   },
+   "back": {
+    "id": "none"
+   },
+   "accessory": {
+    "id": "none"
+   },
+   "right": {
+    "id": "greatsword",
+    "accent": "#a8acb4"
+   },
+   "left": {
+    "id": "none"
+   }
+  }
+ },
+ "note": "Look after the user's reference sheet (docs/3d/characters/), 2026-12-02 \u2014 no lore yet (check the lore DB before adding any)."
+}

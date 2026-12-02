@@ -1,0 +1,97 @@
+{
+ "id": "acheron",
+ "name": "Acheron",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "race": "human",
+   "height": 1.05,
+   "width": 0.95,
+   "skin": "#d8d0cc"
+  },
+  "face": {
+   "eyes": "#ff2a2a"
+  },
+  "hair": {
+   "style": "long",
+   "color": "#d0d0d0"
+  },
+  "facialHair": {
+   "style": "none"
+  },
+  "parts": {
+   "torso": {
+    "id": "longcoat",
+    "colors": {
+     "primary": "#1a1418",
+     "vest": "#1a1418",
+     "trim": "#c8a040",
+     "leather": "#16121a"
+    }
+   },
+   "legs": {
+    "id": "trousers",
+    "colors": {
+     "primary": "#16121a"
+    }
+   },
+   "feet": {
+    "id": "boots",
+    "colors": {
+     "primary": "#16121a"
+    }
+   },
+   "arms": {
+    "id": "gauntlets",
+    "colors": {
+     "primary": "#2a2830",
+     "sleeve": "#7a1420"
+    }
+   },
+   "shoulders": {
+    "id": "steel_pauldrons",
+    "colors": {
+     "primary": "#7a1420",
+     "trim": "#c8a040"
+    }
+   },
+   "waist": {
+    "id": "sash",
+    "colors": {
+     "primary": "#16121a",
+     "trim": "#c8a040"
+    }
+   },
+   "neck": {
+    "id": "necklace",
+    "colors": {
+     "primary": "#c8a040",
+     "trim": "#c01a2a"
+    }
+   },
+   "headgear": {
+    "id": "none"
+   },
+   "cape": {
+    "id": "travelling_cloak",
+    "colors": {
+     "primary": "#7a1420",
+     "trim": "#c8a040"
+    }
+   },
+   "back": {
+    "id": "none"
+   },
+   "accessory": {
+    "id": "none"
+   },
+   "right": {
+    "id": "none"
+   },
+   "left": {
+    "id": "none"
+   }
+  }
+ },
+ "note": "Look after the user's reference sheet (docs/3d/characters/), 2026-12-02 \u2014 no lore yet (check the lore DB before adding any)."
+}

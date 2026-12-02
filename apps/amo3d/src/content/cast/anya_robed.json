@@ -1,0 +1,88 @@
+{
+ "id": "anya_robed",
+ "name": "Anya (robed)",
+ "look": {
+  "body": {
+   "preset": "adult_female",
+   "race": "aurorian",
+   "height": 0.98,
+   "width": 0.9,
+   "skin": "#f4e8dc"
+  },
+  "face": {
+   "eyes": "#c8d0d8"
+  },
+  "hair": {
+   "style": "long",
+   "color": "#ece6dc"
+  },
+  "facialHair": {
+   "style": "none"
+  },
+  "parts": {
+   "torso": {
+    "id": "gown",
+    "colors": {
+     "primary": "#d8b860",
+     "collar": "#c8a040",
+     "trim": "#c8a040"
+    }
+   },
+   "legs": {
+    "id": "skirt",
+    "colors": {
+     "primary": "#e0c878",
+     "trim": "#c8a040"
+    }
+   },
+   "feet": {
+    "id": "shoes",
+    "colors": {
+     "primary": "#3a2a20"
+    }
+   },
+   "arms": {
+    "id": "sleeves",
+    "colors": {
+     "primary": "#1a1e30"
+    }
+   },
+   "shoulders": {
+    "id": "none"
+   },
+   "waist": {
+    "id": "none"
+   },
+   "neck": {
+    "id": "none"
+   },
+   "headgear": {
+    "id": "circlet",
+    "colors": {
+     "primary": "#d4b050",
+     "trim": "#4a6aa8"
+    }
+   },
+   "cape": {
+    "id": "travelling_cloak",
+    "colors": {
+     "primary": "#1a1e30",
+     "trim": "#d4b050"
+    }
+   },
+   "back": {
+    "id": "none"
+   },
+   "accessory": {
+    "id": "earrings"
+   },
+   "right": {
+    "id": "none"
+   },
+   "left": {
+    "id": "none"
+   }
+  }
+ },
+ "note": "Look after the user's reference sheet (docs/3d/characters/), 2026-12-02 \u2014 no lore yet (check the lore DB before adding any)."
+}
