@@ -51,7 +51,15 @@ function roadDist(x, z) {
 // Eldrin's homestead (2026-11-28, docs/3d/HOMESTEAD_PLAN.md): a level field left of his stairs (tower-local u, v —
 // eldrinVale toLocal) for the paddock, the garden and the henhouse.
 export const FARM = { u0: -36, u1: -18.5, v0: -13, v1: 9, y: 0.75 };
-function farmDist(x, z) { if (Math.hypot(x - ELDRIN.T.x, z - ELDRIN.T.z) > 60) return 99; const { u, v } = toLocal(x, z); return Math.hypot(Math.max(FARM.u0 - u, u - FARM.u1, 0), Math.max(FARM.v0 - v, v - FARM.v1, 0)); }
+// The field's outline: a rounded rectangle (corners of radius FARM_RC — 2026-12-02, the user: the hill round it looked too square)
+const FARM_RC = 5;
+function farmDist(x, z) {
+    if (Math.hypot(x - ELDRIN.T.x, z - ELDRIN.T.z) > 60) return 99;
+    const { u, v } = toLocal(x, z);
+    return Math.max(0, Math.hypot(Math.max(FARM.u0 + FARM_RC - u, u - FARM.u1 + FARM_RC, 0), Math.max(FARM.v0 + FARM_RC - v, v - FARM.v1 + FARM_RC, 0)) - FARM_RC);
+}
+// …and how far the levelling reaches past it: a wide, uneven skirt (noise grows with the distance, so the field itself stays level)
+function farmSkirt(x, z) { const fd = farmDist(x, z); return fd + (fbm(x * 0.06 + 31, z * 0.06 - 17, 3) - 0.5) * 9 * Math.min(1, fd / 3); }
 // The dock on the lake (filled in createOutdoor): a plank deck you walk on, out over the water.
 const DOCK = { ax: 0, az: 0, bx: 0, bz: 0, w: 0.95, y: WATER + 0.5, on: false };
 function dockDeck(x, z) {
@@ -64,7 +72,7 @@ export function heightAt(x, z) {
     let h = rawHeight(x, z);
     h -= smoothstep(STONES.r + 4, STONES.r - 1, Math.hypot(x - STONES.x, z - STONES.z)) * (h - 0.4);
     h = valeHeight(h, x, z);
-    const fd = farmDist(x, z); if (fd < 5) h += (FARM.y + fbm(x * 0.15, z * 0.15, 2) * 0.15 - h) * smoothstep(5, 0.5, fd);
+    const fs = farmSkirt(x, z); if (fs < 11) { const k = smoothstep(11, 0.5, fs); h += (FARM.y + fbm(x * 0.15, z * 0.15, 2) * 0.15 - h) * k * k * (3 - 2 * k); }   // (eased twice: the field rolls up into the hillside)
     const rd = roadDist(x, z);
     if (rd < 4) h = Math.max(h, h + (WATER + 1.1 - h) * smoothstep(4, 1.6, rd));   // a dry road along the shore
     return h;
@@ -233,6 +241,15 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         const ts = oak ? 1.2 + rng() * 0.5 : 1.3 + rng() * 0.9, kind = oak ? 'oak' : 'pine';
         if (!roomFor(x, z, kind, ts)) continue;
         plant({ x, z, h, kind, s: ts, rot: rng() * 6.28, tint: rng() * 0.6 });
+    }
+    // A screen of trees between the homestead and the lake (2026-12-02, the user: hide the farm a bit): oaks, birches and a
+    // few pines on the shore band below the garden and along the paddock's lake side, off the road.
+    for (let i = 0, n = 0; i < 900 && n < 22; i++) {
+        const u = -42 + rng() * 26, v = -19 + rng() * 8.5, { x, z } = toWorld(u, v), h = heightAt(x, z);
+        if (h < WATER + 0.55 || h > 6 || roadDist(x, z) < 3 || farmDist(x, z) < 2 || valeReserved(x, z) || Math.hypot(x, z) > 94) continue;
+        const r = rng(), kind = r < 0.45 ? 'oak' : r < 0.8 ? 'birch' : 'pine', ts = 0.9 + rng() * 0.55;
+        if (!roomFor(x, z, kind, ts)) continue;
+        plant({ x, z, h, kind, s: ts, rot: rng() * 6.28, tint: rng() }); n++;
     }
     const groups = {
         pine: { trunkH: 2.0, lift: 1.3, trunk: G.pineTrunk, crown: G.pine, trunkColor: 0x5a3d26, r: 0.3, list: [] },
