@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { flat, shadows } from '../../engine/lib.js';
 import { bakeRig } from '../../engine/batch.js';
 import { shapeInPlace } from '../models/v2/props.js';
+import { settings } from '../../engine/settings.js';
+import { buildDeerV2 } from '../models/v2/creatures.js';
 
 function limb(len, r0, r1, m) {
     const j = new THREE.Group();
@@ -74,6 +76,13 @@ function buildDeer(stag) {
         }
     }
     shadows(root, true, false);
+    if (settings.charModels === 'new') {   // (2026-12-02, TODO §5) the v2 deer over the same joints; the stag keeps his antlers
+        const joints = new Set([body, neck, head, tail, ...legs.flatMap(l => [l.upper, l.lower])]), old = [];   // (a classic mesh that is a joint — the tail — stays, hidden)
+        root.traverse(o => { if (o.isMesh && o.material !== M.antler) old.push(o); });
+        for (const o of old) { if (joints.has(o)) { o.material = o.material.clone(); o.material.visible = false; } else o.removeFromParent(); }
+        const out = buildDeerV2({ root, body, neck, head, tail, legs }, { fur: stag ? '#7d4f2c' : '#9a6a3e', layer: 'deer' });
+        return { root, body, legs, neck, head, tail, mats: [].concat(out?.mesh?.material ?? []) };
+    }
     return { root, body, legs, neck, head, tail, mats: [M.fur, M.belly] };
 }
 

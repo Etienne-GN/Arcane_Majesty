@@ -114,7 +114,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     let region = 'head', yaw = 0, pitch = 0.05, dist = 0.55, target = new THREE.Vector3(0, 1.66, 0);
     // (2026-11-27, the user: "I can't dezoom more on the model, nor expand the ref further, so I can superpose them")
     const MAX_DIST = 12, MAX_REF = 4000;
-    const SHEET_OF = { mob_cinder_hawk: 'hawk', mob_giant_spider: 'spider', mob_spider_queen: 'spider', mob_gloom_beak: 'hawk' };   // (a mob drawn after an animal's sheet)
+    const SHEET_OF = { mob_cinder_hawk: 'hawk', mob_giant_spider: 'spider', mob_spider_queen: 'spider', mob_gloom_beak: 'hawk', cinder_hawk: 'hawk', gloom_beak: 'hawk', giant_spider: 'spider', spider_queen: 'spider', mob_deer: 'deer', mob_doe: 'deer' };   /* (2026-12-02: their v2 bodies' layers too) */   // (a mob drawn after an animal's sheet)
     const rk = () => (REF[sex] ? sex : refAlias[sex] ?? SHEET_OF[sex] ?? sex);   // (whose sheet: a clone shows its base's — refAlias, from the page)
     let lens = null;   // (Fit's lens shift, screen px: the picture moved, not the camera)
     const redo = [];   // (2026-11-27, the user: "we have undo, we'd need redo")
@@ -135,7 +135,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     const keep = () => savePrefs(prefs);
     renderer.domElement.style.touchAction = 'none';
     let B = null;   // (what getBody gave: the alternate this body shows, and how to reload the page)
-    const LAYER_LABEL = { squirrel: 'Squirrel', chipmunk: 'Chipmunk', rat: 'Rat', dog: 'Dog', snake: 'Snake', crocodile: 'Crocodile', plague_rat: 'Plague Rat', frost_bear: 'Frost Bear', v3_male: 'Male v3', v3_female: 'Female v3', wolf: 'Wolf', horse: 'Horse', forest_fox: 'Fox', feral_boar: 'Feral boar', black_bear: 'Black bear', grizzly_bear: 'Grizzly bear', rabbit: 'Rabbit', sheep: 'Sheep', cow: 'Cow', pig: 'Pig', goat: 'Goat', chicken: 'Chicken', crow: 'Crow', override: 'This character', common: 'Common', male: 'Male', female: 'Female', boy: 'Boy', girl: 'Girl', old_man: 'Old man', old_woman: 'Old woman' };
+    const LAYER_LABEL = { giant_spider: 'Giant Spider', spider_queen: 'Spider Queen', cinder_hawk: 'Cinder Hawk', gloom_beak: 'Gloom-Beak', deer: 'Deer', squirrel: 'Squirrel', chipmunk: 'Chipmunk', rat: 'Rat', dog: 'Dog', snake: 'Snake', crocodile: 'Crocodile', plague_rat: 'Plague Rat', frost_bear: 'Frost Bear', v3_male: 'Male v3', v3_female: 'Female v3', wolf: 'Wolf', horse: 'Horse', forest_fox: 'Fox', feral_boar: 'Feral boar', black_bear: 'Black bear', grizzly_bear: 'Grizzly bear', rabbit: 'Rabbit', sheep: 'Sheep', cow: 'Cow', pig: 'Pig', goat: 'Goat', chicken: 'Chicken', crow: 'Crow', override: 'This character', common: 'Common', male: 'Male', female: 'Female', boy: 'Boy', girl: 'Girl', old_man: 'Old man', old_woman: 'Old woman' };
     const stackOf = () => [...(bodyMesh?.userData.layers ?? [sex]), ...(B?.io ? ['override'] : [])];   // (a cast character: its own override on top)
 
     // ---- the look of the tool ----

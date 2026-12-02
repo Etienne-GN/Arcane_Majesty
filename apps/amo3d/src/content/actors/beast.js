@@ -20,6 +20,7 @@ import { beastClone, RECOLORS } from '../clones.js';
 import { applyPalette } from '../palette.js';
 import { buildWolf } from './wolf.js';
 import { shapeInPlace } from '../models/v2/props.js';
+import { buildBirdV2 } from '../models/v2/creatures.js';
 import { LAYERS } from '../models/v2/base.js';
 export const NAMES = { ...NAMES2, grave_wraith: 'Grave-Wraith', cursed_knight: 'Cursed Knight', lava_elemental: 'Magma-Eater', ember_imp: 'Cinder-Soul', stone_golem: 'Obsidian Golem', cave_bat: 'Cave Bat', blind_stalker: 'Blind Stalker', deep_horror: 'Deep Horror', gloom_beak: 'Gloom-Beak', frost_shade: 'Frost-Shade', crag_fiend: 'Crag-Fiend', void_stalker: 'Void-Stalker', blight_ent: 'Blight-Ent', root_wraith: 'Root-Wraith', corrupted_sentinel: 'Corrupted Sentinel' };
 const TUNE = { sight: 2.6, reach: 2, speed: 1.4 };
@@ -151,6 +152,11 @@ function body(type, layer = null) {   // (layer: a Library clone's own, where it
         }
         add(new THREE.ConeGeometry(0.16, 0.45, 4).rotateX(-Math.PI / 2), M, 0, 0, -0.55);
         parts.eyes = add(new THREE.BoxGeometry(0.18, 0.03, 0.02), new THREE.MeshBasicMaterial({ color: 0xffd040, toneMapped: false }), 0, 0.17, 0.56);
+        if (settings.charModels === 'new') {   // (2026-12-02, after the user's hawk sheet) the v2 bird on the same wing pivots: a great dark eagle, a gold beak
+            const old = []; root.traverse(o => { if (o.isMesh && o !== parts.eyes) old.push(o); }); for (const o of old) o.removeFromParent();
+            buildBirdV2(root, parts.wingL, parts.wingR, { k: 1.7, back: '#2a3446', belly: '#4a5466', wingTop: '#1c2230', wingUnder: '#3a4456', tail: '#2a3446', tailBand: '#141a24', beak: '#c8a03a', layer: layer ?? 'gloom_beak' });
+            parts.eyes.position.set(0, 0.12, 0.56); parts.eyes.scale.set(0.8, 1, 1);
+        }
     } else if (type === 'frost_shade') {   // (2026-11-27, the user's note: "a cone with a ball for a head and two cones for arms… NO!")
         // a tall wraith of ice and frost-mist: the v2 man in pale translucent ice under a hood, a ragged robe trailing into wisps
         // where its legs would be, shards of ice on its shoulders, long icy claws reaching for you, two cold eyes in the hood's dark

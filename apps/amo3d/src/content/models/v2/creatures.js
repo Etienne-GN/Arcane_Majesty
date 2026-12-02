@@ -411,3 +411,112 @@ function paintPatches(mesh, root, body, K, patchC, furC, head = null, legs = [])
     col.needsUpdate = true;
     void hs;
 }
+
+// The spiders on v2 (2026-12-02, after the user's tarantula sheet, docs/3d/creatures/spider_reference.jpg): a big oval
+// abdomen with chevrons down its back, a flatter cephalothorax rimmed in the band colour, furred fangs and palps in front,
+// eight thick legs arching high at the knee and down to the ground — dark, banded at the knee and up the shin. The legs are
+// the beast's own leg joints (it walks them as before); the body hangs on a core joint. queen: twice the size, violet bands.
+export function buildSpiderV2(root, legs, { k = 1, queen = false, layer = queen ? 'spider_queen' : 'giant_spider' } = {}) {
+    const core = new THREE.Group(); root.add(core);
+    const bones = [core, ...legs], dark = queen ? '#241a2a' : '#2e2622', body = queen ? '#2a2030' : '#3a2e26', band = queen ? '#7a3aa8' : '#c8642a', fuzz = queen ? '#30243a' : '#3e2e24';
+    const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    const gen = ({ edits = null, dry = false, topo = null } = {}) => {
+        root.updateMatrixWorld(true);
+        const sk = createSkin(root, bones, { edits, dry, topo }), V = (g, x, y, z) => sk.at(g, x, y, z), W = [[core, 1]];
+        // the cephalothorax: upright rings front to back, flat on top, rimmed
+        sk.section('torso');
+        const ceph = [[0.46, 0.1, 0.06], [0.4, 0.2, 0.1], [0.28, 0.27, 0.13], [0.12, 0.25, 0.12], [-0.02, 0.12, 0.08]];
+        sk.loft(ceph.map(([z, rx, ry], i) => ({ c: V(core, 0, 0.5 * k, z * k), rx: rx * k, rz: ry * k, w: W, col: i === 2 ? band : body })), { seg: 10, axis: 'z', cap: true, capStart: true, mat: 'double' });
+        // the abdomen: a big oval, chevrons down its back (the upper faces of every other ring)
+        sk.section('abdomen');
+        const abd = [[-0.06, 0.12, 0.11], [-0.18, 0.3, 0.27], [-0.36, 0.41, 0.36], [-0.56, 0.42, 0.37], [-0.76, 0.34, 0.3], [-0.92, 0.16, 0.14]];
+        sk.loft(abd.map(([z, rx, ry], i) => ({ c: V(core, 0, 0.64 * k, z * k), rx: rx * k, rz: ry * k, w: W, col: i % 2 && i < 5 ? (th => (Math.abs(Math.atan2(Math.sin(th), Math.cos(th))) < 0.75 ? band : dark)) : dark })), { seg: 12, axis: 'z', cap: true, capStart: true, mat: 'double' });
+        // the fangs (chelicerae) and the palps, furred
+        sk.section('face');
+        for (const s of [1, -1]) {
+            sk.tube([{ c: V(core, s * 0.055 * k, 0.5 * k, 0.42 * k), r: 0.055 * k, w: W, col: fuzz }, { c: V(core, s * 0.055 * k, 0.4 * k, 0.53 * k), r: 0.045 * k, w: W, col: fuzz }, { c: V(core, s * 0.05 * k, 0.33 * k, 0.55 * k), r: 0.02 * k, w: W, col: '#1a1410' }], { seg: 6, mat: 'double' });
+            sk.tube([{ c: V(core, s * 0.12 * k, 0.46 * k, 0.4 * k), r: 0.035 * k, w: W, col: dark }, { c: V(core, s * 0.2 * k, 0.42 * k, 0.6 * k), r: 0.032 * k, w: W, col: band }, { c: V(core, s * 0.22 * k, 0.3 * k, 0.66 * k), r: 0.03 * k, w: W, col: dark }, { c: V(core, s * 0.23 * k, 0.04 * k, 0.72 * k), r: 0.022 * k, w: W, col: dark }], { seg: 6, mat: 'double' });
+        }
+        // the legs, in each leg joint's own frame (x outward, y up): up to the knee, down to the foot
+        sk.section('legs');
+        legs.forEach(g => {
+            const s = Math.sign(g.position.x) || 1, L = 0.6 * k, h = g.position.y, w = [[g, 1]];
+            const A = [-s * 0.03 * k, 0], B = [s * 0.45 * L, 0.42 * L], C = [s * 0.98 * L, 0.02 * L], D = [s * 1.28 * L, -h + 0.02 * k];
+            const P = [[A, 0.062, dark], [lerp(A, B, 0.82), 0.058, band], [B, 0.06, band], [lerp(B, C, 0.18), 0.052, dark], [lerp(B, C, 0.5), 0.048, band], [lerp(B, C, 0.66), 0.046, dark], [C, 0.04, dark], [lerp(C, D, 0.6), 0.032, dark], [D, 0.018, dark]];
+            sk.tube(P.map(([[x, y], r, col]) => ({ c: V(g, x, y, 0), r: r * k, w, col })), { seg: 6, mat: 'double' });
+        });
+        return dry ? { points: sk.build().points, bones } : { mesh: sk.build() };
+    };
+    return buildLayered(root, layer, gen, layer);
+}
+
+// The hawks on v2 (2026-12-02, after the user's red-tailed hawk sheet, docs/3d/creatures/hawk_reference.jpg): a teardrop body,
+// dark above and pale below, a round head with a hooked beak, broad wings fingered at the tips (pale beneath), a fanned tail
+// in bands. The wings are the beast's own wing pivots (it flaps them as before); the body hangs on a core joint, the head
+// forward along +z. k: the size (the Cinder Hawk 1, the Gloom-Beak ~1.7).
+export function buildBirdV2(root, wingL, wingR, { k = 1, back = '#6a4228', belly = '#e6d8bc', wingTop = '#5e3a24', wingUnder = '#d8c8a8', tail = '#b0502a', tailBand = '#5a2a18', beak = '#3a3634', layer } = {}) {
+    const core = new THREE.Group(); root.add(core);
+    const bones = [core, wingL, wingR];
+    const gen = ({ edits = null, dry = false, topo = null } = {}) => {
+        root.updateMatrixWorld(true);
+        const sk = createSkin(root, bones, { edits, dry, topo }), V = (g, x, y, z) => sk.at(g, x, y, z), W = [[core, 1]];
+        const coat = th => (Math.cos(th) > -0.1 ? back : belly);   // (θ 0: the top — the back dark, the breast and belly pale)
+        sk.section('torso');
+        const B = [[-0.27, 0.04, 0.035], [-0.16, 0.12, 0.11], [-0.02, 0.16, 0.15], [0.1, 0.15, 0.15], [0.19, 0.1, 0.11]];
+        sk.loft(B.map(([z, rx, ry]) => ({ c: V(core, 0, 0, z * k), rx: rx * k, rz: ry * k, w: W, col: coat })), { seg: 10, axis: 'z', cap: false, capStart: true, mat: 'double' });
+        sk.section('head');
+        const H = [[0.19, 0.1, 0.11, 0.0], [0.25, 0.11, 0.115, 0.03], [0.32, 0.1, 0.1, 0.05], [0.38, 0.06, 0.06, 0.05], [0.41, 0.02, 0.02, 0.045]];
+        sk.loft(H.map(([z, rx, ry, dy]) => ({ c: V(core, 0, dy * k, z * k), rx: rx * k, rz: ry * k, w: W, col: th => (Math.cos(th) > 0.2 ? back : belly) })), { seg: 10, axis: 'z', cap: true, mat: 'double' });
+        sk.tube([{ c: V(core, 0, 0.055 * k, 0.385 * k), r: 0.028 * k, w: W, col: beak }, { c: V(core, 0, 0.04 * k, 0.45 * k), r: 0.018 * k, w: W, col: beak }, { c: V(core, 0, 0.0, 0.47 * k), r: 0.006 * k, w: W, col: beak }], { seg: 5, mat: 'double' });   // the hooked beak
+        // the tail: a fan in three bands behind the body, drawn above and beneath
+        sk.section('tail');
+        const T = (z0, z1, w0, w1, col) => { const pts = [[-w0, z0], [w0, z0], [w1, z1], [0, z1 - 0.02], [-w1, z1]]; for (const s of [1, -1]) sk.poly(pts.map(([x, z]) => ({ p: V(core, x * k, s * 0.006 * k, z * k), w: W })), col, V(core, 0, -s * 0.2 * k, (z0 + z1) / 2 * k)); };
+        T(-0.24, -0.36, 0.035, 0.09, tail); T(-0.36, -0.44, 0.09, 0.12, tailBand); T(-0.44, -0.52, 0.12, 0.13, tail);
+        // the wings, in each pivot's frame (x outward, z forward): a broad leading edge, the primaries fingered at the tip
+        sk.section('wings');
+        for (const [g, s] of [[wingL, 1], [wingR, -1]]) {
+            const L = 0.78 * k, w = [[g, 1]];
+            const out = [[0, 0.12], [0.3, 0.14], [0.56, 0.12], [0.8, 0.06], [1.0, -0.02], [0.93, -0.12], [0.86, -0.08], [0.82, -0.2], [0.72, -0.15], [0.66, -0.27], [0.55, -0.24], [0.42, -0.3], [0.2, -0.27], [0, -0.22]];
+            const fan = [[0.4, -0.06], ...out, out[0]];   // (fanned from the wing's middle: the fingered tips stay flat, none folded over)
+            for (const [dy, col] of [[0.008, wingTop], [-0.008, wingUnder]]) sk.poly(fan.map(([x, z]) => ({ p: V(g, s * x * L, dy * k, z * k), w })), col, V(g, s * 0.4 * L, -Math.sign(dy) * 0.3 * k, -0.05 * k));
+        }
+        return dry ? { points: sk.build().points, bones } : { mesh: sk.build() };
+    };
+    return buildLayered(root, layer, gen, layer);
+}
+
+// The deer on v2 (2026-12-02, TODO §5; the user's deer sheet, a stag): over the deer's own joints — the body, the neck it
+// lowers to graze, the head, each leg's upper and lower part, the tail — so its walk, gallop and grazing are unchanged. A deep
+// chest and a round rump, pale beneath, at the throat and the tail; the hind thighs heavier than the forelegs; dark hooves
+// and muzzle; ears with thickness. (The stag's antlers stay the classic ones, on the head.)
+export function buildDeerV2(d, { fur = '#7d4f2c', belly = '#d9c3a0', dark = '#2a1d14', layer = 'deer' } = {}) {
+    const { root, body, neck, head, tail, legs } = d;
+    const bones = [body, neck, head, tail, ...legs.flatMap(l => [l.upper, l.lower])];
+    const gen = ({ edits = null, dry = false, topo = null } = {}) => {
+        root.updateMatrixWorld(true);
+        const sk = createSkin(root, bones, { edits, dry, topo }), V = (g, x, y, z) => sk.at(g, x, y, z);
+        const coat = th => (Math.cos(th) > -0.35 ? fur : belly);   // (θ 0: the top — pale beneath)
+        sk.section('torso');
+        const T = [[-0.64, 0.08, 0.1, 0.06], [-0.55, 0.19, 0.23, 0.04], [-0.38, 0.24, 0.26, 0.02], [-0.12, 0.22, 0.25, 0], [0.16, 0.22, 0.26, -0.01], [0.4, 0.23, 0.28, 0.01], [0.55, 0.18, 0.23, 0.05], [0.63, 0.11, 0.15, 0.1]];
+        sk.loft(T.map(([z, rx, ry, dy]) => ({ c: V(body, 0, dy, z), rx, rz: ry, w: [[body, 1]], col: coat })), { seg: 10, axis: 'z', cap: true, capStart: true, mat: 'double' });
+        sk.section('neck');
+        sk.tube([{ c: V(neck, 0, -0.08, -0.02), r: 0.15, rz: 0.13, w: [[body, 0.4], [neck, 0.6]], col: fur }, { c: V(neck, 0, 0.2, 0), r: 0.12, rz: 0.1, w: [[neck, 1]], col: fur }, { c: V(neck, 0, 0.45, 0.01), r: 0.1, rz: 0.085, w: [[neck, 1]], col: belly }, { c: V(neck, 0, 0.62, 0), r: 0.09, w: [[neck, 0.3], [head, 0.7]], col: fur }], { seg: 8, cap: false, mat: 'double' });
+        sk.section('head');
+        const H = [[-0.07, 0.085, 0.1, 0.02], [0.04, 0.1, 0.11, 0.03], [0.16, 0.075, 0.085, 0.0], [0.28, 0.055, 0.065, -0.02], [0.36, 0.04, 0.05, -0.025], [0.4, 0.02, 0.03, -0.025]];
+        sk.loft(H.map(([z, rx, ry, dy], i) => ({ c: V(head, 0, dy, z), rx, rz: ry, w: [[head, 1]], col: i >= 4 ? dark : th => (Math.cos(th) > -0.2 ? fur : belly) })), { seg: 8, axis: 'z', cap: true, capStart: true, mat: 'double' });
+        for (const s of [1, -1]) {
+            sk.tube([{ c: V(head, s * 0.07, 0.11, -0.03), r: 0.045, rz: 0.02, w: [[head, 1]], col: fur }, { c: V(head, s * 0.16, 0.17, -0.06), r: 0.04, rz: 0.016, w: [[head, 1]], col: belly }, { c: V(head, s * 0.22, 0.2, -0.08), r: 0.012, w: [[head, 1]], col: fur }], { seg: 6, mat: 'double' });   // the ears
+            sk.tube([{ c: V(head, s * 0.093, 0.05, 0.1), r: 0.022, w: [[head, 1]], col: dark }, { c: V(head, s * 0.1, 0.05, 0.11), r: 0.012, w: [[head, 1]], col: dark }], { seg: 5, mat: 'double' });   // the eyes
+        }
+        sk.section('tail');
+        sk.tube([{ c: V(tail, 0, -0.02, 0), r: 0.055, w: [[tail, 1]], col: belly }, { c: V(tail, 0, 0.1, 0), r: 0.045, w: [[tail, 1]], col: belly }, { c: V(tail, 0, 0.18, 0), r: 0.015, w: [[tail, 1]], col: '#f0e8dc' }], { seg: 6, mat: 'double' });
+        sk.section('legs');
+        for (const L of legs) {
+            const hind = !L.front, top = hind ? 0.12 : 0.085;   // (the haunch: the hind thigh carries the big muscle)
+            sk.tube([{ c: V(L.upper, 0, 0.1, hind ? -0.02 : 0.01), r: top, rz: top * 1.15, w: [[body, 0.5], [L.upper, 0.5]], col: fur }, { c: V(L.upper, 0, -0.12, hind ? -0.03 : 0), r: top * 0.8, rz: top * 0.95, w: [[L.upper, 1]], col: fur }, { c: V(L.upper, 0, -0.43, 0), r: 0.045, w: [[L.upper, 0.6], [L.lower, 0.4]], col: fur }], { seg: 7, cap: false, mat: 'double' });
+            sk.tube([{ c: V(L.lower, 0, 0.0, 0), r: 0.04, w: [[L.lower, 1]], col: fur }, { c: V(L.lower, 0, -0.36, 0), r: 0.026, w: [[L.lower, 1]], col: fur }, { c: V(L.lower, 0, -0.41, 0.01), r: 0.034, rz: 0.042, w: [[L.lower, 1]], col: dark }, { c: V(L.lower, 0, -0.48, 0.02), r: 0.03, rz: 0.04, w: [[L.lower, 1]], col: dark }], { seg: 6, mat: 'double' });
+        }
+        return dry ? { points: sk.build().points, bones } : { mesh: sk.build() };
+    };
+    return buildLayered(root, layer, gen, layer);
+}

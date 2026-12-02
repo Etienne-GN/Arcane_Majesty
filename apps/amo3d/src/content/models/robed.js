@@ -5,9 +5,36 @@
 // Returns { root, armL, armR, eyes, hood, robeMat } — the arms are groups at the shoulders (the beast code lifts them).
 import * as THREE from 'three';
 import { flat } from '../../engine/lib.js';
+import { settings } from '../../engine/settings.js';
+import { humanRig } from '../actors/humanRig.js';
+import { buildBase } from './v2/base.js';
+import { wardrobeOutfit } from './v2/wardrobe.js';
+
+// (2026-12-02, TODO §5: the robed casters on v2) with the new models, an opaque robed figure is the v2 man wearing the game's
+// own robe and sleeves (wardrobe.js: the robe's cut, its skirt, the sleeves — the garments merged into the body), his hood,
+// mask or crown and glowing eyes on his head. The ghosts (a see-through robe material, a ragged floating hem) stay as they are.
+const hexOf = c => `#${new THREE.Color(c).getHexString()}`;
+function robedV2({ robe, trim, skin, eyeColor, height, crown, mask }) {
+    const rig = humanRig({ scale: height / 1.85 });
+    const look = { body: { skin: hexOf(skin) }, parts: { torso: { id: 'robe', colors: { primary: hexOf(robe), trim: hexOf(trim) } }, arms: { id: 'sleeves', colors: { primary: hexOf(robe) } } } };
+    const out = buildBase({ ...rig, look: { hair: { style: 'bald' } } }, { sex: 'male', bald: true, skin: hexOf(skin), outfit: wardrobeOutfit(look, false) });
+    if (out?.mesh) out.mesh.userData.keep = true;
+    const R = flat(robe), add = (geo, m, x = 0, y = 0, z = 0, p) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; p.add(o); return o; };
+    const hood = new THREE.Group(); hood.position.set(0, 0.12, 0.0); rig.head.add(hood);   // (the classic hood, on the v2 head)
+    add(new THREE.SphereGeometry(0.17, 9, 7, 0, Math.PI * 2, 0, Math.PI * 0.62), R, 0, 0.02, -0.02, hood).scale.set(1, 1.12, 1.12);
+    const pt = add(new THREE.ConeGeometry(0.09, 0.26, 6), R, 0, 0, -0.18, hood); pt.rotation.x = -1.9;
+    add(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshBasicMaterial({ color: 0x050407 }), 0, -0.01, 0.06, hood).scale.set(1, 1.1, 0.55);   // the dark of the hood
+    const E = new THREE.MeshBasicMaterial({ color: eyeColor, toneMapped: false, transparent: true });
+    const eyes = new THREE.Group(); hood.add(eyes); eyes.material = E;
+    for (const s of [1, -1]) add(new THREE.BoxGeometry(0.04, 0.018, 0.01), E, s * 0.045, -0.01, 0.13, eyes);
+    if (mask) { add(new THREE.SphereGeometry(0.095, 7, 5), flat(mask), 0, -0.02, 0.1, hood).scale.set(0.85, 1.1, 0.7); for (const s of [1, -1]) { const a = add(new THREE.CylinderGeometry(0.01, 0.019, 0.28, 4), flat(mask), s * 0.08, 0.2, 0.0, hood); a.rotation.z = -s * 0.5; } }
+    if (crown) { const C = crown.isMaterial ? crown : flat(crown); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; add(new THREE.ConeGeometry(0.03, 0.2, 4), C, Math.cos(a) * 0.15, 0.2, Math.sin(a) * 0.15, hood); } }
+    return { root: rig.root, armL: rig.arms.L.upper, armR: rig.arms.R.upper, eyes, hood, robeMat: R, rig };
+}
 
 export function buildRobed({ robe = 0x2a2420, trim = 0x8a7a5a, skin = 0xc8b8a0, eyeColor = 0xffd060, height = 1.85,
     tattered = false, crown = null, mask = null } = {}) {
+    if (settings.charModels === 'new' && !robe?.isMaterial && !tattered) return robedV2({ robe, trim, skin, eyeColor, height, crown, mask });
     const R = robe.isMaterial ? robe : flat(robe), T = flat(trim), S = flat(skin), shadow = new THREE.MeshBasicMaterial({ color: 0x050407 });
     const root = new THREE.Group(), k = height / 1.85;
     const add = (geo, m, x = 0, y = 0, z = 0, p = root) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; p.add(o); return o; };

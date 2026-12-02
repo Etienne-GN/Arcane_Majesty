@@ -181,7 +181,7 @@ const beastWith = (id, L) => beasts().then(async m => {
 });
 // (2026-12-02) a mob built by its own maker, wrapped whole — loadMaker() → a sync () => root, as the game builds it before
 // it shapes it (shapeInPlace in deer.js, werewolf.js, balrog.js)
-const wrapped = (layer, name, libId, loadMaker) => { const buildWith = async L => { const [mk, { buildPropLayered, wrapForSculptor }] = await Promise.all([loadMaker(), import('../content/models/v2/props.js')]); return buildPropLayered(L, () => wrapForSculptor(mk())); }; return { name, layer, buildWith, cloneAs: { base: libId, cls: ['Creatures', 'Monsters'] }, build: () => buildWith(layer) }; };
+const wrapped = (layer, name, libId, loadMaker) => { const buildWith = async L => { const [mk, { buildPropLayered, wrapForSculptor }] = await Promise.all([loadMaker(), import('../content/models/v2/props.js')]); const probe = mk(); if (hasV2(probe)) return { root: probe }; return buildPropLayered(L, () => wrapForSculptor(mk())); };   /* (on a v2 body — the deer with the new models: edited through its own layer) */ return { name, layer, buildWith, cloneAs: { base: libId, cls: ['Creatures', 'Monsters'] }, build: () => buildWith(layer) }; };
 const MOBS = {
     ...Object.fromEntries(Object.entries(BEAST_NAMES).map(([id, n]) => [`mob_${id}`, { name: `Mob · ${n}`, layer: `mob_${id}`, buildWith: L => beastWith(id, L), cloneAs: { base: id, cls: ['Creatures', 'Monsters'] }, build: () => beastWith(id, `mob_${id}`) }])),
     mob_werewolf: wrapped('mob_werewolf', 'Mob · Guardian of the Wild', 'werewolf', () => import('../content/actors/werewolf.js').then(m => () => m.werewolfBody(true, m.WEREWOLF_COATS[0]).root)),
