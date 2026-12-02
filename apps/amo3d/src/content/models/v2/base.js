@@ -57,7 +57,7 @@ export function buildBase(ctx, opts = {}) {
     const O = opts.outfit, reshapes = !!(O && (O.armTube || O.legTube || O.armLoose || O.legLoose));
     const P = ctx.preset ?? {}, B = ctx.look?.body ?? {};
     const ckey = !ctx.look?.sculpt && !reshapes ? [opts.sex, ctx.look?.body?.preset, B.height, B.width, P.height, P.width, opts.headK ?? 1, opts.footK ?? 1, ctx.look?.hair?.style === 'bald' || opts.bald ? 1 : 0, shapeOf(ctx) ?? ''].join('|') : null;
-    if (ckey && EDIT_CACHE.has(ckey)) { const out = genBase(ctx, opts, { edits: EDIT_CACHE.get(ckey), topo }); if (out?.mesh) { out.mesh.userData.layers = layerNames(ctx, opts.sex); out.shells = garmentShells(ctx, opts, out.mesh); applyPaint(out.mesh, paintOf(ctx, opts.sex)); } return out; }
+    if (ckey && EDIT_CACHE.has(ckey)) { const out = genBase(ctx, opts, { edits: EDIT_CACHE.get(ckey), topo }); if (out?.mesh) { out.mesh.userData.layers = layerNames(ctx, opts.sex); out.shells = garmentShells(ctx, opts, out.mesh); if (out.pieces?.length && !keepGarments) { mergeShells(out.mesh, out.pieces); out.pieces = []; } applyPaint(out.mesh, paintOf(ctx, opts.sex)); } return out; }
     const plain = genBase(ctx, { ...opts, outfit: null }, { dry: true, topo });
     const dressed = opts.outfit && reshapes ? genBase(ctx, opts, { dry: true, topo }) : plain;
     const stack = layerStack(ctx, opts.sex), edits = {};
@@ -78,6 +78,7 @@ export function buildBase(ctx, opts = {}) {
     const out = genBase(ctx, opts, { edits, topo });
     if (out?.mesh) out.mesh.userData.layers = layerNames(ctx, opts.sex);
     if (out?.mesh) out.shells = garmentShells(ctx, opts, out.mesh);   // (the clothes lifted off as pieces of their own, the body plain under them)
+    if (out?.mesh && out.pieces?.length && !keepGarments) { mergeShells(out.mesh, out.pieces); out.pieces = []; }   // (the hair and beard pieces too: one mesh in the game)
     if (out?.mesh) applyPaint(out.mesh, paintOf(ctx, opts.sex));   // (painted faces: the layers' "@paint", the character's own last)   // (the Sculptor's layer picker: which layers this body stacks)
     return out;
 }
@@ -99,11 +100,17 @@ function mergeShells(mesh, shells) {
     for (const n of ['clothSlot', 'clothUnder']) g.deleteAttribute(n);   // (read: no longer needed)
     if (!list.length) return;
     const n0 = g.attributes.position.count, add = list.reduce((a, s) => a + s.geometry.attributes.position.count, 0);
+    const bodyBones = mesh.skeleton.bones;
     for (const name of ['position', 'normal', 'color', 'skinIndex', 'skinWeight']) {
         const A = g.attributes[name]; if (!A) continue;
         const out = new A.array.constructor((n0 + add) * A.itemSize); out.set(A.array);
         let at = n0 * A.itemSize;
-        for (const s of list) { const B = s.geometry.attributes[name]; if (B) out.set(B.array, at); at += s.geometry.attributes.position.count * A.itemSize; }
+        for (const s of list) {
+            const B = s.geometry.attributes[name];
+            if (B && name === 'skinIndex' && s.skeleton?.bones !== bodyBones) { const map = s.skeleton.bones.map(bn => Math.max(0, bodyBones.indexOf(bn))); for (let i = 0; i < B.array.length; i++) out[at + i] = map[B.array[i]] ?? 0; }   // (a piece on some of the body's joints — hair on the head and spine: its joints renumbered as the body's)
+            else if (B) out.set(B.array, at);
+            at += s.geometry.attributes.position.count * A.itemSize;
+        }
         g.setAttribute(name, new THREE.BufferAttribute(out, A.itemSize, A.normalized));
     }
     const last = g.groups.at(-1);   // (the shells are drawn double-sided: into the body's double-sided group, the last one)
@@ -414,6 +421,9 @@ function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair 
     const extraOut = dry ? null : outfit?.extra?.({ sk, V, root, createSkin, body, hips, spine, head, arms, legs, hk, F });   // the outfit's own pieces (may return { update } for pieces of their own that move, e.g. a coat's tails)
     if (dry) return { points: sk.build().points, bones };   // (the first passes: the map only)
     const mesh = sk.build(); mesh.userData.editSex = F ? 'female' : 'male'; mesh.name = F ? 'base_female' : 'base_male';
+    // (2026-12-02, TODO §2: the v2 hair and beard set) the long hair, the braids and the beards are pieces of their own —
+    // each shaped in its layer (hair_v2_<style>, beard_v2_<style>), merged into the body in the game like the garments
+    const hairPieces = [], STYLE = ctx.look?.hair?.style ?? 'short', BEARD = ctx.look?.facialHair?.style ?? 'none', BEARD_C = ctx.look?.facialHair?.color ?? HAIR;
     mesh.userData.hairColor = BALD ? null : new THREE.Color(HAIR);   // (the point editor tells the hair's points by it: Show › Hair)
     // ---- the eyes and brows (2026-11-23: "real small eyes with a pupil, not just dots"): flat faceted pieces laid on the face —
     // an almond white, the iris (the look's eye colour), a black pupil, a tiny highlight, a dark upper lash line; brows of the
@@ -473,6 +483,33 @@ function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair 
         band(across(MW * 0.75, (x, u) => [x, MY - 0.0052 - 0.0006 * u * u, 0.005 * (1 - 0.6 * u * u)]), tone(F ? 0.9 : 0.92, F ? 0.22 : 0.1), 0.0011);   // the lower lip
         band(across(MW, (x, u) => [x, MY - 0.0012 * u * u - 0.0009, 0.0022 * (1 - 0.35 * u * u)]), tone(0.5, 0.12), 0.0015);   // (darker: 2026-11-23, "more visible")                  // the lip line
         ms.build().userData.mouth = true;
+        // the beards, laid on the face as the mouth is (a grid of cells projected onto it, lifted: stubble a shadow, a full
+        // beard thickest at the chin), the mouth and the cheeks left bare — a piece of its own (beard_v2_<style>)
+        if (!F && ['stubble', 'beard', 'moustache', 'goatee'].includes(BEARD)) {
+            const PH = (x, y, lift) => { const a = V(head, x * hk, y * hk, 0.3 * hk), b = V(head, x * hk, y * hk, 0); dir.copy(b).sub(a).normalize(); rc.set(a, dir); const hit = rc.intersectObject(probe, false)[0]; return hit ? { p: hit.point.clone().addScaledVector(dir, -lift), w: [[head, 1]] } : null; };
+            const mask = (x, y) => {
+                const ax = Math.abs(x);
+                if (BEARD === 'moustache') return y > 0.101 && y < 0.119 && ax < 0.042 - (y - 0.101) * 0.5;
+                if (BEARD === 'goatee') return (y > 0.03 && y < 0.088 && ax < 0.03) || (y > 0.101 && y < 0.117 && ax < 0.032);
+                const top = ax < 0.045 ? 0.12 : Math.min(0.17, 0.12 + (ax - 0.045) * 1.1);   // (the sideburns rising to the ears)
+                return y > 0.03 && y < top && ax < 0.088 && !(y > 0.086 && y < 0.103 && ax < 0.027);   // (the mouth bare)
+            };
+            const lift = (x, y) => (BEARD === 'stubble' ? 0.0016 : BEARD === 'moustache' ? 0.004 + 0.003 * Math.max(0, 1 - Math.abs(x) / 0.042) : 0.0035 + Math.max(0, 0.1 - y) * (BEARD === 'beard' ? 0.24 : 0.16));
+            const N = 0.0065, I0 = -14, I1 = 14, J0 = 4, J1 = 27, stubbleC = new THREE.Color(skin).lerp(new THREE.Color(BEARD_C), 0.42).getStyle();   // (stubble: a shadow — the skin darkened toward the hair's colour)   // (cells by index: neighbours share their corners exactly)
+            const gen = ({ edits = null, dry = false, topo = null } = {}) => {
+                const bs = createSkin(root, [head], { edits, dry, topo }); bs.section('beard');
+                const at = new Map(), corner = (i, j) => { const k = `${i},${j}`; if (!at.has(k)) at.set(k, PH(i * N, j * N, lift(i * N, j * N))); return at.get(k); };
+                for (let i = I0; i < I1; i++) for (let j = J0; j < J1; j++) {
+                    const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]];
+                    if (!c.every(([a, b2]) => mask(a * N, b2 * N))) continue;
+                    const pts = c.map(([a, b2]) => corner(a, b2)); if (pts.some(q => !q)) continue;
+                    bs.poly(pts, BEARD === 'stubble' ? stubbleC : BEARD_C, centre);
+                }
+                return dry ? { points: bs.build().points, bones: [head] } : { mesh: bs.build() };
+            };
+            const out = buildLayered(root, `beard_v2_${BEARD}`, gen, `beard_v2_${BEARD}`);
+            if (out?.mesh) { out.mesh.userData.garment = 'beard'; hairPieces.push(out.mesh); }
+        }
     }
     // the camisole's straps (female): from the neckline over each shoulder to the back
     if (F) {
@@ -494,7 +531,7 @@ function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair 
 
     // the ponytail (female): a rigid chain from the crown, swinging
     const tail = [];
-    if (F && !BALD) {
+    if (!BALD && (STYLE === 'ponytail' || (F && !['long', 'braids'].includes(STYLE)))) {   // (a ponytail for him too; long hair and braids instead of it)
         const hm = new THREE.MeshStandardMaterial({ color: HAIR, flatShading: true, roughness: 0.7 });
         let tp = new THREE.Group(); tp.position.set(0, 0.315 * hk * HV, -0.035); head.add(tp);   // (high on the crown)
         const band = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.024, 0.03, 6), new THREE.MeshStandardMaterial({ color: '#2a2a30', flatShading: true })); band.userData.keep = band.userData.v2 = true; tp.add(band);
@@ -504,10 +541,29 @@ function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair 
         ph.tube(P.map(([x, y, z, r]) => ({ c: ph.at(head, x, y * hk * (y > 0.1 ? HV : 1), z * hk), r: r * hk * 1.4, rz: r * hk * 1.15, w: [[head, 1]], col: HAIR })), { seg: 7, mat: 'double' });   // (thick and full)
         ph.build();
     }
+    // long hair (a fall down the back, locks over the shoulders) and braids (two plaits over the shoulders), on the head and
+    // then the spine — pieces of their own (hair_v2_<style>)
+    if (!BALD && (STYLE === 'long' || STYLE === 'braids')) {
+        const bones2 = [head, spine], Hy = y => y * hk * (y > 0.1 ? HV : 1);
+        const Wt = y => (y > 0.12 ? [[head, 1]] : y > 0.0 ? [[head, 0.5], [spine, 0.5]] : [[spine, 1]]);
+        const gen = ({ edits = null, dry = false, topo = null } = {}) => {
+            const hs = createSkin(root, bones2, { edits, dry, topo }); hs.section('hair');
+            if (STYLE === 'long') {
+                const R = [[0.27, 0.112, 0.12], [0.2, 0.122, 0.132], [0.12, 0.126, 0.137], [0.04, 0.13, 0.142], [-0.06, 0.142, 0.16], [-0.16, 0.148, 0.166], [-0.26, 0.14, 0.158], [-0.32, 0.11, 0.135]];
+                hs.loft(R.map(([y, rx, rz]) => ({ c: hs.at(head, 0, Hy(y), -0.01 * hk), rx: rx * hk, rz: rz * hk, w: Wt(y), col: HAIR })), { seg: 12, from: Math.PI * 0.55, to: Math.PI * 1.45, mat: 'double' });
+                for (const s2 of [-1, 1]) hs.tube([[0.2, 0.1, 0.035], [0.1, 0.116, 0.045], [0.0, 0.122, 0.055], [-0.1, 0.126, 0.065], [-0.18, 0.12, 0.07]].map(([y, x, z], i) => ({ c: hs.at(head, s2 * x * hk, Hy(y), z * hk), r: (0.03 - i * 0.004) * hk, rz: 0.018 * hk, w: Wt(y), col: HAIR })), { seg: 6, mat: 'double' });
+            } else {
+                for (const s2 of [-1, 1]) hs.tube([[0.16, 0.095, -0.05], [0.06, 0.115, -0.02], [-0.04, 0.125, 0.02], [-0.12, 0.125, 0.06], [-0.2, 0.12, 0.08], [-0.28, 0.115, 0.09], [-0.33, 0.11, 0.09]].map(([y, x, z], i) => ({ c: hs.at(head, s2 * x * hk, Hy(y), z * hk), r: (i % 2 ? 0.02 : 0.026) * hk * (i === 6 ? 0.4 : 1), w: Wt(y), col: HAIR })), { seg: 6, mat: 'double' });
+            }
+            return dry ? { points: hs.build().points, bones: bones2 } : { mesh: hs.build() };
+        };
+        const out = buildLayered(root, `hair_v2_${STYLE}`, gen, `hair_v2_${STYLE}`);
+        if (out?.mesh) { out.mesh.userData.garment = 'hair'; hairPieces.push(out.mesh); }
+    }
     function update(a) {
         const { t, run = 0, amp = 0 } = a;
         extraOut?.update?.(a);
         tail.forEach((g, i) => { if (i) { g.rotation.x = g.userData.base + run * 0.12 + Math.sin(t * 2.1 + i * 0.7) * 0.04 * (1 + amp); g.rotation.z = Math.sin(t * 1.6 + i) * 0.03; } });
     }
-    return { mesh, update, weapon: () => null };
+    return { mesh, update, weapon: () => null, pieces: hairPieces };
 }

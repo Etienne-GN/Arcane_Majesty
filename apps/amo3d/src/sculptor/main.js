@@ -131,8 +131,12 @@ for (const c of LIBRARY) {
         SUBJECTS[layer] = { name, sex: layer, layer, buildWith, cloneAs: { base: layer, cls: CLS_OF(layer) }, vers: ['new'], creature: { name, build: () => buildWith(layer) } };
     };
     const tc = s2 => s2.replace(/(^|_)([a-z])/g, (m, a2, b) => `${a2 ? ' ' : ''}${b.toUpperCase()}`);
-    for (const st of HAIR_STYLES) if (st !== 'bald') piece(`hair_${st}`, `Hair · ${tc(st)}`, () => plain({ hair: { style: st, color: '#4a3020' } }), 'new');
-    for (const st of FACIAL_STYLES) if (st !== 'none') piece(`beard_${st}`, `Beard · ${tc(st)}`, () => plain({ facialHair: { style: st, color: '#4a3020' } }), 'new');
+    for (const st of HAIR_STYLES) if (st !== 'bald') piece(`hair_${st}`, `Hair · ${tc(st)} (classic)`, () => plain({ hair: { style: st, color: '#4a3020' } }), 'classic');   // (the new heads draw their own hair: these are the classic models')
+    for (const st of FACIAL_STYLES) if (st !== 'none') piece(`beard_${st}`, `Beard · ${tc(st)} (classic)`, () => plain({ facialHair: { style: st, color: '#4a3020' } }), 'classic');
+    // the v2 hair and beard set (2026-12-02): pieces of the new head, each in its layer — worn on the male base
+    const v2piece = (layer, name, extra) => { SUBJECTS[layer] = { name, sex: layer, layer, vers: ['new'], creature: { name, build: async () => { const was = settings.charModels; settings.charModels = 'new'; try { return { root: createCharacter(plain(extra)).root }; } finally { settings.charModels = was; } } } }; };
+    for (const st of ['long', 'braids']) v2piece(`hair_v2_${st}`, `Hair · ${tc(st)}`, { hair: { style: st, color: '#4a3020' } });
+    for (const st of ['stubble', 'beard', 'moustache', 'goatee']) v2piece(`beard_v2_${st}`, `Beard · ${tc(st)}`, { hair: { style: 'short', color: '#4a3020' }, facialHair: { style: st, color: '#4a3020' } });
     piece('ears_elven', 'Ears · Elven', () => plain({ body: { preset: 'adult_male', race: 'aurorian', skin: '#f4e6d8' } }), 'new');
     for (const [slot, list] of Object.entries(PART_CATALOG)) for (const d of list ?? []) {
         if (!d?.id || d.id === 'none') continue;
@@ -306,7 +310,7 @@ window.__lab = { ground: () => models.map(m => [-0.4, -0.45, -0.48].map(y => m.r
 function bodyMesh(i) {   // (the subject's own mesh — a garment's shell, not the body it is worn on; a body, not its skirt)
     const S = SUBJECTS[slots[i]?.id], want = S?.layer ?? S?.sex; let own = null, first = null, plainBody = null;
     models[i].root.traverse(o => { if (!o.isSkinnedMesh || !o.userData.editSex) return; first ??= o; if (o.userData.editSex === want) own ??= o; if (!o.userData.garment) plainBody ??= o; });
-    if (/^garment_/.test(S?.layer ?? '')) return own;   // (a garment edits its own shell or nothing — never the body under it)
+    if (/^(garment|hair_v2|beard_v2)_/.test(S?.layer ?? '')) return own;   // (a garment, a v2 hairstyle or beard edits its own piece or nothing — never the body under it)
     return own ?? plainBody ?? first;
 }   // (the body itself: not a coat's or the eyes' mesh)
 function pointTable(sm) {   // unique points (by key) in vertex order, their current positions and the triangles

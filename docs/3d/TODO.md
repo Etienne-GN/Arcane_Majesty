@@ -19,7 +19,7 @@ game-only lore gets `origin: "game"`.
 - [x] (2026-11-26: the Model: Classic / New button; Boy, Girl, Old man, Old woman) Refactor the Forge (forge.html / forge/main.js) onto the v2 models.
 - [x] (2026-11-26: v2/wardrobe.js; pauldrons and mantle fitted) Make every Forge item (garments, armour, hair, beards, handhelds, wardrobe.js equipment) compatible with the v2 bodies.
 - [ ] **The user:** review the NPCs on New; sculpt the boy, girl, old man and old woman layers; decide when New becomes the default.
-- [ ] A v2 hair and beard set (the classic styles stand in on v2 heads today).
+- [x] A v2 hair and beard set (2026-12-02): every hair style drawn by the new head — long (a fall down the back, locks over the shoulders), braids, a ponytail for men too; beards laid on the face (stubble a shadow, full beard, moustache, goatee); each its own Sculptor piece (hair_v2_*, beard_v2_*), merged into the body in the game (no draw call). The classic styles stay for the classic models (Sculptor: "Hair · … (classic)").
 
 ## 3. Multiplayer (parked 2026-11-14 — don't forget)
 - [x] (2026-11-26) Test the shared wolves and shadow soldiers — tested with the game and a bot; found and fixed: in the open world the creature lists differed per player (now shared by zone: each built place), place creatures chased a shifted point (players given in world coordinates), a duelist's missing snapshot threw on the host.

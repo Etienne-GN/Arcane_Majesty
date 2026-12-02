@@ -17,7 +17,8 @@
    "color": "#3a2a1e"
   },
   "facialHair": {
-   "style": "none"
+   "style": "stubble",
+   "color": "#2a1e16"
   },
   "parts": {
    "torso": {
