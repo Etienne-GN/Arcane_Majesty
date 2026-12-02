@@ -383,7 +383,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     const sizeRow = make('div', 'pe-row', sizeBox);
     button(sizeRow, 'Apply size', async () => { const v = ['w', 'h', 'd'].map(k => +sizeIn[k].inp.value); info.textContent = 'Saving the size…'; await saveTo(B?.alt?.layer === layer ? B.alt.name : null, null, { '@size': v }); }, 'Save these sizes into its layer (the game builds it so)');
     button(sizeRow, 'Reset', () => { for (const k of ['w', 'h', 'd']) { sizeIn[k].inp.value = 1; sizeIn[k].inp.oninput(); } }, 'Back to its own sizes (then Apply)');
-    const isProp = () => /^(prop|weapon|tree|house|piece|hair|beard|ears)_/.test(layer ?? '');   // (framed whole: an object, a piece of a character)
+    const isProp = () => /^(prop|weapon|tree|house|piece|hair|beard|ears|garment)_/.test(layer ?? '');   // (framed whole: an object, a piece of a character)
     const hasSize = () => /^(prop|weapon|tree|house)_/.test(layer ?? '');   // (the size sliders: the objects rebuilt whole in the game)
     async function showSize() {
         sizeH4.style.display = sizeBox.style.display = hasSize() ? '' : 'none'; if (!hasSize() || !B) return;

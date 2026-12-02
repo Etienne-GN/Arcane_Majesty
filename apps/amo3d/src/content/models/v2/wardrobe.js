@@ -6,7 +6,8 @@
 // none under a covering hat), facial hair on v2 faces.
 import * as THREE from 'three';
 import { partDef } from '../parts/index.js';
-import { profile } from './skin.js';
+import { profile, cloth } from './skin.js';
+import { buildLayered } from './creatures.js';
 
 const colorsOf = (L, slot) => { const e = L.parts[slot]; if (!e?.id || e.id === 'none') return null; const d = partDef(slot, e.id); return d ? { id: e.id, c: { ...(d.colors ?? {}), ...(e.colors ?? {}) } } : null; };
 const darker = (hex, k) => '#' + new THREE.Color(hex).multiplyScalar(k).getHexString();
@@ -32,12 +33,14 @@ const TORSO = {
 // each thigh, the back swinging out behind as the body runs) — Eldrin's coat tails made general.
 const ROWS = [[1.07, 0.17, 0.115, 0.115, 0], [1.01, 0.19, 0.14, 0.135, 0.35], [0.95, 0.216, 0.17, 0.16, 0.85], [0.75, 0.246, 0.192, 0.193, 1], [0.55, 0.263, 0.2, 0.215, 1], [0.38, 0.274, 0.204, 0.227, 1], [0.24, 0.286, 0.208, 0.24, 1], [0.05, 0.3, 0.215, 0.25, 1]];
 const rowAt = y => { for (let i = 0; i < ROWS.length - 1; i++) { const a = ROWS[i], b = ROWS[i + 1]; if (y <= a[0] && y >= b[0]) { const t = (a[0] - y) / (a[0] - b[0]); return a.map((v, j) => v + (b[j] - v) * t); } } return ROWS.at(-1).slice(); };
-function skirtExtra({ len, open, col, trim }, F) {
+// (2026-12-02) a garment of its own in the Sculptor: shaped in its layer garment_skirt_<the torso garment, or 'skirt'>
+function skirtExtra({ len, open, col, trim }, F, layer) {
     return ({ root, createSkin, V, body, hips, legs }) => {
         root.updateMatrixWorld(true);
         const pivot = () => { const g = new THREE.Group(); g.position.copy(hips.worldToLocal(root.localToWorld(V(body, 0, 1.07, -0.005)))); hips.add(g); return g; };
-        const back = pivot(), flapL = pivot(), flapR = pivot();
-        const cs = createSkin(root, [hips, back, flapL, flapR]);
+        const back = pivot(), flapL = pivot(), flapR = pivot(), joints = [hips, back, flapL, flapR];
+        const gen = ({ edits = null, dry = false, topo = null } = {}) => {
+        const cs = createSkin(root, joints, { edits, dry, topo }); cs.section('skirt');
         const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
         const tailW = k => th => {
             const a = th > Math.PI ? th - 2 * Math.PI : th, b = smooth(1.75, 2.35, Math.abs(a)), flap = a > 0 ? flapL : flapR;
@@ -52,7 +55,10 @@ function skirtExtra({ len, open, col, trim }, F) {
             cs.loft([H(r.y + 0.035, 1.012), H(r.y - 0.003, 1.018)], closed ? { seg: 16, mat: 'double' } : { seg: 14, from: OPEN, to: Math.PI * 2 - OPEN, mat: 'double' });
             if (!closed) for (const th of [OPEN, Math.PI * 2 - OPEN]) cs.loft(rows.map(q => { const [x, z] = profile(q.w * 1.015, q.df * 1.015, q.db * 1.015)(th), c = V(body, 0, q.y, -0.005); return { c: new THREE.Vector3(c.x + x, c.y, c.z + z), shape: profile(0.013, 0.007, 0.007), w: tailW(q.k)(th), col: trim }; }), { seg: 4, cap: true, capStart: true });
         }
-        cs.build();
+        if (dry) return { points: cs.build().points, bones: joints };
+        return { mesh: cs.build() };
+        };
+        const made = buildLayered(root, layer, gen, layer); if (made?.mesh) made.mesh.userData.garment = 'skirt';
         return { update({ t = 0, amp = 0, run = 0, air = 0 }) {   // (as Eldrin's tails: the flaps follow the thighs, the back clears them)
             const tL = legs.L.thigh.rotation.x, tR = legs.R.thigh.rotation.x;
             flapL.rotation.x = Math.min(0.2, tL * 1.1) - 0.04 - air * 0.3;
@@ -62,6 +68,8 @@ function skirtExtra({ len, open, col, trim }, F) {
     };
 }
 
+// (the Sculptor's garment subjects: the torso garments drawn on the new bodies, and those that hang a skirt)
+export const GARMENT_KINDS = { torso: Object.keys(TORSO), skirted: Object.keys(TORSO).filter(k => TORSO[k]({}).skirt), arms: ['sleeves', 'bracers', 'gloves', 'gauntlets'] };
 /** A look's clothes as an outfit for buildBase (null: nothing worn on the body). */
 export function wardrobeOutfit(L, F) {
     const T = colorsOf(L, 'torso'), G = colorsOf(L, 'legs'), Ft = colorsOf(L, 'feet'), A = colorsOf(L, 'arms');
@@ -73,20 +81,26 @@ export function wardrobeOutfit(L, F) {
     const sleeve = A ? (A.id === 'sleeves' ? A.c.primary ?? tp : A.c.sleeve ?? tp) : null;
     const foot = Ft && Ft.id !== 'bare' ? Ft.c.primary : null;
     const bootTop = Ft?.id === 'boots' ? -0.2 : Ft?.id === 'riding_boots' ? -0.04 : Ft?.id === 'sabatons' ? -0.36 : null;
+    // (2026-12-02) each garment's faces tagged — 1 torso, 2 legs, 3 feet, 4 arms — with the plain colour under them: the
+    // body lifts each off as a piece of its own (base.js garmentShells), shaped in its layer garment_<slot>_<id>
+    const skin = L.body?.skin ?? '#e2b590', Wc = (hex, slot, under) => (hex == null ? hex : cloth(hex, slot, under));
+    const garments = {}; if (tor) garments[1] = { slot: 'torso', id: T.id }; if (legCol) garments[2] = { slot: 'legs', id: G.id }; if (Ft && Ft.id !== 'bare') garments[3] = { slot: 'feet', id: Ft.id }; if (A && A.id !== 'bare') garments[4] = { slot: 'arms', id: A.id };
+    const armCol = (part, y) => {
+        if (!A || A.id === 'bare') return null;
+        const hand = part === 'fore' && y < -0.29;
+        if (A.id === 'sleeves') return hand ? null : sleeve;
+        if (A.id === 'bracers') return part === 'upper' || y > -0.14 ? sleeve : hand ? null : A.c.primary;
+        if (A.id === 'gloves') return hand ? A.c.primary : sleeve;
+        if (A.id === 'gauntlets') return part === 'upper' ? sleeve : y > -0.12 ? sleeve : A.c.primary;
+        return null;
+    };
     return {
-        torso: (y, th, base) => (y > 1.6 ? base : y >= 1.065 ? (tor ? tor.chest(y, th) : base) : y >= 1.03 ? (tor?.belt ?? legCol ?? (tor ? tor.chest(y, th) : base)) : (legCol ?? (tor && skirt ? tor.chest(y, th) : base))),
-        arm: (part, y) => {
-            if (!A || A.id === 'bare') return null;
-            const hand = part === 'fore' && y < -0.29;
-            if (A.id === 'sleeves') return hand ? null : sleeve;
-            if (A.id === 'bracers') return part === 'upper' || y > -0.14 ? sleeve : hand ? null : A.c.primary;
-            if (A.id === 'gloves') return hand ? A.c.primary : sleeve;
-            if (A.id === 'gauntlets') return part === 'upper' ? sleeve : y > -0.12 ? sleeve : A.c.primary;
-            return null;
-        },
-        leg: (part, y, base) => (bootTop != null && part === 'shin' && y < bootTop ? Ft.c.primary : legCol ?? base),
-        foot,
-        extra: skirt ? skirtExtra(skirt, F) : undefined,
+        torso: (y, th, base) => (y > 1.6 ? base : y >= 1.065 ? (tor ? Wc(tor.chest(y, th), 1, base) : base) : y >= 1.03 ? (tor?.belt ? Wc(tor.belt, 1, base) : legCol ? Wc(legCol, 2, base) : tor ? Wc(tor.chest(y, th), 1, base) : base) : (legCol ? Wc(legCol, 2, base) : (tor && skirt ? Wc(tor.chest(y, th), 1, base) : base))),
+        arm: (part, y) => Wc(armCol(part, y), 4, skin),
+        leg: (part, y, base) => (bootTop != null && part === 'shin' && y < bootTop ? Wc(Ft.c.primary, 3, base) : legCol ? Wc(legCol, 2, base) : base),
+        foot: foot ? Wc(foot, 3, skin) : foot,
+        extra: skirt ? skirtExtra(skirt, F, `garment_skirt_${tor?.skirt ? T.id : 'skirt'}`) : undefined,
+        garments,
     };
 }
 

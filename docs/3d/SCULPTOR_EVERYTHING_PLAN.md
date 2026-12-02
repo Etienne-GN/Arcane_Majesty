@@ -59,4 +59,13 @@ Constraint (until further notice): keep the PC quiet — ≤30% CPU (capped test
     (`look.body.shape`, v2/base.js and v3/body.js layerNames) so the base's later changes still reach it. The Sculptor lists
     it as "<name> (body)" (edited in its own layer, the base's reference sheet); the Forge shows a **Shape** row for the
     body's clones; any character or NPC look with `body.shape` wears it in the game.
-- Still to do: the v2 bodies' painted-on clothes are edited through the body; body clones in the Library's list.
+- 2026-12-02 (later) — **every garment on its own** (the user chose it: "edit all the clothes and garments individually"):
+  the Forge's clothes on the new bodies (torso garments, trousers, boots/shoes, sleeves/gloves/bracers/gauntlets) are no
+  longer paint on the skin: skin.js keeps per face which garment coloured it and the plain colour under it (`cloth()`,
+  wardrobe.js), and base.js `garmentShells` lifts each garment off as a thin skinned shell (6 mm out along the body's smooth
+  normals, same joints and weights, keyed by the body's points — it follows every body shape and clone), shaped in its own
+  layer `garment_<slot>_<id>` (moves, added/removed points, paint, variants, make active); the body under it is plain, so a
+  shortened sleeve shows skin. Skirts and coat tails: `garment_skirt_<torso id | skirt>`. Sculptor: a "Garment · …" subject
+  for each, worn on the male base (the body shown, never edited from a garment subject). In the body editor the Dress menu
+  stays a painted preview only. Cost: about +1,100 triangles per fully dressed character.
+- Still to do: clones of garments (a new Forge garment of its own); body clones in the Library's list.

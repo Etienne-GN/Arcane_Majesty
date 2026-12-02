@@ -7,6 +7,7 @@
 // buildBase(ctx, { sex }) → { mesh, update }.
 import * as THREE from 'three';
 import { createSkin, blend, profile, ringPts, pointKey, applyPaint, stackPaint } from './skin.js';
+import { buildLayered } from './creatures.js';
 // The shape layers (docs/3d/characters/LAYERS_PLAN.md): models/v2/layers/<layer>.json — { structural key: [dx, dy, dz] },
 // offsets in the frame of the bone each point follows, so they land right on every body's proportions. Stacked
 // common → sex (male | female) → age (boy | girl | old_man | old_woman) → the character's own override (look.sculpt.points); look.sculpt.swap replaces a layer (the Sculptor's alternates).
@@ -56,7 +57,7 @@ export function buildBase(ctx, opts = {}) {
     const O = opts.outfit, reshapes = !!(O && (O.armTube || O.legTube || O.armLoose || O.legLoose));
     const P = ctx.preset ?? {}, B = ctx.look?.body ?? {};
     const ckey = !ctx.look?.sculpt && !reshapes ? [opts.sex, ctx.look?.body?.preset, B.height, B.width, P.height, P.width, opts.headK ?? 1, opts.footK ?? 1, ctx.look?.hair?.style === 'bald' || opts.bald ? 1 : 0, shapeOf(ctx) ?? ''].join('|') : null;
-    if (ckey && EDIT_CACHE.has(ckey)) { const out = genBase(ctx, opts, { edits: EDIT_CACHE.get(ckey), topo }); if (out?.mesh) { out.mesh.userData.layers = layerNames(ctx, opts.sex); applyPaint(out.mesh, paintOf(ctx, opts.sex)); } return out; }
+    if (ckey && EDIT_CACHE.has(ckey)) { const out = genBase(ctx, opts, { edits: EDIT_CACHE.get(ckey), topo }); if (out?.mesh) { out.mesh.userData.layers = layerNames(ctx, opts.sex); out.shells = garmentShells(ctx, opts, out.mesh); applyPaint(out.mesh, paintOf(ctx, opts.sex)); } return out; }
     const plain = genBase(ctx, { ...opts, outfit: null }, { dry: true, topo });
     const dressed = opts.outfit && reshapes ? genBase(ctx, opts, { dry: true, topo }) : plain;
     const stack = layerStack(ctx, opts.sex), edits = {};
@@ -76,10 +77,44 @@ export function buildBase(ctx, opts = {}) {
     if (ckey) { if (EDIT_CACHE.size > 64) EDIT_CACHE.clear(); EDIT_CACHE.set(ckey, edits); }
     const out = genBase(ctx, opts, { edits, topo });
     if (out?.mesh) out.mesh.userData.layers = layerNames(ctx, opts.sex);
+    if (out?.mesh) out.shells = garmentShells(ctx, opts, out.mesh);   // (the clothes lifted off as pieces of their own, the body plain under them)
     if (out?.mesh) applyPaint(out.mesh, paintOf(ctx, opts.sex));   // (painted faces: the layers' "@paint", the character's own last)   // (the Sculptor's layer picker: which layers this body stacks)
     return out;
 }
 
+// The garments as pieces of their own (2026-12-02, the user: "edit all the clothes and garments individually in the
+// Sculptor"): each garment the outfit tagged (wardrobe.js: the shirt or coat, the trousers, the boots, the sleeves) becomes a
+// thin skinned shell over the body — the body's own faces under it, lifted a few millimetres along the body's smooth normals,
+// on the same joints with the same weights, keyed by the body's points (so it follows every body shape and clone) — shaped by
+// its own layer garment_<slot>_<id> (moves, added and removed points, paint: buildLayered). The body under it is drawn plain
+// (its skin or underwear), so a garment shortened in the Sculptor shows skin, not paint.
+const CLOTH_OFF = 0.006;
+function garmentShells(ctx, opts, mesh) {
+    const G = opts.outfit?.garments, geo = mesh.geometry, cs = geo.attributes.clothSlot;
+    if (!G || !cs || !Object.keys(G).length) return [];
+    const pos = geo.attributes.position, col = geo.attributes.color, cu = geo.attributes.clothUnder, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
+    const keys = mesh.userData.editKeys, pm = mesh.userData.points, bones = mesh.skeleton.bones, root = ctx.root;
+    const nrm = new Map(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    for (let v = 0; v + 2 < pos.count; v += 3) {   // the body's smooth normal at each point (its faces' normals, by area)
+        a.fromBufferAttribute(pos, v); b.fromBufferAttribute(pos, v + 1).sub(a); c.fromBufferAttribute(pos, v + 2).sub(a); const n = b.cross(c);
+        for (let j = 0; j < 3; j++) { const k = keys[v + j]; if (!nrm.has(k)) nrm.set(k, new THREE.Vector3()); nrm.get(k).add(n); }
+    }
+    const shells = [];
+    for (const [sn, g] of Object.entries(G)) {
+        const s = +sn, faces = [];
+        for (let v = 0; v + 2 < pos.count; v += 3) if (cs.getX(v) === s) faces.push(v);
+        if (!faces.length) continue;
+        const layer = `garment_${g.slot}_${g.id}`;
+        const corner = i => { const k = keys[i], n = (nrm.get(k) ?? new THREE.Vector3(0, 1, 0)).clone().normalize(), w = []; for (let q = 0; q < 4; q++) { const wt = sw.getComponent(i, q); if (wt > 0) w.push([bones[si.getComponent(i, q)], wt]); } return { p: new THREE.Vector3().fromBufferAttribute(pos, i).addScaledVector(n, CLOTH_OFF), w, t: pm.get(k)?.t ?? `cloth.v${i}` }; };
+        const list = faces.map(v => [corner(v), corner(v + 1), corner(v + 2), new THREE.Color(col.getX(v), col.getY(v), col.getZ(v))]);
+        const gen = ({ edits = null, dry = false, topo = null } = {}) => { const sk = createSkin(root, bones, { edits, dry, topo }); sk.section('cloth'); sk.faces(list); return dry ? { points: sk.build().points, bones } : { mesh: sk.build() }; };
+        const out = buildLayered(root, layer, gen, layer);
+        if (out?.mesh) { out.mesh.userData.garment = g.slot; out.mesh.name = layer; shells.push(out.mesh); }
+    }
+    for (let v = 0; v < pos.count; v++) if (G[cs.getX(v)]) col.setXYZ(v, cu.getX(v), cu.getY(v), cu.getZ(v));   // (the body under them: plain)
+    col.needsUpdate = true;
+    return shells;
+}
 function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair = null, bald = null, outfit = null, headK = 1, footK = 1 } = {}, { edits = null, dry = false, topo = null } = {}) {   // headK: the head's size; footK: the feet (boots are bigger)
     const F = sex === 'female';
     const { root, body, hips, spine, head, arms, legs } = ctx;

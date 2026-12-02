@@ -6,9 +6,10 @@
 // with the other side shown beside it from the same angle (the compare) and the reference sheet, each on or off.
 import * as THREE from 'three';
 import { createCharacter, setPieceCapture } from '../content/models/character.js';
-import { PART_CATALOG } from '../content/models/parts/index.js';
+import { PART_CATALOG, partDef } from '../content/models/parts/index.js';
+const partDefLabel = (slot, id) => partDef(slot, id)?.label ?? null;
 import { HAIR_STYLES, FACIAL_STYLES } from '../content/models/parts/hair.js';
-import { RIGID_SLOTS } from '../content/models/v2/wardrobe.js';
+import { RIGID_SLOTS, GARMENT_KINDS } from '../content/models/v2/wardrobe.js';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createPointEditor } from './pointEditor.js';
@@ -26,7 +27,7 @@ import { NAMES as BEAST_NAMES } from '../content/actors/beast.js';
 
 const CAST = { seraphina, seraphina_rebel: seraphinaRebel, eldrin, anya }, Q = new URLSearchParams(location.search);
 // the Library's class for a clone made in the Sculptor (2026-12-02), by the layer it is shaped in
-const CLS_OF = layer => (/^weapon_/.test(layer) ? ['Equipment', 'Weapons'] : /^tree_/.test(layer) ? ['World', 'Trees'] : /^house_/.test(layer) ? ['World', 'Houses'] : /^(piece|hair|beard|ears)_/.test(layer) ? ['Equipment', 'Pieces'] : ['World', 'Props']);
+const CLS_OF = layer => (/^weapon_/.test(layer) ? ['Equipment', 'Weapons'] : /^tree_/.test(layer) ? ['World', 'Trees'] : /^house_/.test(layer) ? ['World', 'Houses'] : /^(piece|hair|beard|ears)_/.test(layer) ? ['Equipment', 'Pieces'] : /^garment_/.test(layer) ? ['Equipment', 'Garments'] : ['World', 'Props']);
 const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.shadowMap.enabled = true;
 renderer.outputColorSpace = THREE.SRGBColorSpace; document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x3c3c40);
@@ -135,6 +136,19 @@ for (const c of LIBRARY) {
         if (!d?.id || d.id === 'none') continue;
         piece(`piece_${slot}_${d.id}`, `${tc(slot)} · ${d.label ?? tc(d.id)}`, () => { const lk = plain(); lk.parts[slot] = { id: d.id }; return lk; }, RIGID_SLOTS.includes(slot) ? 'new' : 'classic');
     }
+}
+// The garments on the new bodies (2026-12-02, the user: "edit all the clothes and garments individually"): each worn alone
+// on the male base, the character built as the game builds it — the garment a shell of its own over the body (v2/base.js
+// garmentShells; a skirt or coat tails: wardrobe.js), edited in its layer garment_<slot>_<id> (the body shown, not edited)
+{
+    const plainG = (slot, id) => ({ body: { preset: 'adult_male', race: 'human', skin: '#e2b590' }, hair: { style: 'bald' }, facialHair: { style: 'none' }, parts: { ...Object.fromEntries(Object.keys(PART_CATALOG).map(k => [k, { id: 'none' }])), [slot]: { id }, right: { id: 'none' }, left: { id: 'none' } } });
+    const garment = (layer, name, slot, id) => { SUBJECTS[layer] = { name, sex: layer, layer, vers: ['new'], creature: { name, build: async () => { const was = settings.charModels; settings.charModels = 'new'; try { const c = createCharacter(plainG(slot, id)); return { root: c.root }; } finally { settings.charModels = was; } } } }; };
+    const tc = s2 => s2.replace(/(^|_)([a-z])/g, (m, a2, b) => `${a2 ? ' ' : ''}${b.toUpperCase()}`), label = (slot, id) => partDefLabel(slot, id) ?? tc(id);
+    for (const id of GARMENT_KINDS.torso) garment(`garment_torso_${id}`, `Garment · ${label('torso', id)}`, 'torso', id);
+    for (const id of GARMENT_KINDS.skirted) garment(`garment_skirt_${id}`, `Garment · ${label('torso', id)} — skirt`, 'torso', id);
+    for (const d of PART_CATALOG.legs ?? []) if (d?.id && d.id !== 'none') { if (d.id === 'skirt') garment('garment_skirt_skirt', `Garment · ${d.label ?? 'Skirt'}`, 'legs', 'skirt'); else garment(`garment_legs_${d.id}`, `Garment · ${d.label ?? tc(d.id)}`, 'legs', d.id); }
+    for (const d of PART_CATALOG.feet ?? []) if (d?.id && !['none', 'bare'].includes(d.id)) garment(`garment_feet_${d.id}`, `Garment · ${d.label ?? tc(d.id)}`, 'feet', d.id);
+    for (const id of GARMENT_KINDS.arms) if ((PART_CATALOG.arms ?? []).some(d => d.id === id)) garment(`garment_arms_${id}`, `Garment · ${label('arms', id)}`, 'arms', id);
 }
 // Every mob (2026-11-27, the user: "continue adding all the mobs to the sculptor"): built as the game builds it (the same
 // create functions as the Bestiary, on a flat stand-in ground), still on the stage. The ones already on a v2 body (the
@@ -280,7 +294,12 @@ window.__lab_models = models; window.__THREE = THREE;   // (tools/models/shots.m
 window.__lab = { ground: () => models.map(m => [-0.4, -0.45, -0.48].map(y => m.rig.legs.L.shin.localToWorld(new THREE.Vector3(0, y, 0)).y.toFixed(3)).join(',')).join(' / '), plain: () => { floor.visible = false; scene.background.set(0x3b3b3b); for (const id of ['bar', 'labels']) document.getElementById(id).style.display = 'none'; }, solo: i => { models.forEach((m, j) => { m.root.visible = j === i; m.root.position.x = 0; }); }, tris: () => models.map(m => { let t = 0; m.root.traverse(o => { if (o.isMesh && o.visible && o.userData.v2) t += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return Math.round(t); }).join(' / '), setYaw: v => { yaw = v; spin = false; refresh(); }, setMode: v => { mode = v; refresh(); }, zoom: (d, y, x = 0) => { camera.position.set(x, y, d); camera.lookAt(x, y - 0.05, 0); }, cam: (p, t) => { camera.position.set(...p); camera.lookAt(...t); } };
 // ---- the Blender round trip (docs/3d/characters/BLENDER.md): Export a base body as .glb (one vertex per point, its id in
 // the UV's u), edit it in Blender moving points only, Import the .glb back: each moved point is saved by its key ----
-function bodyMesh(i) { let sm = null; models[i].root.traverse(o => { if (!sm && o.isSkinnedMesh && o.userData.editSex) sm = o; }); return sm; }   // (the body itself: not a coat's or the eyes' mesh)
+function bodyMesh(i) {   // (the subject's own mesh — a garment's shell, not the body it is worn on; a body, not its skirt)
+    const S = SUBJECTS[slots[i]?.id], want = S?.layer ?? S?.sex; let own = null, first = null, plainBody = null;
+    models[i].root.traverse(o => { if (!o.isSkinnedMesh || !o.userData.editSex) return; first ??= o; if (o.userData.editSex === want) own ??= o; if (!o.userData.garment) plainBody ??= o; });
+    if (/^garment_/.test(S?.layer ?? '')) return own;   // (a garment edits its own shell or nothing — never the body under it)
+    return own ?? plainBody ?? first;
+}   // (the body itself: not a coat's or the eyes' mesh)
 function pointTable(sm) {   // unique points (by key) in vertex order, their current positions and the triangles
     const keys = sm.userData.editKeys, pos = sm.geometry.attributes.position, col = sm.geometry.attributes.colorBase ?? sm.geometry.attributes.color,   /* (the colours before painting: painted faces are drawn over them by the editor) */ ids = new Map(), P = [], C = [], idx = [], firstV = [];
     for (let v = 0; v < keys.length; v++) {

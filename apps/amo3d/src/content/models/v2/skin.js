@@ -42,6 +42,12 @@ export function applyPaint(mesh, paint) {
 const PAINT_RE = /^#[0-9a-f]{6}$/i;
 // the "@paint" of layers, merged in stack order (a later layer's face over an earlier one's; null clears it)
 export function stackPaint(layers) { const out = {}; for (const L of layers) { const P = L?.['@paint']; if (P && typeof P === 'object') for (const [k, v] of Object.entries(P)) { if (v === null) delete out[k]; else if (PAINT_RE.test(v)) out[k] = v; } } return out; }
+// Cloth colours (2026-12-02, the user: every garment editable on its own): an outfit may colour a face with cloth(hex, slot,
+// under) — the garment's colour, which garment it is (1 torso, 2 legs, 3 feet, 4 arms) and the plain colour under it. The
+// mesh keeps both per vertex (clothSlot, clothUnder), so the garment can be lifted off as a piece of its own (base.js
+// garmentShells) and the body under it shown plain.
+export function cloth(hex, slot, under) { const c = new THREE.Color(hex); c.slot = slot; c.under = new THREE.Color(under ?? hex); return c; }
+const C3 = v => (v?.isColor && v.slot != null ? v : new THREE.Color(typeof v === 'function' ? v(0) : v));   // (a cloth colour as it is; anything else read as a colour)
 export function createSkin(root, bones, { edits = null, share = null, dry = false, topo = null } = {}) {
     root.updateMatrixWorld(true);
     let sect = 'body', calls = 0;
@@ -50,12 +56,15 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
     const tag = (o, t) => { if (o && !o.t) o.t = t; return o; };
     const index = new Map(bones.map((b, i) => [b, i]));
     const at = (group, x = 0, y = 0, z = 0) => root.worldToLocal(group.localToWorld(new THREE.Vector3(x, y, z)));
-    const lists = { front: { pos: [], col: [], si: [], sw: [], key: [] }, double: { pos: [], col: [], si: [], sw: [], key: [] } };
+    const lists = { front: { pos: [], col: [], si: [], sw: [], key: [], cs: [], cu: [] }, double: { pos: [], col: [], si: [], sw: [], key: [], cs: [], cu: [] } };
+    let anyCloth = false;
     const tmp = new THREE.Color();
+    const Ct = v => { const c = C3(v); tmp.copy(c); return c; };   // (as tmp.set(v).clone() did: tmp keeps the last flat colour — a ring coloured round itself caps in it)
     function vert(L, p, w, c, key = null, t = null) {   // key: a derived point's own stable key (its position may follow other points' edits)
         const k = key ?? pointKey(p), q = edits?.[k] ?? share?.(p);
         if (!pts.has(k)) { const wl = (typeof w === 'function' ? w() : w); let bi = 0, bw = -1; for (const [b, v] of wl) if (v > bw) { bw = v; bi = index.get(b) ?? 0; } pts.set(k, { t: t ?? `${sect}.${calls}.?${pts.size}`, p: p.clone(), bone: bi, derived: !!key }); }
         L.key.push(k); if (q) L.pos.push(q[0], q[1], q[2]); else L.pos.push(p.x, p.y, p.z); L.col.push(c.r, c.g, c.b);
+        if (c.slot) { anyCloth = true; L.cs.push(c.slot); L.cu.push(c.under.r, c.under.g, c.under.b); } else { L.cs.push(0); L.cu.push(c.r, c.g, c.b); }
         const ws = (typeof w === 'function' ? w() : w).slice(0, 4), s = ws.reduce((a, [, v]) => a + v, 0) || 1;
         for (let i = 0; i < 4; i++) { const e = ws[i]; L.si.push(e ? index.get(e[0]) ?? 0 : 0); L.sw.push(e ? e[1] / s : 0); }
     }
@@ -85,22 +94,22 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
         const R = rings.map(ring), id = `${sect}.${++calls}`;
         R.forEach((row, k) => row.forEach((o, i) => tag(o, `${id}.${k}.${i}`)));
         for (let k = 0; k < rings.length - 1; k++) {
-            const A = R[k], B = R[k + 1], colOf = rings[k].col, flatCol = typeof colOf === 'function' ? null : tmp.set(colOf).clone();
+            const A = R[k], B = R[k + 1], colOf = rings[k].col, flatCol = typeof colOf === 'function' ? null : Ct(colOf);
             for (let i = 0; i < seg; i++) {
                 const j = closed ? (i + 1) % n : i + 1, a = A[i], b = A[j], c = B[j], d = B[i];
                 // a ring's colour may vary round it (a coat open over a shirt): col(θ) at the face's middle
-                const col = flatCol ?? new THREE.Color(colOf(Math.atan2((a.p.x + b.p.x) / 2 - rings[k].c.x, (a.p.z + b.p.z) / 2 - rings[k].c.z)));
+                const col = flatCol ?? C3(colOf(Math.atan2((a.p.x + b.p.x) / 2 - rings[k].c.x, (a.p.z + b.p.z) / 2 - rings[k].c.z)));
                 const mid = rings[k].c.clone().add(rings[k + 1].c).multiplyScalar(0.5);   // (the faces turned away from their rings' centre: see triOut)
                 triOut(mat, a, d, c, col, mid, !inward); triOut(mat, a, c, b, col, mid, !inward);
             }
         }
         if (capStart) {   // close the first ring too (a dome's top, a heel's back)
-            const first = R[0], cr = rings[0], c = { p: cr.c.clone(), w: typeof cr.w === 'function' ? cr.w(0) : cr.w, t: `${id}.c0` }, col = tmp.set(cr.col).clone();
+            const first = R[0], cr = rings[0], c = { p: cr.c.clone(), w: typeof cr.w === 'function' ? cr.w(0) : cr.w, t: `${id}.c0` }, col = typeof cr.col === 'function' ? tmp.clone() : Ct(cr.col);   /* (a ring coloured round itself: its cap as before) */
             const inside = (rings[1] ?? rings[0]).c;   // (the cap faces away from the next ring: out of the shape)
             for (let i = 0; i < seg; i++) { const j = (i + 1) % n; triOut(mat, first[j], c, first[i], col, inside, !inward); }
         }
         if (cap) {   // close the last ring with a fan
-            const last = R.at(-1), cr = rings.at(-1), c = { p: cr.c.clone(), w: typeof cr.w === 'function' ? cr.w(0) : cr.w, t: `${id}.c1` }, col = tmp.set(cr.col).clone();
+            const last = R.at(-1), cr = rings.at(-1), c = { p: cr.c.clone(), w: typeof cr.w === 'function' ? cr.w(0) : cr.w, t: `${id}.c1` }, col = typeof cr.col === 'function' ? tmp.clone() : Ct(cr.col);
             const inside = (rings.at(-2) ?? rings.at(-1)).c;
             for (let i = 0; i < seg; i++) { const j = (i + 1) % n; triOut(mat, last[i], c, last[j], col, inside, !inward); }
         }
@@ -114,16 +123,16 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
             R.push(Array.from({ length: seg }, (_, i) => { const th = (i / seg) * Math.PI * 2; return { p: P[k].c.clone().addScaledVector(u, Math.cos(th) * P[k].r).addScaledVector(v, Math.sin(th) * (P[k].rz ?? P[k].r)), w: P[k].w, t: `${id}.${k}.${i}` }; }));
         }
         for (let k = 0; k < P.length - 1; k++) {
-            const A = R[k], B = R[k + 1], col = tmp.set(P[k].col).clone();
+            const A = R[k], B = R[k + 1], col = Ct(P[k].col);
             const mid = P[k].c.clone().add(P[k + 1].c).multiplyScalar(0.5);
             for (let i = 0; i < seg; i++) { const j = (i + 1) % seg; triOut(mat, A[i], B[i], B[j], col, mid); triOut(mat, A[i], B[j], A[j], col, mid); }
         }
-        if (cap) { const last = R.at(-1), c = { p: P.at(-1).c.clone(), w: P.at(-1).w, t: `${id}.c1` }, col = tmp.set(P.at(-1).col).clone(), inside = (P.at(-2) ?? P.at(-1)).c; for (let i = 0; i < seg; i++) triOut(mat, last[i], c, last[(i + 1) % seg], col, inside); }
+        if (cap) { const last = R.at(-1), c = { p: P.at(-1).c.clone(), w: P.at(-1).w, t: `${id}.c1` }, col = Ct(P.at(-1).col), inside = (P.at(-2) ?? P.at(-1)).c; for (let i = 0; i < seg; i++) triOut(mat, last[i], c, last[(i + 1) % seg], col, inside); }
     }
     // Hand-authored faces: polygons of {p, w} points (fan-triangulated), turned to face away from `centre` (a convex-ish part
     // such as a head: no winding to get wrong). Coplanar points make one clean flat plane.
     function poly(points, col, centre) {
-        const c = new THREE.Color(col), id = `${sect}.${++calls}`;
+        const c = C3(col), id = `${sect}.${++calls}`;
         points.forEach((o, i) => tag(o, `${id}.${i}`));
         for (let i = 1; i < points.length - 1; i++) {
             let a = points[0], b = points[i], d = points[i + 1];
@@ -133,10 +142,10 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
         }
     }
     // ---- the added and removed points (topo) ----
-    const rec = (L, i) => ({ pos: L.pos.slice(i * 3, i * 3 + 3), col: L.col.slice(i * 3, i * 3 + 3), si: L.si.slice(i * 4, i * 4 + 4), sw: L.sw.slice(i * 4, i * 4 + 4), key: L.key[i] });
+    const rec = (L, i) => ({ pos: L.pos.slice(i * 3, i * 3 + 3), col: L.col.slice(i * 3, i * 3 + 3), si: L.si.slice(i * 4, i * 4 + 4), sw: L.sw.slice(i * 4, i * 4 + 4), key: L.key[i], cs: L.cs[i], cu: L.cu.slice(i * 3, i * 3 + 3) });
     function rewrite(L, fn) {   // each face (three vertices) → the faces it becomes
-        const out = { pos: [], col: [], si: [], sw: [], key: [] };
-        for (let i = 0; i < L.key.length; i += 3) for (const tr of fn([rec(L, i), rec(L, i + 1), rec(L, i + 2)])) for (const v of tr) { out.pos.push(...v.pos); out.col.push(...v.col); out.si.push(...v.si); out.sw.push(...v.sw); out.key.push(v.key); }
+        const out = { pos: [], col: [], si: [], sw: [], key: [], cs: [], cu: [] };
+        for (let i = 0; i < L.key.length; i += 3) for (const tr of fn([rec(L, i), rec(L, i + 1), rec(L, i + 2)])) for (const v of tr) { out.pos.push(...v.pos); out.col.push(...v.col); out.si.push(...v.si); out.sw.push(...v.sw); out.key.push(v.key); out.cs.push(v.cs); out.cu.push(...v.cu); }
         Object.assign(L, out);
     }
     function applyTopo() {
@@ -155,7 +164,7 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
                         if (!((a.key === ka && b.key === kb) || (a.key === kb && b.key === ka))) continue;
                         const w = new Map(); for (const v of [a, b]) for (let n = 0; n < 4; n++) if (v.sw[n]) w.set(v.si[n], (w.get(v.si[n]) ?? 0) + v.sw[n] / 2);
                         const ws = [...w].sort((x, y) => y[1] - x[1]).slice(0, 4), sum = ws.reduce((x, [, v]) => x + v, 0) || 1;
-                        const m = { pos: q ? [q[0], q[1], q[2]] : a.pos.map((v, n) => (v + b.pos[n]) / 2), col: a.col, si: [0, 1, 2, 3].map(n => ws[n]?.[0] ?? 0), sw: [0, 1, 2, 3].map(n => (ws[n]?.[1] ?? 0) / sum), key: km };
+                        const m = { pos: q ? [q[0], q[1], q[2]] : a.pos.map((v, n) => (v + b.pos[n]) / 2), col: a.col, cs: a.cs, cu: a.cu, si: [0, 1, 2, 3].map(n => ws[n]?.[0] ?? 0), sw: [0, 1, 2, 3].map(n => (ws[n]?.[1] ?? 0) / sum), key: km };
                         return [[a, m, tr[o]], [m, b, tr[o]]];
                     }
                     return [tr];
@@ -177,7 +186,7 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
                 for (const L of Object.values(lists)) rewrite(L, tr => {
                     const hasA = tr.some(v => v.key === ka); if (!hasA) return [tr];
                     if (tr.some(v => v.key === kb)) return [];   // (the faces between the two go)
-                    return [tr.map(v => v.key === ka ? { ...to, col: v.col } : v)];
+                    return [tr.map(v => v.key === ka ? { ...to, col: v.col, cs: v.cs, cu: v.cu } : v)];
                 });
                 pts.delete(ka); byT.delete(tA);
             }
@@ -186,7 +195,7 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
     function build() {
         if (topo?.length) applyTopo();
         if (dry) return { points: pts };   // (the first pass: the map only)
-        const geo = new THREE.BufferGeometry(), all = { pos: [], col: [], si: [], sw: [], key: [] };
+        const geo = new THREE.BufferGeometry(), all = { pos: [], col: [], si: [], sw: [], key: [], cs: [], cu: [] };
         const groups = [];
         for (const [m, key] of [['front', 0], ['double', 1]]) {
             const L = lists[m], start = all.pos.length / 3;
@@ -197,6 +206,7 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
         geo.setAttribute('color', new THREE.Float32BufferAttribute(all.col, 3));
         geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(all.si, 4));
         geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(all.sw, 4));
+        if (anyCloth) { geo.setAttribute('clothSlot', new THREE.Float32BufferAttribute(all.cs, 1)); geo.setAttribute('clothUnder', new THREE.Float32BufferAttribute(all.cu, 3)); }
         for (const [s, c, m] of groups) if (c) geo.addGroup(s, c, m);
         geo.computeVertexNormals();
         const Mat = LITE ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial, extra = LITE ? {} : { roughness: 0.85, metalness: 0.05 };
@@ -214,7 +224,7 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
     function note(o, t) { const k = pointKey(o.p); if (!pts.has(k)) { const wl = typeof o.w === 'function' ? o.w() : o.w; let bi = 0, bw = -1; for (const [b, v] of wl ?? []) if (v > bw) { bw = v; bi = index.get(b) ?? 0; } pts.set(k, { t, p: o.p.clone(), bone: bi, derived: false }); } return o; }
     // Ready-made faces (2026-11-28, LIBRARY_PLAN phase 3 — props and weapons in the Sculptor): [[a, b, c, colour]…], each
     // corner { p, w, t } with its own structural key t, kept as given (already turned outward by the model they come from)
-    function faces(list) { for (const [a, b, c, col] of list) tri('double', a, b, c, tmp.set(col).clone()); }
+    function faces(list) { for (const [a, b, c, col] of list) tri('double', a, b, c, Ct(col)); }
     return { at, loft, tube, poly, faces, build, section, note, get points() { return pts; } };
 }
 
