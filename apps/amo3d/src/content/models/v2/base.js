@@ -89,6 +89,29 @@ export function buildBase(ctx, opts = {}) {
 // its own layer garment_<slot>_<id> (moves, added and removed points, paint: buildLayered). The body under it is drawn plain
 // (its skin or underwear), so a garment shortened in the Sculptor shows skin, not paint.
 const CLOTH_OFF = 0.006;
+// (2026-12-02, the user: "only playable characters change clothes — merge them with the body to minimise draw calls"): in the
+// game every character's garments are merged into its body mesh as it is built (one mesh, one draw call: they share its
+// skeleton); a change of clothes rebuilds the character, so it merges again. The Sculptor keeps them apart to edit them.
+let keepGarments = false;
+export function setKeepGarments(v) { keepGarments = !!v; }
+function mergeShells(mesh, shells) {
+    const g = mesh.geometry, list = shells.filter(s => s.geometry.attributes.position?.count);
+    for (const n of ['clothSlot', 'clothUnder']) g.deleteAttribute(n);   // (read: no longer needed)
+    if (!list.length) return;
+    const n0 = g.attributes.position.count, add = list.reduce((a, s) => a + s.geometry.attributes.position.count, 0);
+    for (const name of ['position', 'normal', 'color', 'skinIndex', 'skinWeight']) {
+        const A = g.attributes[name]; if (!A) continue;
+        const out = new A.array.constructor((n0 + add) * A.itemSize); out.set(A.array);
+        let at = n0 * A.itemSize;
+        for (const s of list) { const B = s.geometry.attributes[name]; if (B) out.set(B.array, at); at += s.geometry.attributes.position.count * A.itemSize; }
+        g.setAttribute(name, new THREE.BufferAttribute(out, A.itemSize, A.normalized));
+    }
+    const last = g.groups.at(-1);   // (the shells are drawn double-sided: into the body's double-sided group, the last one)
+    if (last && last.materialIndex === 1 && last.start + last.count === n0) last.count += add; else g.addGroup(n0, add, 1);
+    g.computeBoundingSphere();
+    for (const s of list) { s.removeFromParent(); s.geometry.dispose(); }
+    for (const s of shells) s.removeFromParent();
+}
 function garmentShells(ctx, opts, mesh) {
     const G = opts.outfit?.garments, geo = mesh.geometry, cs = geo.attributes.clothSlot;
     if (!G || !cs || !Object.keys(G).length) return [];
@@ -113,6 +136,7 @@ function garmentShells(ctx, opts, mesh) {
     }
     for (let v = 0; v < pos.count; v++) if (G[cs.getX(v)]) col.setXYZ(v, cu.getX(v), cu.getY(v), cu.getZ(v));   // (the body under them: plain)
     col.needsUpdate = true;
+    if (!keepGarments) { mergeShells(mesh, shells); return []; }
     return shells;
 }
 function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair = null, bald = null, outfit = null, headK = 1, footK = 1 } = {}, { edits = null, dry = false, topo = null } = {}) {   // headK: the head's size; footK: the feet (boots are bigger)

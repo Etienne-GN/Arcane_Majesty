@@ -21,7 +21,8 @@ import seraphinaRebel from '../content/cast/seraphina_rebel.json';
 import eldrin from '../content/cast/eldrin.json';
 import anya from '../content/cast/anya.json';
 import { layerFromPositions } from '../content/models/v2/skin.js';
-import { applyLayer, LAYERS } from '../content/models/v2/base.js';
+import { applyLayer, LAYERS, setKeepGarments } from '../content/models/v2/base.js';
+setKeepGarments(true);   // (each garment stays a mesh of its own here, to be edited — the game merges them into the body)
 import { applyPalette } from '../content/palette.js';
 import { NAMES as BEAST_NAMES } from '../content/actors/beast.js';
 

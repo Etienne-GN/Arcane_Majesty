@@ -67,5 +67,8 @@ Constraint (until further notice): keep the PC quiet — ≤30% CPU (capped test
   layer `garment_<slot>_<id>` (moves, added/removed points, paint, variants, make active); the body under it is plain, so a
   shortened sleeve shows skin. Skirts and coat tails: `garment_skirt_<torso id | skirt>`. Sculptor: a "Garment · …" subject
   for each, worn on the male base (the body shown, never edited from a garment subject). In the body editor the Dress menu
-  stays a painted preview only. Cost: about +1,100 triangles per fully dressed character.
+  stays a painted preview only. Cost: about +1,100 triangles per fully dressed character — and no draw call: in the game the
+  garments are merged into the body mesh as the character is built (base.js mergeShells; a change of clothes rebuilds and
+  merges again); only the Sculptor keeps them apart (setKeepGarments). Measured: undressed 20 draw calls, fully dressed 20
+  (a skirt or coat tails: +1, as before).
 - Still to do: clones of garments (a new Forge garment of its own); body clones in the Library's list.
