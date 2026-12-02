@@ -25,6 +25,13 @@ export const PART_CATALOG = {
     accessory: ACCESSORY,
 };
 
+// Garment clones (2026-12-02, made in the Sculptor): a Library entry { id, name, garment: { slot, base } } is a part of its
+// own — built and cut like its base, shaped in its own layer garment_<slot>_<id> — listed in the Forge beside its base
+import { CLONES } from '../../clones.js';
+for (const c of Object.values(CLONES)) {
+    const g = c.garment, list = g && PART_CATALOG[g.slot], d = list?.find(p => p.id === g.base);
+    if (d && !list.some(p => p.id === c.id)) list.splice(list.indexOf(d) + 1, 0, { ...d, id: c.id, label: c.name, cloneOf: g.base });
+}
 export function partDef(slot, id) {
     return PART_CATALOG[slot]?.find(p => p.id === id) ?? null;
 }

@@ -871,13 +871,15 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         // a base body: a new body shape — its own layer on top of the base's, starting empty (the moves not yet saved stay
         // with the base: save them first, or they are left behind)
         if (C.body && sessionMoves() > 0 && !confirm('Unsaved moves stay behind (save them into the base first if you want them). Make the clone anyway?')) return;
-        const entry = { id, name, base: C.base, sculpt: C.sculpt, cls: C.cls, scale: 1, created: new Date().toISOString(), ...(C.body ? { body: C.body } : {}) };
+        const entry = { id, name, base: C.base, sculpt: C.sculpt, cls: C.cls, scale: 1, created: new Date().toISOString(), ...(C.body ? { body: C.body } : {}), ...(C.garment ? { garment: C.garment } : {}) };
+        const into = (C.layerPrefix ?? '') + id;   // (its own layer: a garment's is garment_<slot>_<id>)
         const r = await fetch('/api/library', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(entry) });
         if (!r.ok) { info.textContent = `Clone refused: ${(await r.json().catch(() => ({}))).error ?? r.status}`; return; }
         if (C.body) { const w = await writeL(id, {}, null); if (!w.ok) { info.textContent = `Clone made, but its layer was refused: ${w.status}`; return; } }
-        else if (!await saveTo(null, null, null, id)) return;
+        else if (!await saveTo(null, null, null, into)) return;
+        if (C.skirtFrom) { const sk = await readL(C.skirtFrom).catch(() => ({})); if (sk && Object.keys(sk).length) await writeL(`garment_skirt_${id}`, sk, null); }   // (its skirt or coat tails as the original's)
         info.textContent = `"${name}" saved as a clone (${id}) — opening it…`;
-        setTimeout(() => B.go({ [B.slotKey]: `${id}:new`, edit: who, layer: id }), 700);
+        setTimeout(() => B.go({ [B.slotKey]: `${into}:new`, edit: who, layer: into }), 700);
     }
     async function saveTo(alt, topoAdd = null, replace = null, into = null) {   // (into: another layer to write the result to — a new clone's own)   // alt: the alternate to write (null: the active layer); topoAdd: points added/removed; replace: entries to set as they are
         // (2026-11-26: saved into the chosen shape layer, as offsets in each point's bone frame, so they land on every body

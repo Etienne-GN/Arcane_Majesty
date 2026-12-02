@@ -288,7 +288,15 @@ function cloneEntry(c) {
         make: (s2, m) => { const g = new THREE.Group(); s2.add(g); const a = base.make(g, m, layered ? c.id : undefined) ?? []; g.scale.setScalar(c.scale ?? 1); return a; } };
 }
 async function loadClones() {
-    try { for (const c of await (await fetch('api/library')).json()) { if (c.of && c.colors) { recolors[c.of] = c.colors; continue; } const e = cloneEntry(c); if (e) ENTRIES.splice(ENTRIES.indexOf(e.baseEntry) + 1, 0, e); } } catch { /* no dev API */ }
+    try { for (const c of await (await fetch('api/library')).json()) {
+        if (c.of && c.colors) { recolors[c.of] = c.colors; continue; }
+        if (c.body?.preset) {   // a body clone (2026-12-02: a fat man, a skinny man… made in the Sculptor): the base body with its shape on top
+            const look = { v2: c.body.v2, body: { preset: c.body.preset, race: 'human', skin: '#e2b590', shape: c.id }, hair: { style: 'short' }, parts: { right: { id: 'none' }, left: { id: 'none' } } };
+            ENTRIES.push(person(`body_${c.id}`, c.name, 'Body shapes', look, { look, sculpt: `sculptor.html?a=${c.id}:new&b=${c.sculpt ?? 'base_male'}:new&edit=0`, notes: 'npc' }));
+            continue;
+        }
+        const e = cloneEntry(c); if (e) ENTRIES.splice(ENTRIES.indexOf(e.baseEntry) + 1, 0, e);
+    } } catch { /* no dev API */ }
 }
 async function cloneOf(e, colors = null) {
     const base = e.baseEntry ?? e, name = prompt(`A name for the copy of ${e.name}:`, `${e.name} (copy)`); if (!name) return;

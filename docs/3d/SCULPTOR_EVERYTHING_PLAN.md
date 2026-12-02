@@ -71,4 +71,10 @@ Constraint (until further notice): keep the PC quiet — ≤30% CPU (capped test
   garments are merged into the body mesh as the character is built (base.js mergeShells; a change of clothes rebuilds and
   merges again); only the Sculptor keeps them apart (setKeepGarments). Measured: undressed 20 draw calls, fully dressed 20
   (a skirt or coat tails: +1, as before).
-- Still to do: clones of garments (a new Forge garment of its own); body clones in the Library's list.
+- 2026-12-02 (later) — **garment clones**: Versions ⋯ → 4 on a Garment subject makes a new garment — a Library entry
+  `{ id, name, garment: { slot, base } }` registered as a Forge part beside its base (parts/index.js: built and cut like it),
+  its own layer `garment_<slot>_<id>` (the work done), a torso garment's skirt shape copied to `garment_skirt_<id>`; the
+  Sculptor lists it as "Garment · <name> (clone)", the Forge and the Library list it with the other parts, the game wears it.
+- **Body clones in the Library**: a "Body shapes" group (shown in their shape with New models on; ✎ opens the Sculptor).
+- Checked with throwaway entries (deleted after): the cloned tunic worn with its own shell and skirt layers, the body shape
+  stacked on the male layers, both listed and editable in the Sculptor.

@@ -143,13 +143,20 @@ for (const c of LIBRARY) {
 // garmentShells; a skirt or coat tails: wardrobe.js), edited in its layer garment_<slot>_<id> (the body shown, not edited)
 {
     const plainG = (slot, id) => ({ body: { preset: 'adult_male', race: 'human', skin: '#e2b590' }, hair: { style: 'bald' }, facialHair: { style: 'none' }, parts: { ...Object.fromEntries(Object.keys(PART_CATALOG).map(k => [k, { id: 'none' }])), [slot]: { id }, right: { id: 'none' }, left: { id: 'none' } } });
-    const garment = (layer, name, slot, id) => { SUBJECTS[layer] = { name, sex: layer, layer, vers: ['new'], creature: { name, build: async () => { const was = settings.charModels; settings.charModels = 'new'; try { const c = createCharacter(plainG(slot, id)); return { root: c.root }; } finally { settings.charModels = was; } } } }; };
+    // (a garment cloned: a new garment of its own — a Library entry { garment: { slot, base } } and its layer
+    // garment_<slot>_<clone id>; a torso garment's skirt shape goes with it)
+    const cloneOfG = (slot, id, layer) => (/^garment_skirt_/.test(layer) ? null : { base: `garment:${slot}:${id}`, cls: ['Equipment', 'Garments'], garment: { slot, base: partDef(slot, id)?.cloneOf ?? id }, layerPrefix: `garment_${slot}_`, skirtFrom: slot === 'torso' && GARMENT_KINDS.skirted.includes(partDef(slot, id)?.cloneOf ?? id) ? `garment_skirt_${id}` : null });
+    const garment = (layer, name, slot, id) => { SUBJECTS[layer] = { name, sex: layer, layer, vers: ['new'], cloneAs: cloneOfG(slot, id, layer), creature: { name, build: async () => { const was = settings.charModels; settings.charModels = 'new'; try { const c = createCharacter(plainG(slot, id)); return { root: c.root }; } finally { settings.charModels = was; } } } }; };
     const tc = s2 => s2.replace(/(^|_)([a-z])/g, (m, a2, b) => `${a2 ? ' ' : ''}${b.toUpperCase()}`), label = (slot, id) => partDefLabel(slot, id) ?? tc(id);
     for (const id of GARMENT_KINDS.torso) garment(`garment_torso_${id}`, `Garment · ${label('torso', id)}`, 'torso', id);
     for (const id of GARMENT_KINDS.skirted) garment(`garment_skirt_${id}`, `Garment · ${label('torso', id)} — skirt`, 'torso', id);
     for (const d of PART_CATALOG.legs ?? []) if (d?.id && d.id !== 'none') { if (d.id === 'skirt') garment('garment_skirt_skirt', `Garment · ${d.label ?? 'Skirt'}`, 'legs', 'skirt'); else garment(`garment_legs_${d.id}`, `Garment · ${d.label ?? tc(d.id)}`, 'legs', d.id); }
     for (const d of PART_CATALOG.feet ?? []) if (d?.id && !['none', 'bare'].includes(d.id)) garment(`garment_feet_${d.id}`, `Garment · ${d.label ?? tc(d.id)}`, 'feet', d.id);
     for (const id of GARMENT_KINDS.arms) if ((PART_CATALOG.arms ?? []).some(d => d.id === id)) garment(`garment_arms_${id}`, `Garment · ${label('arms', id)}`, 'arms', id);
+    for (const slot of ['torso', 'legs', 'feet', 'arms']) for (const d of PART_CATALOG[slot] ?? []) if (d.cloneOf && !SUBJECTS[`garment_${slot}_${d.id}`]) {   // the garment clones (parts/index.js)
+        garment(`garment_${slot}_${d.id}`, `Garment · ${d.label} (clone)`, slot, d.id);
+        if (slot === 'torso' && GARMENT_KINDS.skirted.includes(d.cloneOf)) garment(`garment_skirt_${d.id}`, `Garment · ${d.label} (clone) — skirt`, slot, d.id);
+    }
 }
 // Every mob (2026-11-27, the user: "continue adding all the mobs to the sculptor"): built as the game builds it (the same
 // create functions as the Bestiary, on a flat stand-in ground), still on the stage. The ones already on a v2 body (the

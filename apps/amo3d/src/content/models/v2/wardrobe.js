@@ -9,7 +9,8 @@ import { partDef } from '../parts/index.js';
 import { profile, cloth } from './skin.js';
 import { buildLayered } from './creatures.js';
 
-const colorsOf = (L, slot) => { const e = L.parts[slot]; if (!e?.id || e.id === 'none') return null; const d = partDef(slot, e.id); return d ? { id: e.id, c: { ...(d.colors ?? {}), ...(e.colors ?? {}) } } : null; };
+// (id: the garment's kind — a clone's base, for its cut; own: the garment worn — its own layer, garment_<slot>_<own>)
+const colorsOf = (L, slot) => { const e = L.parts[slot]; if (!e?.id || e.id === 'none') return null; const d = partDef(slot, e.id); return d ? { id: d.cloneOf ?? e.id, own: e.id, c: { ...(d.colors ?? {}), ...(e.colors ?? {}) } } : null; };
 const darker = (hex, k) => '#' + new THREE.Color(hex).multiplyScalar(k).getHexString();
 
 // each torso garment: the chest's colour round the body (θ: 0 at the front), and the skirt it hangs below the waist (len:
@@ -84,7 +85,7 @@ export function wardrobeOutfit(L, F) {
     // (2026-12-02) each garment's faces tagged — 1 torso, 2 legs, 3 feet, 4 arms — with the plain colour under them: the
     // body lifts each off as a piece of its own (base.js garmentShells), shaped in its layer garment_<slot>_<id>
     const skin = L.body?.skin ?? '#e2b590', Wc = (hex, slot, under) => (hex == null ? hex : cloth(hex, slot, under));
-    const garments = {}; if (tor) garments[1] = { slot: 'torso', id: T.id }; if (legCol) garments[2] = { slot: 'legs', id: G.id }; if (Ft && Ft.id !== 'bare') garments[3] = { slot: 'feet', id: Ft.id }; if (A && A.id !== 'bare') garments[4] = { slot: 'arms', id: A.id };
+    const garments = {}; if (tor) garments[1] = { slot: 'torso', id: T.own }; if (legCol) garments[2] = { slot: 'legs', id: G.own }; if (Ft && Ft.id !== 'bare') garments[3] = { slot: 'feet', id: Ft.own }; if (A && A.id !== 'bare') garments[4] = { slot: 'arms', id: A.own };
     const armCol = (part, y) => {
         if (!A || A.id === 'bare') return null;
         const hand = part === 'fore' && y < -0.29;
@@ -99,7 +100,7 @@ export function wardrobeOutfit(L, F) {
         arm: (part, y) => Wc(armCol(part, y), 4, skin),
         leg: (part, y, base) => (bootTop != null && part === 'shin' && y < bootTop ? Wc(Ft.c.primary, 3, base) : legCol ? Wc(legCol, 2, base) : base),
         foot: foot ? Wc(foot, 3, skin) : foot,
-        extra: skirt ? skirtExtra(skirt, F, `garment_skirt_${tor?.skirt ? T.id : 'skirt'}`) : undefined,
+        extra: skirt ? skirtExtra(skirt, F, `garment_skirt_${tor?.skirt ? T.own : G.own}`) : undefined,
         garments,
     };
 }
