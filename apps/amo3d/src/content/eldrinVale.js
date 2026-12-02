@@ -126,7 +126,7 @@ export function valeColor(x, z, col, dirt, moss) {
 }
 
 // ---------- build ----------
-export function buildEldrin({ scene, heightAt, addCollider, rng }) {
+export function buildEldrin({ scene, heightAt, addCollider, rng, keepClear = () => false }) {   // (keepClear(x, z): the glade's homestead — the well, the field — where no boulder goes)
     const animated = [];
     const W = (u, v) => toWorld(u, v);
     const ang = Math.atan2(F.x, F.y);   // rotation.y that makes local +z point along F
@@ -491,7 +491,7 @@ export function buildEldrin({ scene, heightAt, addCollider, rng }) {
         const a = rng() * Math.PI * 2, d = 9 + rng() * 14;
         const u = Math.cos(a) * d, v = Math.sin(a) * d * 0.7 - 2;
         const p = W(u, v);
-        if (valeReserved(p.x, p.z, -1.5) || v > 10) continue;
+        if (valeReserved(p.x, p.z, -1.5) || v > 10 || keepClear(p.x, p.z)) continue;
         const s = 0.6 + rng() * 1.1;
         const y = heightAt(p.x, p.z);
         boulders.push(new THREE.DodecahedronGeometry(s, 1).scale(1.2, 0.8, 1).translate(p.x, y + s * 0.3, p.z));

@@ -135,6 +135,8 @@ export function createAnimals({ scene, map, rng, type, posts, layer = type }) {
 }
 
 function createAnimal({ scene, map, rng, type, home, layer = type }) {
+    // home.pen { x, z, r }: an animal kept in its yard (2026-12-02, the user: "make it so the hens don't go away")
+    const penned = (t, k = 1) => { const P = home.pen; if (!P) return t; const dx = t.x - P.x, dz = t.z - P.z, dd = Math.hypot(dx, dz), R = P.r * k; return dd <= R ? t : { x: P.x + dx / dd * R, z: P.z + dz / dd * R }; };
     const d = build(type, { layer }), K = d.K;
     scene.add(d.root);
     const pos = new THREE.Vector3(home.x, map.heightAt(home.x, home.z), home.z);
@@ -185,7 +187,7 @@ function createAnimal({ scene, map, rng, type, home, layer = type }) {
         else if (!fighter) {
             if (!T.dead && toP < FLEE && ai.state !== 'flee') { ai.state = 'flee'; ai.timer = 2.5 + rng(); if (K.flies) ai.fly = 1; }
             if (ai.state === 'flee') { turn(away, dt * 8); want = SPEED; if ((ai.timer -= dt) <= 0 && toP > FLEE) { ai.state = 'idle'; ai.timer = 2 + rng() * 3; } }
-            else if (ai.state === 'idle') { if ((ai.timer -= dt) <= 0) { ai.state = 'wander'; ai.target = { x: home.x + (rng() - 0.5) * 10, z: home.z + (rng() - 0.5) * 10 }; } }
+            else if (ai.state === 'idle') { if ((ai.timer -= dt) <= 0) { ai.state = 'wander'; ai.target = penned({ x: home.x + (rng() - 0.5) * 10, z: home.z + (rng() - 0.5) * 10 }, 0.8); } }
             else if (ai.state === 'wander') { turn(Math.atan2(ai.target.x - pos.x, ai.target.z - pos.z), dt * 3); want = SPEED * 0.25; if (Math.hypot(ai.target.x - pos.x, ai.target.z - pos.z) < 0.5) { ai.state = 'idle'; ai.timer = 2 + rng() * 5; } }
         } else {
             if ((ai.state === 'idle' || ai.state === 'wander') && !T.dead && toP < SIGHT) { ai.state = 'chase'; if (toP < 20) sfx.growl(); }
@@ -206,6 +208,7 @@ function createAnimal({ scene, map, rng, type, home, layer = type }) {
             ai.speed += (want * core.fxMult('speedMult') - ai.speed) * Math.min(1, dt * 6);
             const px = pos.x, pz = pos.z;
             pos.x += Math.sin(ai.heading) * ai.speed * dt; pos.z += Math.cos(ai.heading) * ai.speed * dt;
+            if (home.pen) { const dx = pos.x - home.pen.x, dz = pos.z - home.pen.z, dd = Math.hypot(dx, dz); if (dd > home.pen.r) { pos.x = home.pen.x + dx / dd * home.pen.r; pos.z = home.pen.z + dz / dd * home.pen.r; ai.heading = Math.atan2(-dx, -dz); if (ai.state === 'flee') { ai.state = 'idle'; ai.timer = 1 + rng() * 2; } } }   // (penned: the hens and the cow stay in their yard, even bolting from you)
             if (!K.flies || ai.fly < 0.1) { map.resolve(pos, K.len * 0.4); if (map.blockedAt(pos.x, pos.z, 0.2) === 'wall' && !map.passable(pos.x, pos.z)) { pos.x = px; pos.z = pz; ai.heading += 2; } }
             pos.y = map.heightAt(pos.x, pos.z);
         }
@@ -248,7 +251,7 @@ function createAnimal({ scene, map, rng, type, home, layer = type }) {
 export function populate(map, scene, specs, seedFn) {
     const half = (map.mapInfo?.half ?? 60) - 8, start = map.spawns?.start ?? { x: 0, z: 0 };
     const out = [];
-    for (const [type, count, near, radius] of specs) {
+    for (const [type, count, near, radius, pen] of specs) {   // (pen: kept within the radius round the landmark — a farmyard's animals)
         const rng = seedFn(`${map.id}:${type}`);
         const lm = typeof near === 'string' ? map.mapInfo?.landmarks?.find(l => l.name === near) : near;
         const c = lm ?? { x: 0, z: 0 }, R = radius ?? half;
@@ -258,7 +261,7 @@ export function populate(map, scene, specs, seedFn) {
             if (Math.abs(x) > half || Math.abs(z) > half || Math.hypot(x - start.x, z - start.z) < 10) continue;
             if (!map.passable(x, z, map.heightAt?.(x, z) ?? 0) || map.blockedAt?.(x, z, 0.6, map.heightAt?.(x, z) ?? 0)) continue;
             if (map.wading?.(x, z)) continue;
-            posts.push({ x, z });
+            posts.push(pen ? { x, z, pen: { x: c.x, z: c.z, r: R } } : { x, z });
         }
         out.push(...createAnimals({ scene, map, rng, type, posts }));
     }
