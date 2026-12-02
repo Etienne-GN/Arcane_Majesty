@@ -7,7 +7,8 @@
    "race": "human",
    "height": 1.22,
    "width": 1.05,
-   "skin": "#0c0a10"
+   "skin": "#0c0a10",
+   "shape": "nychtoros"
   },
   "face": {
    "eyes": "#b07aff"
@@ -77,7 +78,8 @@
    "left": {
     "id": "none"
    }
-  }
+  },
+  "v2": "nychtoros"
  },
- "note": "Look after the user's reference sheet (docs/3d/characters/), 2026-12-02 \u2014 no lore yet (check the lore DB before adding any)."
+ "note": "His own model (models/v2/nychtoros.js) after the user's sheet, 2026-12-02; shaped in his own layer (body shape 'nychtoros'). No lore yet (check the lore DB before adding any)."
 }

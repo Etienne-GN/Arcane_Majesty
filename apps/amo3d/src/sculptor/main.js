@@ -210,6 +210,8 @@ for (const c of LIBRARY) {
     const S = c.sculpt && SUBJECTS[c.sculpt]; if (!S?.buildWith || SUBJECTS[c.id]) continue;
     SUBJECTS[c.id] = { name: `${c.name} (clone)`, ...(S.sex ? { sex: c.id } : {}), layer: c.id, buildWith: S.buildWith, cloneAs: S.cloneAs, cloneSrc: c.sculpt, vers: ['new'], creature: { name: c.name, build: () => S.buildWith(c.id) } };
 }
+// Nychtoros' rags (2026-12-02): his robe, cowl, sleeves and shreds, a piece of their own in the layer 'nychtoros'
+if (CAST.nychtoros) SUBJECTS.nychtoros_rags = { name: 'Nychtoros · rags', sex: 'nychtoros', layer: 'nychtoros', vers: ['new'], creature: { name: 'Nychtoros · rags', build: async () => { const was = settings.charModels; settings.charModels = 'new'; try { return { root: createCharacter(JSON.parse(JSON.stringify(CAST.nychtoros.look))).root }; } finally { settings.charModels = was; } } } };
 SUBJECTS.shadow_soldier = { name: 'Shadow soldier', sex: 'male', creature: { name: 'Shadow soldier', build: () => import('../content/actors/shadowSoldier.js').then(m => m.buildSoldier()) }, vers: ['new'] };
 // ?lineup=1: the six bodies side by side (man, woman, boy, girl, old man, old woman), A-pose, to judge them together
 const LINEUP = Q.get('lineup') === '1' ? ['base_male', 'base_female', 'base_boy', 'base_girl', 'base_old_man', 'base_old_woman'] : null;
@@ -310,7 +312,7 @@ window.__lab = { ground: () => models.map(m => [-0.4, -0.45, -0.48].map(y => m.r
 function bodyMesh(i) {   // (the subject's own mesh — a garment's shell, not the body it is worn on; a body, not its skirt)
     const S = SUBJECTS[slots[i]?.id], want = S?.layer ?? S?.sex; let own = null, first = null, plainBody = null;
     models[i].root.traverse(o => { if (!o.isSkinnedMesh || !o.userData.editSex) return; first ??= o; if (o.userData.editSex === want) own ??= o; if (!o.userData.garment) plainBody ??= o; });
-    if (/^(garment|hair_v2|beard_v2)_/.test(S?.layer ?? '')) return own;   // (a garment, a v2 hairstyle or beard edits its own piece or nothing — never the body under it)
+    if (/^(garment|hair_v2|beard_v2)_/.test(S?.layer ?? '') || S?.layer === 'nychtoros') return own;   // (a garment, a v2 hairstyle or beard edits its own piece or nothing — never the body under it)
     return own ?? plainBody ?? first;
 }   // (the body itself: not a coat's or the eyes' mesh)
 function pointTable(sm) {   // unique points (by key) in vertex order, their current positions and the triangles
