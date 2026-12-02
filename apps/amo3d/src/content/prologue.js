@@ -144,7 +144,7 @@ export function createPrologue({ stats, hud, dialogue, quests, save, player, wor
                 world.go('tower', 'study_floor', () => setTimeout(() => { wash(false, 1600); say([
                     'You are lying on the floor of your study. The candle burns upright again, as if nothing had happened; the bell has stopped.',
                     'Beneath the hollow, deep and steady as a second heartbeat, the needle lies in your mind. East.',
-                ], () => { f.archive_unsealed = true; begin('main_scholars_life'); hud.banner("The Scholar's Life"); save(); }); }, 400));   // Eldrin has held the Archive's key for thirty years (book ch. 3)
+                ], () => { f.archive_unsealed = true; begin('main_scholars_life'); hud.banner("The Scholar's Life"); save(); }); }, 400));   // Eldrin has held the Archive's key for ten years (book ch. 3; he is 34 — 2026-12-02)
             }, 1300); }); } }
         } };
     }

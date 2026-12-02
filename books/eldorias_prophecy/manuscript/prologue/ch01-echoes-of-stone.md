@@ -5,7 +5,7 @@ The tower kept the cold the way old men kept grudges. Eldrin Nightshade had fed 
 
 Snow had fallen on Thaloria since dusk. He knew it without looking — the candle drawing its flame into a spear against the draft, the stone of the walls letting out its small, specific crack as it cooled. Outside, under that whisper of a roof, the scholar-city lay in its celebrated quiet: the long dark of the archives, the unlighted windows of the college, the bell tower whose hour had not struck correctly in his lifetime. They called this the Silent Century, and they meant it kindly. A hundred years of peace, stitched over a wound.
 
-Eldrin did not trust seams. He had spent his life studying how things healed, and the first thing any true healer learned was that a wound does not heal. It is replaced. He had written that sentence forty years ago in the margin of his thesis, and he had never once found cause to strike it out.
+Eldrin did not trust seams. He had spent his life studying how things healed, and the first thing any true healer learned was that a wound does not heal. It is replaced. He had written that sentence fifteen years ago in the margin of his thesis, and he had never once found cause to strike it out.
 
 His desk was a spine of stone. Cores, drilled from the deep places of Eldoria in his youth, when he had still believed the world's bones would confess to him if he only asked properly, laid end to end and polished until the bedding planes shone. Beside them, the journals: thirty years of his own cramped hand, the margins gnawed with questions. He knew every page by the shape of its doubt.
 
@@ -49,7 +49,7 @@ The brother had laughed it off as the fashion of eccentrics. Eldrin did not laug
 
 Something was searching. And it was searching quietly, and quiet searching meant it did not want to be found, and what did not want to be found was not here to ask permission.
 
-He had set the letter aside. He was a scholar; he dealt in what could be proven, and the thinning Aether could not be proven, and the travelers could not be proven to matter, and the clean shelf in the Archive could not be proven to be anything but an old man's obsession wearing a scholar's robes. He had set the letter aside, and then he had come back to it, and then he had come back to it again, and that, more than the letter itself, was what frightened him. His life was built of small rooms of proof, and one of them had a draft under the door. He could not find the crack, and the crack could not find him, and the whole city slept on above the buried seam like a town that does not feel the ground give way beneath the weight of its own bells.
+He had set the letter aside. He was a scholar; he dealt in what could be proven, and the thinning Aether could not be proven, and the travelers could not be proven to matter, and the clean shelf in the Archive could not be proven to be anything but a lonely man's obsession wearing a scholar's robes. He had set the letter aside, and then he had come back to it, and then he had come back to it again, and that, more than the letter itself, was what frightened him. His life was built of small rooms of proof, and one of them had a draft under the door. He could not find the crack, and the crack could not find him, and the whole city slept on above the buried seam like a town that does not feel the ground give way beneath the weight of its own bells.
 
 The candle was nearly down. He reached to trim the wick.
 

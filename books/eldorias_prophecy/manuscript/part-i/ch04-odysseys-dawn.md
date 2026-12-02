@@ -5,7 +5,7 @@ He left Thaloria by the East Gate at dawn, when the bell tower was sounding its 
 
 The sky was a blue he had never seen before.
 
-He had seen the sky every day of sixty years. He had written papers on the behavior of light in the high quarries; he had a theory about the precise angle at which the winter sun lost its authority; he had watched ten thousand dawns break over the towers of the scholar-city without once noticing that they were beautiful, because beauty was a property of things you could annotate. This sky was not annotable. It was blue — not the tired blue of early winter, but a blue washed clean, a blue poured out fresh, a blue that had no idea what a violet sky was, or a bruise, or a wound, or a world that had ended before and would end again. It was the blue of a world that had not yet heard the news.
+He had seen the sky every day of thirty-four years. He had written papers on the behavior of light in the high quarries; he had a theory about the precise angle at which the winter sun lost its authority; he had watched ten thousand dawns break over the towers of the scholar-city without once noticing that they were beautiful, because beauty was a property of things you could annotate. This sky was not annotable. It was blue — not the tired blue of early winter, but a blue washed clean, a blue poured out fresh, a blue that had no idea what a violet sky was, or a bruise, or a wound, or a world that had ended before and would end again. It was the blue of a world that had not yet heard the news.
 
 Terrifying. That was the only word for it, and he did not know why it was the only word for it until he had walked half a mile and let the thought settle. The blue was terrifying because it did not know. It had never been told. It was the sky of a world that believed the century would go on being silent, and the peace would go on being peace, and the seams would go on being hidden. He was carrying the only copy of the true record, and the record said the blue was a lie, and the blue did not know it was a lie, and the blue was beautiful anyway.
 
@@ -35,13 +35,13 @@ On the third day, the road took him through the bare margin of a wood — not Wh
 
 He should have stopped earlier. He knew it, the way a man knows he should have mended the roof in autumn. He had been walking too fast, pushed by a current that did not require his opinion, and he had let the light get ahead of him, and the copse of birches had thickened without being consulted, and the road had narrowed, and the dusk had come down the way dusk comes in winter — not gradually, but as a decision.
 
-He built a small fire. That was his first mistake, and he made it carefully, in a clearing a few strides off the road, with dry wood and a ring of stones, and he sat beside it with his back to a tree and ate the bread the second village had given him and watched the dark come up out of the ground. The fire was small. The dark was large. He had spent sixty winters knowing the dark was large and the fire was small and that this was the natural arrangement of things, and he had never once before felt the dark as *attentive*.
+He built a small fire. That was his first mistake, and he made it carefully, in a clearing a few strides off the road, with dry wood and a ring of stones, and he sat beside it with his back to a tree and ate the bread the second village had given him and watched the dark come up out of the ground. The fire was small. The dark was large. He had spent thirty-four winters knowing the dark was large and the fire was small and that this was the natural arrangement of things, and he had never once before felt the dark as *attentive*.
 
 He felt it now. It had a grain to it, the way the silence of the city had developed a grain in the months before the letter. He had learned to read that grain — a tension in the air, something about to break — and he read it now, sitting by the fire in the copse of birches, and what he read was wrong.
 
 He did not know what the sound was, at first. It was not a howl. He had heard wolves; the high quarries had taught him wolves, the long argument of a pack staking its claim to the night. This was not that. This was a *patter*, a soft many-footed percussion, moving through the birches with a cadence that did not match the ground — now left, now right, now too close, now farther, in a way that made no geometry. It was the sound of a pack that had learned the shape of wolves and not the soul of them.
 
-He rose. The staff was in his hand — it had a way of being in his hand when he needed it, a habit thirty years of stairs had given it — and he stood with his back to the fire and turned the circle of his attention outward, and the birches gave back nothing but the dark.
+He rose. The staff was in his hand — it had a way of being in his hand when he needed it, a habit fifteen years of stairs had given it — and he stood with his back to the fire and turned the circle of his attention outward, and the birches gave back nothing but the dark.
 
 Then the dark moved.
 
@@ -49,11 +49,11 @@ It came out of the treeline in a line — four of them, then seven, then more, s
 
 He had read about them. The bestiary of the old world, the one that had survived in the Archive's less-tidied corners, had a page on them, and the page had been annotated by a hunter who had not been a scholar and had therefore told the truth about what he had seen. *Shadow-touched,* the hunter had written, in a hand that shook. *Wolves that were. The leech-corruption gets into a beast and it keeps the shape and loses the reason. They move at odd angles. They come to warmth. They will not die to steel the way a wolf dies, and they do not like the light.*
 
-They did not like the light. That was the page he had, and it was the only page he had, and the pack stood at the edge of his small fire and did not like the light, and the fire was small, and the dark was large, and he was sixty years old and had never once in his life killed anything larger than a moth.
+They did not like the light. That was the page he had, and it was the only page he had, and the pack stood at the edge of his small fire and did not like the light, and the fire was small, and the dark was large, and he was thirty-four years old and had never once in his life killed anything larger than a moth.
 
 He could have run. He did not consider it; the consideration was not offered. The pack had him ringed, and the ring was the work of a thing that knew its business, and the fire was the only thing between him and the dark, and the fire was dying.
 
-The rune-kit was in his satchel. He had carried it for thirty years and used it for the small geometries of scholarship — the sealing of a crate, the warding of a drawer, the polite discouragement of mold — and he had never once drawn a ward in anger, and he had never once drawn one in the presence of something that wanted him dead.
+The rune-kit was in his satchel. He had carried it since his student days and used it for the small geometries of scholarship — the sealing of a crate, the warding of a drawer, the polite discouragement of mold — and he had never once drawn a ward in anger, and he had never once drawn one in the presence of something that wanted him dead.
 
 He did not think about it. He dropped to one knee — the ground was frozen, and the chalk was in his hand, and his hand did not shake, which surprised him more than anything that followed — and he drew.
 
@@ -81,7 +81,7 @@ He had been a mage all his life and never once spent his soul-energy in anger. H
 
 *Magic is expensive,* he wrote, later, in the second journal, in the grey first light of the fourth day, with his hand shaking from cold and cost. *It costs what it costs, and then it costs more, because it calls to everything that feeds on cost. I will use it as a man uses money on a long road: sparingly, in the dark, and never twice in the same place.*
 
-He closed the journal. He sat in the grey dawn with the needle steady in his skull, ticking east, and he took account of himself the way a merchant takes account at the end of a bad season. He was not a mage of consequence. He was not a soldier. He was a man of sixty years with a satchel, a staff, and a secret so large that it had rearranged the sky, and the world had just taught him, in the only language it respected, that he could not afford to be seen.
+He closed the journal. He sat in the grey dawn with the needle steady in his skull, ticking east, and he took account of himself the way a merchant takes account at the end of a bad season. He was not a mage of consequence. He was not a soldier. He was a man of thirty-four with a satchel, a staff, and a secret so large that it had rearranged the sky, and the world had just taught him, in the only language it respected, that he could not afford to be seen.
 
 He would travel as a wanderer-scholar. No titles. No city, no college, no name that anyone would repeat. A scholar studying the old stones and the older roads, walking east, patient, unremarkable, a man with a satchel and a staff and a small tidy manner — the kind of man the world files and forgets.
 

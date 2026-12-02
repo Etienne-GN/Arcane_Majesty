@@ -29,7 +29,7 @@ And then the storm laughed, and the laugh was the first honest sound it had made
 
 Eldrin did not look at Oren. He knew better than to give the storm the gift of his attention. "He has nothing to say to you."
 
-"Of course he doesn't. He's wondering, at this exact moment, whether you are worth the weather. He's wondering whether the road you're walking is going to kill him, and whether the old man in front of him is worth dying for. He's weighing the ledger, scholar — the same ledger you've been weighing since the summit. I am very good at that ledger. It is the only book I have ever kept." The white stirred. Somewhere in it, something moved. "Let me show you what he's weighing."
+"Of course he doesn't. He's wondering, at this exact moment, whether you are worth the weather. He's wondering whether the road you're walking is going to kill him, and whether the scholar in front of him is worth dying for. He's weighing the ledger, scholar — the same ledger you've been weighing since the summit. I am very good at that ledger. It is the only book I have ever kept." The white stirred. Somewhere in it, something moved. "Let me show you what he's weighing."
 
 And the white split.
 

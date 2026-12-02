@@ -13,7 +13,7 @@ He had not been taught this. He understood that in the first exchange, in the ha
 
 Eldrin threw the first rune.
 
-He did not have the chalk to draw a full ward, and the staff's runes were dead along the split, and the rune-kit was thin, and none of that mattered because he did not need the chalk and he did not need the staff. He had spent sixty years learning to draw the figures in the air of his own attention, and the pulse of the stone was in his chest, and the Aether answered him the way it had answered him in the pass and at the summit and in the heart of the mountain — costly, bright, exact. The blue light came up out of his hand in the figure of the stopper, the lock, the figure that says *here the world changes hands*, and it flew at the grey man the way it had flown at every enemy on the road.
+He did not have the chalk to draw a full ward, and the staff's runes were dead along the split, and the rune-kit was thin, and none of that mattered because he did not need the chalk and he did not need the staff. He had spent half his life learning to draw the figures in the air of his own attention, and the pulse of the stone was in his chest, and the Aether answered him the way it had answered him in the pass and at the summit and in the heart of the mountain — costly, bright, exact. The blue light came up out of his hand in the figure of the stopper, the lock, the figure that says *here the world changes hands*, and it flew at the grey man the way it had flown at every enemy on the road.
 
 And Voraun caught it.
 

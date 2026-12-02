@@ -27,7 +27,7 @@ That was the whole of it, and it was the most he had said in a season.
 
 The Stone is in place somewhere far above.
 
-She knew it before she said it, by the change in the floor, by the settling of the note, by the way the resonance had stopped asking. The stranger had made it. The old man from some city of archives, walking east because the Architect had pointed him there — he had reached the thing that holds, and the door at the end of the world's long holding was holding because the other end was held.
+She knew it before she said it, by the change in the floor, by the settling of the note, by the way the resonance had stopped asking. The stranger had made it. The quiet man from some city of archives, walking east because the Architect had pointed him there — he had reached the thing that holds, and the door at the end of the world's long holding was holding because the other end was held.
 
 They stood at the edge of the seam, the two of them, and the winter dark went on around them, and the gold light ran at the seams of Kael's wrists, and neither spoke for a long time, because there was nothing to say that the note was not already saying.
 
@@ -43,7 +43,7 @@ That was the thing she could not name and could not deny, and it sat in the room
 
 A stranger had bought it for them.
 
-She tried to make the shape of him and could not. The Architect had dropped a name into the pit once, like a coin into a well, and a coin is stamped with the promise of the road, not the proof of the man. An old man. A scholar. Walking east through the winter and the spring, through the fire's country and the mountain's heart. She did not know his face and would never know whether the word the Architect had spent was the word of the one who held — the Architect did not hand out outcomes, only beginnings, and a beginning is not a face. And yet the note had steadied, and the steadiness was the only proof that had ever mattered, and she knew, with the terrible clarity of five centuries of reading stone, that somewhere far above her, in a country she would never see, a man was holding.
+She tried to make the shape of him and could not. The Architect had dropped a name into the pit once, like a coin into a well, and a coin is stamped with the promise of the road, not the proof of the man. A quiet man. A scholar. Walking east through the winter and the spring, through the fire's country and the mountain's heart. She did not know his face and would never know whether the word the Architect had spent was the word of the one who held — the Architect did not hand out outcomes, only beginnings, and a beginning is not a face. And yet the note had steadied, and the steadiness was the only proof that had ever mattered, and she knew, with the terrible clarity of five centuries of reading stone, that somewhere far above her, in a country she would never see, a man was holding.
 
 They would never meet him.
 
@@ -59,7 +59,7 @@ That was the last reading of the winter, and she stood at the edge of the seam w
 
 They did not know the guardian's name.
 
-They had a word, dropped into the pit like a coin, and a word is a beginning, and the beginning had become a holding, and the holding was the only name they would ever be given. The man at the other end — the old man in the chamber under the scholar-city, the watcher at the window of the tower, the keeper of the Heartstone — they would never meet him. They would never see his face. They would never stand in the cold dark where he stood, with the dawn breaking over a city that had forgotten him and four hundred years of vigil ahead of him and the pulse in his chest like a second heart.
+They had a word, dropped into the pit like a coin, and a word is a beginning, and the beginning had become a holding, and the holding was the only name they would ever be given. The man at the other end — the man in the chamber under the scholar-city, the watcher at the window of the tower, the keeper of the Heartstone — they would never meet him. They would never see his face. They would never stand in the cold dark where he stood, with the dawn breaking over a city that had forgotten him and four hundred years of vigil ahead of him and the pulse in his chest like a second heart.
 
 But the book's reader does.
 

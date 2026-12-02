@@ -261,7 +261,7 @@ export function createChapters({ stats, hud, dialogue, quests, save, player, wor
                 say([
                     'The crucible: the heart-chamber where the mountain\'s core burns away pretence. Here the fire has no choice but to be true.',
                     'In the middle of it stands a man made of light that has gone wrong — an Aurorian once, grey now, the cracks in his face glowing like a forge seen through a door.',
-                    ['Xarathos', 'The old man from the tower. Malphas whispered at you and ran. I do not whisper. I burn.'],
+                    ['Xarathos', 'The scholar from the tower. Malphas whispered at you and ran. I do not whisper. I burn.'],
                     ['Eldrin', 'Then burn, and let us be done.'],
                 ], () => { st.phase = 'fight'; xar.hold(false); hud.message('Xarathos, the Pyre-Lord'); });
             }

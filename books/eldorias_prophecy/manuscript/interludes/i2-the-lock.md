@@ -39,7 +39,7 @@ She stopped there, and Kael waited, because he knew she would give him the whole
 
 Kael's hands went still. She had seen him take blows for two centuries without flinching, and the name made him flinch, or near enough — a pause, the way the note pauses before picking itself up again.
 
-"Eldrin," she said. "A stranger. A scholar from the surface, an old man from some city of archives, walking east because Vorgos pointed him there. If he reaches the thing that holds, the door will hold again. That is the hope we have been given, Kael. A name, and a stranger's walking."
+"Eldrin," she said. "A stranger. A scholar from the surface, a quiet man from some city of archives, walking east because Vorgos pointed him there. If he reaches the thing that holds, the door will hold again. That is the hope we have been given, Kael. A name, and a stranger's walking."
 
 "Then he will," Kael said.
 

@@ -1545,7 +1545,7 @@ export const ITEMS = {
     },
     scholars_staff: {
         id: 'scholars_staff', name: "Scholar's Staff",
-        description: "Eldrin's own study focus — worn smooth by decades of quiet reading. +2 INT.",
+        description: "Eldrin's own study focus — worn smooth by years of quiet reading. +2 INT.",
         color: 0x9b6e4c, icon: 'itm_wand_01', stackable: false, slot: 'weapon', tier: 1, weaponType: 'staff', rarity: 'common',
         stats: { intelligence: 2 }, buyPrice: 0, sellPrice: 28,
         onUse: (stats) => stats.equipItem('scholars_staff'),

@@ -56,7 +56,7 @@ The book is **structurally sound** — the plot works, the characters are distin
 | # | Issue | Status |
 |---|---|---|
 | 11 | Kael's tenure: DB says "~300 AGD", book says "200 years" in 501 AGD | Consistent ✓ |
-| 12 | Eldrin's age: DB unspecified, book says "sixty years" (ch21) | Set when node created |
+| 12 | Eldrin's age: DB unspecified, book said "sixty years" | **Done 2026-12-02**: 34 at the start (born ~467 AGD) — every passage revised (canon/characters.md, ch. 1–7, 9, 11, 12, 14, 15, 17, 19, 21–23, interludes 1–4); the legend's "old man in the dark tower" (a century into the vigil) kept as rumour; set on the DB node when it is created |
 | 13 | Eldrin Nightshade not a DB Character node | Create node |
 | 14 | Anya's "Auroria" origin spelling | Consistent ✓ |
 | 15 | "The Lock" description | Consistent ✓ |

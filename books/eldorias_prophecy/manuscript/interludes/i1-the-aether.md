@@ -29,7 +29,7 @@ Eldrin.
 
 Not the strongest. Vorgos had moved pieces across five centuries, and he valued a piece in proportion to what it could be made to do without noticing it had been moved. The strongest had a sense of their own weight; they pushed back, asked questions, wanted to understand the game first. The prophecy had had its chosen ones once — a line of them, groomed and failed and buried — and he had stopped using the chosen, because the chosen kept arriving with designs of their own, and a piece with designs is a piece that will break the board.
 
-Eldrin was not the strongest. He was not the chosen. He was the available — the piece that had sat on the board for sixty years, quiet, exact, asking no one's permission, only that the record be true. He was the one awake, and that was his whole qualification, and it was enough: of all the pieces in that thin, tired age, he was the one who had noticed that the world had been reset before, and that noticing was the only strength that could not be moved.
+Eldrin was not the strongest. He was not the chosen. He was the available — the piece that had sat on the board for thirty-four years, quiet, exact, asking no one's permission, only that the record be true. He was the one awake, and that was his whole qualification, and it was enough: of all the pieces in that thin, tired age, he was the one who had noticed that the world had been reset before, and that noticing was the only strength that could not be moved.
 
 A pawn upon a cosmic board.
 
@@ -37,7 +37,7 @@ He did not think it with contempt. There was no contempt in Vorgos; contempt is 
 
 He was not cruel. He had settled that account long ago: cruelty was waste. He had made no one suffer for the pleasure of it — he had made them suffer because the ledger required it, and the difference mattered to him, and he knew it did not matter to them, and he held both facts without trouble.
 
-And yet. He could feel it. That was the one entry he did not write down, because the books were for what was owed, not for what was felt. The monument he had made of Kael, the door he had made of a soldier's body, the vigil he had made of a woman's grief, and now the long road he had made of an old man's last honest years. He had made a monument of a man. More than one. None of them had asked for it, none would thank him, and he did not need them to — he needed them to hold. That was the only need he had ever admitted.
+And yet. He could feel it. That was the one entry he did not write down, because the books were for what was owed, not for what was felt. The monument he had made of Kael, the door he had made of a soldier's body, the vigil he had made of a woman's grief, and now the long road he had made of a quiet man's best and most honest years. He had made a monument of a man. More than one. None of them had asked for it, none would thank him, and he did not need them to — he needed them to hold. That was the only need he had ever admitted.
 
 The almost-regret came. It always came at this point, when the pieces were in motion and there was nothing left to calculate — a thin, high note in the resonance, like the note a bell gives before it has decided whether it is a note or a crack. It was not for Eldrin, not for Kael, not for Anya, though all three had earned it. It was for the shape of the game itself: that a world could only be held by being spent, that every age was a debt and every holder a borrower and every borrower, in the end, became the interest.
 
