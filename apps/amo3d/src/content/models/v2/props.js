@@ -9,7 +9,8 @@
 import * as THREE from 'three';
 import { createSkin } from './skin.js';
 import { buildLayered } from './creatures.js';
-import { LAYERS } from './base.js';
+import { LAYERS, layerListeners } from './base.js';
+import { LITE } from '../../../engine/lib.js';
 import { pointKey } from './skin.js';
 
 const glows = m => m?.isMeshBasicMaterial || m?.isShaderMaterial || (m?.emissive && m.emissiveIntensity > 0.05 && m.emissive.getHex() !== 0);
@@ -104,10 +105,45 @@ export function wrapForSculptor(root, list = null) {
     for (const o of all) { if (!(list ? inList(o) : editable(o))) continue; const c = new THREE.Mesh(o.geometry, o.material); c.name = o.name || o.parent?.name || ''; inv.clone().multiply(o.matrixWorld).decompose(c.position, c.quaternion, c.scale); g.add(c); }
     return g;
 }
+// (2026-12-02, the user: "I want to add or remove points, or paint things, and have them show in the game"): a layer that
+// adds or removes points or paints faces rebuilds the pieces from the Sculptor's own build of them — each of its triangles
+// goes back to the piece its corners came from ('prop.<piece>.…'), in that piece's own frame, on that piece's own joint
+// (so it still moves with it), in the painted colours. Built once per layer and seating, copied for each one built after.
+const REBUILT = new Map();
+layerListeners.add(name => { for (const k of [...REBUILT.keys()]) if (k.startsWith(`${name}|`)) REBUILT.delete(k); });
+let pieceMat = null;
+const vcMat = () => (pieceMat ??= new (LITE ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial)({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, ...(LITE ? {} : { roughness: 0.85, metalness: 0.05 }) }));
+function rebuildPieces(layer, parts, frames) {
+    const sig = `${layer}|${parts.length}|` + frames.map(m => m.elements.map(x => x.toFixed(3)).join(',')).join(';');
+    let built = REBUILT.get(sig);
+    if (!built) {
+        const make = () => { const g = new THREE.Group(); parts.forEach((o, n) => { const c = new THREE.Mesh(o.geometry, o.material); frames[n].decompose(c.position, c.quaternion, c.scale); g.add(c); }); return g; };
+        const { mesh } = buildPropLayered(layer, make);
+        if (!mesh) return false;
+        const pos = mesh.geometry.attributes.position, col = mesh.geometry.attributes.color, keys = mesh.userData.editKeys ?? [], pm = mesh.userData.points;
+        const per = parts.map(() => ({ p: [], c: [] }));
+        let owner = 0;
+        for (let v = 0; v + 2 < pos.count; v += 3) {
+            for (let j = 0; j < 3; j++) { const t = pm?.get(keys[v + j])?.t; if (t?.startsWith('prop.')) { const n = +t.split('.')[1]; if (n >= 0 && n < parts.length) { owner = n; break; } } }   // (an added point has a key of its own: its face goes with a corner that has a piece)
+            const back = frames[owner].clone().invert(), q = new THREE.Vector3();
+            for (let j = 0; j < 3; j++) { q.fromBufferAttribute(pos, v + j).applyMatrix4(back); per[owner].p.push(q.x, q.y, q.z); per[owner].c.push(col.getX(v + j), col.getY(v + j), col.getZ(v + j)); }
+        }
+        mesh.geometry.dispose();
+        built = per.map(({ p, c }) => { if (!p.length) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); g.computeBoundingSphere(); return g; });
+        if (REBUILT.size > 200) REBUILT.clear();
+        REBUILT.set(sig, built);
+    }
+    const empty = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([], 3)); g.setAttribute('color', new THREE.Float32BufferAttribute([], 3)); return g; };   // (a piece whose every face was removed: nothing left to draw)
+    const mat = vcMat().clone();   // (one per thing built: a mob's hit flash tints its own material, not every mob's)
+    parts.forEach((o, n) => { o.geometry = built[n] ? built[n].clone() : empty(); o.material = mat; });   // (its own copy: a palette recolours the colours in place)
+    return true;
+}
 export function shapeInPlace(layer, root, list = null) {
     const L = layer && LAYERS[layer]; if (!L) return false;
-    if (!Object.keys(L).some(k => k[0] !== '@')) return false;
+    const reshapes = (Array.isArray(L['@topo']) && L['@topo'].length) || (L['@paint'] && Object.keys(L['@paint']).length);
+    if (!reshapes && !Object.keys(L).some(k => k[0] !== '@')) return false;
     root.updateMatrixWorld(true);
+    if (reshapes) { const inv0 = root.matrixWorld.clone().invert(), parts0 = pieceList(root, list); return rebuildPieces(layer, parts0, parts0.map(o => inv0.clone().multiply(o.matrixWorld))); }
     const inv = root.matrixWorld.clone().invert(), parts = pieceList(root, list), v = new THREE.Vector3(), own = new Map(), shared = new Map();
     const frames = parts.map(o => inv.clone().multiply(o.matrixWorld));
     // pass 1: which key names each welded point (facesOf's order) — within each mesh by its own vertex positions (they never

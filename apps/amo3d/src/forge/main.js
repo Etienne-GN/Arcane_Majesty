@@ -286,14 +286,26 @@ function identitySection() {
 }
 
 // ---------- side: selected slot ----------
+let BODY_SHAPES = [];   // the Library's body clones ({ id, name, body: { preset, v2, sex } })
+fetch('api/library').then(r => (r.ok ? r.json() : [])).then(list => { BODY_SHAPES = list.filter(c => c?.body?.preset); if (BODY_SHAPES.length) renderSide?.(); }).catch(() => {});
 function bodySection() {
     const frag = document.createDocumentFragment();
     frag.append(el('h2', { id: 'slot-heading' }, 'Body'));
     const presets = Object.keys(BODY_PRESETS).filter(id => !BODY_PRESETS[id].legacy || def.look.body.preset === id).map(id => [id, BODY_PRESETS[id].label]);   // (Child and Elder: old looks only — Boy, Girl, Old man, Old woman since 2026-11-26)
     frag.append(chipRow(presets, () => def.look.body.preset, id => {
         def.look.body.preset = id;
+        if (def.look.body.shape && !BODY_SHAPES.some(c => c.id === def.look.body.shape && c.body.preset === id)) delete def.look.body.shape;   // (a shape belongs to its body)
         rebuild(); renderRail(); renderSide();
     }));
+    // the body clones made in the Sculptor for this body (2026-12-02: a fat man, a skinny man…) — its own layer on top
+    const shapes = BODY_SHAPES.filter(c => c.body.preset === def.look.body.preset);
+    if (shapes.length) {
+        frag.append(el('h2', {}, 'Shape'));
+        frag.append(chipRow([['', 'Standard'], ...shapes.map(c => [c.id, c.name])], () => def.look.body.shape ?? '', id => {
+            if (id) def.look.body.shape = id; else delete def.look.body.shape;
+            rebuild(); renderRail(); renderSide();
+        }));
+    }
     frag.append(el('h2', {}, 'Race'));
     const races = Object.keys(RACES).map(id => [id, RACES[id].label]);
     frag.append(chipRow(races, () => def.look.body.race ?? 'human', id => {   // a race brings its colours (still changeable)

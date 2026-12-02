@@ -50,6 +50,10 @@ const SUBJECTS = { base_male: { name: 'Male base', look: () => baseLook('adult_m
     base_girl: { name: 'Girl base', look: () => baseLook('child_female', 'base_female'), sex: 'female', vers: ['new'] },
     base_old_man: { name: 'Old man base', look: () => baseLook('elder_male', 'base_male'), sex: 'male', vers: ['new'] },
     base_old_woman: { name: 'Old woman base', look: () => baseLook('elder_female', 'base_female'), sex: 'female', vers: ['new'] } };
+// Body clones (2026-12-02, the user: "I'll create fat male, skinny male and so on — I need to clone the human bodies"): a
+// base body cloned is a body shape of its own — a Library entry { id, name, body: { preset, v2, sex } } whose layer (its
+// id) stacks on top of the base's layers (look.body.shape: v2/base.js layerNames), so the base's own changes still reach it
+for (const [id, S] of Object.entries(SUBJECTS)) { const lk = S.look(); S.cloneAs = { base: id, cls: ['People', 'Bodies'], body: { preset: lk.body.preset, v2: lk.v2, sex: S.sex } }; }
 // the creatures (LAYERS_PLAN step 6): each kind's v2 body, shaped in its own layer — the wolf first
 const CREATURES = { wolf: { name: 'Wolf', build: () => import('../content/actors/wolf.js').then(m => m.buildWolf(0x4c505a)) },
     horse: { name: 'Horse', build: () => import('../content/models/horse.js').then(m => m.buildHorse()) } };
@@ -167,6 +171,11 @@ const MOBS = {
     mob_doe: wrapped('mob_doe', 'Mob · Deer (doe)', 'deer', () => import('../content/actors/deer.js').then(m => () => m.buildDeer(false).root)),
 };
 for (const [id, c] of Object.entries(MOBS)) SUBJECTS[id] = { name: c.name, creature: c, vers: ['new'], ...(c.layer ? { layer: c.layer, buildWith: c.buildWith, cloneAs: c.cloneAs } : {}), ...(id === 'mob_cursed_knight' ? { sex: 'male' } : {}) };
+for (const c of LIBRARY) {   // the body clones: the base body with its shape on top
+    const b = c.body; if (!b?.preset || !b.v2 || !['male', 'female'].includes(b.sex) || SUBJECTS[c.id]) continue;
+    const src = SUBJECTS[c.sculpt];
+    SUBJECTS[c.id] = { name: `${c.name} (body)`, look: () => { const lk = baseLook(b.preset, b.v2); lk.body.shape = c.id; return lk; }, sex: b.sex, vers: ['new'], cloneAs: src?.cloneAs ?? { base: c.sculpt, cls: ['People', 'Bodies'], body: b }, cloneSrc: c.sculpt };
+}
 // Clones made in the Sculptor (2026-12-02, SCULPTOR_EVERYTHING_PLAN step 3): a Library entry { id, name, base (its Library
 // id), sculpt (the subject it is built as), cls } — built like that subject, shaped by its own layer (its id). (The animals'
 // clones go through the Library's own path above.)
@@ -389,7 +398,7 @@ const editor = EDITABLE.length && !LINEUP ? createPointEditor({ refAlias: Object
     dresses: Object.entries(DRESSES).map(([id, d]) => [id, d.label]), dressOf, slotOf: i => `${slots[i].id}:${slots[i].ver}`,
     subjects: Object.entries(SUBJECTS).flatMap(([id, S]) => S.vers.map(ver => [`${id}:${ver}`, `${S.name}${verTag(ver)}`])),
     getBody: i => { cmpIdx = 1 - i; const cast = EDITABLE.find(b => b.id === i)?.cast, S = SUBJECTS[slots[i].id]; return { table: posedTable(i), mesh: bodyMesh(i), alt: altOf[i], io: cast ? castIO(cast) : null, slotKey: i ? 'b' : 'a',
-        clone: S.cloneAs && bodyMesh(i)?.userData.layers?.length === 1 ? { ...S.cloneAs, sculpt: S.cloneSrc ?? slots[i].id, name: S.creature?.name ?? S.name } : null,   /* (Save as a clone: a one-layer body — a creature, a mob, an object, a piece) */ live: async layer => (altOf[i]?.layer === layer ? false : (await liveLayer(layer)) && (editor.enter(i, layer, true), true)), go: ({ alt, ...ch }) => go({ ...ch, [`alt${i}`]: alt ?? null }) }; },
+        clone: S.cloneAs && (S.cloneAs.body || bodyMesh(i)?.userData.layers?.length === 1) ? { ...S.cloneAs, sculpt: S.cloneSrc ?? slots[i].id, name: S.creature?.name ?? S.name.replace(/ \(body\)$/, '') } : null,   /* (Save as a clone: a one-layer body — a creature, a mob, an object, a piece — or a base body: a new body shape) */ live: async layer => (altOf[i]?.layer === layer ? false : (await liveLayer(layer)) && (editor.enter(i, layer, true), true)), go: ({ alt, ...ch }) => go({ ...ch, [`alt${i}`]: alt ?? null }) }; },
     viewRect: () => ({ left: 0, top: 0, width: split() ? Math.floor(innerWidth / 2) : innerWidth, height: innerHeight }),
     onEnter: () => { models.forEach(m => { m.root.visible = false; }); floor.visible = false; for (const id of ['bar', 'labels', 'blender', 'top', 'lnkGame', 'lnkForge']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; } },
     onExit: () => { models.forEach(m => { m.root.visible = true; }); floor.visible = true; for (const id of ['bar', 'labels', 'blender', 'top', 'lnkGame', 'lnkForge']) { const e = document.getElementById(id); if (e) e.style.display = ''; } resize(); } }) : null;

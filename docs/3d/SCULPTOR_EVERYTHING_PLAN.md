@@ -48,5 +48,15 @@ Constraint (until further notice): keep the PC quiet — ≤30% CPU (capped test
     arms as the classic models wear them). Game: character.js shapes each piece in place before the rig is baked.
   - Server: layer names `mob_*`, `piece_*`, `hair_*`, `beard_*`, `ears_*` accepted.
   - Mobs no longer get a stray "override" layer (only cast characters have one).
-- Still to do: a piece's or mob's added/removed points and paint in the game (moves only for now); clones of the human
-  bodies (people are cloned in the Library as cast members); the v2 bodies' painted-on clothes are edited through the body.
+- 2026-12-02 (later) — the two limits busted (the user: "I want them busted"):
+  - **Added/removed points and paint in the game** for mobs and pieces: a layer with `@topo` or `@paint` rebuilds the
+    pieces from the Sculptor's own build, each triangle back on the piece its corners came from (its own joint: it still
+    animates), vertex-coloured (props.js rebuildPieces; cached per layer and seating; a v2 body keeps showing a rebuilt
+    piece). Checked: a removed point and a painted face come out the same in the Sculptor and the game (mob, hair in both
+    model modes).
+  - **Human body clones**: Versions ⋯ → 4 on a base body (man, woman, boy, girl, old man, old woman, v3) makes a body shape
+    — a Library entry `{ id, name, body: { preset, v2, sex } }` and its layer (its id), stacked on top of the base's layers
+    (`look.body.shape`, v2/base.js and v3/body.js layerNames) so the base's later changes still reach it. The Sculptor lists
+    it as "<name> (body)" (edited in its own layer, the base's reference sheet); the Forge shows a **Shape** row for the
+    body's clones; any character or NPC look with `body.shape` wears it in the game.
+- Still to do: the v2 bodies' painted-on clothes are edited through the body; body clones in the Library's list.

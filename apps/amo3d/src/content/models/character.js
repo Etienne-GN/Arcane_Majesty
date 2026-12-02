@@ -268,7 +268,12 @@ export function createCharacter(lookIn = DEFAULT_LOOK) {
     let crystal = null, tip = null, offTip = null, mainType = 'fists', offType = null;
 
     root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    for (const pc of pieces) if (pc.meshes.length) { if (pieceCapture) pieceCapture(pc.key, root, pc.meshes); else shapeInPlace(pc.key, root, pc.meshes); }
+    for (const pc of pieces) if (pc.meshes.length) {
+        if (pieceCapture) { pieceCapture(pc.key, root, pc.meshes); continue; }
+        const kept = pc.meshes.map(o => keepMats.has(o.material));   // (a v2 body shows the classic pieces whose material it keeps: a rebuilt piece's new one too)
+        shapeInPlace(pc.key, root, pc.meshes);
+        pc.meshes.forEach((o, i) => { if (kept[i]) keepMats.add(o.material); });
+    }
     bakeRig(root);
     if (V2) root.traverse(o => { if (o.isMesh && !o.userData.v2) o.visible = keepMats.has(o.material); });   // (the classic body, merged by bakeRig, stays hidden)
 

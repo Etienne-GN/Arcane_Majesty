@@ -614,8 +614,8 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     }
     async function versionMenu() {
         const cur = B?.alt?.layer === layer ? B.alt.name : '';
-        const nm = LAYER_LABEL[layer] ?? layer, canClone = !!B?.clone && layer !== 'override';
-        const what = prompt(`Versions of the ${nm} layer${cur ? ` (showing the variant "${cur}")` : ''}:\n1 — save the work as a new variant${cur ? '\n2 — make this variant the active one (the game uses it)\n3 — delete this variant' : ''}${canClone ? '\n4 — save the work as a clone (a new thing of its own, in the Library)' : ''}`, '1');
+        const nm = LAYER_LABEL[layer] ?? layer, canClone = !!B?.clone && layer !== 'override';   // (a base body: cloned as a new body shape, whatever layer is chosen)
+        const what = prompt(`Versions of the ${nm} layer${cur ? ` (showing the variant "${cur}")` : ''}:\n1 — save the work as a new variant${cur ? '\n2 — make this variant the active one (the game uses it)\n3 — delete this variant' : ''}${canClone ? (B.clone.body ? '\n4 — clone this body (a new body shape — fat, skinny… — of its own, on top of this one)' : '\n4 — save the work as a clone (a new thing of its own, in the Library)') : ''}`, '1');
         if (what === '1') { const name = (prompt('Name of the new variant (a-z, 0-9, _ or -):') ?? '').trim().toLowerCase(); if (name) await saveTo(name); }
         else if (what === '4' && canClone) await saveAsClone();
         else if (what === '2' && cur) {
@@ -868,10 +868,14 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         const lib = await fetch('/api/library').then(r => (r.ok ? r.json() : [])).catch(() => []);
         const taken = new Set([...lib.map(c => c.id), ...Object.keys(alts), ...subjects.map(([v]) => v.split(':')[0])]);
         let id = /^[a-z]/.test(slug) ? slug : `c_${slug}`, n = 2; while (taken.has(id)) id = `${slug.slice(0, 30)}_${n++}`;
-        const entry = { id, name, base: C.base, sculpt: C.sculpt, cls: C.cls, scale: 1, created: new Date().toISOString() };
+        // a base body: a new body shape — its own layer on top of the base's, starting empty (the moves not yet saved stay
+        // with the base: save them first, or they are left behind)
+        if (C.body && sessionMoves() > 0 && !confirm('Unsaved moves stay behind (save them into the base first if you want them). Make the clone anyway?')) return;
+        const entry = { id, name, base: C.base, sculpt: C.sculpt, cls: C.cls, scale: 1, created: new Date().toISOString(), ...(C.body ? { body: C.body } : {}) };
         const r = await fetch('/api/library', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(entry) });
         if (!r.ok) { info.textContent = `Clone refused: ${(await r.json().catch(() => ({}))).error ?? r.status}`; return; }
-        if (!await saveTo(null, null, null, id)) return;
+        if (C.body) { const w = await writeL(id, {}, null); if (!w.ok) { info.textContent = `Clone made, but its layer was refused: ${w.status}`; return; } }
+        else if (!await saveTo(null, null, null, id)) return;
         info.textContent = `"${name}" saved as a clone (${id}) — opening it…`;
         setTimeout(() => B.go({ [B.slotKey]: `${id}:new`, edit: who, layer: id }), 700);
     }

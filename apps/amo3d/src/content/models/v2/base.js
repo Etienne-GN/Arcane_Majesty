@@ -22,10 +22,11 @@ const sym = (th, amp, wd) => [{ th, amp, wd }, { th: -th, amp, wd }];
 // outfit (optional): { torso(y, θ, base), arm(part, y), leg(part, y, base), armLoose(part, y), legLoose(part, y), armTube(part, y), legTube(part, y), foot, extra(helpers) } — colours painted onto the body's
 // own surface, and extra pieces (coat tails, a collar…) added before the mesh is built. Used by the dressed cast (eldrin.js).
 // The layers a body takes: its sex, its age (from the look's body preset), and the character's override
-export function layerNames(ctx, sex) {   // the stack by name: ['common', 'male' | 'female', the age layer if any]
+const shapeOf = ctx => { const s2 = ctx.look?.body?.shape; return typeof s2 === 'string' && /^[a-z][a-z0-9_]{1,39}$/.test(s2) ? s2 : null; };   // (a body clone — a fat man, a skinny man… — its own layer on top: 2026-12-02)
+export function layerNames(ctx, sex) {   // the stack by name: ['common', 'male' | 'female', the age layer if any, the body clone's shape if any]
     const preset = ctx.look?.body?.preset ?? '', F = sex === 'female';
     const age = /child/.test(preset) ? (F ? 'girl' : 'boy') : /elder/.test(preset) ? (F ? 'old_woman' : 'old_man') : null;
-    return ['common', F ? 'female' : 'male', age].filter(Boolean);
+    return ['common', F ? 'female' : 'male', age, shapeOf(ctx)].filter(Boolean);
 }
 const okLayer = L => L && typeof L === 'object' && !Array.isArray(L) ? Object.fromEntries(Object.entries(L).filter(([, v]) => Array.isArray(v) && v.length === 3 && v.every(n => Number.isFinite(n) && Math.abs(n) < 0.5))) : null;
 export function layerStack(ctx, sex) {   // (a look's sculpt part — from a cast file, or a look off the network — is checked: sane numbers only)
@@ -54,7 +55,7 @@ export function buildBase(ctx, opts = {}) {
     // sculpt part, nor an outfit that reshapes the cloth.)
     const O = opts.outfit, reshapes = !!(O && (O.armTube || O.legTube || O.armLoose || O.legLoose));
     const P = ctx.preset ?? {}, B = ctx.look?.body ?? {};
-    const ckey = !ctx.look?.sculpt && !reshapes ? [opts.sex, ctx.look?.body?.preset, B.height, B.width, P.height, P.width, opts.headK ?? 1, opts.footK ?? 1, ctx.look?.hair?.style === 'bald' || opts.bald ? 1 : 0].join('|') : null;
+    const ckey = !ctx.look?.sculpt && !reshapes ? [opts.sex, ctx.look?.body?.preset, B.height, B.width, P.height, P.width, opts.headK ?? 1, opts.footK ?? 1, ctx.look?.hair?.style === 'bald' || opts.bald ? 1 : 0, shapeOf(ctx) ?? ''].join('|') : null;
     if (ckey && EDIT_CACHE.has(ckey)) { const out = genBase(ctx, opts, { edits: EDIT_CACHE.get(ckey), topo }); if (out?.mesh) { out.mesh.userData.layers = layerNames(ctx, opts.sex); applyPaint(out.mesh, paintOf(ctx, opts.sex)); } return out; }
     const plain = genBase(ctx, { ...opts, outfit: null }, { dry: true, topo });
     const dressed = opts.outfit && reshapes ? genBase(ctx, opts, { dry: true, topo }) : plain;
