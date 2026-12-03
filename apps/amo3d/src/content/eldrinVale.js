@@ -503,7 +503,7 @@ export function buildEldrin({ scene, heightAt, addCollider, rng, keepClear = () 
         scene.add(bm2);
     }
     const lupinPts = [];
-    for (let i = 0; i < (NO_DECOR ? 0 : 1400) && lupinPts.length < 260; i++) {   // (low graphics: no lupins)
+    for (let i = 0; i < (NO_DECOR ? 0 : 1400) && lupinPts.length < 90; i++) {   // (low graphics: no lupins; 2026-12-02: fewer — the user: "less of them")
         const u = -20 + rng() * 34, v = -14 + rng() * 16;
         const p = W(u, v);
         const y = heightAt(p.x, p.z);
@@ -512,12 +512,19 @@ export function buildEldrin({ scene, heightAt, addCollider, rng, keepClear = () 
         if (segDist(u, v, PATH2).d < 1.3 || segDist(u, v, [STAIR.top, STAIR.bottom]).d < 1.5) continue;
         lupinPts.push([p.x, y, p.z]);
     }
-    const lupins = new THREE.InstancedMesh(new THREE.ConeGeometry(0.07, 0.6, 5).translate(0, 0.45, 0), flat(0xffffff), lupinPts.length);
+    // (2026-12-02, the user: "what are the purple spikes? make them flowers") a lupin: a green stem from the ground with a ring
+    // of palm-like leaves at its foot, and a spike of florets stacked up its top, narrowing — purple, pink or white
+    const lupinStem = mergeGeometries([new THREE.CylinderGeometry(0.01, 0.014, 0.5, 4).translate(0, 0.25, 0),
+        ...Array.from({ length: 6 }, (_, k) => new THREE.BoxGeometry(0.16, 0.006, 0.035).translate(0.08, 0.05, 0).rotateZ(-0.35).rotateY(k * Math.PI / 3))]);
+    const lupinBloom = mergeGeometries(Array.from({ length: 6 }, (_, k) => new THREE.IcosahedronGeometry(0.045 - k * 0.005, 0).scale(1, 0.8, 1).translate(0, 0.4 + k * 0.055, 0)));
+    const lupins = new THREE.InstancedMesh(lupinStem, flat(0xffffff), lupinPts.length), blooms = new THREE.InstancedMesh(lupinBloom, flat(0xffffff), lupinPts.length);
     lupinPts.forEach(([x, y, z], i) => {
-        lupins.setMatrixAt(i, m4.compose(v3.set(x, y, z), q.identity(), s3.setScalar(0.7 + rng() * 0.7)));
-        lupins.setColorAt(i, col.setHSL(0.72 + rng() * 0.08, 0.5, 0.5 + rng() * 0.15));
+        m4.compose(v3.set(x, y - 0.02, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rng() * 6.28), s3.setScalar(0.8 + rng() * 0.6));
+        lupins.setMatrixAt(i, m4); blooms.setMatrixAt(i, m4);
+        lupins.setColorAt(i, col.setHSL(0.27 + rng() * 0.05, 0.45, 0.28 + rng() * 0.08));
+        const r = rng(); blooms.setColorAt(i, r < 0.6 ? col.setHSL(0.72 + rng() * 0.06, 0.55, 0.55 + rng() * 0.1) : r < 0.85 ? col.setHSL(0.92 + rng() * 0.04, 0.5, 0.68) : col.setHSL(0.15, 0.2, 0.9));
     });
-    scene.add(lupins);
+    scene.add(lupins, blooms);
 
     // ===== light shafts and fireflies (mood) =====
     const shaftTex = radialTexture([[0, 'rgba(255,245,220,0.9)'], [0.6, 'rgba(255,240,210,0.25)'], [1, 'rgba(255,240,210,0)']]);
