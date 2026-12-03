@@ -727,6 +727,27 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         // mirrors: the point at (−x, y, z)
         const by = new Map(); T.keys.forEach((k, i) => by.set(k, i));
         mirrorOf = T.keys.map(k => { const [x, y, z] = keyPos(k); if (Math.abs(x) < 1e-4) return -2; const m = by.get(`${(-x).toFixed(4)},${y.toFixed(4)},${z.toFixed(4)}`); return m ?? -1; });
+        // (2026-12-02, the user: "moving a dot on the horse's rear right leg should move the left one too") a body built a
+        // little unevenly (the horse's hind legs stand differently) has no exact twin at (−x, y, z): the twin is then the
+        // nearest point on the other side in the same section and ring (its structural key: section.shape.ring.place)
+        {
+            const pmap = bodyMesh.userData.points, ring = new Map(), tOf = i => pmap?.get(T.keys[i])?.t ?? '';
+            T.keys.forEach((k, i) => { const [sec, , rg] = tOf(i).split('.'); if (!sec || rg === undefined) return; const g = `${sec}|${rg}`; if (!ring.has(g)) ring.set(g, []); ring.get(g).push(i); });
+            T.keys.forEach((k, i) => {
+                if (mirrorOf[i] !== -1) return;
+                const [x, y, z] = keyPos(k), [sec, shape, rg] = tOf(i).split('.'), list = ring.get(`${sec}|${rg}`) ?? [];
+                let best = -1, bd = 0.25;
+                for (const j of list) { if (j === i || mirrorOf[j] >= 0 || tOf(j).split('.')[1] === shape) continue; const [jx, jy, jz] = keyPos(T.keys[j]); if (Math.sign(jx) === Math.sign(x)) continue; const d = Math.hypot(jx + x, jy - y, jz - z); if (d < bd) { bd = d; best = j; } }
+                if (best >= 0) { mirrorOf[i] = best; mirrorOf[best] = i; }
+            });
+            T.keys.forEach((k, i) => {   // then a shape that is its own mirror (a mane, a tail: one tube whose rings are not quite even) — closer twins only
+                if (mirrorOf[i] !== -1) return;
+                const [x, y, z] = keyPos(k), [sec, , rg] = tOf(i).split('.'), list = ring.get(`${sec}|${rg}`) ?? [];
+                let best = -1, bd = 0.1;
+                for (const j of list) { if (j === i || mirrorOf[j] >= 0) continue; const [jx, jy, jz] = keyPos(T.keys[j]); if (Math.sign(jx) === Math.sign(x)) continue; const d = Math.hypot(jx + x, jy - y, jz - z); if (d < bd) { bd = d; best = j; } }
+                if (best >= 0) { mirrorOf[i] = best; mirrorOf[best] = i; }
+            });
+        }
         const st = keepView ? null : takeView(s);
         if (st?.region) region = st.region;
         if (keepView) { buildDots(); drawRef(true); } else setRegion(region);
@@ -1081,6 +1102,6 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
             camera.position.set(target.x + Math.sin(yaw) * Math.cos(pitch) * dk, target.y + Math.sin(pitch) * dk, target.z + Math.cos(yaw) * Math.cos(pitch) * dk); camera.lookAt(target);
             if (lens) { const r = area(); camera.setViewOffset(r.width, r.height, -lens.x, -lens.y, r.width, r.height); } else if (camera.view?.enabled) camera.clearViewOffset();
         },
-        state: () => ({ who, sex, layer, sel, region, tool: prefs.tool, points: T?.keys.length ?? 0 }), _move: (i, dx, dy, dz) => { sel = i; snapshot(); movePoint(i, dx, dy, dz); }, _save: save, _saveAs: saveTo, _topo: topoOp, _neighbours: i => neighbours(i), _pad: padAct, _target: () => target.toArray(), _paintAround: (i, hex) => { const I = geo.index.array; let n = 0; for (let f = 0; f < I.length / 3; f++) { const ids = [I[f * 3], I[f * 3 + 1], I[f * 3 + 2]]; if (!ids.includes(i)) continue; const k = keyOfFace(ids); if (k) { paintEdits[k] = hex; n++; } } drawPaint(); describe(); return n; },
+        state: () => ({ who, sex, layer, sel, region, tool: prefs.tool, points: T?.keys.length ?? 0 }), _move: (i, dx, dy, dz) => { sel = i; snapshot(); movePoint(i, dx, dy, dz); }, _mirror: () => ({ mirrorOf, keys: T?.keys ?? [], t: (T?.keys ?? []).map(k => bodyMesh?.userData.points?.get(k)?.t ?? '') }), _save: save, _saveAs: saveTo, _topo: topoOp, _neighbours: i => neighbours(i), _pad: padAct, _target: () => target.toArray(), _paintAround: (i, hex) => { const I = geo.index.array; let n = 0; for (let f = 0; f < I.length / 3; f++) { const ids = [I[f * 3], I[f * 3 + 1], I[f * 3 + 2]]; if (!ids.includes(i)) continue; const k = keyOfFace(ids); if (k) { paintEdits[k] = hex; n++; } } drawPaint(); describe(); return n; },
     };
 }
