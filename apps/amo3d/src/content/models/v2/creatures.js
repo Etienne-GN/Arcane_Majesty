@@ -58,9 +58,13 @@ export function buildWolfV2(d, { fur = '#4c505a', belly = '#e0dcd4', dark = '#1c
         // the ears: upright triangles, open to the front
         sk.section('ears');
         for (const s of [1, -1]) {
-            const P = (x, y, z) => ({ p: V(head, s * x, y, z), w: [[head, 1]] }), c = V(head, s * 0.06, 0.1, -0.02);
-            const a = P(0.035, 0.07, 0.0), b = P(0.085, 0.07, -0.04), t = P(0.07, 0.19, -0.03), back = P(0.06, 0.08, -0.07);
-            sk.poly([a, b, t], fur, c); sk.poly([b, back, t], fur, c); sk.poly([back, a, t], fur, c);
+            // (2026-12-02, the user: "the wolf's ears are broken" — they were needles, 5 cm wide) a broad upright triangle with
+            // thickness, opening to the front, its inside pale
+            const P = (x, y, z) => ({ p: V(head, s * x, y, z), w: [[head, 1]] });
+            const E = [[0.028, 0.06, 0.012], [0.1, 0.055, -0.03], [0.078, 0.18, -0.04], [0.05, 0.13, -0.004]];
+            slab(sk, E.map(([x, y, z]) => P(x, y, z)), fur, 0.022);
+            const m = E.reduce((a, q) => a.map((v, i) => v + q[i] / E.length), [0, 0, 0]);
+            sk.poly(E.map(([x, y, z]) => P(m[0] + (x - m[0]) * 0.72, m[1] + (y - m[1]) * 0.72, m[2] + (z - m[2]) * 0.72 + 0.016)), '#b8aca2', V(head, s * 0.06, 0.11, -0.08));
         }
         // the legs: thigh or shoulder to the knee, the shank to the paw (the joints bend between)
         sk.section('legs');
@@ -145,9 +149,13 @@ export function buildHorseV2(d, { coat = '#4a3328', mane = '#1e1e24', hoof = '#1
         // the ears, upright, and the eyes on the sides of the head
         sk.section('ears');
         for (const s of [1, -1]) {
-            const P = (x, y, z) => ({ p: V(head, s * x, y, z), w: [[head, 1]] }), c = V(head, s * 0.07, 0.08, 0.0);
-            const a = P(0.04, 0.1, 0.0), b = P(0.1, 0.09, -0.02), t = P(0.08, 0.27, -0.06), back = P(0.07, 0.1, -0.07);
-            sk.poly([a, b, t], coat, c); sk.poly([b, back, t], coat, c); sk.poly([back, a, t], mane, c);
+            // (2026-12-02, the user: "the horse's ears are broken" — needles) a long pointed ear with thickness, cupped to the
+            // front, its inside dark (as the sheet)
+            const P = (x, y, z) => ({ p: V(head, s * x, y, z), w: [[head, 1]] });
+            const E = [[0.042, 0.095, 0.012], [0.108, 0.09, -0.024], [0.088, 0.27, -0.06], [0.062, 0.2, -0.008]];
+            slab(sk, E.map(([x, y, z]) => P(x, y, z)), coat, 0.026);
+            const m = E.reduce((a, q) => a.map((v, i) => v + q[i] / E.length), [0, 0, 0]);
+            sk.poly(E.map(([x, y, z]) => P(m[0] + (x - m[0]) * 0.7, m[1] + (y - m[1]) * 0.7, m[2] + (z - m[2]) * 0.7 + 0.018)), '#24180f', V(head, s * 0.07, 0.16, -0.1));
             const e = (x, y, z) => ({ p: V(head, s * x, y, z), w: [[head, 1]] }), ec = V(head, 0, 0.03, 0.12);
             sk.poly([e(0.126, 0.07, 0.08), e(0.128, 0.045, 0.12), e(0.126, 0.025, 0.08), e(0.123, 0.05, 0.04)], hoof, ec);   // (high on the side of the head, at the top of the cheek)
             const n = (x, y, z) => ({ p: V(head, s * x, y, z), w: [[head, 1]] });
