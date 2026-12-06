@@ -9,19 +9,19 @@ import { settings, setSetting } from './settings.js';
 export const BUTTONS = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start', 'L3', 'R3', 'D-pad up', 'D-pad down', 'D-pad left', 'D-pad right', 'Home'];
 export const HOLD_MS = 450;
 
-// kind: 'tap' (an action that fires once), 'state' (true while held: sprint), 'hand' (press and release: the hands —
+// kind: 'tap' (an action that fires once), 'state' (a toggle: sprint, clicked on and off — stopping ends it), 'hand' (press and release: the hands —
 // held, the right stick aims), 'cycle' (press and release: a hand's favourites — held, the fan)
 const A = (id, label, token, kind = 'tap') => ({ id, label, token, kind });
 export const ACTIONS = {
     hands: [
         A('hop', 'Hop / dodge', 'hop'), A('handR', 'Right hand (hold: aim)', 'handR', 'hand'), A('handL', 'Left hand (hold: aim)', 'handL', 'hand'),
         A('cycleR', 'Right hand: next favourite (hold: fan)', 'cycleR', 'cycle'), A('cycleL', 'Left hand: next favourite (hold: fan)', 'cycleL', 'cycle'),
-        A('sprint', 'Sprint (held)', 'sprint', 'state'), A('blink', 'Class slot (Blink-Step…)', 'blink'), A('sight', 'Aether Sight', 'sight'),
+        A('sprint', 'Sprint (click: on / off)', 'sprint', 'state'), A('blink', 'Class slot (Blink-Step…)', 'blink'), A('sight', 'Aether Sight', 'sight'),
         A('inventory', 'Satchel', 'inventory'), A('sheet', 'Character', 'sheet'), A('camcycle', 'Camera distance', 'camcycle'), A('shift', "A werewolf's change", 'shift'),
         A('hotbar0', 'Hotbar 1', 'hotbar:0'), A('hotbar1', 'Hotbar 2', 'hotbar:1'), A('hotbar2', 'Hotbar 3', 'hotbar:2'), A('hotbar3', 'Hotbar 4', 'hotbar:3'),
     ],
     classic: [
-        A('hop', 'Hop / dodge', 'hop'), A('cast', 'Cast (FIRE)', 'cast'), A('strike', 'Strike (HIT)', 'strike'), A('sprint', 'Sprint (held)', 'sprint', 'state'),
+        A('hop', 'Hop / dodge', 'hop'), A('cast', 'Cast (FIRE)', 'cast'), A('strike', 'Strike (HIT)', 'strike'), A('sprint', 'Sprint (click: on / off)', 'sprint', 'state'),
         A('skill0', 'Style skill 1', 'skill:0'), A('skill1', 'Style skill 2', 'skill:1'), A('skill2', 'Style skill 3', 'skill:2'),
         A('blink', 'Class slot (Blink-Step…)', 'blink'), A('sight', 'Aether Sight', 'sight'), A('inventory', 'Satchel', 'inventory'), A('sheet', 'Character', 'sheet'), A('camcycle', 'Camera distance', 'camcycle'),
         A('hotbar0', 'Hotbar 1', 'hotbar:0'), A('hotbar1', 'Hotbar 2', 'hotbar:1'), A('hotbar2', 'Hotbar 3', 'hotbar:2'), A('hotbar3', 'Hotbar 4', 'hotbar:3'),

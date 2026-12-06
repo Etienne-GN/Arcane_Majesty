@@ -11,6 +11,7 @@ export function createInput({ canvas, cam }) {
     const keys = new Set();
     const pressed = new Set();          // edge-triggered actions waiting for the next poll
     const touch = { x: 0, y: 0, sprint: false };
+    let padSprint = false;   // the pad's sprint toggle (on until clicked again or the stick lets go)
     const fan = { open: false, x: 0, y: 0 };   // a hand's fan is open: the right stick points into it instead of turning the camera
     let padPrev = [], holdT = {};   // (buttons with a held binding: when each went down, and whether its hold fired)   // R3: a click cycles the camera; held, its old action (a werewolf's change / skill 3)
     let lastDevice = 'keyboard';
@@ -104,7 +105,7 @@ export function createInput({ canvas, cam }) {
                 for (const [id, list] of Object.entries(M)) {
                     const a = kinds[id]; if (!a) continue;
                     for (const { b: bi, hold } of list) {
-                        if (a.kind === 'state') { if (b(bi)) sprint = true; continue; }
+                        if (a.kind === 'state') { if (edge(bi)) padSprint = !padSprint; continue; }   /* sprint: a click turns it on, another off (2026-12-06, the user) */
                         if (a.kind === 'hand') { if (edge(bi)) pressed.add(`${a.token}:down:pad`); if (up(bi)) pressed.add(`${a.token}:up`); continue; }
                         if (a.kind === 'cycle') { if (edge(bi)) pressed.add(`${a.token}:pad`); if (up(bi)) pressed.add(`${a.token}:up`); continue; }
                         if (hold) { const h = holdT[bi]; if (h && !h.fired && b(bi) && performance.now() - h.t > HOLD_MS) { h.fired = true; pressed.add(a.token); } }
@@ -114,6 +115,8 @@ export function createInput({ canvas, cam }) {
                 }
                 for (const bi of holdOn) { if (edge(bi)) holdT[bi] = { t: performance.now(), fired: false }; else if (!b(bi) && !up(bi)) holdT[bi] = null; }
             }
+            if (!lx && !ly) padSprint = false;   /* stopping ends the sprint */
+            if (padSprint) sprint = true;
             if (edge(0) || edge(2) || edge(7)) lastDevice = 'gamepad';
             padPrev = pad.buttons.map(x => x.pressed);
         }
