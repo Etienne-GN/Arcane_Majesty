@@ -34,7 +34,9 @@
     "blind_stalker",
     "cave_bat",
     "spider_dark",
-    "spider_gray"
+    "spider_gray",
+    "soul_eater",
+    "void_crawler"
   ],
   "mood": {
     "fog": "#3a2e3e",

@@ -25,7 +25,9 @@
     "arcane_sentinel",
     "blind_stalker",
     "spider_white",
-    "spider_gray"
+    "spider_gray",
+    "skeleton_archer",
+    "runic_turret"
   ],
   "mood": {
     "fog": "#5e6068",

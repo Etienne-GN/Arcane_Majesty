@@ -18,7 +18,9 @@
     }
   },
   "creatures": [
-    "spider_pink"
+    "spider_pink",
+    "treant",
+    "wisp"
   ],
   "mood": {
     "fog": "#cfe0c8",

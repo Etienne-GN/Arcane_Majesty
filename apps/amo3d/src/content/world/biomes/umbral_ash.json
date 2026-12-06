@@ -21,7 +21,9 @@
   "creatures": [
     "crag_fiend",
     "void_stalker",
-    "corrupted_sentinel"
+    "corrupted_sentinel",
+    "mirror_shade",
+    "void_spawn"
   ],
   "mood": {
     "fog": "#3a2e44",

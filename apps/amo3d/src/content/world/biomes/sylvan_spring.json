@@ -21,7 +21,10 @@
       "pine": "#2f5a3a"
     }
   },
-  "creatures": [],
+  "creatures": [
+    "resonance_wisp",
+    "treant"
+  ],
   "mood": {
     "fog": "#cfe8c8",
     "fogNear": 120,

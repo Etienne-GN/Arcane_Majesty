@@ -12,10 +12,10 @@ Legend: ✅ done · ▶ in progress · ☐ to do
   giant rat, corrupted boar/rabbit, void fox, the 9 birds, heron, plague heron, vulture, ash vulture, carrion crow,
   giant/rot frog, fire/ember lizard, glow/blight moth. (cave fish, shark: water creatures — left for later)
 - ✅ 1.2 The 10 spider colour variants (giant spider recoloured)
-- ☐ 1.3 Human-shaped monsters on v2: skeleton archer, scout, rift walker, mirror shade, soul eater
-- ☐ 1.4 Odd shapes: wisps (wisp, will-o'-wisp, resonance wisp, blizzard sprite, shadow sprite), treant, vine horror, bog
+- ✅ 1.3 Human-shaped monsters on v2: skeleton archer, scout, rift walker, mirror shade, soul eater
+- ✅ 1.4 Odd shapes: wisps (wisp, will-o'-wisp, resonance wisp, blizzard sprite, shadow sprite), treant, vine horror, bog
   lurker, crystal golem, runic turret, void spawn, void crawler, mushroom & amanita walkers
-- ☐ 1.5 Into the world: biome wildlife/creature tables, dungeons, caves
+- ✅ 1.5 Into the world: biome wildlife/creature tables, dungeons, caves
 
 ## 2. Bosses — one per campaign act that has none (existing lore only)
 ## 3. Dungeons & caves — pressure plates, braziers, a moving-wall maze; 2–3 new caves (origin: game)
@@ -27,3 +27,4 @@ Legend: ✅ done · ▶ in progress · ☐ to do
 
 ## Log
 - 1.1+1.2: 41 animals (animals.js KINDS: neck, antlers, mane, eyeC, earK, legK, frog, moth/hover, fanK, cat/none tails — classic and v2), 10 small spiders (bodies2.js SPIDERS, the giant spider's shape at 0.62), every one a Sculptor subject with its own empty layer; placed in the biomes' wildlife/creatures. Checked: tools/models/sheet.mjs (contact sheets), tools/spawn_check.mjs (spawned in the Deep Shaft: fighters engage, the rest wander, all die, no errors).
+- 1.3–1.5: 19 monsters in content/actors/bodies3.js — skeleton archer, brigand scout, mirror-shade, rift-walker, soul-eater on the v2 man (humanRig; classic boxes for Classic models); wisps ×5, treant, vine horror, bog lurker, crystal golem, void-spawn, runic turret, void crawler, mushroom & amanita walkers built in code (Sculptor 'Mob · …' shapes them). Shooters (archer, turret, blizzard and shadow sprites) loose bolts that fly at where you stood and back off when you close (beast.js BOLTS, amo keepDistance). Placed in 16 biomes and 6 dungeons. Checked: sheets b1/b2, spawn_check (all engage/wander and die, no errors; arrows 142→132 hp, turret bolts 142→108).

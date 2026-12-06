@@ -28,7 +28,8 @@
     "ice_revenant",
     "wendigo",
     "spider_blue",
-    "spider_white"
+    "spider_white",
+    "blizzard_sprite"
   ],
   "mood": {
     "fog": "#b8c4d0",

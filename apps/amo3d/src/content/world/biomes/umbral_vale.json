@@ -27,7 +27,9 @@
       "pine": "#18141c"
     }
   },
-  "creatures": [],
+  "creatures": [
+    "shadow_sprite"
+  ],
   "mood": {
     "fog": "#5a5468",
     "fogNear": 80,

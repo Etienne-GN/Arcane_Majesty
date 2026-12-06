@@ -22,7 +22,8 @@
   },
   "creatures": [
     "plague_rat",
-    "void_stalker"
+    "void_stalker",
+    "scout"
   ],
   "mood": {
     "fog": "#8a8478",

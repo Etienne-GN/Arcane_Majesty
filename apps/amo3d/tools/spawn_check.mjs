@@ -16,7 +16,7 @@ const js = `(async () => {
   const scene = (() => { let s = null; P.camera.traverseAncestors?.(a => { if (a.isScene) s = a; }); return s ?? map.scene; })();
   const list = [];
   ${JSON.stringify(types)}.forEach((t, i) => { try { const a = i * 0.7; const made = m.${fn}({ scene: map.scene ?? scene, map, rng: Math.random, type: t, posts: [{ x: me.x + Math.sin(a) * 6, z: me.z + Math.cos(a) * 6 }] }); map.hittables.push(...made); list.push([t, made[0]]); } catch (e) { out[t] = 'BUILD ' + e.message; } });
-  for (let k = 0; k < 120; k++) P.tickOnly(1 / 20);
+  const hp0 = P.stats?.health; let nb = 0; for (let k = 0; k < 120; k++) { P.tickOnly(1 / 20); P.map.scene.traverse(o => { if (o.isMesh && o.material?.isMeshBasicMaterial && o.geometry?.type === 'CylinderGeometry' && o.parent === P.map.scene) nb++; }); } out._hp = hp0 + ' -> ' + P.stats?.health + ' (bolt-frames ' + nb + ')';
   for (const [t, h] of list) { const p0 = h.pos.clone(); for (let k = 0; k < 20; k++) P.tickOnly(1 / 20); out[t] = out[t] ?? ((h.debug?.state ?? '?') + ' moved ' + h.pos.distanceTo(p0).toFixed(2)); }
   for (const [t, h] of list) { try { for (let k = 0; k < 40 && h.alive; k++) { h.hit(9999, me.clone()); P.tickOnly(1 / 20); } out[t] += h.alive ? ' ALIVE' : ' dies'; } catch (e) { out[t] += ' HIT ' + e.message; } }
   return out; })().catch(e => 'ERR ' + e.message + ' ' + e.stack?.slice(0, 300))`;

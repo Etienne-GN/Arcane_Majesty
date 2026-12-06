@@ -18,7 +18,9 @@
     }
   },
   "creatures": [
-    "spider_brown"
+    "spider_brown",
+    "scout",
+    "treant"
   ],
   "mood": {
     "fog": "#b8c4c0",

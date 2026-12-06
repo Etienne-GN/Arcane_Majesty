@@ -20,7 +20,8 @@
     }
   },
   "creatures": [
-    "crag_fiend"
+    "crag_fiend",
+    "crystal_golem"
   ],
   "mood": {
     "fog": "#8a8c8c",

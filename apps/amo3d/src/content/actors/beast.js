@@ -12,6 +12,7 @@ import { elites as EL, enemies as ENM } from '@rules';
 const worldMapTypes = () => ENM.ENEMY_TYPES;
 
 import { body2, NAMES2, FLYERS2, PLATE2 } from './bodies2.js';
+import { body3, NAMES3, PLATE3, BOLTS } from './bodies3.js';
 import { buildHound } from '../models/hound.js';
 import { buildRobed } from '../models/robed.js';
 import { settings } from '../../engine/settings.js';
@@ -22,12 +23,13 @@ import { buildWolf } from './wolf.js';
 import { shapeInPlace } from '../models/v2/props.js';
 import { buildBirdV2 } from '../models/v2/creatures.js';
 import { LAYERS } from '../models/v2/base.js';
-export const NAMES = { ...NAMES2, grave_wraith: 'Grave-Wraith', cursed_knight: 'Cursed Knight', lava_elemental: 'Magma-Eater', ember_imp: 'Cinder-Soul', stone_golem: 'Obsidian Golem', cave_bat: 'Cave Bat', blind_stalker: 'Blind Stalker', deep_horror: 'Deep Horror', gloom_beak: 'Gloom-Beak', frost_shade: 'Frost-Shade', crag_fiend: 'Crag-Fiend', void_stalker: 'Void-Stalker', blight_ent: 'Blight-Ent', root_wraith: 'Root-Wraith', corrupted_sentinel: 'Corrupted Sentinel' };
+export const NAMES = { ...NAMES2, ...NAMES3, grave_wraith: 'Grave-Wraith', cursed_knight: 'Cursed Knight', lava_elemental: 'Magma-Eater', ember_imp: 'Cinder-Soul', stone_golem: 'Obsidian Golem', cave_bat: 'Cave Bat', blind_stalker: 'Blind Stalker', deep_horror: 'Deep Horror', gloom_beak: 'Gloom-Beak', frost_shade: 'Frost-Shade', crag_fiend: 'Crag-Fiend', void_stalker: 'Void-Stalker', blight_ent: 'Blight-Ent', root_wraith: 'Root-Wraith', corrupted_sentinel: 'Corrupted Sentinel' };
 const TUNE = { sight: 2.6, reach: 2, speed: 1.4 };
 
 export { body as beastBody };   // (the Sculptor builds a mob's body as the game does — then wraps it to shape it)
 function body(type, layer = null) {   // (layer: a Library clone's own, where its body has layers)
     const b2 = body2(type, layer); if (b2) return b2;   // the newer families (bodies2.js)
+    const b3 = body3(type); if (b3) return b3;   // the last of amo's creatures (bodies3.js, 2026-12-05)
     const root = new THREE.Group(), parts = {};
     const add = (geo, m, x = 0, y = 0, z = 0, parent = root) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; };
     if (type === 'grave_wraith') {   // a pale hooded ghost of the old vigil, its ragged robe trailing into mist
@@ -264,6 +266,25 @@ function createBeast({ scene, map, rng, type, home, elite = null, name = null, l
     const flyer = type === 'gloom_beak' || type === 'cave_bat' || FLYERS2.has(type);
     const isBoss = !!elite?.boss; let strikes = 0, slam = false, ring = null;   // a boss slams every third attack: a ring on the ground, then everything in it is hit
     const turn = (want, k) => { const d = ((((want - ai.heading) + Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) - Math.PI; ai.heading += d * Math.min(1, k); };
+    // (2026-12-05) the ones that shoot (bodies3.js BOLTS: the skeleton archer's arrows, the turret's and the sprites' bolts):
+    // the blow is a bolt that flies at where you stood — step aside and it misses; they keep their distance (amo keepDistance)
+    const BOLT = BOLTS[type], bolts = [], MINR = DEF.keepDistance ? (DEF.minRange ?? 60) / PX * TUNE.reach * 0.6 : 0;
+    function shoot(T, P, ctx) {
+        const m = new THREE.Mesh(BOLT.arrow ? new THREE.CylinderGeometry(BOLT.w * 0.5, BOLT.w * 0.5, BOLT.len, 4).rotateX(Math.PI / 2) : new THREE.OctahedronGeometry(BOLT.w, 0).scale(1, 1, BOLT.len / BOLT.w / 2), new THREE.MeshBasicMaterial({ color: BOLT.color, toneMapped: false }));
+        const from = new THREE.Vector3(pos.x, pos.y + (parts.fixed ? 2.1 : 1.35) * root.scale.y, pos.z), to = new THREE.Vector3(P.x, (P.y ?? pos.y) + 1.1, P.z);
+        m.position.copy(from); m.lookAt(to); scene.add(m);
+        bolts.push({ m, from, to, t: 0, dur: Math.max(0.15, from.distanceTo(to) / 16), T, ctx });
+    }
+    function stepBolts(dt) {
+        for (let i = bolts.length - 1; i >= 0; i--) {
+            const b = bolts[i]; b.t += dt; const k = Math.min(1, b.t / b.dur);
+            b.m.position.lerpVectors(b.from, b.to, k);
+            if (k < 1) continue;
+            scene.remove(b.m); b.m.geometry.dispose(); bolts.splice(i, 1);
+            const Q = b.T.id === 'me' ? b.ctx.player.pos : b.T.pos;
+            if (Q && Math.hypot(Q.x - b.to.x, Q.z - b.to.z) < 1.1) { const d = Math.round(DEF.damage * (b.ctx.voidMult ?? 1)); if (b.T.id === 'me' ? b.ctx.hurtPlayer(d, pos) : b.ctx.hurtRemote?.(b.T.id, d, pos)) core.onDealt(d); }
+        }
+    }
 
     // Online puppet: follow the host's snapshots ([x, y, z, heading, state, hp, dead]).
     const STATES = ['idle', 'wander', 'notice', 'chase', 'windup', 'strike', 'recover', 'return'];
@@ -288,6 +309,7 @@ function createBeast({ scene, map, rng, type, home, elite = null, name = null, l
 
     function update(dt, ctx) {
         ai.t += dt;
+        if (bolts.length) stepBolts(dt);
         if (!core.tick(dt, ctx)) {   // dead: topple / fall, then respawn at home
             if (ring) ring.visible = false;
             const k = Math.min(1, s.deadT / 0.6);
@@ -318,6 +340,7 @@ function createBeast({ scene, map, rng, type, home, elite = null, name = null, l
             const g = toP > REACH + 1 && map.nav && !flyer ? map.nav.aim(pos, P, navKey, dt) : P;
             turn(Math.atan2(g.x - pos.x, g.z - pos.z), dt * 7);
             if (toP > REACH) want = SPEED;
+            else if (MINR && toP < MINR && ai.cd > 0) { turn(ang, dt * 7); want = -SPEED * 0.6; }   // (a shooter backs off)
             else if (ai.cd <= 0) {
                 ai.state = 'windup'; ai.timer = ['crag_fiend', 'blight_ent', 'corrupted_sentinel', 'deep_horror', 'lava_elemental', 'stone_golem'].includes(type) ? 0.7 : 0.4; ai.hit = false;
                 slam = isBoss && ++strikes % 3 === 0;
@@ -331,7 +354,8 @@ function createBeast({ scene, map, rng, type, home, elite = null, name = null, l
         else if (ai.state === 'strike') {
             want = flyer ? SPEED * 1.6 : SPEED * 0.6;
             if (slam && !ai.hit) { ai.hit = true; if (ring) ring.visible = false; ctx.shake?.(0.6); if (toP < 3.6) { const d = Math.round(DEF.damage * 1.6 * (ctx.voidMult ?? 1)); if (T.id === 'me' ? ctx.hurtPlayer(d, pos) : ctx.hurtRemote?.(T.id, d, pos)) core.onDealt(d); } }
-            else if (!ai.hit && toP < REACH + 0.6) { ai.hit = true; const d = Math.round(DEF.damage * (ctx.voidMult ?? 1)); if (T.id === 'me' ? ctx.hurtPlayer(d, pos) : ctx.hurtRemote?.(T.id, d, pos)) core.onDealt(d); }
+            else if (BOLT && !ai.hit) { ai.hit = true; if (!core.net.puppet) shoot(T, P, ctx); want = 0; }
+            else if (!BOLT && !ai.hit && toP < REACH + 0.6) { ai.hit = true; const d = Math.round(DEF.damage * (ctx.voidMult ?? 1)); if (T.id === 'me' ? ctx.hurtPlayer(d, pos) : ctx.hurtRemote?.(T.id, d, pos)) core.onDealt(d); }
             if ((ai.timer -= dt) <= 0) { ai.state = 'recover'; ai.timer = 0.6; }
         } else if (ai.state === 'recover') { slam = false; if ((ai.timer -= dt) <= 0) { ai.state = 'chase'; ai.cd = 1.4 + rng() * 1.2; } }
         s.engaged = !['idle', 'wander', 'return'].includes(ai.state);
@@ -386,12 +410,13 @@ function createBeast({ scene, map, rng, type, home, elite = null, name = null, l
         } else {   // the brute's arms rise on the wind-up and slam (crag-fiend, blight-ent, sentinel)
             const lift = tell ? -2.2 * Math.min(1, 1 - ai.timer / 0.7) : ai.state === 'strike' ? 0.3 : Math.sin(ai.t * 2.4) * 0.15 * Math.min(1, ai.speed);
             parts.armL.rotation.x = lift; parts.armR.rotation.x = lift;
-            if (parts.walk) walkLegs(parts.walk, ai.t, Math.min(1, ai.speed / 2));   // (a v2 body: its legs walk)
+            if (parts.walk) walkLegs(parts.walk, ai.t, Math.min(1, Math.abs(ai.speed) / 2));   // (a v2 body: its legs walk)
+            if (parts.spinAlways) parts.spin.rotation.y += dt * (tell ? 5 : 1.5);   // (the Rift-Walker's shards circle it)
             root.position.y = pos.y + Math.abs(Math.sin(ai.t * 4)) * 0.06 * (parts.walk ? 0.4 : 1) * Math.min(1, ai.speed);
         }
         parts.eyes.material.color?.setRGB?.(tell ? 2 : 1, tell ? 1.4 : 1, tell ? 0.6 : 1);
         core.tell(ai.state === 'windup', ai.heading, REACH);   // the tell: a red fan where the blow will fall
-        core.updatePlate(ctx.camera, flyer ? 4.2 : type === 'crag_fiend' ? 3.0 : PLATE2[type] ?? 2.4);
+        core.updatePlate(ctx.camera, flyer ? 4.2 : type === 'crag_fiend' ? 3.0 : PLATE2[type] ?? PLATE3[type] ?? 2.4);
     }
 
     return {

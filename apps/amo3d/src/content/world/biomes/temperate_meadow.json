@@ -16,7 +16,9 @@
       "broad": 0.6
     }
   },
-  "creatures": [],
+  "creatures": [
+    "scout"
+  ],
   "mood": {
     "fog": "#c8d2d8",
     "fogNear": 180,

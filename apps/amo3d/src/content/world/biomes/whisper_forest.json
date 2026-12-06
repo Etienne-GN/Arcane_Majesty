@@ -32,7 +32,11 @@
     "spider_queen",
     "spider_green",
     "spider_brown",
-    "spider_dark"
+    "spider_dark",
+    "will_o_wisp",
+    "vine_horror",
+    "mushroom_walker",
+    "amanita_walker"
   ],
   "mood": {
     "fog": "#4e6458",

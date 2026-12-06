@@ -32,7 +32,9 @@
   "creatures": [
     "void_stalker",
     "gloom_beak",
-    "root_wraith"
+    "root_wraith",
+    "shadow_sprite",
+    "soul_eater"
   ],
   "mood": {
     "fog": "#4a4458",

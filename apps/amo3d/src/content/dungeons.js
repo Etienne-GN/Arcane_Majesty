@@ -9,7 +9,7 @@ export const DUNGEONS = {
     graywatch_undercroft: {
         puzzles: [{ type: 'levers', count: 2 }, { type: 'runes', count: 4, reward: ['heart_crystal', 'soul_gem_mana', 'silver_ore'] }],
         id: 'graywatch_undercroft', name: 'The Undercroft beneath Graywatch', seed: 9303, level: 28, size: 32, rooms: 8, theme: 'cave',
-        enemies: { kinds: ['giant_spider', 'giant_spider', 'cave_bat', 'blind_stalker', 'plague_rat'], per: [1, 3] },
+        enemies: { kinds: ['giant_spider', 'giant_spider', 'cave_bat', 'blind_stalker', 'plague_rat', 'spider_gray', 'spider_dark', 'mushroom_walker'], per: [1, 3] },
         boss: { kind: 'spider_queen', name: 'The Cistern Mother' },
         chests: ['silver_ore', 'health_potion', 'mana_potion', 'mineral_ore', 'basic_arrow', 'ancient_scroll'],
         chestRooms: 2,
@@ -18,7 +18,7 @@ export const DUNGEONS = {
     iron_hollow_shaft_1: {
         puzzles: [{ type: 'levers', count: 2 }],   // (2026-12-02, TODO §10: a puzzle)
         id: 'iron_hollow_shaft_1', name: 'The Deep Shaft — the old workings', seed: 7101, level: 22, size: 34, rooms: 8, theme: 'mine',
-        enemies: { kinds: ['crag_fiend', 'cave_bat', 'cave_bat', 'blind_stalker', 'giant_spider'], per: [1, 3] },
+        enemies: { kinds: ['crag_fiend', 'cave_bat', 'cave_bat', 'blind_stalker', 'giant_spider', 'crystal_golem', 'spider_brown'], per: [1, 3] },
         boss: { kind: 'crag_fiend', name: 'The Prop-Breaker' },
         chests: ['mineral_ore', 'mineral_ore', 'silver_ore', 'health_potion', 'mana_potion', 'ember_stone'],
         exit: { to: 'iron_hollow', spawn: 'from_shaft', label: 'Up the ladder — Iron Hollow' },
@@ -27,7 +27,7 @@ export const DUNGEONS = {
     iron_hollow_shaft_2: {
         puzzles: [{ type: 'runes', count: 4, reward: ['heart_crystal', 'silver_ore', 'soul_gem_mana'] }],   // (2026-12-02, TODO §10: a puzzle)
         id: 'iron_hollow_shaft_2', name: 'The Deep Shaft — the deep gallery', seed: 7202, level: 25, size: 38, rooms: 9, theme: 'mine',
-        enemies: { kinds: ['blind_stalker', 'cave_bat', 'crag_fiend', 'void_stalker', 'giant_spider', 'giant_spider'], per: [2, 3] },
+        enemies: { kinds: ['blind_stalker', 'cave_bat', 'crag_fiend', 'void_stalker', 'giant_spider', 'giant_spider', 'crystal_golem', 'void_crawler'], per: [2, 3] },
         boss: { kind: 'deep_horror', name: 'The Thing in the Deep' },
         chests: ['silver_ore', 'silver_ore', 'heart_crystal', 'health_potion', 'soul_gem_mana', 'steel_gauntlets', 'mail_coif', 'ancient_scroll'],
         chestRooms: 3,
@@ -50,7 +50,7 @@ export const DUNGEONS = {
     ruins_vaults: {
         puzzles: [{ type: 'levers', count: 3 }, { type: 'runes', count: 4, reward: ['ancient_scroll', 'soul_gem_mana', 'heart_crystal'] }],   // (2026-12-02, TODO §10: a puzzle)
         id: 'ruins_vaults', name: "The Keepers' Vaults", seed: 8808, level: 45, size: 34, rooms: 9, theme: 'crypt',
-        enemies: { kinds: ['grave_wraith', 'grave_wraith', 'cursed_knight', 'arcane_sentinel'], per: [1, 3] },
+        enemies: { kinds: ['grave_wraith', 'grave_wraith', 'cursed_knight', 'arcane_sentinel', 'skeleton_archer', 'runic_turret', 'mirror_shade'], per: [1, 3] },
         boss: { kind: 'cursed_knight', name: 'The Hollow Keeper' },
         chests: ['spectral_dust', 'ancient_scroll', 'health_potion', 'mana_potion', 'soul_gem_mana', 'gold_circlet', 'great_helm'],
         chestRooms: 3,
@@ -65,7 +65,7 @@ export const DUNGEONS = {
     sanguine_vaults_1: {
         puzzles: [{ type: 'levers', count: 2 }],   // (2026-12-02, TODO §10: a puzzle)
         id: 'sanguine_vaults_1', name: 'The Sanguine Vaults — the tithe halls', seed: 2201, level: 30, size: 36, rooms: 9, theme: 'sanguine',
-        enemies: { kinds: ['grave_wraith', 'grave_wraith', 'cave_bat', 'blind_stalker', 'plague_rat'], per: [2, 3] },
+        enemies: { kinds: ['grave_wraith', 'grave_wraith', 'cave_bat', 'blind_stalker', 'plague_rat', 'skeleton_archer', 'soul_eater'], per: [2, 3] },
         boss: { kind: 'cursed_knight', name: 'The Tithe-Keeper' },
         chests: ['spectral_dust', 'spectral_dust', 'health_potion', 'mana_potion', 'soul_gem_mana', 'ancient_scroll', 'gold_circlet'],
         chestRooms: 3,
@@ -75,7 +75,7 @@ export const DUNGEONS = {
     sanguine_vaults_2: {
         puzzles: [{ type: 'runes', count: 5, reward: ['soul_gem_mana', 'spectral_dust', 'heart_crystal'] }],   // (2026-12-02, TODO §10: a puzzle)
         id: 'sanguine_vaults_2', name: 'The Sanguine Vaults — the soul-cisterns', seed: 2202, level: 33, size: 38, rooms: 9, layout: 'maze', theme: 'sanguine',
-        enemies: { kinds: ['grave_wraith', 'grave_wraith', 'deep_horror', 'blind_stalker', 'arcane_sentinel'], per: [2, 3] },
+        enemies: { kinds: ['grave_wraith', 'grave_wraith', 'deep_horror', 'blind_stalker', 'arcane_sentinel', 'soul_eater', 'void_spawn'], per: [2, 3] },
         boss: { kind: 'deep_horror', name: 'What Drinks in the Cisterns' },
         chests: ['soul_gem_mana', 'soul_gem_mana', 'heart_crystal', 'spectral_dust', 'ancient_scroll', 'health_potion', 'mana_potion'],
         chestRooms: 3,

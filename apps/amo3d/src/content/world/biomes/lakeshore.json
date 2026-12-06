@@ -18,7 +18,8 @@
     }
   },
   "creatures": [
-    "rot_toad"
+    "rot_toad",
+    "bog_lurker"
   ],
   "mood": {
     "fog": "#d0d8dc",
