@@ -217,7 +217,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         const P = Array.from({ length: N }, () => ({ x: 0, y: -999, z: 0, age: 9, life: 1, vy: 0 }));
         for (let i = 0; i < N; i++) { puffs.setColorAt(i, new THREE.Color(0, 0, 0)); }
         g.add(core, halo); g.renderOrder = 4;
-        const holder = new THREE.Group(); holder.add(g, puffs);
+        const holder = new THREE.Group(); holder.add(g, puffs); holder.renderOrder = 4; puffs.renderOrder = 4;   /* (after the world's water, a big transparent sheet: it was drawn over the trail — 2026-12-06, the user's shots over the gorge) */
         return { style: 'light', holder, g, core, halo, wisps, puffs, P, next: 0, spawnT: 0, m4: new THREE.Matrix4(), c: new THREE.Color() };
     }
     function makeShadowFx() {   // a smoky shade: dark, drawn over the world (not added to its light)
@@ -231,7 +231,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         const P = Array.from({ length: N }, () => ({ x: 0, y: -999, z: 0, age: 9, life: 1, vy: 0 }));
         for (let i = 0; i < N; i++) puffs.setColorAt(i, new THREE.Color(0.1, 0.07, 0.14));
         g.add(core, halo); g.renderOrder = 4;
-        const holder = new THREE.Group(); holder.add(g, puffs);
+        const holder = new THREE.Group(); holder.add(g, puffs); holder.renderOrder = 4; puffs.renderOrder = 4;   /* (after the world's water, a big transparent sheet: it was drawn over the trail — 2026-12-06, the user's shots over the gorge) */
         return { style: 'shadow', holder, g, core, halo, wisps, puffs, P, next: 0, spawnT: 0, m4: new THREE.Matrix4(), c: new THREE.Color() };
     }
     function startDrift(lvl) {

@@ -3,6 +3,7 @@
 //   seams            ground jump across every place's edge (0.5 m in vs out) and the steepest 1 m step in the first 12 m
 //   edge-trees       a place's own trees standing on its outline (they would be cut)
 //   at x,z [x,z…]    the ground, and which places are near, at points
+//   region x0,z0,x1,z1 step out.bin   the ground over a rectangle (tools/region_map.py draws it)
 import { createServer } from 'vite';
 const noop = () => {};
 const any = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : any, apply: () => any });   // a gradient, a pattern… anything chainable
@@ -29,6 +30,14 @@ try {
             for (let r = 0; r < 12; r++) { const g = Math.abs(at(r + 1) - at(r)); if (g > step.v) step = { v: g, at: p(r) }; }
         }
         console.log(`${st.id.padEnd(20)} jump ${jump.v.toFixed(1).padStart(5)} m @${jump.at}   steepest 1 m step ${step.v.toFixed(1).padStart(5)} m @${step.at}`);
+    }
+    else if (cmd === 'river') { const [a, b] = (args[0] ?? '-1e9,1e9').split(',').map(Number); console.log(E.RIVER_COURSE.filter(([x]) => x >= a && x <= b).filter((_, i) => i % 6 === 0).map(([x, z]) => `${x.toFixed(0)},${z.toFixed(0)}`).join(' ')); }
+    else if (cmd === 'stamps') for (const st of stamps) console.log(`${st.id.padEnd(20)} x ${st.X0.toFixed(0)}..${st.X1.toFixed(0)}  z ${st.Z0.toFixed(0)}..${st.Z1.toFixed(0)}  oy ${(st.oy ?? 0).toFixed(1)}`);
+    else if (cmd === 'region') {   // region x0,z0,x1,z1 step out.bin: the ground (places included) as float32, for tools/region_map.py
+        const [x0, z0, x1, z1] = args[0].split(',').map(Number), step = +args[1], nx = Math.floor((x1 - x0) / step) + 1, nz = Math.floor((z1 - z0) / step) + 1, a = new Float32Array(nx * nz);
+        for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) a[j * nx + i] = H(x0 + i * step, z0 + j * step);
+        const fs = await import('fs'); fs.writeFileSync(args[2], Buffer.concat([Buffer.from(JSON.stringify({ x0, z0, step, nx, nz }).padEnd(200)), Buffer.from(a.buffer)]));
+        console.log('region', nx, 'x', nz);
     }
     else if (cmd === 'at') for (const a of args) { const [x, z] = a.split(',').map(Number); console.log(`${a}  ground ${H(x, z).toFixed(2)}  land ${E.eldoriaHeight(x, z).toFixed(2)}  near: ${stamps.map(s => [s.id, edgeDist(s, x, z)]).filter(q => q[1] < 150).map(q => `${q[0]} ${q[1].toFixed(0)}`).join(', ')}`); }
     else if (cmd === 'wading') for (const st of stamps) {   // inside each place: ground under the water but too shallow to swim (you and creatures walk there)
