@@ -673,8 +673,8 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
             // Walking down a slope steps down (up to 0.4 m); anything more is a fall — and on maps with
             // fallDamage (the mountain), a long fall hurts or kills.
             // On a too-steep face (the mountain) you slide down it; the whole drop counts as a fall.
-            const land = g => {
-                const drop = (p.fallFrom ?? g) - g;
+            const land = (g, slid = false) => {
+                const drop = ((p.fallFrom ?? g) - g) * (slid ? 0.45 : 1);   /* (a slide down scree hurts less than a fall through the air) */
                 p.fallFrom = null;
                 if (m.fallDamage && drop > 4 && !settings.god) {
                     const dmg = drop >= 22 ? stats.maxHealth * 2 : Math.round((drop - 4) * stats.maxHealth / 18);
@@ -694,9 +694,9 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
                 p.speed = p.slide;
                 // Sliding into a pocket (no real progress): stop, and land where you are.
                 p.slideStall = Math.hypot(p.pos.x - bx, p.pos.y - by, p.pos.z - bz) < 0.02 ? (p.slideStall ?? 0) + dt : 0;
-                if (p.slideStall > 0.4) { p.slideStall = 0; p.slide = 0; land(p.pos.y); }
+                if (p.slideStall > 0.4) { p.slideStall = 0; p.slide = 0; land(p.pos.y, true); }
             } else {
-            if (p.slide) { p.slide = 0; if (p.vy === 0) land(p.pos.y); }
+            if (p.slide) { p.slide = 0; if (p.vy === 0) land(p.pos.y, true); }
             const g = m.groundAt(p.pos.x, p.pos.z, p.pos.y);
             if ((m.terrain && g >= p.pos.y - (p.vy === 0 ? 1.2 : 0.05)) || (g !== null && g >= p.pos.y - (p.vy === 0 ? 0.4 : 0.05))) { p.pos.y = g; p.vy = 0; }   /* (the open world too: off a roof's edge you fall, not snap to the street) */
             else {

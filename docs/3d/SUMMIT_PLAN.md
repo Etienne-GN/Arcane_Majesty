@@ -43,6 +43,17 @@
 - Check with `node tools/node_world.mjs trail`: no point over 1.1. `trailpts f,f…` gives viewpoints along it.
 - Seen in game: the north traverse is the LOTR look (a ledge on a sheer cliff, the forest far below). Elsewhere the cut reads as a U-shaped trench. The terrain grid is 2.7 m, so banks blur; the road was widened to 7 m.
 
+## Done (stage 2, 2026-12-06): the story on the mountain
+- `content/world/summitPass.js`: overlay places (engine/stream.js `st.overlay`: set on the land as it stands, no ground
+  of their own — also the vehicle for roads' waymarks, camps and farms):
+  - `the_summit` — the ring of old stones on the pass ledge, Malphas in it (the quest starts there, main.js
+    placeStory), a gate of flame across the road north of the pass until `malphas_retreated`; the gusts on exposed
+    ledges high up (warned, they push toward the drop). Old saves at `the_summit` land on the road below the pass.
+  - `summit_cairn_0…5` — cairns along the road (touch: you come back there after a fall), Gloom-Beaks, a Crag-Fiend,
+    Frost-Shades.
+- The road narrowed to ~5 m (TRAIL_HALF 2.4), trodden snow on it above ~215 m. Falls hurt in the open world
+  (`world.fallDamage`; a slide counts a bit under half its drop).
+
 ## Next
 0. **Steep and dangerous** (the user, 2026-12-06: "the summit has to be a snowy mountain with a steep and dangerous path").
    The road as laid (7 m wide, 12% grade) reads as a safe mule track. Make it narrow (2–3 m) on the exposed stretches,

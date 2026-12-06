@@ -9,6 +9,7 @@
 //     the city (Eldrin's Tower), the roads (dirt, no trees);
 //   · the sea beyond the east coast and the south edge; high mountains closing the north.
 // The rest of Eldoria is gentle land for now (W4 shapes each region). Markers stand where each place will be built (W2.2).
+import { summitStamps } from './summitPass.js';
 import LAYOUT from './eldoria_layout.json';
 import { fbm } from '../../engine/lib.js';
 import { createStreamWorld, prepStamp, stampHeights, edgeDist } from '../../engine/stream.js';
@@ -417,6 +418,7 @@ function roadNear(x, z) {
 }
 // The roads' beds, from the land as it is (places included); held to the grade; then the land graded to them.
 function graded(ground, stamps) {
+    stamps = stamps.filter(st => !st.overlay);   // (overlay places — camps, farms, cairns — sit on the land as it is)
     const inPlace = (x, z) => stamps.some(st => x > st.X0 - 4 && x < st.X1 + 4 && z > st.Z0 - 4 && z < st.Z1 + 4 && edgeDist(st, x, z) < 2);
     const beds = ROAD_CURVES.map(c => {
         let h = c.map(([x, z]) => ground(x, z));
@@ -625,6 +627,8 @@ export function worldHeights(stamps) { return graded(stampHeights(eldoriaHeight,
 export function createEldoriaWorld({ quality } = {}) {
     const stamps = makeStamps(quality);
     const heightAt = worldHeights(stamps);
+    // the overlay places, set on the land as it now stands (engine/stream.js st.overlay): the Summit's pass and cairns
+    try { stamps.push(...summitStamps({ quality, H: heightAt, prepStamp })); } catch (e) { console.warn('[eldoria] the Summit\'s places failed', e); }
     const biomeAt = makeBiomes(stamps);
     const BUILT_HERE = new Set(['The Obsidian Gate', 'The Great Rift']);   // (built as features, not stamped places: no marker)
     const BUILT_IN_FIELDS = { 'The Hidden Cabin': [-50, -28], 'The Weeping Stones': [8, 40] };   // (built inside the Emerald Fields' map: their labels on them)
@@ -693,6 +697,7 @@ export function createEldoriaWorld({ quality } = {}) {
             return false;
         },
     });
+    world.fallDamage = true;   // (2026-12-06: a long fall hurts — off a roof, off the Summit's road; a cairn brings you back)
     // ---------- Port Silver's harbour: piers into the bay, sailing boats moored along them, a lighthouse on the headland ----------
     { const g = new THREE.Group(), wood = flat(0x6a4e32), dark = flat(0x3e2c1c), stone = flat(0x8a8478), white = flat(0xe6e0d0), lamp = new THREE.MeshStandardMaterial({ color: 0xfff0c0, emissive: 0xffd080, emissiveIntensity: 1.5 });
       const box = (m, x, y, z, w, h, d, ry = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; g.add(o); return o; };

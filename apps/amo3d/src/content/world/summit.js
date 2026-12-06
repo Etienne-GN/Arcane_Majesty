@@ -113,7 +113,7 @@ function smoothRoute(pts) {   // a few passes of neighbour averaging (bends roun
     return p;
 }
 export let TRAIL = [];
-export const TRAIL_HALF = 3.5;   // half its width (a mountain road, a cart's width — wide enough to read on the terrain's 2.7 m grid)
+export const TRAIL_HALF = 2.4;   // half its width: a narrow mountain way, two walk abreast (2026-12-06, the user: "a steep and dangerous path" — it was 7 m, a cart road)
 const CELL = 16, GRID = new Map();
 let laid = false;
 function ensureTrail() {
@@ -179,7 +179,7 @@ export function summitLand(h, x, z, dW) {
 // The massif's colours: snow on the heights (not on the cliffs), grey-violet rock, scree lower down, the road.
 export function summitColor(x, z, h, steep, col) {
     if (!nearSummit(x, z) || hornsAt(x, z) < 15) return false;
-    const t = nearTrail(x, z, 6); if (t && t.d < TRAIL_HALF + 0.4) { col.set('#8a8274'); return true; }
+    const t = nearTrail(x, z, 6); if (t && t.d < TRAIL_HALF + 0.4) { col.set(t.h > 215 + fbm(x * 0.05, z * 0.05, 2) * 40 ? '#c8ccd2' : '#8a8274'); return true; }   /* (high up: trodden snow) */
     const n = fbm(x * 0.03, z * 0.03, 2), sl = steep();
     if (h > 240 + n * 70 && sl < 2.4) { col.set(sl > 1.6 ? '#cfd3da' : '#e6eaee'); return true; }   // snow-clad above ~250 m, as the horn behind the Citadel (only the sheerest faces bare)
     if (h > 150 + n * 40 && sl < 0.9) { col.set('#dfe4ea'); return true; }

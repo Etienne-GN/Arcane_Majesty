@@ -79,7 +79,11 @@ function cutPaths(st, worldH, x, z, h) {
     return h;
 }
 const RING_MAX = 300;   // the widest a place's blend ring grows (m)
-export function stampHeights(worldH, stamps, B = 60, keepAt = null, forceAt = null) {   // forceAt(x, z) 0…1: where the land keeps its own height through a ring right up to the edge (a road leaving a place)   // keepAt(x, z, h) 0…1: where the land keeps its own height through a ring (rivers, open water)
+// An overlay place (st.overlay: a bandit camp, a farm, the Summit's pass and cairns, a wayside shrine): things set on the
+// land as it stands — its creatures, walls, stations and story as any place's, but no ground of its own: the land's
+// height and colours carry on under it (its heightAt is the land's), and only the land's own trees keep out of it.
+export function stampHeights(worldH, stamps, B = 60, keepAt = null, forceAt = null) {
+    stamps = stamps.filter(st => !st.overlay);   // forceAt(x, z) 0…1: where the land keeps its own height through a ring right up to the edge (a road leaving a place)   // keepAt(x, z, h) 0…1: where the land keeps its own height through a ring (rivers, open water)
     return (x, z) => {
         for (const st of stamps) if (st.paths && inRect(st, x, z, B)) return cutPaths(st, worldH, x, z, rawStamp(x, z));
         return rawStamp(x, z);
@@ -140,7 +144,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     // Under a stamped place the world's own ground sinks out of sight (the place's detailed ground shows), ramping down
     // over the rect's first metres so the seam stays tight.
     function sinkAt(x, z) {
-        for (const st of stamps) if (st.built && inShape(st, x, z)) return 0.12 + 8 * sm(3, 9, -edgeDist(st, x, z));   // (just under the place's ground for its first 3 m: no crack along the outline)
+        for (const st of stamps) if (st.built && !st.overlay && inShape(st, x, z)) return 0.12 + 8 * sm(3, 9, -edgeDist(st, x, z));   // (just under the place's ground for its first 3 m: no crack along the outline)
         return 0;
     }
     const stamped = (x, z, m = 4) => stamps.some(st => inShape(st, x, z, m));
@@ -296,7 +300,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         });
         if (st.map.colliders) st.map.colliders = st.map.colliders.filter(c => c.ax !== undefined || c.r > 1.6 || edgeDist(st, c.x + st.ox, c.z + st.oz) <= -2.5);   // (their trunks go with them)
         rebucket(st);
-        sampleEdgeColours(st);
+        if (!st.overlay) sampleEdgeColours(st);
     const gone = [], kept = [];
         for (const t of st.map.triggers ?? []) {
             if (st.drop?.has(t.to) || st.dropIf?.(t)) { gone.push(t); continue; }   // exits to places now in the world are gone: you walk
@@ -703,7 +707,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
                 st.group.visible = inRect(st, P.x, P.z, 450);   // far places are hidden (they are in the fog by then; a phone draws only what is near)
                 if (st.group.visible && st.small?.length && (frame + st.small.length) % 12 === 0) { const R2 = SMALL_M * SMALL_M; for (const e of st.small) e.o.visible = (e.x - P.x) ** 2 + (e.z - P.z) ** 2 < R2; }   // small things: only near
                 const inside = inRect(st, P.x, P.z, 4);
-                if (inside && !st.inside) map.onPlace?.(st.id, st.map.name ?? st.id, st);   // walked into a place (main.js: its story, its banner)
+                if (inside && !st.inside && !st.silent) map.onPlace?.(st.id, st.map.name ?? st.id, st);   // walked into a place (main.js: its story, its banner)
                 st.inside = inside;
                 st.awake = inRect(st, P.x, P.z, st.wake ?? 220);   // (a place can ask to wake only when you are on it: the mountain's fall recovery)
                 if (st.awake !== st.wasAwake) {   // asleep: what lives and moves there (people, creatures) is not drawn either — nothing updates it (2026-11-25: Thaloria's people were ~300 draw calls from the glade)
