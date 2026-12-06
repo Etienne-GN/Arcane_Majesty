@@ -116,7 +116,7 @@ export function stampHeights(worldH, stamps, B = 60, keepAt = null, forceAt = nu
 export function createStreamWorld({ id = 'stream_test', name = 'Open world test', size = 4096, seed = 4242, heightAt = continentHeight(size), spawn = null, clearAt = null, groundColor = null, places = [], stamps = [], chart = null, mood = null, biomeAt = null, spawnWild = null, extraGather = [], walls = [], levelAt = null, steep = Infinity, steepOff = null, quality = { foliage: 1, shadows: true, shadowMap: 2048, shadowRange: 48, fogFar: 1, particles: 1 } } = {}) {
     const scene = new THREE.Scene();
     const shell = createOutdoorShell(scene, { quality, mood: mood ?? { fog: '#c8d4d8', fogNear: 160, fogFar: 700, fogMix: 0.55 } });
-    const VIEWQ = quality.view ?? VIEW, TREES = quality.trees ?? 1, PLACE_R = quality.placeR ?? null;   /* (the quality's reach: engine/quality.js) */
+    const VIEWQ = quality.view ?? VIEW, TREE_DETAIL = quality.treeDetail ?? 2, PLACE_R = quality.placeR ?? null;   /* (the quality's reach: engine/quality.js) */
     const lights = createLightPool(scene, quality.lights ?? (quality.name === 'low' ? 4 : 8));   // only the nearest lamps really light (a phone can't afford them all on every pixel)
     const half = size / 2, NT = Math.ceil(size / TILE);
     // the world's own walls (barriers along mountain crests, a lighthouse…): bucketed by tile once; add() for later ones
@@ -465,6 +465,12 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     const MID = { pine: mergeGeometries([new THREE.ConeGeometry(1.5, 2.6, 6).translate(0, 2.6, 0), new THREE.ConeGeometry(1.0, 2.2, 6).translate(0, 4.0, 0)].map(g => { g.deleteAttribute('uv'); return g; })), broad: (() => { const g = new THREE.IcosahedronGeometry(2.0, 1).translate(0, 3.7, 0); g.deleteAttribute('uv'); return g; })(), birch: (() => { const g = new THREE.IcosahedronGeometry(1.5, 1).scale(1, 1.4, 1).translate(0, 4.0, 0); g.deleteAttribute('uv'); return g; })() };
     const CHEAP = { pine: new THREE.ConeGeometry(1.5, 5.0, 5).translate(0, 3.0, 0), broad: new THREE.IcosahedronGeometry(2.0, 0).translate(0, 3.7, 0),
         palm: mergeGeometries([new THREE.CylinderGeometry(0.14, 0.2, 7, 4).translate(0, 3.5, 0), new THREE.ConeGeometry(2.6, 1.1, 6).rotateX(Math.PI).translate(0, 7.3, 0)].map(g => g.index ? g.toNonIndexed() : g)) };   // (far palms: a thin trunk under a flat spray, not a ball)
+    // (2026-12-06) the low-poly trees (quality.treeDetail): as many trees, fewer faces — a few-faced crown and a plain trunk
+    const noUV = g => { g.deleteAttribute('uv'); return g; };
+    const LO = { pine: mergeGeometries([new THREE.ConeGeometry(1.5, 2.6, 5).translate(0, 2.6, 0), new THREE.ConeGeometry(1.0, 2.2, 5).translate(0, 4.0, 0)].map(noUV)),
+        broad: mergeGeometries([new THREE.IcosahedronGeometry(1.9, 0).translate(0, 3.7, 0), new THREE.IcosahedronGeometry(1.2, 0).translate(0.9, 3.3, 0.3)].map(noUV)),
+        birch: noUV(new THREE.IcosahedronGeometry(1.5, 0).scale(1, 1.4, 1).translate(0, 4.0, 0)) };
+    const LO_TRUNK = { pine: noUV(new THREE.CylinderGeometry(0.16, 0.26, 2.0, 4, 1, true).translate(0, 1.0, 0)), broad: noUV(new THREE.CylinderGeometry(0.2, 0.34, 2.8, 5, 1, true).translate(0, 1.4, 0)), birch: noUV(new THREE.CylinderGeometry(0.09, 0.15, 4.4, 4, 1, true).translate(0, 2.2, 0)) };
     function tileFlora(t, cheap = false, mid = false) {
         t.cheap = cheap; t.mid = mid;
         const rng = mulberry32(seed + t.tx * 7919 + t.tz * 104729);
@@ -473,7 +479,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         const B = biomeAt ? biomeAt(x0 + TILE / 2, z0 + TILE / 2) : null;   // the tile's biome: how many trees, which kinds, their colours
         // (2026-12-06) a biome may grow denser woods (density up to 2.4, fewer clearings), trees higher up (its tree line:
         // the snowy highlands' pines) and its own kinds (palms and bananas on the isles, cacti in the desert)
-        const tries = Math.round(220 * Math.min(2.4, B ? B.density : 1) * TREES), kinds = B ? B.kinds : { pine: 0.4, broad: 0.6 };
+        const tries = Math.round(220 * Math.min(2.4, B ? B.density : 1)), kinds = B ? B.kinds : { pine: 0.4, broad: 0.6 };
         const treeLine = B?.treeLine ?? 38, clearing = B?.clearing ?? 0.5, alpine = !(kinds.palm || kinds.banana || kinds.cactus || kinds.bush);
         const pick = (h, r) => { if (alpine && h > 18 && r < 0.6) return kinds.dead > 0.3 && r < kinds.dead ? 'dead' : 'pine'; let acc = 0; for (const k of KIND_ORDER) { acc += kinds[k] ?? 0; if (r < acc) return k; } return 'broad'; };
         for (let i = 0; i < tries; i++) {
@@ -491,7 +497,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         // a place's forest carries on past its edge: within 40 m, the land's trees as dense as the place's own there, thinning out
         for (const st of stamps) {
             if (!st.edgeTrees || !inRect(st, x0 + TILE / 2, z0 + TILE / 2, TILE * 0.71 + 42)) continue;
-            const TRY = Math.round(900 * TREES), aTry = TILE * TILE / 900;
+            const TRY = 900, aTry = TILE * TILE / TRY;
             for (let i = 0; i < TRY; i++) {
                 const x = x0 + rng() * TILE, z = z0 + rng() * TILE, d = edgeDist(st, x, z), r = rng();
                 if (d < 1 || d > 40) continue;
@@ -521,7 +527,8 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         for (const [kind, list] of Object.entries(byKind)) {
             if (!list.length) continue;
             const Kd = K[kind], noCrown = !Kd.crown.attributes.position;
-            const trunks = cheap && !noCrown ? null : new THREE.InstancedMesh(Kd.trunk, flat(B?.trunk?.[kind] ?? Kd.trunkColor), list.length), crowns = noCrown ? null : new THREE.InstancedMesh(mid && MID[kind] ? MID[kind] : Kd.crown, flat(0xffffff), list.length);
+            const loTrunk = LO_TRUNK[kind] && (TREE_DETAIL === 0 || (TREE_DETAIL === 1 && mid)), crownGeo = TREE_DETAIL === 0 ? (mid ? LO[kind] : MID[kind]) ?? Kd.crown : mid && MID[kind] ? MID[kind] : Kd.crown;
+            const trunks = cheap && !noCrown ? null : new THREE.InstancedMesh(loTrunk ? LO_TRUNK[kind] : Kd.trunk, flat(B?.trunk?.[kind] ?? Kd.trunkColor), list.length), crowns = noCrown ? null : new THREE.InstancedMesh(crownGeo, flat(0xffffff), list.length);
             const tint = B?.colors?.[kind] ? new THREE.Color(B.colors[kind]) : null;
             list.forEach((tr, i) => {
                 q.setFromAxisAngle(Y, tr.r); m4.compose(v.set(tr.x, tr.h - 0.1, tr.z), q, sc.setScalar(tr.s));

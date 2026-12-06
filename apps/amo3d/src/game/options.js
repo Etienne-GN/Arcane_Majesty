@@ -76,7 +76,7 @@ export function createOptions({ quality, onQuality, onApply, onFps, onOnline, on
             p.append(el('h3', null, 'Detail'));
             p.append(seg('Resolution', [[0.75, 'Low'], [1, 'Normal'], [1.5, 'Sharp'], [2, 'Sharpest']], cur('pixelRatio'), v => tweak({ pixelRatio: v })));
             p.append(seg('View distance', [[0.6, 'Short'], [0.8, 'Medium'], [1, 'Far'], [1.3, 'Farthest']], cur('fogFar') <= 0.65 ? 0.6 : cur('fogFar') <= 0.85 ? 0.8 : cur('fogFar') <= 1.05 ? 1 : 1.3, v => tweak({ fogFar: v, ...(v <= 0.6 ? { view: 4, fogCap: 480, placeR: 480 } : v <= 0.8 ? { view: 5, fogCap: 620, placeR: 620 } : { view: 6, fogCap: null, placeR: null }) })));   /* (the land streams as far as the fog lets you see) */
-            p.append(seg('Vegetation', [[0.2, 'Sparse'], [0.4, 'Light'], [0.7, 'Lush'], [1, 'Full']], cur('foliage') <= 0.25 ? 0.2 : cur('foliage') <= 0.5 ? 0.4 : cur('foliage') <= 0.8 ? 0.7 : 1, v => tweak({ foliage: v, trees: v <= 0.2 ? 0.4 : v <= 0.4 ? 0.5 : v <= 0.7 ? 0.75 : 1 })));   /* (and the open world's woods) */
+            p.append(seg('Vegetation', [[0.2, 'Sparse'], [0.4, 'Light'], [0.7, 'Lush'], [1, 'Full']], cur('foliage') <= 0.25 ? 0.2 : cur('foliage') <= 0.5 ? 0.4 : cur('foliage') <= 0.8 ? 0.7 : 1, v => tweak({ foliage: v })));
             p.append(seg('Small decorations', [[false, 'Off'], [true, 'On']], !!cur('decor'), v => tweak({ decor: v })));
             p.append(el('div', 'note', 'Flowers, grass tufts and little plants.'));
             p.append(el('h3', null, 'Light and shadow'));
