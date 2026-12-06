@@ -189,11 +189,111 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         else if (sp.id === 'shadow_veil') { p.veil = (sp.duration?.[lvl - 1] ?? 2000) / 1000 + (stats.skills?.shadow_step?.level ?? 0);   // + Shadow Step
             hud.floater(pos, 'veiled', '#c8a8ff'); }
         else if (sp.id === 'tempest_step') { const d = ([80, 110, 145][lvl - 1] ?? 80) / PX; const tx = p.pos.x + Math.sin(p.facing) * d, tz = p.pos.z + Math.cos(p.facing) * d; if (!map().blockedAt(tx, tz, PLAYER_R, p.pos.y)) { p.pos.x = tx; p.pos.z = tz; } addBuff('blessed', st?.duration ?? 4000); }
+        else if (sp.id === 'aether_drift') startDrift(lvl);
         else if (sp.id === 'cleanse') { let n = 0; for (const id of Object.keys(p.buffs)) if (BAD.has(id)) { delete p.buffs[id]; n++; } hud.floater(pos, n ? `cleansed ${n}` : 'cleansed', '#e8f4ff'); }
         else if (sp.id === 'arcane_circle') { p.circle = { x: p.pos.x, z: p.pos.z, left: (sp.duration?.[lvl - 1] ?? 60000) / 1000 }; hud.floater(pos, 'arcane circle', '#c8a8ff'); }
         else if (st) { addBuff(st.id, st.duration > 0 ? st.duration : 30000); hud.floater(pos, STATUS_DEFS[st.id]?.label ?? st.id, '#9fe0a0'); }
         auraFx?.(sp);
     }
+    // Aether Drift (2026-12-06, the user: "fly … in a smoke form … Eldrin turns into a small light smoke form … faster than
+    // blinking … controlled by looking and moving"): Eldrin becomes a small drift of pale light-smoke. He flies where the
+    // camera looks while you move (look up to climb, down to dive; sideways input slides), sprint for more speed; mana drains
+    // each second (not in god mode). Casting it again — or running dry — sets him gently down where he is.
+    let driftFx = null;
+    function makeDriftFx() {
+        const g = new THREE.Group(), N = 56;
+        const add = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: true });
+        const core = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 8), new THREE.MeshBasicMaterial({ color: 0xf2f6ff, fog: true }));
+        const halo = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 10), new THREE.MeshBasicMaterial({ color: 0x8aa0d0, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, fog: true }));
+        const wisps = [0, 1, 2].map(() => { const w = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), add.clone()); w.material.color.setRGB(0.55, 0.65, 0.9); g.add(w); return w; });
+        const puffs = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), add, N);
+        puffs.instanceMatrix.setUsage(THREE.DynamicDrawUsage); puffs.frustumCulled = false;
+        const P = Array.from({ length: N }, () => ({ x: 0, y: -999, z: 0, age: 9, life: 1, vy: 0 }));
+        for (let i = 0; i < N; i++) { puffs.setColorAt(i, new THREE.Color(0, 0, 0)); }
+        g.add(core, halo); g.renderOrder = 4;
+        const holder = new THREE.Group(); holder.add(g, puffs);
+        return { holder, g, core, halo, wisps, puffs, P, next: 0, spawnT: 0, m4: new THREE.Matrix4(), c: new THREE.Color() };
+    }
+    function startDrift(lvl) {
+        const sp = spellRules.SPELLS.aether_drift;
+        driftFx ??= makeDriftFx();
+        if (!driftFx.holder.parent) (hero.root.parent ?? map().scene).add(driftFx.holder);
+        driftFx.holder.visible = true;
+        p.drift = { lvl, speed: sp.flySpeed[lvl - 1] ?? 26, drain: sp.drainPerSec[lvl - 1] ?? 7, vel: new THREE.Vector3(0, 6, 0), t: 0, landing: false };
+        p.strike = null; p.move = null; p.hop = null; p.vy = 0; p.fallFrom = null;
+        hero.root.visible = false;
+        hud.message('Aether Drift — look where you want to go and move; cast it again to take shape');
+    }
+    function endDrift(why = null) {
+        if (!p.drift || p.drift.landing) return;
+        p.drift.landing = true;
+        if (why) hud.message(why);
+    }
+    function driftFxStep(dt, speed) {
+        const F = driftFx, d = p.drift; if (!F) return;
+        const t = d ? d.t : 0, cx = p.pos.x, cy = p.pos.y + 1.0, cz = p.pos.z;
+        F.g.position.set(cx, cy + Math.sin(t * 3.1) * 0.06, cz);
+        F.halo.scale.setScalar(1 + Math.sin(t * 5.3) * 0.12);
+        F.wisps.forEach((w, i) => { const a = t * (2.4 + i * 0.7) + i * 2.1, r = 0.32 + 0.08 * Math.sin(t * 2 + i); w.position.set(Math.cos(a) * r, Math.sin(t * 1.7 + i * 1.3) * 0.18, Math.sin(a) * r); });
+        // the smoke it leaves behind: puffs that swell, rise a little and fade (more of them, the faster it goes)
+        F.spawnT -= dt;
+        F.g.visible = !!p.drift;
+        if (!p.drift) F.spawnT = 0;
+        while (p.drift && F.spawnT <= 0) {
+            F.spawnT += speed > 3 ? 0.018 : 0.07;
+            const q = F.P[F.next]; F.next = (F.next + 1) % F.P.length;
+            q.x = cx + (Math.random() - 0.5) * 0.25; q.y = cy + (Math.random() - 0.5) * 0.2; q.z = cz + (Math.random() - 0.5) * 0.25;
+            q.age = 0; q.life = 0.7 + Math.random() * 0.7; q.vy = 0.3 + Math.random() * 0.4; q.s0 = 0.12 + Math.random() * 0.1;
+        }
+        F.P.forEach((q, i) => {
+            q.age += dt; const k = Math.min(1, q.age / q.life);
+            q.y += q.vy * dt;
+            const sc = k >= 1 ? 0.0001 : (q.s0 ?? 0.15) + k * 0.55;
+            F.m4.makeScale(sc, sc, sc).setPosition(q.x, q.y, q.z); F.puffs.setMatrixAt(i, F.m4);
+            const a = k >= 1 ? 0 : (1 - k) * (1 - k) * 0.55; F.puffs.setColorAt(i, F.c.setRGB(0.62 * a, 0.7 * a, 0.85 * a));
+        });
+        F.puffs.instanceMatrix.needsUpdate = true; if (F.puffs.instanceColor) F.puffs.instanceColor.needsUpdate = true;
+    }
+    function driftStep(dt, act) {
+        const d = p.drift, m = map();
+        d.t += dt;
+        if (!d.landing && !settings.god) { stats.mana -= d.drain * dt; if (stats.mana <= 0) { stats.mana = 0; endDrift('The drift thins — it sets you down'); } }
+        const ground = x => Math.max(m.heightAt(x.x, x.z), m.mapInfo?.water ?? -Infinity);
+        if (d.landing) {   // settling: down to the ground where you are, slowing, then the body again
+            d.vel.x *= Math.exp(-dt * 4); d.vel.z *= Math.exp(-dt * 4); d.vel.y = -Math.min(22, 4 + (p.pos.y - ground(p.pos)) * 2);
+        } else {
+            // where you look while you move: the camera's heading, tilted by its pitch (a third-person camera rests looking a
+            // little down — that counts as level)
+            const yaw = cam.yaw, pitch = cam.pitch - (cam.firstPerson ? 0 : 0.32);
+            const fx = -Math.sin(yaw), fz = -Math.cos(yaw), cp = Math.cos(pitch), up = -Math.sin(pitch) * 1.25;
+            const my = act.move.y, mx = act.move.x, push = Math.min(1, Math.hypot(mx, my));
+            const want = tmp.set(fx * cp * my - fz * mx, up * my, fz * cp * my + fx * mx);
+            if (want.lengthSq() > 1e-4) want.normalize().multiplyScalar(d.speed * push * (act.sprint ? 1.35 : 1));
+            if (act.hop) want.y += d.speed * 0.5;   // (jump: rise straight up)
+            d.vel.lerp(want, 1 - Math.exp(-dt * (want.lengthSq() > 1 ? 3.2 : 2.2)));
+            if (want.lengthSq() < 1) d.vel.y += Math.sin(d.t * 2) * 0.4 * dt;   // hovering, it bobs
+        }
+        const nx = p.pos.x + d.vel.x * dt, nz = p.pos.z + d.vel.z * dt, half = (m.mapInfo?.half ?? 5000) - 40;
+        const blocked = m.blockedAt?.(nx, nz, 0.25, p.pos.y + 1);   // (smoke slips through the trees and over the roofs, not through walls)
+        if (blocked !== 'wall' && Math.abs(nx) < half && Math.abs(nz) < half) { p.pos.x = nx; p.pos.z = nz; } else { d.vel.x *= -0.2; d.vel.z *= -0.2; }
+        p.pos.y += d.vel.y * dt;
+        const g = ground(p.pos);
+        if (p.pos.y < g + (d.landing ? 0 : 0.6)) { p.pos.y = g + (d.landing ? 0 : 0.6); if (d.vel.y < 0) d.vel.y = 0; }
+        p.pos.y = Math.min(p.pos.y, g + 260, 700);   // (the Aether thins out high up)
+        const hs = Math.hypot(d.vel.x, d.vel.z);
+        if (hs > 0.5) p.facing = Math.atan2(d.vel.x, d.vel.z);
+        p.speed = 0; p.sprinting = false;
+        driftFxStep(dt, Math.hypot(hs, d.vel.y));
+        hero.root.position.copy(p.pos);
+        if (d.landing && p.pos.y <= g + 0.02) {   // down: the body again
+            p.drift = null; p.vy = 0; p.fallFrom = null; p.pos.y = g;
+            hero.root.visible = true; hero.root.position.copy(p.pos);
+            if (driftFx) { driftFx.g.visible = false; setTimeout(() => { if (!p.drift && driftFx) driftFx.holder.visible = false; }, 1200); }   // (the last smoke fades out)
+            p.invuln = Math.max(p.invuln, 0.4);
+        }
+        return 0;
+    }
+
     // Blink-Step (amo skill, H / the touch BLINK button / gamepad B in two-hand mode, Back): an aether dash where you face — 8 mana,
     // 60 / 80 / 105 px; blocked by walls (it stops at the last clear spot); a blink of invulnerability.
     function blink() {
@@ -233,12 +333,19 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         return true;
     }
     function tryCast(spellId = null, hand = null, target = null) {
+        if (p.drift) {   // in the drift: casting it again takes shape again; nothing else can be cast by smoke
+            if ((spellId ?? activeSpell().id) === 'aether_drift') endDrift();
+            else hud.message('Smoke cannot cast — cast Aether Drift again to take shape');
+            return;
+        }
         if (p.cast) return;
         if (p.wolf) return hud.message('In wolf form you cannot cast — change back first (V).');
         if (p.buffs.silenced) return hud.message('You are silenced — no spell will take shape.');
         // The spell on the cast button: chosen in the Book (stats.flags.activeSpell), the Fireball by default.
         const sp = spellId && CASTABLE.includes(spellId) && spellRules.SPELLS[spellId] ? spellRules.SPELLS[spellId] : activeSpell();
         if (!stats.spells?.[sp.id]) return hud.message(`You don't know ${sp.name} yet`);
+        if (sp.minLevel && stats.level < sp.minLevel && !settings.god) return hud.message(`${sp.name} needs level ${sp.minLevel}`);
+        if (sp.id === 'aether_drift' && (!map().terrain || p.mounted || p.wolf || p.diving)) return hud.message(p.mounted ? 'Dismount first' : 'The drift needs open sky');
         if (!stats.canCastSpell(sp.id)) return hud.message(`${sp.name} is not ready`);
         const cost = Math.round(stats.getSpellManaCost(sp.id) * buffMult('manaCostMult'));   // Overload: dearer
         if (stats.mana < cost) return hud.message('Not enough mana');
@@ -333,6 +440,8 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         stats.tickSpellCooldowns(ms);
 
         if (act.cast) tryCast(act.castSpell, act.castHand, act.castAt);
+        if (p.drift) return driftStep(dt, act);
+        if (driftFx?.holder.visible) driftFxStep(dt, 0);   // (the smoke left behind fades out)
         p.comboT = Math.max(0, (p.comboT ?? 0) - dt);
         // A press made while the last blow is still recovering is kept a moment, so a quick tap-tap-tap makes a combo.
         if (act.strike) p.strikeBuf = { t: 0.35, type: act.strikeType, hand: act.strikeHand };

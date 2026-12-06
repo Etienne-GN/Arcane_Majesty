@@ -865,6 +865,26 @@ export const SPELLS = {
         masteryThresholds: [28, 58],
     },
 
+    // (2026-12-06, 3D game, the user: "fly … in a smoke form, but Eldrin turns into a small light smoke form … faster than
+    // blinking … flight controlled by looking and moving … an end tier power very hard to get") — the game's last arcane
+    // power. Not taught, not found on elites, never discovered by practice: the Drift-Codex (amo3d main.js) teaches it, at
+    // level 45, to one who has heard Vorgos's condition. Its tiers still come from arcane practice (high thresholds).
+    aether_drift: {
+        id: 'aether_drift',
+        name: 'Aether Drift',
+        element: 'arcane',
+        targetingType: 'self',
+        lore: "Eldrin lets go of the weight of himself and becomes a drift of pale light, a wisp of smoke with a heartbeat in it. He goes where he looks. The Aether carries him the way it carries everything that has stopped insisting on being solid. Holding the shape costs; letting it go is like waking.",
+        passive: false,
+        manaCost:  [45, 40, 35],
+        drainPerSec: [7, 5.5, 4],     // (mana each second while in the drift)
+        flySpeed:  [26, 33, 40],      // (m/s — Blink-Step jumps a few metres; the drift crosses a valley in seconds)
+        cooldown:  [6000, 5000, 4000],
+        minLevel: 45,
+        learnFrom: ['codex'],
+        masteryThresholds: [70, 95],
+    },
+
     arcane_circle: {
         id: 'arcane_circle',
         name: 'Arcane Circle',

@@ -111,8 +111,12 @@ const interiorBuilders = Object.fromEntries(Object.keys(parentOf).map(id => [id,
     innerDoors: Object.fromEntries((INTERIORS[id].spawns?.doors ?? []).filter(d => parentOf[d.interior]).map(d => [d.interior, d.interior])),
 })]));
 
-// God mode (testing) knows every castable spell at its top tier; turning it off forgets the ones it lent.
+// God mode (testing) knows every spell at its top tier — the castable ones, the passives (Stone Skin) and the end powers
+// (Aether Drift) alike; turning it off forgets the ones it lent.
+let hudRef = null;   /* the HUD, for items defined before it exists (the Drift-Codex) */
+const GOD_SPELLS = Object.keys(spellsAll.SPELLS).filter(id => !id.startsWith('kill_') && !id.startsWith('take_'));
 function godSpells() {
+    const CASTABLE = GOD_SPELLS;   /* (2026-12-06, the user: "make sure every magics are available in god mode") */
     const lent = stats.flags.godSpells ?? [];
     if (settings.god && lent.length) {   // already on: lend what is still missing (new castable spells, an old save's shorter list)
         for (const id of CASTABLE) if (!(stats.spells[id] > 0)) { stats.spells[id] = 3; lent.push(id); }
@@ -145,6 +149,11 @@ Object.assign(itemRules.ITEMS, {
         color: 0xa3141f, icon: 'itm_mantua', stackable: false, slot: 'body', tier: 1, rarity: 'uncommon', keepsLook: true, stats: {}, buyPrice: 0, sellPrice: 0,
         onUse: st => st.equipItem('eldrin_coat') },
     // The Wizard's Hat (3D only — the 2D game is archived): sold by the merchant for glint.
+    // The Drift-Codex (2026-12-06): the one way to learn Aether Drift (packages/rules spells.js) — given when Vorgos has set
+    // his condition (the end of the long road, content/chapters.js), readable from level 45.
+    drift_codex: { id: 'drift_codex', name: 'The Drift-Codex', description: 'A thin book of grey vellum that weighs nothing, its pages blank until you stop expecting words. Teaches Aether Drift: to become a drift of light and smoke and go where you look. Readable from level 45.',
+        color: 0xb8c8f0, icon: 'itm_book', stackable: false, rarity: 'legendary', buyPrice: 0, sellPrice: 0,
+        onUse: st => { if (st.level < 45 && !settings.god) { hudRef?.message?.('The Drift-Codex stays blank — level 45'); return false; } const ok = st.learnSpell('aether_drift'); if (ok) hudRef?.banner?.('Aether Drift'); return ok; } },
     wizards_hat: { id: 'wizards_hat', name: "Wizard's Hat", description: 'A tall pointed hat of midnight felt, its brim dusted with faint stars. +2 INT, +1 STA.',
         color: 0x2a2350, hatStyle: 'wizard', icon: 'itm_headgear_01', stackable: false, slot: 'head', tier: 2, rarity: 'uncommon',
         stats: { intelligence: 2, stamina: 1 }, buyPrice: 140, sellPrice: 45, onUse: st => st.equipItem('wizards_hat') },
@@ -191,6 +200,7 @@ createTouchControls({ input, cam });
 const perf = createPerf(renderer, quality);
 perf.extra = () => { const s = world.current?.streamStats?.(); return s ? `tiles ${s.tiles}${s.queue ? ' (+' + s.queue + ')' : ''} · build ${s.lastMs} ms` : ''; };
 const hud = createHud();
+hudRef = hud;
 
 // ---------- the hero: an amo character sheet ----------
 const stats = PS.playerStats;   // amo's shared character sheet (amo's questManager works on it)

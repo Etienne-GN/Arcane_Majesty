@@ -423,3 +423,7 @@ The user asked for distinct biomes: a snowy highland with a village, a desert, c
 - [ ] **The Red Canyons** — mesas round the Sanguine Vaults (the Vaults' own lore unchanged: their gatehouse now stands on a canyon floor).
 - [ ] **Deepwood** — the dense forests round Whisper-Wood and east of the glade.
 - [ ] The Sunward Isles made tropical (palms, banana trees): check against any lore of their climate.
+
+## ☐ Pending — Aether Drift (2026-12-06, game-only, not yet canon-checked)
+- **Aether Drift** (spell, end tier, level 45) — Eldrin becomes a small drift of pale light and smoke and flies where he looks. Check: is such a transformation fitting for Eldrin's arcane art, and does it clash with the Aether as Vorgos's domain?
+- **The Drift-Codex** (item) — a weightless grey book left where Vorgos stood after he sets his condition (end of ch11); the only way to learn Aether Drift. Check: should Vorgos be tied to it?

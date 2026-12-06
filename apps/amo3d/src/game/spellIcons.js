@@ -91,11 +91,12 @@ const G = {
     tempest:   k => `<path d="M14 4 L20 10 L14 16 M20 10 H8" ${S(k, 1.6)}/><path d="M3 7 H8 M2 13 H6 M4 19 H10" ${S(k, 1.1)}/>`,
     cyclone:   k => `<path d="M3 4 H21 M5 8 H18 M7 12 H15 M9 16 H13 M11 20 H12" ${S(k, 1.5)}/><path d="M21 4 Q18 10 12 20" ${S(k, 1)}/>`,
     windWall:  k => `<circle cx="12" cy="12" r="8.5" ${S(k, 1.3)} stroke-dasharray="7 3"/><path d="M8 10 H14 Q17 10 16 8 M8 14 H16 Q18 14 17 16" ${S(k, 1.2)}/>`,
+    drift:     k => `<circle cx="16" cy="8" r="2.6" fill="${k}"/><path d="M14 9.5 Q9 11 8 15 Q7 19 3 20 M15 11 Q12 14 12.5 17.5 Q13 20.5 10 22 M17.5 10.5 Q18 15 21 17" ${S(k, 1.2)}/>`,   /* (Aether Drift: a bright wisp trailing smoke) */
     star:      k => `<path d="M12 3 L14.2 9.5 L21 9.6 L15.6 13.6 L17.6 20.4 L12 16.3 L6.4 20.4 L8.4 13.6 L3 9.6 L9.8 9.5Z" ${S(k, 1.3)}/>`,
 };
 const GLYPH = {
     mana_dart: 'dart', triple_dart: 'darts3', seeker_dart: 'seeker', needle_volley: 'needles', phantom_dart: 'phantom', luminance: 'sun', phantom_script: 'script',
-    benediction: 'blessing', cleanse: 'sparkle', aetheric_ward: 'shield', aetheric_inscription: 'rune', counterspell: 'counter', unravel: 'unravel', arcane_burst: 'burst', arcane_circle: 'runeRing',
+    benediction: 'blessing', cleanse: 'sparkle', aetheric_ward: 'shield', aetheric_inscription: 'rune', counterspell: 'counter', unravel: 'unravel', arcane_burst: 'burst', arcane_circle: 'runeRing', aether_drift: 'drift',
     fireball: 'flameBall', fire_nova: 'nova', ember_bloom: 'bloom', flame_lance: 'flameLance', warmth_aura: 'heartFlame', flame_wall: 'flameWall', fire_rain: 'meteor',
     arc_bolt: 'bolt', thunder_clap: 'thunder', lightning_lance: 'zapLance', chain_lightning: 'chain', static_field: 'staticF',
     shadow_veil: 'veil', void_pulse: 'voidRings', hush: 'hush', eclipse_mark: 'eclipse', shadow_bolt: 'shadowBolt', life_drain: 'drain',
