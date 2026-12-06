@@ -8,7 +8,7 @@ import { sfx } from '../engine/sfx.js';
 // basket (tap again for more, − / + on the ledger), read the totals and your purse after the trade, then confirm.
 // Selling pays for buying in the same trade.
 import '@fontsource/im-fell-english/400.css';
-import { items as itemRules, economy as E, stations as St } from '@rules';
+import { items as itemRules, economy as E, stations as St, weapons as weaponRules } from '@rules';
 import { itemIconSVG, kindOf } from './itemIcons.js';
 
 const { ITEMS, MERCHANT_CATALOG, CATALOGS, alreadyLearned } = itemRules;
@@ -19,47 +19,62 @@ export function createShop({ stats, hud, save }) {
     const buyPrice = e => Math.ceil(E.shopPrice(e, bias) * priceK());   // (an Outlander pays more: game/outsider.js)
     const css = document.createElement('style');
     css.textContent = `
-#shop { position: fixed; inset: 0; z-index: 9; display: none; place-items: center; background: #05060ad0; font-family: 'IM Fell English', Georgia, serif; color: #f1e4c8; }
+#shop { position: fixed; inset: 0; z-index: 9; display: none; place-items: center; background: #05060ac8; font-family: 'IM Fell English', Georgia, serif; color: #f1e4c8; }
 #shop.open { display: grid; }
-#shop .counter { position: relative; display: grid; grid-template-rows: auto 1fr; width: min(1080px, 97vw); height: min(640px, calc(100vh - 24px)); box-sizing: border-box; padding: 12px 14px 14px;
-  border-radius: 16px; background: radial-gradient(ellipse at 30% 20%, #5a3a22, #3a2214 60%, #24140a); box-shadow: 0 12px 40px #000c, inset 0 0 0 3px #24140a, inset 0 0 0 5px #8a5a32; }
-#shop .head { display: flex; align-items: center; gap: 10px; padding: 0 50px 8px 6px; flex-wrap: wrap; }
-#shop h2 { margin: 0; font-weight: normal; font-size: calc(25px * var(--ui, 1)); color: #f3d88b; }
-#shop .chip { display: inline-flex; align-items: center; gap: 6px; font-size: calc(15px * var(--ui, 1)); padding: 3px 10px; border-radius: 12px; background: #0004; border: 1px solid #c8965a55; }
-#shop .coin { width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff2b0, #d8a030 60%, #8a5a10); }
+#shop .counter { position: relative; display: grid; grid-template-rows: auto 1fr; width: min(920px, 96vw); height: min(560px, calc(100vh - 20px)); box-sizing: border-box; padding: 10px 12px 12px;
+  border-radius: 14px; background: radial-gradient(ellipse at 30% 20%, #4e3220, #34200f 60%, #22130a); box-shadow: 0 12px 40px #000c, inset 0 0 0 2px #24140a, inset 0 0 0 4px #8a5a3288; }
+#shop .head { display: flex; align-items: center; gap: 8px; padding: 0 44px 6px 4px; flex-wrap: wrap; }
+#shop h2 { margin: 0 6px 0 0; font-weight: normal; font-size: calc(20px * var(--ui, 1)); color: #f3d88b; }
+#shop .chip { display: inline-flex; align-items: center; gap: 5px; font: calc(13px * var(--ui, 1)) Georgia, serif; padding: 2px 8px; border-radius: 10px; background: #0004; border: 1px solid #c8965a44; }
+#shop .coin { width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff2b0, #d8a030 60%, #8a5a10); }
 #shop .coin.glint { background: radial-gradient(circle at 35% 35%, #e0f8ff, #6ac8e8 60%, #2a6a8a); }
-#shop .close { position: absolute; right: 10px; top: 8px; width: 40px; height: 40px; border-radius: 50%; border: 0; cursor: pointer; color: #f4d8b0; font: bold 16px Georgia, serif; z-index: 2;
+#shop .close { position: absolute; right: 8px; top: 6px; width: 34px; height: 34px; border-radius: 50%; border: 0; cursor: pointer; color: #f4d8b0; font: bold 14px Georgia, serif; z-index: 2;
   background: radial-gradient(circle at 40% 35%, #b8342a, #6a1410); box-shadow: 0 2px 6px #000a; }
-#shop .cols { display: grid; grid-template-columns: 1fr 1fr minmax(240px, 320px); gap: 12px; min-height: 0; }
-#shop .col { min-height: 0; overflow: auto; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: #c8965a66 transparent; }
-#shop h3 { margin: 2px 0 6px; font-weight: normal; font-style: italic; font-size: calc(16px * var(--ui, 1)); color: #e8c890; }
-#shop .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(60px * var(--ui, 1)), 1fr)); gap: 7px; }
-#shop .ware { position: relative; cursor: pointer; }
+#shop .cols { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(240px, 280px); gap: 10px; min-height: 0; }
+#shop .col { min-height: 0; overflow: auto; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: #c8965a66 transparent; padding: 3px; }
+#shop .side { display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+#shop h3 { margin: 0 0 5px; font-weight: normal; font-style: italic; font-size: calc(14px * var(--ui, 1)); color: #d8b878; }
+#shop h3 + .grid { margin-bottom: 10px; }
+#shop .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(44px * var(--ui, 1)), 1fr)); gap: 6px 5px; }
+#shop .ware { position: relative; cursor: pointer; outline: none; border-radius: 6px; }
 #shop .ware .iicon { width: 100%; aspect-ratio: 1; display: block; }
-#shop .ware .p { display: block; text-align: center; font: calc(13px * var(--ui, 1)) Georgia, serif; color: #f1e4c8; margin-top: 2px; white-space: nowrap; }
-#shop .ware .n { position: absolute; left: 3px; top: 2px; font: bold calc(13px * var(--ui, 1)) Georgia, serif; color: #fff4dc; text-shadow: 0 1px 2px #000; }
-#shop .ware .in { position: absolute; right: -4px; top: -4px; min-width: 20px; height: 20px; border-radius: 10px; background: #b8301a; color: #fff4dc; font: bold 12px Georgia, serif; display: grid; place-items: center; box-shadow: 0 0 0 2px #24140a; }
-#shop .ware.poor .iicon { opacity: .45; }
-#shop .ware.sel .iicon { box-shadow: 0 0 0 3px #f3d88b; border-radius: 4px; }
-#shop .none { font-family: 'IM Fell English', Georgia, serif; font-style: italic; font-size: calc(16px * var(--ui, 1)); color: #d8c09a; }
-#shop .ledger { border-radius: 10px; padding: 10px 12px; background: radial-gradient(ellipse at 50% 30%, #f6ead0, #e6d3a8 80%, #d8c08e); color: #2e2010; box-shadow: inset 0 0 18px #8a6a3a55; min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; }
-#shop .ledger h4 { margin: 6px 0 2px; font-weight: normal; font-style: italic; font-size: calc(16px * var(--ui, 1)); color: #6a3a1a; border-bottom: 1px solid #8a6a3a55; }
-#shop .about { font-family: 'IM Fell English', Georgia, serif; font-style: italic; font-size: calc(15px * var(--ui, 1)); color: #4a3a2a; line-height: 1.1; min-height: 2.2em; }
-#shop .about b { font-family: 'IM Fell English', Georgia, serif; font-weight: normal; color: #3a1e0a; font-size: calc(17px * var(--ui, 1)); }
-#shop .line { display: flex; align-items: center; gap: 6px; padding: 3px 0; font-size: calc(15px * var(--ui, 1)); }
+#shop .ware .p { display: block; text-align: center; font: calc(11.5px * var(--ui, 1)) Georgia, serif; color: #e8d8b8; margin-top: 1px; white-space: nowrap; overflow: hidden; }
+#shop .ware .n { position: absolute; left: 3px; top: 1px; font: bold calc(11.5px * var(--ui, 1)) Georgia, serif; color: #fff4dc; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+#shop .ware .in { position: absolute; right: -3px; top: -3px; min-width: 17px; height: 17px; padding: 0 3px; box-sizing: border-box; border-radius: 9px; background: #b8301a; color: #fff4dc; font: bold 11px Georgia, serif; display: grid; place-items: center; box-shadow: 0 0 0 2px #24140a; }
+#shop .ware .up { position: absolute; right: 2px; bottom: 15px; font: bold 12px Georgia, serif; color: #8ae86a; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+#shop .ware.poor .iicon { opacity: .4; }
+#shop .ware.sel .iicon, #shop .ware:hover .iicon { box-shadow: 0 0 0 2px #f3d88b, 0 0 10px #f3d88b77; border-radius: 4px; }
+#shop .none { font-style: italic; font-size: calc(14px * var(--ui, 1)); color: #c8b08a; }
+#shop .paper { border-radius: 9px; padding: 8px 10px; background: radial-gradient(ellipse at 50% 30%, #f4e8cc, #e4d0a4 80%, #d6be8c); color: #2e2010; box-shadow: inset 0 0 14px #8a6a3a55; }
+#shop .look { flex: 0 1 auto; max-height: 55%; overflow: auto; scrollbar-width: thin; }
+#shop .look .top { display: flex; gap: 8px; align-items: center; }
+#shop .look .big { width: calc(44px * var(--ui, 1)); height: calc(44px * var(--ui, 1)); flex: none; } #shop .look .big .iicon { width: 100%; height: 100%; }
+#shop .look .name { font-size: calc(17px * var(--ui, 1)); line-height: 1.05; }
+#shop .look .kind { font-style: italic; font-size: calc(12.5px * var(--ui, 1)); color: #6a4a2a; }
+#shop .look .desc { font-style: italic; font-size: calc(13.5px * var(--ui, 1)); line-height: 1.12; margin: 5px 0 4px; color: #3a2a1a; }
+#shop .look .row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 3px 0; font-size: calc(12.5px * var(--ui, 1)); }
+#shop .look .st { font: calc(12px * var(--ui, 1)) Georgia, serif; padding: 0 6px; border-radius: 8px; background: #3a2a1a14; border: 1px solid #6a4a2a44; }
+#shop .look .st.up { color: #24601a; background: #3a8a2a1c; border-color: #3a8a2a66; } #shop .look .st.down { color: #9a2a14; background: #b8301a14; border-color: #b8301a55; }
+#shop .look .vs { font-style: italic; color: #6a4a2a; }
+#shop .look .cost { font: calc(13px * var(--ui, 1)) Georgia, serif; color: #4a2a10; margin-top: 4px; }
+#shop .look .hint { font-style: italic; font-size: calc(13.5px * var(--ui, 1)); color: #6a4a2a; }
+#shop .ledger { flex: 1 1 0; min-height: 96px; overflow: auto; display: flex; flex-direction: column; scrollbar-width: thin; }
+#shop .ledger h4 { margin: 2px 0 2px; font-weight: normal; font-style: italic; font-size: calc(13.5px * var(--ui, 1)); color: #6a3a1a; border-bottom: 1px solid #8a6a3a55; }
+#shop .line { display: flex; align-items: center; gap: 4px; padding: 1px 0; font-size: calc(13px * var(--ui, 1)); }
 #shop .line .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#shop .line .amt { font-family: Georgia, serif; white-space: nowrap; }
-#shop .step { width: 26px; height: 26px; border-radius: 6px; border: 1px solid #8a6a3a88; background: #fff8; color: #3a2010; font: bold 15px Georgia, serif; cursor: pointer; padding: 0; line-height: 1; }
-#shop .qty { min-width: 1.4em; text-align: center; font-family: Georgia, serif; }
-#shop .tot { margin-top: 8px; padding-top: 6px; border-top: 2px solid #8a6a3a77; font-size: calc(15px * var(--ui, 1)); }
-#shop .tot .r { display: flex; justify-content: space-between; } #shop .tot .r.after { font-size: calc(16px * var(--ui, 1)); color: #3a1e0a; }
-#shop .warn { font-family: 'IM Fell English', Georgia, serif; font-style: italic; font-size: calc(15px * var(--ui, 1)); color: #a8301a; margin-top: 4px; }
-#shop .acts { margin-top: auto; padding: 8px 0 2px; display: flex; flex-direction: column; gap: 6px; position: sticky; bottom: -10px; background: linear-gradient(transparent, #e2cfa2 22%); }   /* Confirm stays in reach on a long basket */
-#shop .ledger button.go { font: calc(17px * var(--ui, 1)) 'IM Fell English', Georgia, serif; padding: 9px 12px; border-radius: 8px; cursor: pointer; color: #fff0d0; border: 1px solid #4a1e0a; background: linear-gradient(#8a3a1a, #5a200c); }
+#shop .line .amt { font-family: Georgia, serif; white-space: nowrap; font-size: calc(12.5px * var(--ui, 1)); }
+#shop .step { width: 22px; height: 22px; border-radius: 5px; border: 1px solid #8a6a3a88; background: #fff8; color: #3a2010; font: bold 13px Georgia, serif; cursor: pointer; padding: 0; line-height: 1; }
+#shop .qty { min-width: 1.3em; text-align: center; font: calc(12.5px * var(--ui, 1)) Georgia, serif; }
+#shop .tot { margin-top: 5px; padding-top: 4px; border-top: 2px solid #8a6a3a66; font-size: calc(13px * var(--ui, 1)); }
+#shop .tot .r { display: flex; justify-content: space-between; } #shop .tot .r.after { color: #3a1e0a; }
+#shop .warn { font-style: italic; font-size: calc(13px * var(--ui, 1)); color: #a8301a; margin-top: 3px; }
+#shop .acts { margin-top: auto; padding-top: 6px; display: flex; gap: 6px; position: sticky; bottom: -8px; padding-bottom: 2px; background: linear-gradient(transparent, #e0cca0 30%); }   /* Confirm always in reach */
+#shop .ledger button.go { flex: 1; font: calc(15px * var(--ui, 1)) 'IM Fell English', Georgia, serif; padding: 7px 10px; border-radius: 7px; cursor: pointer; color: #fff0d0; border: 1px solid #4a1e0a; background: linear-gradient(#8a3a1a, #5a200c); }
 #shop .ledger button.go[disabled] { opacity: .45; cursor: default; }
-#shop .ledger button.ghost { font: calc(15px * var(--ui, 1)) 'IM Fell English', Georgia, serif; padding: 6px 10px; border-radius: 8px; cursor: pointer; color: #3a2010; background: #fff6; border: 1px solid #8a6a3a88; }
-#shop .done { font-family: 'IM Fell English', Georgia, serif; font-style: italic; font-size: calc(16px * var(--ui, 1)); color: #3a6a2a; }
-@media (max-width: 760px) { #shop .cols { grid-template-columns: 1fr; } #shop .col { overflow: visible; } #shop .counter { height: auto; max-height: calc(100vh - 16px); overflow: auto; } }`;
+#shop .ledger button.ghost { font: calc(13px * var(--ui, 1)) 'IM Fell English', Georgia, serif; padding: 5px 8px; border-radius: 7px; cursor: pointer; color: #3a2010; background: #fff6; border: 1px solid #8a6a3a88; }
+#shop .done { font-style: italic; font-size: calc(13.5px * var(--ui, 1)); color: #3a6a2a; }
+@media (max-height: 500px) { #shop .counter { height: calc(100vh - 10px); } #shop .look .desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } }
+@media (max-width: 760px) { #shop .cols { grid-template-columns: 1fr 1fr; } #shop .side { grid-column: 1 / -1; } #shop .col { overflow: visible; } #shop .counter { height: auto; max-height: calc(100vh - 12px); overflow: auto; } }`;
     document.head.append(css);
     const root = document.createElement('div');
     root.id = 'shop';
@@ -133,61 +148,125 @@ export function createShop({ stats, hud, save }) {
         render();
     }
 
+    // ---- what you look at: the item under the pointer, the pad's ring or the last tap, and how it compares with
+    // what you wear (2026-12-06, the user: "I want to see what is the item I'm highlighting, for equipable I need
+    // possible compare") ----
+    const STAT = { strength: 'STR', intelligence: 'INT', stamina: 'STA', agility: 'AGI', maxHealth: 'Health', maxMana: 'Mana', defense: 'Defence', speed: 'Speed' };
+    const { WEAPON_TYPES, typeOf } = weaponRules;
+    function wornSlots(def) {   // where it would go, and so what it would replace
+        if (!def?.slot) return [];
+        if (def.slot === 'accessory') return ['accessory1', 'accessory2'];
+        if (def.slot === 'weapon') { const h = WEAPON_TYPES[typeOf(def)]?.hands; return h === 'off' ? ['offHand'] : h === 2 ? ['weapon'] : ['weapon', 'offHand']; }
+        return [def.slot];
+    }
+    // the numbers that matter: its stats, and for a weapon how hard and how fast it hits
+    function numbers(def) {
+        const n = { ...(def?.stats ?? {}) };
+        if (def?.slot === 'weapon') { const W = WEAPON_TYPES[typeOf(def)]; if (W) { n.hits = Math.round(W.dmgMult * 100); n.swing = W.cooldown; } }
+        return n;
+    }
+    const LABEL = { ...STAT, hits: 'hits %', swing: 'ms a swing' };
+    const better = (k, d) => (k === 'swing' ? -d : d) > 0;
+    function compareTo(def) {   // [{ name, deltas: [[key, delta]] }] per worn thing it would replace; [] when it is not worn
+        const out = [], mine = numbers(def);
+        for (const sl of wornSlots(def)) {
+            const id = stats.equipment[sl], w = id && ITEMS[id];
+            if (sl === 'offHand' && def.slot === 'weapon' && w && w.slot !== 'weapon' && WEAPON_TYPES[typeOf(def)]?.hands !== 'off') continue;   /* (a shield in the left hand: a sword is not its rival) */
+            if (!w) { out.push({ name: null, slot: sl, deltas: Object.entries(mine).filter(([k, v]) => v && k !== 'swing' && k !== 'hits') }); continue; }
+            const theirs = numbers(w), keys = new Set([...Object.keys(mine), ...Object.keys(theirs)]);
+            out.push({ name: w.name, same: id === def.id, slot: sl, deltas: [...keys].map(k => [k, (mine[k] ?? 0) - (theirs[k] ?? 0)]).filter(([, d]) => d) });
+        }
+        return out;
+    }
+    const isUpgrade = def => compareTo(def).some(r => r.name && !r.same && r.deltas.length && r.deltas.every(([k, d]) => better(k, d)));   /* (▲: better in every way than something you wear — an empty place would mark everything) */
+    let look = null, lookBox = null;
+    function fillLook() {
+        if (!lookBox) return;
+        lookBox.textContent = '';
+        const L = look ?? about;
+        if (!L) { lookBox.append(el('div', 'hint', 'Point at anything to see what it is; tap it to put it in the basket. Nothing changes hands until you confirm.')); return; }
+        const { def } = L, top = el('div', 'top'), big = el('div', 'big'), nm = el('div');
+        big.append(svg(itemIconSVG(def)));
+        const name = el('div', 'name', def.name); name.style.color = def.rarity && def.rarity !== 'common' ? { uncommon: '#2a7a1a', rare: '#1a5aa8', epic: '#7a2aa8', legendary: '#a8620a' }[def.rarity] ?? '' : '#3a1e0a';
+        nm.append(name, el('div', 'kind', kindOf(def)));
+        top.append(big, nm); lookBox.append(top);
+        if (def.description) lookBox.append(el('div', 'desc', def.description));
+        const own = numbers(def);
+        const mine = Object.entries(own).filter(([k, v]) => v && k !== 'hits' && k !== 'swing');
+        if (def.slot === 'weapon' && own.hits) { const r = el('div', 'row'); r.append(el('span', 'st', `hits ${own.hits}%`), el('span', 'st', `${own.swing} ms a swing`)); for (const [k, v] of mine) r.append(el('span', 'st', `${v > 0 ? '+' : ''}${v} ${LABEL[k] ?? k}`)); lookBox.append(r); }
+        else if (mine.length) { const r = el('div', 'row'); for (const [k, v] of mine) r.append(el('span', 'st', `${v > 0 ? '+' : ''}${v} ${LABEL[k] ?? k}`)); lookBox.append(r); }
+        for (const c of compareTo(def)) {
+            const r = el('div', 'row');
+            if (c.same) { r.append(el('span', 'vs', 'You wear this one.')); lookBox.append(r); continue; }
+            r.append(el('span', 'vs', c.name ? `vs ${c.name}:` : `${c.slot === 'offHand' ? 'In the empty left hand' : c.slot.startsWith('accessory') ? 'A free accessory place' : 'Nothing worn there'}:`));
+            if (!c.deltas.length) r.append(el('span', 'st', 'no different'));
+            for (const [k, d] of c.deltas) r.append(el('span', `st ${better(k, d) ? 'up' : 'down'}`, `${d > 0 ? '+' : '−'}${Math.abs(d)} ${LABEL[k] ?? k}`));
+            lookBox.append(r);
+        }
+        lookBox.append(el('div', 'cost', `${L.text}${owned(def.id) ? ` · you have ${owned(def.id)}` : ''}`));
+    }
+    const show = info => { look = info; fillLook(); };
+
     // ---- the counter ----
-    function tile(def, { priceText, count, inBasket, poor, onTap, sel }) {
-        const t = el('div', `ware${poor ? ' poor' : ''}${sel ? ' sel' : ''}`);
+    function tile(def, { key, priceText, count, inBasket, poor, onTap, info }) {
+        const t = el('div', `ware${poor ? ' poor' : ''}${(look ?? about)?.key === key ? ' sel' : ''}`);
         t.append(svg(itemIconSVG(def)));
         if (count > 1) t.append(el('span', 'n', `${count}`));
         if (inBasket) t.append(el('span', 'in', `${inBasket}`));
+        if (def.slot && isUpgrade(def)) t.append(el('span', 'up', '▲'));
         t.append(el('span', 'p', priceText));
-        t.title = def.name;
-        t.onclick = onTap;
+        t.title = def.name; t.tabIndex = -1; t.dataset.k = key;
+        // (the pad's ring focuses it — engine/padnav.js — and the pointer hovers it: either shows it on the ledger)
+        t.onfocus = t.onmouseenter = () => { root.querySelectorAll('.ware.sel').forEach(e => e.classList.remove('sel')); t.classList.add('sel'); show(info); };
+        t.addEventListener('navfocus', t.onfocus);
+        t.onclick = () => { about = info; look = null; onTap(); };
         return t;
     }
     function render() {
-        root.textContent = '';
+        const fk = root.contains(document.activeElement) ? document.activeElement.dataset?.k : null;   // (the pad's place: kept through the redraw)
+        root.textContent = ''; look = null;
         const C = el('div', 'counter');
         const close = el('button', 'close', '✕'); close.title = 'Close'; close.onclick = () => toggle();
         const head = el('div', 'head');
         head.append(el('h2', null, title));
         for (const c of ['gold', 'glint']) { const ch = el('span', 'chip'); ch.append(el('span', `coin${c === 'glint' ? ' glint' : ''}`), document.createTextNode(`${stats[c] ?? 0} ${c}`)); head.append(ch); }
         C.append(head);
-        const cols = el('div', 'cols'), wares = el('div', 'col'), bag = el('div', 'col'), side = el('div', 'col');
+        const cols = el('div', 'cols'), wares = el('div', 'col'), bag = el('div', 'col'), side = el('div', 'col side');
         // The merchant's wares.
-        wares.append(el('h3', null, 'Wares — tap to add to the basket'));
+        wares.append(el('h3', null, 'Their wares'));
         const g1 = el('div', 'grid');
         for (const e of catalog()) {
             const def = ITEMS[e.id], cost = buyPrice(e), k = entryKey(e);
-            g1.append(tile(def, { priceText: price(cost, e.currency), count: e.qty ?? 1, inBasket: basket.buy.get(k), poor: (stats[e.currency] ?? 0) < cost, sel: about?.key === k,
-                onTap: () => { basket.buy.set(k, (basket.buy.get(k) ?? 0) + 1); about = { def, key: k, text: `${price(cost, e.currency)} each` }; done = ''; render(); } }));
+            g1.append(tile(def, { key: k, priceText: price(cost, e.currency), count: e.qty ?? 1, inBasket: basket.buy.get(k), poor: (stats[e.currency] ?? 0) < cost,
+                info: { def, key: k, text: `Costs ${price(cost, e.currency)}${(e.qty ?? 1) > 1 ? ` for ${e.qty}` : ''}` },
+                onTap: () => { basket.buy.set(k, (basket.buy.get(k) ?? 0) + 1); done = ''; render(); } }));
         }
         wares.append(g1);
         // Your satchel.
-        bag.append(el('h3', null, 'Your satchel — tap to sell'));
+        bag.append(el('h3', null, 'Your satchel'));
         const g2 = el('div', 'grid'), seen = new Set();
         for (const it of stats.inventory) {
             const def = ITEMS[it.id];
             if (!def?.sellPrice || seen.has(it.id)) continue;
             seen.add(it.id);
-            const have = owned(it.id), inB = basket.sell.get(it.id) ?? 0;
-            g2.append(tile(def, { priceText: price(def.sellPrice, E.itemCurrency(it.id)), count: have, inBasket: inB, poor: inB >= have, sel: about?.key === `s|${it.id}`,
-                onTap: () => { if (inB < have) basket.sell.set(it.id, inB + 1); about = { def, key: `s|${it.id}`, text: `they pay ${price(def.sellPrice, E.itemCurrency(it.id))} each` }; done = ''; render(); } }));
+            const have = owned(it.id), inB = basket.sell.get(it.id) ?? 0, k = `s|${it.id}`;
+            g2.append(tile(def, { key: k, priceText: price(def.sellPrice, E.itemCurrency(it.id)), count: have, inBasket: inB, poor: inB >= have,
+                info: { def, key: k, text: `They pay ${price(def.sellPrice, E.itemCurrency(it.id))} each` },
+                onTap: () => { if (inB < have) basket.sell.set(it.id, inB + 1); done = ''; render(); } }));
         }
         bag.append(g2);
         if (!seen.size) bag.append(el('div', 'none', 'Nothing they would buy.'));
         if (buyback.length) {
-            bag.append(el('h3', null, 'Buy back what you sold'));
+            bag.append(el('h3', null, 'Buy back'));
             const g3 = el('div', 'grid');
-            buyback.forEach((s, i) => { const def = ITEMS[s.id]; if (def) g3.append(tile(def, { priceText: price(s.price, s.currency), inBasket: basket.rebuy.has(i) ? 1 : 0, poor: (stats[s.currency] ?? 0) < s.price,
+            buyback.forEach((s, i) => { const def = ITEMS[s.id]; if (def) g3.append(tile(def, { key: `b|${i}`, priceText: price(s.price, s.currency), inBasket: basket.rebuy.has(i) ? 1 : 0, poor: (stats[s.currency] ?? 0) < s.price,
+                info: { def, key: `b|${i}`, text: `Yours again for ${price(s.price, s.currency)}` },
                 onTap: () => { basket.rebuy.has(i) ? basket.rebuy.delete(i) : basket.rebuy.add(i); done = ''; render(); } })); });
             bag.append(g3);
         }
-        // The ledger: the basket, the totals, the purse after the trade.
-        const L = el('div', 'ledger');
-        const ab = el('div', 'about');
-        if (about) { ab.append(el('b', null, about.def.name), document.createTextNode(` — ${kindOf(about.def)}. ${about.def.description ?? ''} (${about.text})`)); }
-        else ab.textContent = 'Tap anything to put it in the basket; the trade happens only when you confirm it.';
-        L.append(ab);
+        // The side: what you look at, then the basket, the totals and the purse after the trade.
+        lookBox = el('div', 'paper look'); fillLook();
+        const L = el('div', 'paper ledger');
         const cat = new Map(catalog().map(e => [entryKey(e), e]));
         const line = (name, n, amount, minus, plus) => {
             const r = el('div', 'line');
@@ -200,7 +279,7 @@ export function createShop({ stats, hud, save }) {
             L.append(el('h4', null, 'Buying'));
             for (const [k, n] of basket.buy) { const e = cat.get(k); if (!e) continue; L.append(line(ITEMS[e.id].name + ((e.qty ?? 1) > 1 ? ` (×${e.qty})` : ''), n, `− ${price(buyPrice(e) * n, e.currency)}`,
                 () => (n > 1 ? basket.buy.set(k, n - 1) : basket.buy.delete(k)), () => basket.buy.set(k, n + 1))); }
-            for (const i of basket.rebuy) { const s = buyback[i]; if (s) L.append(line(`${ITEMS[s.id]?.name ?? s.id} (buy back)`, 1, `− ${price(s.price, s.currency)}`, () => basket.rebuy.delete(i), () => {})); }
+            for (const i of basket.rebuy) { const s = buyback[i]; if (s) L.append(line(`${ITEMS[s.id]?.name ?? s.id} (back)`, 1, `− ${price(s.price, s.currency)}`, () => basket.rebuy.delete(i), () => {})); }
         }
         if (basket.sell.size) {
             L.append(el('h4', null, 'Selling'));
@@ -208,30 +287,32 @@ export function createShop({ stats, hud, save }) {
                 () => (n > 1 ? basket.sell.set(id, n - 1) : basket.sell.delete(id)), () => basket.sell.set(id, Math.min(owned(id), n + 1))));
         }
         const T = totals();
+        if (T.empty && !done) L.append(el('div', 'none', 'The basket is empty.'));
         if (!T.empty) {
             const tot = el('div', 'tot');
             for (const c of ['gold', 'glint']) {
                 if (!T.cost[c] && !T.gain[c]) continue;
                 const net = T.gain[c] - T.cost[c], r = el('div', 'r');
-                r.append(el('span', null, `${c[0].toUpperCase() + c.slice(1)}: ${T.cost[c] ? `pay ${T.cost[c]}` : ''}${T.cost[c] && T.gain[c] ? ', ' : ''}${T.gain[c] ? `receive ${T.gain[c]}` : ''}`), el('span', null, `${net >= 0 ? '+' : '−'}${Math.abs(net)} ${CUR[c].mark}`));
-                const a = el('div', 'r after'); a.append(el('span', null, `You will have`), el('span', null, `${T.after[c]} ${c}`));
+                r.append(el('span', null, `${c[0].toUpperCase() + c.slice(1)}${T.cost[c] ? ` −${T.cost[c]}` : ''}${T.gain[c] ? ` +${T.gain[c]}` : ''}`), el('span', null, `${net >= 0 ? '+' : '−'}${Math.abs(net)} ${CUR[c].mark}`));
+                const a = el('div', 'r after'); a.append(el('span', null, `Then you have`), el('span', null, `${T.after[c]} ${c}`));
                 tot.append(r, a);
             }
             L.append(tot);
             const poorIn = ['gold', 'glint'].filter(c => T.after[c] < 0);
             if (poorIn.length) L.append(el('div', 'warn', `Not enough ${poorIn.join(' or ')} — sell something, or take something out.`));
-            else if (T.need > T.room) L.append(el('div', 'warn', `Your satchel has room for ${Math.max(0, T.room)} more — some of this may not fit.`));
+            else if (T.need > T.room) L.append(el('div', 'warn', `Room for ${Math.max(0, T.room)} more in the satchel — some may not fit.`));
         }
         if (done) L.append(el('div', 'done', done));
         const acts = el('div', 'acts');
-        const go = el('button', 'go', T.empty ? 'The basket is empty' : 'Confirm the trade'); go.disabled = T.empty || T.after.gold < 0 || T.after.glint < 0; go.onclick = confirm;
+        const go = el('button', 'go', 'Confirm the trade'); go.disabled = T.empty || T.after.gold < 0 || T.after.glint < 0; go.onclick = confirm;
         acts.append(go);
-        if (!T.empty) { const clr = el('button', 'ghost', 'Empty the basket'); clr.onclick = () => { basket.buy.clear(); basket.sell.clear(); basket.rebuy.clear(); render(); }; acts.append(clr); }
+        if (!T.empty) { const clr = el('button', 'ghost', 'Empty'); clr.title = 'Empty the basket'; clr.onclick = () => { basket.buy.clear(); basket.sell.clear(); basket.rebuy.clear(); render(); }; acts.append(clr); }
         L.append(acts);
-        side.append(L);
+        side.append(lookBox, L);
         cols.append(wares, bag, side);
         C.append(cols, close);
         root.append(C);
+        if (fk) { const t = [...root.querySelectorAll('[data-k]')].find(e => e.dataset.k === fk); t?.focus({ preventScroll: true }); }
     }
 
     function openFor(npc, mapBias = 'neutral') {

@@ -19,7 +19,7 @@ export function createPadNav() {
     function setFocus(e) {
         focus?.classList.remove('padfocus');
         focus = e;
-        if (e) { e.classList.add('padfocus'); e.scrollIntoView?.({ block: 'nearest' }); if (e.focus) e.focus({ preventScroll: true }); }
+        if (e) { e.classList.add('padfocus'); e.scrollIntoView?.({ block: 'nearest' }); if (e.focus) e.focus({ preventScroll: true }); e.dispatchEvent(new CustomEvent('navfocus')); }   /* (navfocus: a menu shows what the ring is on — the shop's item card) */
     }
     function move(list, dx, dy) {
         if (!focus || !list.includes(focus)) return setFocus(list[0] ?? null);
