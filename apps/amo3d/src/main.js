@@ -17,7 +17,7 @@ import { createRenderer } from './engine/renderer.js';
 import { createTeleport } from './game/teleport.js';
 import { createOrbitCamera } from './engine/camera.js';
 import { createInput } from './engine/input.js';
-import { createTouchControls } from './engine/touch.js';
+import { createTouchControls, createGameMenu } from './engine/touch.js';
 import { createMapManager } from './engine/maps.js';
 import { createPerf } from './engine/perf.js';
 import { startLoop } from './engine/loop.js';
@@ -199,6 +199,7 @@ const { renderer, camera } = createRenderer(quality);
 const cam = createOrbitCamera(camera);
 const input = createInput({ canvas: renderer.domElement, cam });
 createTouchControls({ input, cam });
+const gameMenu = createGameMenu({ input });   /* (the MENU sheet: touch MENU, the gamepad's Start) */
 utilBtn = document.querySelector('#touch .blink');
 const perf = createPerf(renderer, quality);
 perf.extra = () => { const s = world.current?.streamStats?.(); return s ? `tiles ${s.tiles}${s.queue ? ' (+' + s.queue + ')' : ''} · build ${s.lastMs} ms` : ''; };
@@ -694,7 +695,22 @@ stats.onSpellEvent((id, lvl, isNew) => {
     hud.banner(isNew ? `New spell — ${sp.name}` : `${sp.name} — ${spellsAll.TIER_NAMES?.[lvl - 1] ?? `tier ${lvl}`}`);
     sfx.levelUp();
 });
-const options = createOptions({ quality, onQuality: name => { save(); setQualityName(name); location.reload(); },
+// The Options' Debug tab (2026-12-06, the user: "a debug menu in the options to set weather, time of day, and other
+// things like this"): the hour, the clock stopped, the weather, a full heal, gold, a level, a jump to any place
+const debugState = { freeze: false };
+const debugApi = {
+    get hour() { return clockRules.gameHour(stats.gameMinutes ?? clockRules.START_MINUTES); },
+    setHour(h) { stats.gameMinutes = Math.floor((stats.gameMinutes ?? 0) / 1440) * 1440 + Math.round(h * 60); },
+    get freeze() { return debugState.freeze; }, setFreeze(v) { debugState.freeze = !!v; },
+    get weather() { return weatherOverride || null; }, setWeather(w) { weatherOverride = w || null; },
+    WEATHERS: Object.entries(weatherRules.WEATHER),
+    heal() { stats.health = stats.maxHealth; stats.mana = stats.maxMana; stats.vigor = stats.maxVigor; stats.vigorWinded = false; hud.message('Healed and rested.'); },
+    gold(n) { stats.gold = (stats.gold ?? 0) + n; hud.message(`+${n} gold`); },
+    levelUp() { stats.gainXp(Math.max(1, (stats.xpToNextLevel ?? 100) - (stats.xp ?? 0))); },
+    places() { const w = world.current?.id === 'nythoria' ? world.current : world.maps?.eldoria; return Object.keys(w?.spawns ?? {}).filter(k => k.startsWith('place:')).map(k => [`${w.id}|${k}`, k.slice(6)]).sort((a, b) => a[1].localeCompare(b[1])); },   /* (every place of the lore: the world's place: spawns) */
+    go(key) { const [mid, sp] = key.split('|'); world.enter(mid, sp); hud.banner(sp.slice(6)); },
+};
+const options = createOptions({ quality, debug: debugApi, onQuality: name => { save(); setQualityName(name); location.reload(); },
     onApply: (name, tw) => { save(); setQualityName(name); setTweaks(tw); location.reload(); },   /* a preset, then its tweaks (setQualityName clears them) */
     onFps: v => perf.set(v), onOnline: v => (v ? net.connect() : net.disconnect()), onlineHero: () => ({ name: settings.onlineName || HERO_NAME, level: stats.level }) });
 if (settings.online) net.connect();
@@ -848,6 +864,7 @@ function tick(dt) {
     if (act.book) book.toggle(true);
     if (act.skillbook) skillBook.toggle(true);
     if (act.quit) pause.toggle(true);
+    if (act.menu) gameMenu.toggle();
     if (act.blink) thirdUse();   /* the class slot (H / touch / pad): Blink-Step, Drift, Sight, Tear… or the class's abilities */
     if (act.shift && !player.state.dead) {   // the change: human ↔ wolf
         if (!WEREWOLF) hud.message('Only the Guardians of the Wild can take the wolf form.');
@@ -873,11 +890,14 @@ function tick(dt) {
     if (act.chat) net.openChat();
     net.update(dt, camera);
     for (const h of world.current.hittables ?? []) if (h.engaged) codex.seen(h.kind === 'shadow' ? 'mirror_shade' : h.kind);
-    const menuOpen = inventory.open || sheet.open || campfire.open || chests.open || mapView.open || travel.open || dialogue.open || shop.open || quests.open || codex.open || bountyBoard.open || options.open || book.open || skillBook.open || pause.open;
+    const menuOpen = inventory.open || sheet.open || campfire.open || chests.open || mapView.open || travel.open || dialogue.open || shop.open || quests.open || codex.open || bountyBoard.open || options.open || book.open || skillBook.open || pause.open || gameMenu.isOpen;
     if (menuOpen) { act.hotbar = -1; act.classFav = -1; act.skill = -1; act.tear = false; act.sight = false; act.strike = false; }   // the D-pad and buttons drive the menu, not the hotbar
     if (act.tear) travel.tear();
     if (act.classFav >= 0 && !player.state.dead) classSlot.useAt(act.classFav);   /* the D-pad: the class slot's four favourites */
     if (act.sight) sight.use();
+    for (const c of act.cycle) if (c.startsWith('cycleC')) { if (c.endsWith(':up')) classSlot.padUp(); else if (!menuOpen && !player.state.dead) classSlot.padDown(); }   /* the class slot's favourites on the pad (D-pad →) */
+    act.cycle = act.cycle.filter(c => !c.startsWith('cycleC'));
+    classSlot.padTick();
     if (settings.hands && !menuOpen && !player.state.dead) {
         act.skill = -1;
         for (const c of act.cycle) {   // 'cycleL:down' (key), 'cycleL:pad', 'cycleL:up'
@@ -907,7 +927,7 @@ function tick(dt) {
     dialogue.update(dt, camera, project);
     if (cine && !dialogue.open && !shop.open) cine = null;   // the talk is over: the camera goes back
     if (cine && dialogue.open) cineCamera(dt);
-    if (inventory.open || sheet.open || campfire.open || chests.open || mapView.open || travel.open || dialogue.open || shop.open || quests.open || codex.open || bountyBoard.open || options.open || book.open || skillBook.open || pause.open) { hud.update(dt, { stats, player: player.state, camera, spell: player.activeSpell() }); return; }   // paused
+    if (inventory.open || sheet.open || campfire.open || chests.open || mapView.open || travel.open || dialogue.open || shop.open || quests.open || codex.open || bountyBoard.open || options.open || book.open || skillBook.open || pause.open || gameMenu.isOpen) { hud.update(dt, { stats, player: player.state, camera, spell: player.activeSpell() }); return; }   // paused
     const map = world.current;
     // Gathering: G / Enter / tap the prompt — and gamepad A next to a node (instead of a hop).
     const pp = player.state.pos;
@@ -943,7 +963,7 @@ function tick(dt) {
         act.hop = false;
     }
     let lift = 0;
-    clockRules.advanceClock(stats, dt * 1000);
+    if (!debugState.freeze) clockRules.advanceClock(stats, dt * 1000);
     sight.update(dt); scent.update(dt);
     if (stats.spells) {   /* the Tear and the Sight are spells (Arcane): known as the abilities are — the Tear from the start, the Sight at its skill's level */
         if (!(stats.spells.aetheric_tear > 0)) stats.spells.aetheric_tear = 1;

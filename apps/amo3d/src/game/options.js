@@ -5,7 +5,7 @@ import { checkForUpdate, openDownload, latestKnown, lastError, VERSION } from '.
 import { PRESETS, getTweaks, setTweaks } from '../engine/quality.js';
 import { ACTIONS, HOLD_MS, mapFor, modeOf, bind, resetMap, padCapture, label as padLabel } from '../engine/padmap.js';
 
-export function createOptions({ quality, onQuality, onApply, onFps, onOnline, onlineHero = null }) {
+export function createOptions({ quality, onQuality, onApply, onFps, onOnline, onlineHero = null, debug = null }) {
     const css = document.createElement('style');
     css.textContent = `
 #options { position: fixed; inset: 0; z-index: 25; display: none; place-items: center; background: #05060acc; font-family: Georgia, serif; color: #eee6d2; }
@@ -56,7 +56,7 @@ export function createOptions({ quality, onQuality, onApply, onFps, onOnline, on
     let tw = getTweaks(), preset = quality.preset ?? quality.name, dirty = false;
     const cur = k => (k in tw ? tw[k] : PRESETS[preset][k]);
     const tweak = patch => { for (const [k, v] of Object.entries(patch)) { if (v === PRESETS[preset][k]) delete tw[k]; else tw[k] = v; } dirty = true; };
-    const TABS = [['graphics', 'Graphics'], ['display', 'Display'], ['sound', 'Sound'], ['gameplay', 'Gameplay'], ['camera', 'Camera'], ['online', 'Online'], ['controls', 'Controls'], ['about', 'About']];
+    const TABS = [['graphics', 'Graphics'], ['display', 'Display'], ['sound', 'Sound'], ['gameplay', 'Gameplay'], ['camera', 'Camera'], ['online', 'Online'], ['controls', 'Controls'], ['about', 'About'], ['debug', 'Debug']];
     let tab = (() => { try { return localStorage.getItem('amo3d.optTab') || 'graphics'; } catch { return 'graphics'; } })();
 
     function render() {
@@ -165,6 +165,33 @@ export function createOptions({ quality, onQuality, onApply, onFps, onOnline, on
         p.append(seg('Play online', [[false, 'Off'], [true, 'On']], !!settings.online, v => { setSetting('online', v); onOnline?.(v); }));
         p.append(el('div', 'note', 'Everyone on the same server sees each other, and the same sky. Start a server with npm run server on the host (AMO3D_TLS_KEY and AMO3D_TLS_CERT for a secure one).'));
 
+        }
+        if (T('debug') && debug) {   // (2026-12-06) for testing: the hour, the weather, a heal, gold, a level, a jump anywhere
+            p.append(el('h3', null, 'Time'));
+            const h = debug.hour;
+            p.append(seg('Time of day', [[6, 'Dawn'], [9, 'Morning'], [12, 'Noon'], [17, 'Afternoon'], [20, 'Dusk'], [0, 'Midnight']], [6, 9, 12, 17, 20, 0].find(x => Math.abs(x - h) < 0.5) ?? null, v => debug.setHour(v)));
+            { const row = el('div', 'row'), wrap = el('div', 'seg'), r = el('input'), v = el('span', 'val', `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60) % 60).padStart(2, '0')}`);
+              Object.assign(r, { type: 'range', min: 0, max: 23.75, step: 0.25, value: h });
+              r.oninput = () => { debug.setHour(+r.value); v.textContent = `${String(Math.floor(+r.value)).padStart(2, '0')}:${String(Math.round((+r.value % 1) * 60)).padStart(2, '0')}`; };
+              wrap.append(r, v); row.append(el('span', null, 'Hour'), wrap); p.append(row); }
+            p.append(seg('Clock', [[false, 'Running'], [true, 'Stopped']], debug.freeze, v => debug.setFreeze(v)));
+            p.append(el('h3', null, 'Weather'));
+            p.append(seg('Weather', [[null, 'Natural'], ...debug.WEATHERS], debug.weather, v => debug.setWeather(v)));
+            p.append(el('h3', null, 'Hero'));
+            p.append(seg('God mode', [[false, 'Off'], [true, 'On']], !!settings.god, v => setSetting('god', v)));
+            { const row = el('div', 'row'), s2 = el('div', 'seg');
+              for (const [t, fn] of [['Full heal', () => debug.heal()], ['+100 gold', () => debug.gold(100)], ['+1000 gold', () => debug.gold(1000)], ['Level up', () => debug.levelUp()]]) { const b = el('button', null, t); b.onclick = () => { fn(); render(); }; s2.append(b); }
+              row.append(el('span', null, 'Give'), s2); p.append(row); }
+            p.append(el('h3', null, 'Readouts'));
+            p.append(seg('FPS and counters', [[false, 'Off'], [true, 'On']], !!settings.showFps, v => { setSetting('showFps', v); onFps?.(v); }));
+            p.append(seg('Coordinates', [[false, 'Off'], [true, 'On']], !!settings.showCoords, v => setSetting('showCoords', v)));
+            const pl = debug.places();
+            if (pl.length) {
+                p.append(el('h3', null, 'Go to'));
+                const grid = el('div', 'seg'); grid.style.cssText = 'flex-wrap:wrap;gap:6px';
+                for (const [id, name] of pl) { const b = el('button', null, name); b.onclick = () => { toggle(false); debug.go(id); }; grid.append(b); }
+                p.append(grid);
+            }
         }
         if (T('about')) {
         // The app's version, and the newest release on GitHub (CI builds it from a tag; the download installs over this one).

@@ -16,36 +16,39 @@ export const ACTIONS = {
     hands: [
         A('hop', 'Hop / dodge', 'hop'), A('handR', 'Right hand (hold: aim)', 'handR', 'hand'), A('handL', 'Left hand (hold: aim)', 'handL', 'hand'),
         A('cycleR', 'Right hand: next favourite (hold: fan)', 'cycleR', 'cycle'), A('cycleL', 'Left hand: next favourite (hold: fan)', 'cycleL', 'cycle'),
-        A('sprint', 'Sprint (click: on / off)', 'sprint', 'state'), A('blink', 'Class slot (the one shown)', 'blink'), A('sight', 'Aether Sight', 'sight'),
-        A('inventory', 'Satchel', 'inventory'), A('sheet', 'Character', 'sheet'), A('camcycle', 'Camera distance', 'camcycle'), A('shift', "A werewolf's change", 'shift'),
+        A('sprint', 'Sprint (click: on / off)', 'sprint', 'state'), A('blink', 'Class slot (the one shown)', 'blink'), A('cycleC', 'Class slot: next favourite (hold: all four)', 'cycleC', 'cycle'), A('sight', 'Aether Sight', 'sight'),
+        A('inventory', 'Satchel', 'inventory'), A('book', 'Spellbook', 'book'), A('menu', 'Menu', 'menu'), A('map', 'Map', 'map'), A('sheet', 'Character', 'sheet'), A('camcycle', 'Camera distance', 'camcycle'), A('shift', "A werewolf's change", 'shift'),
         A('class0', 'Class slot ↑ (1st favourite)', 'class:0'), A('class1', 'Class slot → (2nd)', 'class:1'), A('class2', 'Class slot ↓ (3rd)', 'class:2'), A('class3', 'Class slot ← (4th)', 'class:3'),
         A('hotbar0', 'Hotbar 1', 'hotbar:0'), A('hotbar1', 'Hotbar 2', 'hotbar:1'), A('hotbar2', 'Hotbar 3', 'hotbar:2'), A('hotbar3', 'Hotbar 4', 'hotbar:3'),
     ],
     classic: [
         A('hop', 'Hop / dodge', 'hop'), A('cast', 'Cast (FIRE)', 'cast'), A('strike', 'Strike (HIT)', 'strike'), A('sprint', 'Sprint (click: on / off)', 'sprint', 'state'),
         A('skill0', 'Style skill 1', 'skill:0'), A('skill1', 'Style skill 2', 'skill:1'), A('skill2', 'Style skill 3', 'skill:2'),
-        A('blink', 'Class slot (the one shown)', 'blink'), A('sight', 'Aether Sight', 'sight'), A('inventory', 'Satchel', 'inventory'), A('sheet', 'Character', 'sheet'), A('camcycle', 'Camera distance', 'camcycle'),
+        A('blink', 'Class slot (the one shown)', 'blink'), A('cycleC', 'Class slot: next favourite (hold: all four)', 'cycleC', 'cycle'), A('sight', 'Aether Sight', 'sight'), A('inventory', 'Satchel', 'inventory'), A('book', 'Spellbook', 'book'), A('menu', 'Menu', 'menu'), A('map', 'Map', 'map'), A('sheet', 'Character', 'sheet'), A('camcycle', 'Camera distance', 'camcycle'),
         A('class0', 'Class slot ↑ (1st favourite)', 'class:0'), A('class1', 'Class slot → (2nd)', 'class:1'), A('class2', 'Class slot ↓ (3rd)', 'class:2'), A('class3', 'Class slot ← (4th)', 'class:3'),
         A('hotbar0', 'Hotbar 1', 'hotbar:0'), A('hotbar1', 'Hotbar 2', 'hotbar:1'), A('hotbar2', 'Hotbar 3', 'hotbar:2'), A('hotbar3', 'Hotbar 4', 'hotbar:3'),
     ],
 };
 const t = (b, hold = false) => ({ b, hold });
+// (2026-12-06, the user's layout: B the class slot, D-pad → its next favourite (hold: all four), A jump (and talk / use
+// beside someone or something), Start the menu, Back the map, the other D-pad directions the pinned items, X the
+// Spellbook, Y the Satchel; hold Y the Aether Sight, hold D-pad ↑ the 4th pin; the Character sheet is in the menu)
 export const DEFAULTS = {
-    hands: { hop: [t(0)], handR: [t(7), t(2)], handL: [t(6)], cycleR: [t(5)], cycleL: [t(4)], sprint: [t(10)], blink: [t(1), t(8)], sight: [t(3)],
-        inventory: [t(3, true)], sheet: [t(9)], camcycle: [t(11)], shift: [t(11, true)], class0: [t(12)], class1: [t(15)], class2: [t(13)], class3: [t(14)], hotbar0: [t(12, true)], hotbar1: [t(15, true)], hotbar2: [t(13, true)], hotbar3: [t(14, true)] },
-    classic: { hop: [t(0)], cast: [t(2), t(7)], strike: [t(1)], sprint: [t(4), t(10)], skill0: [t(5)], skill1: [t(6)], skill2: [t(11, true)], blink: [t(8)], sight: [t(3)],
-        inventory: [t(3, true)], sheet: [t(9)], camcycle: [t(11)], class0: [t(12)], class1: [t(15)], class2: [t(13)], class3: [t(14)], hotbar0: [t(12, true)], hotbar1: [t(15, true)], hotbar2: [t(13, true)], hotbar3: [t(14, true)] },
+    hands: { hop: [t(0)], handR: [t(7)], handL: [t(6)], cycleR: [t(5)], cycleL: [t(4)], sprint: [t(10)], blink: [t(1)], cycleC: [t(15)], sight: [t(3, true)],
+        inventory: [t(3)], book: [t(2)], menu: [t(9)], map: [t(8)], sheet: [], camcycle: [t(11)], shift: [t(11, true)], class0: [], class1: [], class2: [], class3: [],
+        hotbar0: [t(12)], hotbar1: [t(14)], hotbar2: [t(13)], hotbar3: [t(12, true)] },
+    classic: { hop: [t(0)], cast: [t(2), t(7)], strike: [t(1)], sprint: [t(10)], skill0: [t(5)], skill1: [t(6)], skill2: [t(11, true)], blink: [t(4)], cycleC: [t(15)], sight: [t(3, true)],
+        inventory: [t(3)], book: [], menu: [t(9)], map: [t(8)], sheet: [], camcycle: [t(11)], class0: [], class1: [], class2: [], class3: [],
+        hotbar0: [t(12)], hotbar1: [t(14)], hotbar2: [t(13)], hotbar3: [t(12, true)] },
 };
 
 const clone = o => JSON.parse(JSON.stringify(o));
 export const modeOf = two => (two ? 'hands' : 'classic');
 // The map in use for a mode: the saved one over the defaults (an action added later keeps its default)
-// (2026-12-06: the D-pad's taps went to the class slot's four favourites, the hotbar to holding it — a saved map that
-// still had the hotbar on the old tap defaults moves with it)
-const OLD_HOT = { hotbar0: 12, hotbar1: 15, hotbar2: 13, hotbar3: 14 };
+// (2026-12-06, the new layout) a map saved before it (no Menu in it) is set aside: its D-pad and face buttons were
+// the old ones and would clash with the new — Options › Controls shows the new layout to remap from
 export function mapFor(mode) {
-    const saved = { ...(settings.padmap?.[mode] ?? {}) };
-    for (const [id, b] of Object.entries(OLD_HOT)) if (saved[id]?.length === 1 && saved[id][0].b === b && !saved[id][0].hold && !saved.class0) saved[id] = [t(b, true)];
+    const raw = settings.padmap?.[mode] ?? {}, saved = raw.menu ? { ...raw } : {};
     return { ...clone(DEFAULTS[mode]), ...saved };
 }
 function save(mode, map) { setSetting('padmap', { ...(settings.padmap ?? {}), [mode]: map }); }
