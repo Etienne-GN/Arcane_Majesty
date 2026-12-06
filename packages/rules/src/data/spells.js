@@ -872,8 +872,23 @@ export const SPELLS = {
     // The Aetheric Tear and Aether Sight (2026-12-06, the user: "Aetheric tear should be a spell and should not be in the
     // menu like sight too") — spells now, in the Arcane pages, castable and favourable like any other. Their own rules
     // still run them (amo3d game/travel.js tear(), game/sight.js use()): mana, cooldown and tier come from there.
+    // Blink-Step (2026-12-06, the user: "blink should also be a spell"): the aether dash, now a spell too. The Blink-Step skill
+    // still teaches it and sets its tier (the spell mirrors the skill's level); player.js blink() runs it.
+    // utility: true — the movement and seeing spells go on the third spell button (the old BLINK button, touch; H on keys).
+    blink_step: {
+        id: 'blink_step', utility: true, short: 'BLINK',
+        name: 'Blink-Step',
+        element: 'arcane',
+        targetingType: 'self',
+        lore: "A step taken through the Aether instead of across the ground: Eldrin is here, then a few strides ahead where he faced, with a breath of nothing in between that no blade can find.",
+        passive: false,
+        manaCost: [8, 8, 8],      // (taken by player.js blink())
+        cooldown: [0, 0, 0],
+        learnFrom: ['skill'],
+        masteryThresholds: [999, 999],
+    },
     aetheric_tear: {
-        id: 'aetheric_tear',
+        id: 'aetheric_tear', utility: true, short: 'TEAR',
         name: 'Aetheric Tear',
         element: 'arcane',
         targetingType: 'self',
@@ -885,19 +900,19 @@ export const SPELLS = {
         masteryThresholds: [999, 999],
     },
     aether_sight: {
-        id: 'aether_sight',
+        id: 'aether_sight', utility: true, short: 'SIGHT',
         name: 'Aether Sight',
         element: 'arcane',
         targetingType: 'self',
         lore: "The second hand of the world, read on purpose: for a few seconds the edges go blue-violet, what hides is shown, illusions cast no shadow, and every creature near is slowed as if the moment had thickened round it.",
         passive: false,
-        manaCost: [0, 0, 0],      // (18 mana and a 14 s cooldown, taken by game/sight.js; its tier follows the Aetheric Sight skill)
+        manaCost: [18, 18, 18],   // (18 mana and a 14 s cooldown, taken by game/sight.js; its tier follows the Aetheric Sight skill)
         cooldown: [0, 0, 0],
         learnFrom: ['hermit'],
         masteryThresholds: [999, 999],
     },
     aether_drift: {
-        id: 'aether_drift',
+        id: 'aether_drift', utility: true, short: 'DRIFT',
         name: 'Aether Drift',
         element: 'arcane',
         targetingType: 'self',
@@ -1188,7 +1203,7 @@ export const SPELLS = {
     },
 
     tempest_step: {
-        id: 'tempest_step',
+        id: 'tempest_step', utility: true, short: 'DASH',
         name: 'Tempest Step',
         element: 'wind',
         targetingType: 'self',

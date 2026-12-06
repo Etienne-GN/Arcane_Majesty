@@ -91,6 +91,7 @@ const G = {
     tempest:   k => `<path d="M14 4 L20 10 L14 16 M20 10 H8" ${S(k, 1.6)}/><path d="M3 7 H8 M2 13 H6 M4 19 H10" ${S(k, 1.1)}/>`,
     cyclone:   k => `<path d="M3 4 H21 M5 8 H18 M7 12 H15 M9 16 H13 M11 20 H12" ${S(k, 1.5)}/><path d="M21 4 Q18 10 12 20" ${S(k, 1)}/>`,
     windWall:  k => `<circle cx="12" cy="12" r="8.5" ${S(k, 1.3)} stroke-dasharray="7 3"/><path d="M8 10 H14 Q17 10 16 8 M8 14 H16 Q18 14 17 16" ${S(k, 1.2)}/>`,
+    blink:     k => `<circle cx="7" cy="16" r="2.4" ${S(k, 1.1)}/><circle cx="25" cy="16" r="3" fill="${k}"/><path d="M10.5 16 H13 M15.5 16 H18 M20 16 H21.5 M7 11 V9 M7 21 V23" ${S(k, 1.3)}/>`,   /* (Blink-Step: here, then there) */
     tear:      k => `<path d="M16 3 Q13 9 17 12 Q12 16 16 21 Q14 25 16 29" ${S(k, 1.6)}/><path d="M11 8 Q8 16 11 24 M21 8 Q24 16 21 24" ${S(k, 0.9)}/>`,   /* (Aetheric Tear: a rent in the world) */
     eye:       k => `<path d="M3 16 Q16 5 29 16 Q16 27 3 16Z" ${S(k, 1.3)}/><circle cx="16" cy="16" r="4.2" fill="${k}"/><path d="M16 4 V1 M7 8 L5 6 M25 8 L27 6" ${S(k, 1)}/>`,   /* (Aether Sight: the open eye) */
     drift:     k => `<circle cx="16" cy="8" r="2.6" fill="${k}"/><path d="M14 9.5 Q9 11 8 15 Q7 19 3 20 M15 11 Q12 14 12.5 17.5 Q13 20.5 10 22 M17.5 10.5 Q18 15 21 17" ${S(k, 1.2)}/>`,   /* (Aether Drift: a bright wisp trailing smoke) */
@@ -98,7 +99,7 @@ const G = {
 };
 const GLYPH = {
     mana_dart: 'dart', triple_dart: 'darts3', seeker_dart: 'seeker', needle_volley: 'needles', phantom_dart: 'phantom', luminance: 'sun', phantom_script: 'script',
-    benediction: 'blessing', cleanse: 'sparkle', aetheric_ward: 'shield', aetheric_inscription: 'rune', counterspell: 'counter', unravel: 'unravel', arcane_burst: 'burst', arcane_circle: 'runeRing', aether_drift: 'drift', aetheric_tear: 'tear', aether_sight: 'eye',
+    benediction: 'blessing', cleanse: 'sparkle', aetheric_ward: 'shield', aetheric_inscription: 'rune', counterspell: 'counter', unravel: 'unravel', arcane_burst: 'burst', arcane_circle: 'runeRing', aether_drift: 'drift', aetheric_tear: 'tear', blink_step: 'blink', aether_sight: 'eye',
     fireball: 'flameBall', fire_nova: 'nova', ember_bloom: 'bloom', flame_lance: 'flameLance', warmth_aura: 'heartFlame', flame_wall: 'flameWall', fire_rain: 'meteor',
     arc_bolt: 'bolt', thunder_clap: 'thunder', lightning_lance: 'zapLance', chain_lightning: 'chain', static_field: 'staticF',
     shadow_veil: 'veil', void_pulse: 'voidRings', hush: 'hush', eclipse_mark: 'eclipse', shadow_bolt: 'shadowBolt', life_drain: 'drain',

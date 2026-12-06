@@ -317,6 +317,19 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         blinkFx?.(from, p.pos.clone());
         return true;
     }
+    // The third spell button (touch: the old BLINK button; keys: H): the movement and seeing spells (utility: true) — the
+    // one chosen in the Book (stats.flags.utilSpell), else the first one known.
+    const UTILITY = Object.values(spellRules.SPELLS).filter(s => s.utility).map(s => s.id);
+    function utilSpell() {
+        const id = stats.flags?.utilSpell;
+        if (id && stats.spells?.[id] > 0 && UTILITY.includes(id)) return id;
+        return UTILITY.find(u => stats.spells?.[u] > 0) ?? null;
+    }
+    function castUtil() {
+        const id = utilSpell();
+        if (!id) return hud.message('No spell on the third button yet — Blink-Step, the Sight, the Tear… (the Book)');
+        return tryCast(id);
+    }
     function activeSpell() {
         const id = stats.flags?.activeSpell;
         return CASTABLE.includes(id) && spellRules.SPELLS[id] ? spellRules.SPELLS[id] : FIREBALL;
@@ -345,6 +358,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         const sp = spellId && CASTABLE.includes(spellId) && spellRules.SPELLS[spellId] ? spellRules.SPELLS[spellId] : activeSpell();
         if (!stats.spells?.[sp.id]) return hud.message(`You don't know ${sp.name} yet`);
         if (sp.minLevel && stats.level < sp.minLevel && !settings.god) return hud.message(`${sp.name} needs level ${sp.minLevel}`);
+        if (sp.id === 'blink_step') return blink();
         if (sp.id === 'aetheric_tear' || sp.id === 'aether_sight') return hooks.power?.(sp.id);   // (their own rules: travel.js, sight.js)
         if (sp.id === 'aether_drift' && (!map().terrain || p.mounted || p.wolf || p.diving)) return hud.message(p.mounted ? 'Dismount first' : 'The drift needs open sky');
         if (!stats.canCastSpell(sp.id)) return hud.message(`${sp.name} is not ready`);
@@ -668,7 +682,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
     const api = {
         onFinisher: null,   // (type, finisher, hits) — skills.js shows it
         setWolf(on) { p.wolf = !!on; },
-        state: p, place, step, hurt, onKill, revive, addBuff, activeSpell, blink,
+        state: p, place, step, hurt, onKill, revive, addBuff, activeSpell, blink, utilSpell, castUtil,
         statsMult: () => buffMult('statsMult'),
         playStrike: () => { p.strike = { t: 0, hit: true, type: 'staff', thrust: false }; },
         playSpin: () => { p.spin = { t: 0 }; },

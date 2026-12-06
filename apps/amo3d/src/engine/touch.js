@@ -159,7 +159,7 @@ export function createTouchControls({ input, cam }) {
     button('.fire', () => input.press('cast'));
     button('.hop', () => input.press('hop'));
     button('.wolf', () => input.press('shift'));   // a werewolf hero's change (body.wolf-on)
-    button('.blink', () => input.press('blink'));
+    button('.blink', () => input.press('blink'));   // the third spell button: Blink-Step, the Drift, the Sight, the Tear… (labelled by main.js)
     button('.sight', () => input.press('sight'));   // Aether Sight (game/sight.js)   // Blink-Step: its own button, shown once it is learned (body.blink-on)
     button('.hit', () => input.press('strike'));
     button('.menu', () => { openedAt = performance.now(); sheet.classList.add('open'); });

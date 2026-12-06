@@ -19,7 +19,7 @@ const CASTABLE = new Set(CAST_LIST);
 const ALL = Object.values(SPELLS).filter(s => !s.id.startsWith('kill_') && !s.id.startsWith('take_'));
 const ORDER = ['fire', 'water', 'ice', 'earth', 'nature', 'wind', 'lightning', 'shadow', 'arcane'];
 const SIGN = { fire: 'fireball', water: 'water_conjure', ice: 'frostbite', earth: 'earth_pillar', nature: 'vine_grasp', wind: 'cyclone', lightning: 'arc_bolt', shadow: 'void_pulse', arcane: 'arcane_circle' };
-const LEARN = { scroll: 'a scroll', npc: 'a teacher', chest: 'a chest', quest: 'a quest', drop: 'an enemy\'s drop', codex: 'the Drift-Codex, at the end of the long road (level 45)', innate: 'known from the start (a rift gate attuned to tear toward)', hermit: 'the Hermit\'s teaching, or the Aetheric Sight skill' };
+const LEARN = { scroll: 'a scroll', npc: 'a teacher', chest: 'a chest', quest: 'a quest', drop: 'an enemy\'s drop', codex: 'the Drift-Codex, at the end of the long road (level 45)', innate: 'known from the start (a rift gate attuned to tear toward)', hermit: 'the Hermit\'s teaching, or the Aetheric Sight skill', skill: 'the Blink-Step skill (the book of Skills)' };
 const STAR = '<svg viewBox="0 0 24 24" class="sicon"><circle cx="12" cy="12" r="11" fill="#3a0e08" stroke="#e8c878"/><path d="M12 4 L14 10 L20 10 L15 14 L17 20 L12 16.5 L7 20 L9 14 L4 10 L10 10Z" fill="#ffd76a"/></svg>';
 
 export function createBook({ stats, hud, save, hands = null, kind = 'spells' }) {
@@ -100,8 +100,9 @@ export function createBook({ stats, hud, save, hands = null, kind = 'spells' }) 
     const two = () => !!hands?.enabled;
     const SIDE = { R: 'Right hand', L: 'Left hand' };
     const wlabel = t => weaponRules.WEAPON_TYPES[hands?.base?.(t) ?? t]?.label ?? t;
-    const isActive = s => two() ? ['R', 'L'].some(sd => hands.current(sd) === `spell:${s.id}`) : active() === s.id;
+    const isActive = s => s.utility ? (stats.flags?.utilSpell ?? null) === s.id : two() ? ['R', 'L'].some(sd => hands.current(sd) === `spell:${s.id}`) : active() === s.id;
     function equipSpell(s) {
+        if (s.utility) { (stats.flags ??= {}).utilSpell = s.id; hud.banner(`${s.name} — on the third spell button`); save?.(); render(); return; }
         if (two()) {
             const sd = hands.magicHand(); if (!sd) return hud.message('Hold a staff or wand to cast spells');
             if (hands.equip(sd, `spell:${s.id}`) === 'full') { replacing = { type: hands.slotKey(sd), action: `spell:${s.id}`, equip: true }; sel = s.id; render(); return; }
@@ -174,9 +175,9 @@ export function createBook({ stats, hud, save, hands = null, kind = 'spells' }) 
         if (k && s.passive) side('Always on');
         else if (k && !CASTABLE.has(s.id)) side('Not castable yet');
         else if (k && isActive(s)) side('★ Equipped');
-        else if (k) { const b = el('button', 'btn side', 'Equip'); b.onclick = () => equipSpell(s); h.append(b); }
+        else if (k) { const b = el('button', 'btn side', s.utility ? 'Equip (3rd button)' : 'Equip'); b.onclick = () => equipSpell(s); h.append(b); }
         if (replacing?.equip && replacing.action === `spell:${s.id}`) replaceBox(p);
-        const mana = s.manaCost?.[lvl - 1];
+        const mana = s.manaCost?.[lvl - 1] || null;
         p.append(el('div', 'stats', `${mana != null ? `Mana ${mana} · ` : ''}${spellTooltip(s, lvl, stats.attributes.intelligence)}`));
         if (s.lore) p.append(el('div', 'hand', s.lore));
         if (k && lvl < 3 && s.discoverCondition) p.append(el('div', 'sub', `It grows stronger as you cast ${en} spells.`));

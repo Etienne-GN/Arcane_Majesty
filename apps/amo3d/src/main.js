@@ -113,7 +113,8 @@ const interiorBuilders = Object.fromEntries(Object.keys(parentOf).map(id => [id,
 
 // God mode (testing) knows every spell at its top tier — the castable ones, the passives (Stone Skin) and the end powers
 // (Aether Drift) alike; turning it off forgets the ones it lent.
-let hudRef = null;   /* the HUD, for items defined before it exists (the Drift-Codex) */
+let hudRef = null;
+let utilBtn = null;   /* the third spell button (touch), labelled with its spell */   /* the HUD, for items defined before it exists (the Drift-Codex) */
 const GOD_SPELLS = Object.keys(spellsAll.SPELLS).filter(id => !id.startsWith('kill_') && !id.startsWith('take_'));
 function godSpells() {
     const CASTABLE = GOD_SPELLS;   /* (2026-12-06, the user: "make sure every magics are available in god mode") */
@@ -197,6 +198,7 @@ const { renderer, camera } = createRenderer(quality);
 const cam = createOrbitCamera(camera);
 const input = createInput({ canvas: renderer.domElement, cam });
 createTouchControls({ input, cam });
+utilBtn = document.querySelector('#touch .blink');
 const perf = createPerf(renderer, quality);
 perf.extra = () => { const s = world.current?.streamStats?.(); return s ? `tiles ${s.tiles}${s.queue ? ' (+' + s.queue + ')' : ''} · build ${s.lastMs} ms` : ''; };
 const hud = createHud();
@@ -832,7 +834,7 @@ function tick(dt) {
     if (act.book) book.toggle(true);
     if (act.skillbook) skillBook.toggle(true);
     if (act.quit) pause.toggle(true);
-    if (act.blink) player.blink();
+    if (act.blink) player.castUtil();   /* the third spell button (H / touch / pad): Blink-Step, Drift, Sight, Tear… */
     if (act.shift && !player.state.dead) {   // the change: human ↔ wolf
         if (!WEREWOLF) hud.message('Only the Guardians of the Wild can take the wolf form.');
         else if (player.state.cast) { /* not mid-spell */ }
@@ -876,7 +878,7 @@ function tick(dt) {
         { const m = world.current; if (m?.heightAt) drapeAll((x, z) => Math.max(m.groundAt ? m.groundAt(x, z) : m.heightAt(x, z), m.waterAt ? m.waterAt(x, z) : (m.mapInfo?.water ?? -Infinity))); }   // spell rings and marks on the relief
     }
     hands.update();
-    if ((handsTick -= dt) <= 0) { handsTick = 0.1; hands.render(); document.body.classList.toggle('blink-on', (stats.skills?.blink_step?.level ?? 0) > 0); document.body.classList.toggle('wolf-on', WEREWOLF); player.setWolf(WEREWOLF && !!stats.flags?.wolfForm); }
+    if ((handsTick -= dt) <= 0) { handsTick = 0.1; hands.render(); const util = player.utilSpell(); document.body.classList.toggle('blink-on', !!util); if (util && utilBtn && utilBtn.textContent !== spellsAll.SPELLS[util].short) utilBtn.textContent = spellsAll.SPELLS[util].short ?? 'SPELL'; document.body.classList.toggle('wolf-on', WEREWOLF); player.setWolf(WEREWOLF && !!stats.flags?.wolfForm); }
     mapView.update(player.state, cam.yaw);
     if (world.current.lava != null && !player.state.dead && !settings.god && player.state.pos.y < world.current.lava + 0.35) {   // magma: it burns
         lavaTick -= dt; if (lavaTick <= 0) { lavaTick = 0.5; player.hurt(9, player.state.pos.clone()); hud.message('The magma burns!'); }
@@ -930,6 +932,7 @@ function tick(dt) {
     sight.update(dt); scent.update(dt);
     if (stats.spells) {   /* the Tear and the Sight are spells (Arcane): known as the abilities are — the Tear from the start, the Sight at its skill's level */
         if (!(stats.spells.aetheric_tear > 0)) stats.spells.aetheric_tear = 1;
+        const bl = Math.min(3, stats.skills?.blink_step?.level ?? 0); if (bl > 0 && !(stats.spells.blink_step >= bl)) stats.spells.blink_step = bl;
         if (sight.level > 0 && !(stats.spells.aether_sight >= sight.level)) stats.spells.aether_sight = Math.min(3, sight.level);
     }
     document.body.classList.toggle('sight-on', sight.level > 0); document.body.classList.toggle('sight-cd', sight.cooldown > 0 || sight.active);   // the SIGHT button (touch)   // amo: one real minute = one game hour
