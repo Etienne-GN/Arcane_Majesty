@@ -650,10 +650,12 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         addWall,
         camera: { maxDist: 30, pitch: 0.38, dist: 9 },
         // Swimming (Phase 13, first pass): deep water no longer stops you — you float, head and shoulders above it.
-        groundAt: (x, z) => {   // the land, or a place's own deck above it (the bridge by Eldrin's Tower…), or the water's surface to swim at
+        groundAt: (x, z, y) => {   // the land, or a place's own deck above it (the bridge by Eldrin's Tower…), or the water's surface to swim at
             const pw = placeWater(x, z);
             let g = Math.max(heightAt(x, z), (pw ? pw.wl : WATER) - SWIM_DEPTH);
             for (const st of stamps) if (st.built && st.map.deckAt && inRect(st, x, z)) { const d = st.map.deckAt(x - st.ox, z - st.oz); if (d != null && d + st.oy > g) g = d + st.oy; }
+            /* a roof (Thaloria's houses): only when you are at it or above it (y: your feet) — you come down onto it, never pop up onto it */
+            if (y != null) for (const st of stamps) if (st.built && st.map.roofAt && inRect(st, x, z)) { const r = st.map.roofAt(x - st.ox, z - st.oz); if (r != null && r + st.oy <= y + 0.7 && r + st.oy > g) g = r + st.oy; }
             return g;
         },
         waterAt: (x, z) => placeWater(x, z)?.wl ?? WATER,
@@ -668,7 +670,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         // a story place's crest wall or its gate of flame (flagged barrier): the Aether Drift may not fly over it — at any
         // height it sets you down there (a restriction, not an invisible wall: player.js driftStep; 2026-12-06)
         // a wall that is not a tree (the Aether Drift slips through the woods, not through stone)
-        solidAt: (x, z, r, y) => !!colliderAt(coll(x, z).filter(c => !c.tree && c.kind === 'wall'), x, z, r, y),
+        solidAt: (x, z, r, y) => coll(x, z).some(c => !c.tree && c.kind === 'wall' && y >= c.y0 - 0.3 && y <= (c.top ?? c.y1) && overlap(c, x, z, r)),   // (top: the roof it shows — a house's walls stand taller for walkers than for the drift)
         barrierAt: (x, z, r) => coll(x, z).some(c => c.barrier && overlap(c, x, z, r)),
         // the camera stops only at walls (buildings, the city wall, towers), not at every tree trunk
         camBlockedAt: (x, z, y) => !!colliderAt(coll(x, z).filter(c => c.ax !== undefined || c.r > 2), x, z, 0.2, y),

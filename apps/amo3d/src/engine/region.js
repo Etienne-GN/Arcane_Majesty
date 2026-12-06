@@ -323,7 +323,7 @@ export function buildRegion(def, { quality = { foliage: 1, shadows: true, shadow
         const c = Math.cos(b.ry ?? 0), sn = Math.sin(b.ry ?? 0), hw = (b.w ?? 6) / 2, hd = (b.d ?? 5) / 2;
         const corner = (lx, lz) => [b.x + lx * c + lz * sn, b.z - lx * sn + lz * c];
         const k = [corner(-hw, -hd), corner(hw, -hd), corner(hw, hd), corner(-hw, hd)];
-        for (let i = 0; i < 4; i++) { const [ax, az] = k[i], [bx, bz] = k[(i + 1) % 4]; colliders.push({ ax, az, bx, bz, r: 0.2, kind: 'wall', y0: y - 1, y1: y + (b.h ?? 3.2) + 3 }); }
+        for (let i = 0; i < 4; i++) { const [ax, az] = k[i], [bx, bz] = k[(i + 1) % 4]; colliders.push({ ax, az, bx, bz, r: 0.2, kind: 'wall', y0: y - 1, y1: y + (b.h ?? 3.2) + 3, top: y + (b.h ?? 3.2) + 1.5 }); }   /* (top: what the Aether Drift meets — the roof, not the walkers' guard) */
         if (b.sign) map.stations.push({ mode: 'sign', text: b.signText ?? b.sign, pos: new THREE.Vector3(...[corner(0.95, hd + 0.8)].map(([px, pz]) => [px, y, pz])[0]) });
         if (b.interior) {   // (2026-12-02, TODO §10) a door on its front wall into its room (content/townInteriors.js), and where you come back out
             const iid = `${def.id}_in_${bi}`, [dx, dz] = corner(0, hd + 0.75), [ox, oz] = corner(0, hd + 2.4);

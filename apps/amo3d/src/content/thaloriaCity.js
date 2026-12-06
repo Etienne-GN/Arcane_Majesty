@@ -190,7 +190,32 @@ export function createThaloriaCity({ quality }) {
         tmpM.compose(pv.set(cx, B.h + ly, cz), q4, sc.set(1, 1, 1)); ng.applyMatrix4(tmpM); list.push(ng);
     }
     const padList = [];
-    function footprint(B) { const q = corners(B.x, B.z, B.w, B.d, B.a); padList.push({ q, h: B.h, x: B.x, z: B.z, r: Math.hypot(B.w, B.d) / 2 }); boxColl(B.x, B.z, B.w, B.d, B.a, B.h - 0.5, B.h + 40); return q; }
+    function footprint(B, top = null) { const q = corners(B.x, B.z, B.w, B.d, B.a); padList.push({ q, h: B.h, x: B.x, z: B.z, r: Math.hypot(B.w, B.d) / 2 }); B.coll = colliders.length; boxColl(B.x, B.z, B.w, B.d, B.a, B.h - 0.5, B.h + 40); if (top != null) roofAt(B, top); return q; }
+    // (walking, a house's walls reach 40 m up: nobody hops onto a roof. The Aether Drift only meets them up to the roof it
+    // sees — top: the height of the ridge over the floor — so it passes over the town; 2026-12-06, the user: "invisible
+    // walls in low altitude")
+    function roofAt(B, top) { for (let k = 0; k < 4; k++) colliders[B.coll + k].top = B.h + top; }
+    // A house's roof is a thing you stand on (2026-12-06, the user: "I wanna be able to land on roofs"): its walls end at
+    // the eaves (for walkers and the drift alike) and roofHeight() gives the gable's slope inside its walls — the open
+    // world's groundAt stands you on it when you come down onto it (stream.js), and you walk or fall off its edge.
+    const roofs = [], roofGrid = new Map(), RC = 8;
+    function standRoof(B, eave, rise, lz0, hw, alongFront) {
+        for (let k = 0; k < 4; k++) { const c = colliders[B.coll + k]; c.top = c.y1 = B.h + eave; }
+        const R = { x: B.x, z: B.z, fx: Math.cos(B.a), fz: Math.sin(B.a), w: B.w, d: B.d, y: B.h + eave, rise, lz0, hw, alongFront }, rr = Math.hypot(B.w, B.d) / 2;
+        roofs.push(R);
+        for (let i = Math.floor((B.x - rr) / RC); i <= Math.floor((B.x + rr) / RC); i++) for (let j = Math.floor((B.z - rr) / RC); j <= Math.floor((B.z + rr) / RC); j++) { const k = i + ',' + j; if (!roofGrid.has(k)) roofGrid.set(k, []); roofGrid.get(k).push(R); }
+    }
+    function roofHeight(x, z) {
+        const list = roofGrid.get(Math.floor(x / RC) + ',' + Math.floor(z / RC)); if (!list) return null;
+        let best = null;
+        for (const R of list) {
+            const dx = x - R.x, dz = z - R.z, u = -dx * R.fz + dz * R.fx, lz = R.d / 2 - (dx * R.fx + dz * R.fz);
+            if (Math.abs(u) > R.w / 2 + 0.05 || lz < -0.05 || lz > R.d + 0.05) continue;   /* inside its walls only (the street under the eaves stays the street) */
+            const across = R.alongFront ? lz - R.lz0 : u, h = R.y + R.rise * Math.max(0, 1 - Math.abs(across) / R.hw);
+            if (best === null || h > best) best = h;
+        }
+        return best;
+    }
     // the plinth: stone down to the lowest ground under it (the hill steps under the houses)
     function plinth(B) { let lo = B.h; for (const [x, z] of corners(B.x, B.z, B.w, B.d, B.a)) lo = Math.min(lo, cityGround(x, z)); if (B.h - lo > 0.2) box(parts.stone, { ...B, h: lo - 0.3 }, 0, 0, B.d / 2, B.w, B.h - lo + 0.3, B.d); }
     let lit = 0; const chimneys = [];
@@ -217,7 +242,7 @@ export function createThaloriaCity({ quality }) {
         box(parts.door, B, 0, 0, -0.06, 1.1, 2.1, 0.12);
         // the roof: steep, its ridge along the street or a gable facing it; a chimney
         const alongFront = P.w > 6.8 || rng() < 0.5, rise = (alongFront ? B.d + jutTop : B.w) * 0.62;
-        gableRoof(!scholars && rng() < 0.2 ? parts.tile : parts.slate, B, 0, top, (B.d - jutTop) / 2 - jutTop / 2, B.w, B.d + jutTop, rise, alongFront);
+        gableRoof(!scholars && rng() < 0.2 ? parts.tile : parts.slate, B, 0, top, (B.d - jutTop) / 2 - jutTop / 2, B.w, B.d + jutTop, rise, alongFront); standRoof(B, top, rise, (B.d - jutTop) / 2 - jutTop / 2, (alongFront ? B.d + jutTop : B.w) / 2 + 0.35, alongFront);
         { const lx = (rng() - 0.5) * B.w * 0.6, lz = B.d * (0.3 + rng() * 0.4), ch = rise * 0.8 + 0.8;
           box(parts.stone, B, lx, top + rise * 0.5, lz, 0.7, ch, 0.7);
           const fx = Math.cos(B.a), fz = Math.sin(B.a); chimneys.push([B.x - fz * lx - fx * (lz - B.d / 2), B.h + top + rise * 0.5 + ch, B.z + fx * lx - fz * (lz - B.d / 2)]); }
@@ -230,7 +255,7 @@ export function createThaloriaCity({ quality }) {
     const L = Object.fromEntries(PLAN.landmarks.map(l => [l.id, l]));
     const LB = l => ({ x: l.x, z: l.z, w: l.w, d: l.d, a: l.a, h: cityGround(l.x, l.z) });
     // the college: the library hall (long, tall windows, buttresses) on the front; three ranges round a cloister behind
-    { const B = LB(L.college); footprint(B); plinth(B);
+    { const B = LB(L.college); footprint(B, 22); plinth(B);
       box(parts.ashlar, B, 0, 0, 7, B.w, 13, 14);   // the library hall
       for (let k = -4; k <= 4; k++) { box(parts.window, B, k * 6.4, 3.5, -0.06, 2.2, 7, 0.1); box(parts.stone, B, k * 6.4 + 3.2, 0, -0.5, 1, 11, 1.2); }
       gableRoof(parts.slate, B, 0, 13, 7, B.w, 14, 9, true);
@@ -239,21 +264,21 @@ export function createThaloriaCity({ quality }) {
       box(parts.ashlar, B, B.w / 2 - 4, 0, 4, 8, 22, 8); box(parts.slate, B, B.w / 2 - 4, 22, 4, 0.1, 0.1, 0.1);   // a corner tower
       cone(parts.slate, B, B.w / 2 - 4, 22, 4, 5.5, 9, 4); }
     // the bell tower: tall, square, a little out of true (it never struck its hour correctly)
-    { const B = LB(L.bell_tower); footprint(B); plinth(B);
+    { const B = LB(L.bell_tower); footprint(B, 41); plinth(B);
       box(parts.ashlar, B, 0, 0, 4, 8, 30, 8, 0.03); for (const s of [12, 20, 26]) box(parts.dark, B, 0, s, -0.06, 1.6, 2.6, 0.1);
       cone(parts.slate, B, 0, 30, 4, 6.4, 11, 4); }
     // the temple: a nave and a tower with a spire at the square's end
-    { const B = LB(L.temple); footprint(B); plinth(B);
+    { const B = LB(L.temple); footprint(B, 21); plinth(B);
       box(parts.ashlar, B, 0, 0, B.d / 2, B.w, 12, B.d); gableRoof(parts.slate, B, 0, 12, B.d / 2, B.w, B.d, 8, false);
       for (let k = 0; k < 5; k++) box(parts.window, B, -B.w / 2 - 0.06, 4, 6 + k * 6, 0.1, 5, 1.6);
       box(parts.ashlar, B, 0, 0, 3, 8, 26, 8); cone(parts.slate, B, 0, 26, 3, 6, 14, 4); box(parts.door, B, 0, 0, -0.06, 2.4, 4, 0.14); }
     // the market hall: open arcades below, the hall above
-    { const B = LB(L.market_hall); footprint(B);
+    { const B = LB(L.market_hall); footprint(B, 13.4);
       for (let k = -3; k <= 3; k++) for (const lz of [0.5, B.d - 0.5]) box(parts.stone, B, k * (B.w / 7), 0, lz, 0.9, 3.4, 0.9);
       box(parts.plaster, B, 0, 3.4, B.d / 2, B.w, 4, B.d); gableRoof(parts.tile, B, 0, 7.4, B.d / 2, B.w, B.d, 6, true); box(parts.door, B, 0, 0, B.d / 2, 1.4, 2.4, 1.4); }
     // the guild hall, the manor, the barracks, the inn: big houses of their kind
     for (const [id, mat, fl, roof] of [['guild_hall', parts.ashlar, 3, parts.slate], ['manor', parts.ashlar, 3, parts.slate], ['barracks', parts.stone, 2, parts.slate], ['inn', parts.plaster, 3, parts.tile]]) {
-        const B = LB(L[id]); footprint(B); plinth(B);
+        const B = LB(L[id]); footprint(B, fl * 3 + 0.2 + L[id].d * 0.55); plinth(B);
         box(parts.stone, B, 0, 0, B.d / 2, B.w, 3.2, B.d); box(mat, B, 0, 3.2, B.d / 2, B.w, (fl - 1) * 3, B.d);
         for (let s = 0; s < fl; s++) for (let k = -2; k <= 2; k++) box(s && k % 2 ? parts.window : parts.dark, B, k * B.w / 5.5, s * 3 + 1, -0.06, 1, 1.3, 0.1);
         gableRoof(roof, B, 0, fl * 3 + 0.2, B.d / 2, B.w, B.d, B.d * 0.55, true); box(parts.door, B, 0, 0, -0.06, 1.6, 2.6, 0.14);
@@ -274,16 +299,16 @@ export function createThaloriaCity({ quality }) {
         const B = { x: mx, z: mz, w: L2 + 0.3, d: 2.4, a: Math.atan2(bz - az, bx - ax) - Math.PI / 2, h };
         box(parts.stone, B, 0, 0, 1.2, B.w, WH + 1.5, 2.4);
         for (let k = 0; k < Math.floor(L2 / 1.6); k++) box(parts.stone, B, -L2 / 2 + 0.8 + k * 1.6, WH + 1.5, 0.3, 0.8, 1, 0.6);   // the merlons
-        wallSeg(ax, az, bx, bz, h - 1, h + WH + 3, 1.2);
+        wallSeg(ax, az, bx, bz, h - 1, h + WH + 3, 1.2); colliders.at(-1).top = h + WH + 2.5;
     }
     for (const [tx, tz] of PLAN.towers) {
         const h = cityGround(tx, tz) - 1.5, g = new THREE.CylinderGeometry(4, 4.4, WH + 6, 10).translate(tx, h + (WH + 6) / 2, tz); parts.stone.push(g);
         parts.slate.push(new THREE.ConeGeometry(4.8, 6, 10).translate(tx, h + WH + 9, tz));
-        colliders.push({ x: tx, z: tz, r: 4.2, kind: 'wall', y0: h - 1, y1: h + WH + 12 });
+        colliders.push({ x: tx, z: tz, r: 4.2, kind: 'wall', y0: h - 1, y1: h + WH + 12, top: h + WH + 8 });
     }
     for (const [k, gt] of Object.entries(PLAN.gates)) {   // a gatehouse: two round towers and the arch's lintel between them
         const a = gt.a, tx = -Math.sin(a), tz = Math.cos(a), h = cityGround(gt.x, gt.z) - 1;
-        for (const s of [-1, 1]) { const x = gt.x + tx * 5.2 * s, z = gt.z + tz * 5.2 * s; parts.stone.push(new THREE.CylinderGeometry(3.4, 3.8, WH + 8, 10).translate(x, h + (WH + 8) / 2, z)); parts.slate.push(new THREE.ConeGeometry(4, 6, 10).translate(x, h + WH + 11, z)); colliders.push({ x, z, r: 3.6, kind: 'wall', y0: h - 1, y1: h + 30 }); }
+        for (const s of [-1, 1]) { const x = gt.x + tx * 5.2 * s, z = gt.z + tz * 5.2 * s; parts.stone.push(new THREE.CylinderGeometry(3.4, 3.8, WH + 8, 10).translate(x, h + (WH + 8) / 2, z)); parts.slate.push(new THREE.ConeGeometry(4, 6, 10).translate(x, h + WH + 11, z)); colliders.push({ x, z, r: 3.6, kind: 'wall', y0: h - 1, y1: h + 30, top: h + WH + 14 }); }
         const B = { x: gt.x, z: gt.z, w: 7.5, d: 3, a, h: h + 5.5 }; box(parts.stone, B, 0, 0, 1.5, 7.5, WH - 3, 3);   // the lintel over the gateway
     }
     // the high bridge over the gorge: a deck on three arches, parapets
@@ -291,8 +316,8 @@ export function createThaloriaCity({ quality }) {
       box(parts.stone, B, 0, 0, B.d / 2, 5, 1.2, B.d);
       for (const s of [-1, 1]) box(parts.stone, B, s * 2.35, 1.2, B.d / 2, 0.3, 1.1, B.d);
       for (const t of [0.14, 0.32, 0.5, 0.68, 0.86]) box(parts.stone, { ...B, h: RIVER - 1 }, 0, 0, B.d * t, 3.4, BRIDGE.h - 1.2 - RIVER + 1, 2.6);
-      wallSeg(BRIDGE.x - 2.5, BRIDGE.z0, BRIDGE.x - 2.5, BRIDGE.z1, BRIDGE.h - 1, BRIDGE.h + 9, 0.2); wallSeg(BRIDGE.x + 2.5, BRIDGE.z0, BRIDGE.x + 2.5, BRIDGE.z1, BRIDGE.h - 1, BRIDGE.h + 9, 0.2);   // (taller than any hop: nobody goes over the side)
-      for (const z of [BRIDGE.z0, BRIDGE.z1]) for (const s of [-1, 1]) wallSeg(BRIDGE.x + s * 2.5, z, BRIDGE.x + s * 17, z + (z === BRIDGE.z0 ? 1.5 : -1.5), BRIDGE.h - 12, BRIDGE.h + 9, 0.4); }   // the gorge's rim by the bridge ends: no stepping off beside it
+      wallSeg(BRIDGE.x - 2.5, BRIDGE.z0, BRIDGE.x - 2.5, BRIDGE.z1, BRIDGE.h - 1, BRIDGE.h + 9, 0.2); colliders.at(-1).top = BRIDGE.h + 1.2; wallSeg(BRIDGE.x + 2.5, BRIDGE.z0, BRIDGE.x + 2.5, BRIDGE.z1, BRIDGE.h - 1, BRIDGE.h + 9, 0.2); colliders.at(-1).top = BRIDGE.h + 1.2;   // (taller than any hop: nobody goes over the side)
+      for (const z of [BRIDGE.z0, BRIDGE.z1]) for (const s of [-1, 1]) wallSeg(BRIDGE.x + s * 2.5, z, BRIDGE.x + s * 17, z + (z === BRIDGE.z0 ? 1.5 : -1.5), BRIDGE.h - 12, BRIDGE.h + 9, 0.4), colliders.at(-1).top = BRIDGE.h - 11; }   // the gorge's rim by the bridge ends: no stepping off beside it
 
     // ---------- T4: the street's life ----------
     const at = (x, z) => ({ x, z, w: 1, d: 1, a: 0, h: heightAt(x, z) });
@@ -490,7 +515,8 @@ export function createThaloriaCity({ quality }) {
     const map = {
         id: 'thaloria', name: 'Thaloria', scene, heightAt, terrain: true, colliders, triggers, spawns, stations, hittables: [], gatherSpots: [], gates: [],
         camera: { maxDist: 26, pitch: 0.4, dist: 9 },
-        groundAt: (x, z) => heightAt(x, z),
+        groundAt: (x, z, y) => { const g = heightAt(x, z), r = y == null ? null : roofHeight(x, z); return r !== null && r <= y + 0.7 && r > g ? r : g; },
+        roofAt: roofHeight,
         blockedAt(x, z, r, y = heightAt(x, z)) { const c = colliderAt(colliders, x, z, r, y); return c ? c.kind : null; },
         resolve: (pos, r) => pushOut(colliders, pos, r),
         passable: () => true,

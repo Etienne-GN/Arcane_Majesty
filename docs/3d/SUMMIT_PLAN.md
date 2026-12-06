@@ -44,10 +44,14 @@
 - Seen in game: the north traverse is the LOTR look (a ledge on a sheer cliff, the forest far below). Elsewhere the cut reads as a U-shaped trench. The terrain grid is 2.7 m, so banks blur; the road was widened to 7 m.
 
 ## Next
+0. **Steep and dangerous** (the user, 2026-12-06: "the summit has to be a snowy mountain with a steep and dangerous path").
+   The road as laid (7 m wide, 12% grade) reads as a safe mule track. Make it narrow (2–3 m) on the exposed stretches,
+   steeper in places (steps cut in the rock, short scrambles), with sheer drops and no parapet; snow on it high up; gusts
+   and falls that hurt (`fallDamage` on the mountain stretch).
 1. **The road's look.**
    - Sharper ledges: a finer terrain mesh along the road, or rock-wall meshes along the cut.
    - Fewer trench stretches: more waypoints where the walker had to cut through a spur.
-   - A low parapet or cairns on the exposed stretches; snow on the road high up.
+   - Cairns on the exposed stretches (no parapet: it should feel dangerous); snow on the road high up.
 2. **The pass place** (a new `the_summit` stamp on the world's own ground: `heightAt` = the land, `oy` 0).
    - Malphas and the ring of old stones on the `PASS` ledge.
    - Cairns as respawn points along the route.

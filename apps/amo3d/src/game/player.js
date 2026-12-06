@@ -250,7 +250,28 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
     function endDrift(why = null) {
         if (!p.drift || p.drift.landing) return;
         p.drift.landing = true;
+        p.drift.landTo = !onRoof(p.pos) && enclosedAt(p.pos.x, p.pos.z) ? openGround(p.pos.x, p.pos.z) : null;   // (over a house you land on its roof; over a tower or a hall with no roof to stand on, come down in the street, not shut in a room)
         if (why) hud.message(why);
+    }
+    // Shut in by walls here (inside a house, a tower, a closed yard)? — walls close round the spot on nearly every side.
+    // (2026-12-06, the user: landing a drift in Thaloria without looking, "I end up stuck inside buildings")
+    function onRoof(pos) { const m = map(); return !!m.groundAt && m.groundAt(pos.x, pos.z, pos.y) > m.heightAt(pos.x, pos.z) + 1.5; }
+    function enclosedAt(x, z) {
+        const m = map(); if (!m.solidAt) return false;
+        const y = m.heightAt(x, z) + 1;
+        if (m.solidAt(x, z, 0.45, y)) return true;
+        let hits = 0;
+        for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, cx = Math.cos(a), cz = Math.sin(a); for (let s = 0.6; s <= 18; s += 0.6) if (m.solidAt(x + cx * s, z + cz * s, 0.35, y)) { hits++; break; } }
+        return hits >= 7;
+    }
+    function openGround(x, z) {   // the nearest ground you can stand on in the open (a street, a yard with a way out), within 40 m
+        const m = map();
+        for (let r = 2; r <= 40; r += 2) for (let k = 0; k < 16; k++) {
+            const a = (k / 16 + r * 0.013) * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+            if (m.swimming?.(px, pz) || (m.slopeAt && m.slopeAt(px, pz).k > (m.maxSlope ?? Infinity))) continue;
+            if (!enclosedAt(px, pz)) return { x: px, z: pz };
+        }
+        return null;
     }
     function driftFxStep(dt, speed) {
         const F = driftFx, d = p.drift; if (!F) return;
@@ -287,10 +308,14 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         d.t += dt;
         if (!d.landing) stats.addManaScent?.(20 * dt);   // (loud: the drift reeks of magic — it outruns the scent's fading (12/s) and climbs to the top in a long flight; 2026-12-06, the user)
         if (!d.landing && !settings.god) { stats.mana -= d.drain * dt; if (stats.mana <= 0) { stats.mana = 0; endDrift('The drift thins — it sets you down'); } }
-        const ground = x => Math.max(m.heightAt(x.x, x.z), m.mapInfo?.water ?? -Infinity);
-        if (d.landing) {   // settling: down to the ground where you are, slowing, then the body again
+        const ground = x => Math.max(m.terrain && m.groundAt ? m.groundAt(x.x, x.z, x.y) : m.heightAt(x.x, x.z), m.mapInfo?.water ?? -Infinity);   /* (the open world's groundAt: decks and roofs too — the drift glides over a roof and lands on it) */
+        if (d.landing && d.landTo) {   // over a house: drift on (through its walls, as smoke) to the street first, at this height
+            const dx = d.landTo.x - p.pos.x, dz = d.landTo.z - p.pos.z, D = Math.hypot(dx, dz), sp = Math.min(14, D * 3 + 2);
+            if (D < 0.5) d.landTo = null; else { d.vel.set(dx / D * sp, Math.max(0, d.vel.y * 0.9), dz / D * sp); }
+        }
+        if (d.landing && !d.landTo) {   // settling: down to the ground where you are, slowing, then the body again
             d.vel.x *= Math.exp(-dt * 4); d.vel.z *= Math.exp(-dt * 4); d.vel.y = -Math.min(22, 4 + (p.pos.y - ground(p.pos)) * 2);
-        } else {
+        } else if (!d.landing) {
             // where you look while you move: the camera's heading, tilted by its pitch (a third-person camera rests looking a
             // little down — that counts as level)
             const yaw = cam.yaw, pitch = cam.pitch - (cam.firstPerson ? 0 : 0.32);
@@ -307,7 +332,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         const steps = Math.ceil(Math.hypot(nx - p.pos.x, nz - p.pos.z) / 0.7);   // (swept: fast and at a low frame rate it must not slip through a thin barrier)
         let barred = false; for (let i = 1; i <= steps && !barred; i++) barred = !!m.barrierAt?.(p.pos.x + (nx - p.pos.x) * i / steps, p.pos.z + (nz - p.pos.z) * i / steps, 0.4);
         if (barred && !d.landing) { d.vel.x = 0; d.vel.z = 0; endDrift('The Aether thickens here — the drift will not carry you on. You take shape.'); }   // (a restriction, not an invisible wall: a story place not yet open sets you down — 2026-12-06, the user)
-        if (blocked !== 'wall' && !barred && Math.abs(nx) < half && Math.abs(nz) < half) { p.pos.x = nx; p.pos.z = nz; } else { d.vel.x *= -0.2; d.vel.z *= -0.2; }
+        if ((blocked !== 'wall' || d.landTo) && !barred && Math.abs(nx) < half && Math.abs(nz) < half) { p.pos.x = nx; p.pos.z = nz; } else { d.vel.x *= -0.2; d.vel.z *= -0.2; }
         p.pos.y += d.vel.y * dt;
         const g = ground(p.pos);
         if (p.pos.y < g + (d.landing ? 0 : 0.6)) { p.pos.y = g + (d.landing ? 0 : 0.6); if (d.vel.y < 0) d.vel.y = 0; }
@@ -673,7 +698,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
             } else {
             if (p.slide) { p.slide = 0; if (p.vy === 0) land(p.pos.y); }
             const g = m.groundAt(p.pos.x, p.pos.z, p.pos.y);
-            if (m.terrain || (g !== null && g >= p.pos.y - (p.vy === 0 ? 0.4 : 0.05))) { p.pos.y = g; p.vy = 0; }
+            if ((m.terrain && g >= p.pos.y - (p.vy === 0 ? 1.2 : 0.05)) || (g !== null && g >= p.pos.y - (p.vy === 0 ? 0.4 : 0.05))) { p.pos.y = g; p.vy = 0; }   /* (the open world too: off a roof's edge you fall, not snap to the street) */
             else {
                 if (p.vy === 0 && p.fallFrom == null) p.fallFrom = p.pos.y;
                 p.vy -= GRAVITY * dt;
