@@ -222,12 +222,12 @@ export function createCharacter(lookIn = DEFAULT_LOOK) {
     const F2 = /female/.test(bodyDef.preset);
     // the hair: the v2 hair for short and tousled; the classic styles (long, ponytail, braids, and the cap under a covering
     // hat) on a bald v2 head, as their meshes were built above on the same head joint; the classic beards likewise
-    const ownHair = ['short', 'tousled', 'long', 'ponytail', 'braids'].includes(L.hair.style) && !covered;   // (2026-12-02: the v2 hair set — every style drawn by the new head)
+    const ownHair = ['short', 'tousled', 'long', 'ponytail', 'braids', 'bun', 'topknot'].includes(L.hair.style) && !covered;   // (2026-12-02: the v2 hair set — every style drawn by the new head)
     const V2 = OWN ?? (settings.charModels === 'new' && !bodyDef.wolf ? (c => buildBase(c, { sex: F2 ? 'female' : 'male', skin: bodyDef.skin, hair: L.hair.color, bald: !ownHair, outfit: wardrobeOutfit(L, F2) })) : null);
     let v2 = null;
     const keepMats = new Set([M.gold, M.steel, M.wood, M.crystal]);   // (the rigid classic parts worn on a v2 body: their materials stay visible)
     if (V2 && !OWN) {
-        if (F2 || !['stubble', 'beard', 'moustache', 'goatee'].includes(L.facialHair.style)) keepMats.add(M.stubble);   // (the v2 beards are the new face's own: the classic ones stay hidden)
+        if (F2 || !['stubble', 'beard', 'moustache', 'goatee', 'muttonchops', 'chinstrap'].includes(L.facialHair.style)) keepMats.add(M.stubble);   // (the v2 beards are the new face's own: the classic ones stay hidden)
         if (!ownHair && L.hair.style !== 'bald') keepMats.add(M.hair);
         if (elvenEars.length) { keepMats.add(M.ear); for (const [ear, s] of elvenEars) ear.position.set(s * 0.088, 0.135, -0.03); }   // (the elven points, from the v2 head's own ear)
     }

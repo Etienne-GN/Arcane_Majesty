@@ -2,8 +2,8 @@
 // coordinates: the skull centre sits at y ≈ 0.13, the face looks along +z).
 import * as THREE from 'three';
 
-export const HAIR_STYLES = ['tousled', 'short', 'long', 'ponytail', 'braids', 'bald'];
-export const FACIAL_STYLES = ['none', 'stubble', 'beard', 'moustache', 'goatee'];
+export const HAIR_STYLES = ['tousled', 'short', 'long', 'ponytail', 'braids', 'bun', 'topknot', 'bald'];
+export const FACIAL_STYLES = ['none', 'stubble', 'beard', 'moustache', 'goatee', 'muttonchops', 'chinstrap'];
 
 function put(head, geo, m, x, y, z, s = [1, 1, 1], r = [0, 0, 0]) {
     const o = new THREE.Mesh(geo, m);
@@ -24,6 +24,10 @@ function cap(head, m, low = 0.62) {
 export function buildHair(style, head, m) {
     switch (style) {
         case 'bald': return;
+        case 'bun': case 'topknot':   /* (2026-12-06) the classic head: short hair and the knot */
+            buildHair('short', head, m);
+            put(head, new THREE.SphereGeometry(style === 'bun' ? 0.05 : 0.04, 8, 6), m, 0, style === 'bun' ? 0.2 : 0.29, style === 'bun' ? -0.12 : -0.01, [1, 0.9, 0.9]);
+            return;
         case 'short':
             put(head, new THREE.SphereGeometry(0.128, 12, 8, Math.PI * 0.78, Math.PI * 1.44, 0, Math.PI * 0.55), m, 0, 0.14, -0.005, [0.98, 1.04, 1.03]);
             put(head, new THREE.SphereGeometry(0.127, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.28), m, 0, 0.145, 0, [1, 1.08, 1.04]);
@@ -67,6 +71,7 @@ export function buildFacialHair(style, head, m) {
         new THREE.SphereGeometry(0.123, 12, 8, Math.PI * 0.2, Math.PI * 0.6, Math.PI * 0.6, Math.PI * thetaLen), m, 0, 0.13, 0.003, scale);
     switch (style) {
         case 'stubble': jawShell(0.25, [0.93, 1.08, 1.01]); return;
+        case 'muttonchops': case 'chinstrap': jawShell(style === 'chinstrap' ? 0.2 : 0.25, [0.96, 1.06, 1.0]); return;   /* (2026-12-06: the classic head's stand-in) */
         case 'beard':
             jawShell(0.32, [0.97, 1.12, 1.06]);
             put(head, new THREE.ConeGeometry(0.06, 0.12, 6), m, 0, 0.0, 0.07, [1.2, 1, 0.8], [Math.PI, 0, 0]);

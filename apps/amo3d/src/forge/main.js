@@ -326,7 +326,13 @@ function faceSection() {
     const frag = document.createDocumentFragment();
     frag.append(el('h2', { id: 'slot-heading' }, 'Face'));
     frag.append(colorField('Eye colour', def.look.face.eyes, v => { def.look.face.eyes = v; rebuild(); }));
-    frag.append(el('div', { className: 'note' }, 'Scars and markings are not in the part library yet.'));
+    // (2026-12-06, TODO §4) brows, a scar, lines of age, glowing eyes — the new bodies draw them (models/v2/base.js)
+    const F = def.look.face, row = (label, pairs, key, dflt) => { frag.append(el('div', { className: 'hint' }, label)); frag.append(chipRow(pairs, () => F[key] ?? dflt, v => { F[key] = v; rebuild(); })); };
+    row('Brows', [['normal', 'Normal'], ['thick', 'Thick'], ['thin', 'Thin'], ['none', 'None']], 'brows', 'normal');
+    row('Scar', [['none', 'None'], ['eye', 'Over the eye'], ['cheek', 'Cheek'], ['lip', 'Lip'], ['cross', 'Crossed']], 'scar', 'none');
+    row('Age', [['none', 'Smooth'], ['lines', 'Lined'], ['deep', 'Weathered']], 'age', 'none');
+    frag.append(el('div', { className: 'hint' }, 'Eyes'));
+    frag.append(chipRow([['plain', 'Plain'], ['glow', 'Glowing']], () => F.eyeGlow ? 'glow' : 'plain', v => { F.eyeGlow = v === 'glow'; rebuild(); }));
     return frag;
 }
 function hairSection() {
