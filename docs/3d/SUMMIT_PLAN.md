@@ -28,13 +28,26 @@
   - `node tools/node_world.mjs trail`: the trail's length and the steep points on it.
   - `node tools/node_world.mjs stamps` and `river a,b`.
 
+## Done (stage 1b, 2026-12-06): the long road
+- summit.js `ROUTE`: waypoints with heights.
+- `laidRoute()`: a walker lays the road on the massif as it stands (`CARVE.on = false`). It steers within ±60° of each waypoint toward rock at the road's height, so it builds ledges, not trenches.
+- Grade: 12% (21% at worst, at one hairpin).
+- Spacing: legs keep apart by 11 m + 0.6 × their height difference. The road never runs within 45 m of the river except at the bridge.
+- `nearTrail()`: a cut bank above the road and a narrow shelf below it. The cleft opens to ~17 m wide near the pass.
+- The route, 3.5 km:
+  - Approach notch → west to a hairpin under the western horns.
+  - A long ledge east above the Approach, onto the Summit's south face.
+  - A hairpin, then west to the cleft → the pass (175 m).
+  - North: a long traverse west above the gorge, a hairpin, then a long descent east to the bridge (x 3000, deck 9 m), into the Sanctuary ↔ Fire Gate vale.
+- The road always walks: `steepOff` in stream.js. Through the Approach's ring it keeps its own height: `stampHeights(…, forceAt)`.
+- Check with `node tools/node_world.mjs trail`: no point over 1.1. `trailpts f,f…` gives viewpoints along it.
+- Seen in game: the north traverse is the LOTR look (a ledge on a sheer cliff, the forest far below). Elsewhere the cut reads as a U-shaped trench. The terrain grid is 2.7 m, so banks blur; the road was widened to 7 m.
+
 ## Next
-1. **The long route** (replaces the zigzag in summit.js).
-   - Hand-placed waypoints with heights, about 7% grade, 2–3 km long.
-   - South side: from the Approach's notch (2745, −1912) a long ledge west along the Divide's flanks, a hairpin, and back east higher up the faces to the cleft.
-   - North side: a long descending traverse west above the river gorge, then back east down to the bridge (`BRIDGE`, x 2768).
-   - Carving: cut into the uphill side; a narrow built-up shelf with a sheer drop on the downhill side (an exposed ledge).
-   - Check with `trail` (no point over 1.1) and region_map (no trench: cut depth along the route).
+1. **The road's look.**
+   - Sharper ledges: a finer terrain mesh along the road, or rock-wall meshes along the cut.
+   - Fewer trench stretches: more waypoints where the walker had to cut through a spur.
+   - A low parapet or cairns on the exposed stretches; snow on the road high up.
 2. **The pass place** (a new `the_summit` stamp on the world's own ground: `heightAt` = the land, `oy` 0).
    - Malphas and the ring of old stones on the `PASS` ledge.
    - Cairns as respawn points along the route.

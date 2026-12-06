@@ -79,7 +79,7 @@ function cutPaths(st, worldH, x, z, h) {
     return h;
 }
 const RING_MAX = 300;   // the widest a place's blend ring grows (m)
-export function stampHeights(worldH, stamps, B = 60, keepAt = null) {   // keepAt(x, z, h) 0…1: where the land keeps its own height through a ring (rivers, open water)
+export function stampHeights(worldH, stamps, B = 60, keepAt = null, forceAt = null) {   // forceAt(x, z) 0…1: where the land keeps its own height through a ring right up to the edge (a road leaving a place)   // keepAt(x, z, h) 0…1: where the land keeps its own height through a ring (rivers, open water)
     return (x, z) => {
         for (const st of stamps) if (st.paths && inRect(st, x, z, B)) return cutPaths(st, worldH, x, z, rawStamp(x, z));
         return rawStamp(x, z);
@@ -101,14 +101,15 @@ export function stampHeights(worldH, stamps, B = 60, keepAt = null) {   // keepA
         const Bb = Math.min(st.ringMax ?? RING_MAX, Math.max(st.blend ?? B, Math.abs(w - edge) * 7));   // (ringMax: a place at a mountain's foot — the Summit's Approach — lets the mountain stand close)
         if (bd >= Bb) return w;
         const ring = edge + (w - edge) * sm(0, Bb, bd), keep = keepAt ? keepAt(x, z, w) * sm(4, 40, bd) : 0;   // (at the edge the ring wins: no cliff into the water)
-        return keep > 0 ? ring + (w - ring) * keep : ring;   // (where the land is lower the ramp only adds — a mountain's flanks; where it is higher it comes down to the edge: never a step)
+        const out = keep > 0 ? ring + (w - ring) * keep : ring, f = forceAt ? forceAt(x, z) : 0;
+        return f > 0 ? out + (w - out) * f : out;   // (where the land is lower the ramp only adds — a mountain's flanks; where it is higher it comes down to the edge: never a step)
     }
 }
 
 // Hooks for a real world (content/world/eldoria.js): spawn {x,z,facing}; clearAt(x,z) — no trees here (roads, a town's
 // plateau); groundColor(x,z,h,col) — paint a road or a place (return true when painted); places [{name,x,z}] — markers
 // standing where a place will be built (W2.1), named when you come near.
-export function createStreamWorld({ id = 'stream_test', name = 'Open world test', size = 4096, seed = 4242, heightAt = continentHeight(size), spawn = null, clearAt = null, groundColor = null, places = [], stamps = [], chart = null, mood = null, biomeAt = null, spawnWild = null, extraGather = [], walls = [], levelAt = null, steep = Infinity, quality = { foliage: 1, shadows: true, shadowMap: 2048, shadowRange: 48, fogFar: 1, particles: 1 } } = {}) {
+export function createStreamWorld({ id = 'stream_test', name = 'Open world test', size = 4096, seed = 4242, heightAt = continentHeight(size), spawn = null, clearAt = null, groundColor = null, places = [], stamps = [], chart = null, mood = null, biomeAt = null, spawnWild = null, extraGather = [], walls = [], levelAt = null, steep = Infinity, steepOff = null, quality = { foliage: 1, shadows: true, shadowMap: 2048, shadowRange: 48, fogFar: 1, particles: 1 } } = {}) {
     const scene = new THREE.Scene();
     const shell = createOutdoorShell(scene, { quality, mood: mood ?? { fog: '#c8d4d8', fogNear: 160, fogFar: 700, fogMix: 0.55 } });
     const lights = createLightPool(scene, quality.lights ?? (quality.name === 'low' ? 4 : 8));   // only the nearest lamps really light (a phone can't afford them all on every pixel)
@@ -677,6 +678,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         slopeAt(x, z) {
             if (steep === Infinity) return NOSLOPE;
             for (const st of stamps) if (inShape(st, x, z)) return NOSLOPE;
+            if (steepOff?.(x, z)) return NOSLOPE;   // (a mountain road: always walkable, whatever its banks)
             const e = 1, gx = (heightAt(x + e, z) - heightAt(x - e, z)) / (2 * e), gz = (heightAt(x, z + e) - heightAt(x, z - e)) / (2 * e), k = Math.hypot(gx, gz) || 1e-6;
             return { k, dx: -gx / k, dz: -gz / k };
         },

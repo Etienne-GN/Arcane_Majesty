@@ -47,67 +47,84 @@ const KEEP = [
 const VALES = [[[[2470, -2445], [2760, -2420], [3020, -2450], [3200, -2530]], 70, 230]];
 
 // ---------- the way through ----------
+// The user (2026-12-06): "We're in a medieval world: the trail can take long detours, and I'd like it to. I want it to feel
+// like LOTR when they pass through the mountains." So the way is a long mountain road: from the Approach it climbs west
+// along the Divide's faces on ledges, turns back at a hairpin and climbs east higher up the cliffs to the cleft over
+// the Summit's shoulder (the Summit Pass), then runs down the north side the same way, west above the river's gorge
+// and back east to the bridge. It is laid by a walker on the mountain as it stands (laidRoute below): heading for each
+// waypoint, it steers along the faces where the rock is near the height the road should have (a contour road: ledges cut
+// into the cliffs, never a trench), at an even grade.
 export const PASS = { x: 3010, z: -2140, h: 175, r: 16 };   // the Summit Pass: a ledge in the cleft
-// The valleys' axes (from their low end to the pass), their floors' heights, their widths at either end.
-const SOUTH = { axis: [[2745, -1952], [2860, -2030], [PASS.x, PASS.z]], h0: 15, w0: 72, w1: 20, legs: 14 };
-const NORTH = { axis: [[2768, -2312], [2860, -2245], [2925, -2190], [PASS.x, PASS.z]], h0: 1.2, w0: 60, w1: 20, legs: 15 };
-export const BRIDGE = { x: 2768, z0: -2312, z1: -2374, w: 3.2 };   // over the river, to the Sanctuary's bank
-
-function axisLen(a) { let L = 0; for (let i = 1; i < a.length; i++) L += Math.hypot(a[i][0] - a[i - 1][0], a[i][1] - a[i - 1][1]); return L; }
-function axisAt(a, s) {   // the point at arc length s, and the unit normal there
-    for (let i = 1; i < a.length; i++) {
-        const [ax, az] = a[i - 1], [bx, bz] = a[i], L = Math.hypot(bx - ax, bz - az);
-        if (s <= L || i === a.length - 1) { const t = Math.min(1, s / L), ux = (bx - ax) / L, uz = (bz - az) / L; return [ax + (bx - ax) * t, az + (bz - az) * t, -uz, ux]; }
-        s -= L;
-    }
-}
-function nearAxis(a, x, z) {   // distance to the axis, and the arc length of the nearest point
-    let best = Infinity, bs = 0, acc = 0;
-    for (let i = 1; i < a.length; i++) {
-        const [ax, az] = a[i - 1], [bx, bz] = a[i], dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
-        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (L * L))), d = Math.hypot(x - ax - dx * t, z - az - dz * t);
-        if (d < best) { best = d; bs = acc + t * L; }
-        acc += L;
-    }
-    return [best, bs];
-}
-for (const V of [SOUTH, NORTH]) V.L = axisLen(V.axis);
-const floorAt = (V, s) => lerp(V.h0, PASS.h, Math.min(1, s / V.L));
-const widthAt = (V, s) => lerp(V.w0, V.w1, Math.min(1, s / V.L));
-
-// The trail: a zigzag across each valley's floor (legs from wall to wall), rounded into a smooth curve, rising evenly
-// along its length. From the Approach up to the pass, then down to the bridge. Each point: [x, z, height].
-function curve(pts, step = 2) {
-    const out = [];
-    for (let i = 0; i < pts.length - 1; i++) {
-        const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
-        const n = Math.max(1, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / step));
-        for (let k = 0; k < n; k++) {
-            const t = k / n, t2 = t * t, t3 = t2 * t, f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
-            out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+export const BRIDGE = { x: 3000, z0: -2318, z1: -2366, w: 3.2, h: 9 };   // (its deck high over the gorge)   // over the river, into the vale between the Sanctuary and the Fire Gate
+// The waypoints: [x, z, height] — where the road heads, and how high it should be when it gets there. 'cleft': straight
+// on (the cut through the shoulder is the point there).
+const ROUTE = [
+    [2745, -1912, 12],
+    [2745, -1950, 19, 'cleft'],    // out of the Approach by its notch, due north (up to its rim's height)
+    [2500, -2020, 48],             // west along the Divide's foot
+    [2330, -2085, 70],             // far west: the hairpin, under the western horns (clear of the East Road's place)
+    [2800, -2060, 112],            // the long ledge back east, above the Approach
+    [3170, -1990, 150],            // on across the Summit's own south face
+    [3250, -2040, 160],            // the hairpin high on the Summit's face
+    [3080, -2110, 173],            // back west, under the cliffs, to the cleft's eastern mouth
+    [PASS.x, PASS.z, PASS.h, 'cleft'],
+    [2960, -2200, 165, 'cleft'],   // out of the cleft, north
+    [2330, -2245, 92],             // the long traverse west, high above the gorge, to the far hairpin
+    [2345, -2292, 84],             // (round the bend, down toward the gorge)
+    [BRIDGE.x, BRIDGE.z0, BRIDGE.h],    // and the long way back east, low on the north faces, down to the bridge
+];
+export const ROUTE_POINTS = ROUTE;
+let natural = null, riverD = () => Infinity;   // the land before the way is cut, and the distance to the great river (eldoria.js gives them: setNaturalLand)
+export function setNaturalLand(f, river) { natural = f; if (river) riverD = river; }
+const STEP = 3, GRADE = 0.12;
+function laidRoute() {
+    const was = CARVE.on; CARVE.on = false;
+    const out = [[ROUTE[0][0], ROUTE[0][1], ROUTE[0][2]]];
+    let [x, z, h] = out[0], heading = 0;
+    // (an earlier stretch of the road too near for the height between them: the bank between two legs must stay walkable
+    // — never steeper than ~0.8 — and a leg never runs over another)
+    const near = (px, pz, ph) => { for (let i = 0; i < out.length - 6; i += 2) { const q = out[i]; if (Math.hypot(q[0] - px, q[1] - pz) < 5.2 + 6 + Math.abs(q[2] - ph) * 0.6) return true;   /* (the spacing the route was laid with: fixed, whatever the road's width) */ } return false; };
+    for (let w = 1; w < ROUTE.length; w++) {
+        const [tx, tz, th, kind] = ROUTE[w];
+        for (let guard = 0; guard < 1200; guard++) {
+            const dx = tx - x, dz = tz - z, D = Math.hypot(dx, dz);
+            if (D < (kind ? STEP : 22)) break;
+            const want = Math.max(-GRADE, Math.min(GRADE, (th - h) / D)) * STEP, aim = Math.atan2(dz, dx);
+            if (kind === 'cleft' || !natural) { x += dx / D * STEP; z += dz / D * STEP; h += (th - h) * STEP / D; out.push([x, z, h]); continue; }
+            // the heading: toward the waypoint, turned up to 60° to keep the road on the rock at its height
+            let best = null;
+            for (let a = -60; a <= 60; a += 10) {
+                const ang = aim + a * Math.PI / 180, nx = x + Math.cos(ang) * STEP, nz = z + Math.sin(ang) * STEP, ng = natural(nx, nz);
+                const cost = Math.abs(ng - (h + want)) + Math.abs(a) * 0.04 + Math.abs(angDiff(ang, heading)) * 3 + (near(nx, nz, h + want) ? 200 : 0) + (riverD(nx, nz) < 45 && Math.hypot(nx - BRIDGE.x, nz - BRIDGE.z0) > 60 ? 500 : 0);   // (never along the gorge: the road crosses the river once, by the bridge)
+                if (!best || cost < best.cost) best = { cost, nx, nz, ang };
+            }
+            heading = best.ang; x = best.nx; z = best.nz; h += want;
+            out.push([x, z, h]);
         }
+        if (w === ROUTE.length - 1) { const D = Math.hypot(tx - x, tz - z), n = Math.ceil(D / STEP); for (let k = 1; k <= n; k++) out.push([x + (tx - x) * k / n, z + (tz - z) * k / n, h + (th - h) * k / n]); }   // (onto the bridge's end, exactly)
     }
-    out.push(pts[pts.length - 1]); return out;
+    CARVE.on = was;
+    return out;
 }
-function zigzag(V) {   // low end → the pass
-    const pts = [];
-    for (let i = 0; i <= V.legs; i++) {
-        const s = (i / V.legs) * V.L, [x, z, nx, nz] = axisAt(V.axis, s), side = i === 0 || i === V.legs ? 0 : (i % 2 ? 1 : -1) * 0.6 * widthAt(V, s);
-        pts.push([x + nx * side, z + nz * side]);
-    }
-    const c = curve(pts);
-    let L = 0; const acc = c.map((p, i) => (L += i ? Math.hypot(p[0] - c[i - 1][0], p[1] - c[i - 1][1]) : 0));
-    return c.map((p, i) => [p[0], p[1], lerp(V.h0, PASS.h, acc[i] / L)]);
+const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+function smoothRoute(pts) {   // a few passes of neighbour averaging (bends rounded), heights kept to the grade
+    let p = pts.map(q => q.slice());
+    for (let it = 0; it < 6; it++) p = p.map((q, i) => i === 0 || i === p.length - 1 ? q : [(p[i - 1][0] + q[0] * 2 + p[i + 1][0]) / 4, (p[i - 1][1] + q[1] * 2 + p[i + 1][1]) / 4, (p[i - 1][2] + q[2] * 2 + p[i + 1][2]) / 4]);
+    return p;
 }
-const LEAD = Array.from({ length: 21 }, (_, i) => [2745, -1912 - i * 2, 12 + i * 0.15]);   // out of the Approach by its notch (due north), before the first bend
-const UP = [...LEAD.slice(0, -1), ...zigzag(SOUTH)], DOWN = zigzag(NORTH).reverse();
-export const TRAIL = [...UP, ...DOWN];   // the Approach → the pass → the river
-export const TRAIL_HALF = 2.6;            // half its width (a mountain path, two abreast)
-export const TRAIL_LEN = { up: UP.length, down: DOWN.length };
-// A grid of 16 m cells finds the nearest trail point fast.
+export let TRAIL = [];
+export const TRAIL_HALF = 3.5;   // half its width (a mountain road, a cart's width — wide enough to read on the terrain's 2.7 m grid)
 const CELL = 16, GRID = new Map();
-TRAIL.forEach(([x, z], i) => { const k = Math.floor(x / CELL) + ',' + Math.floor(z / CELL); (GRID.get(k) ?? GRID.set(k, []).get(k)).push(i); });
+let laid = false;
+function ensureTrail() {
+    if (laid || !natural) return;
+    laid = true;
+    TRAIL = smoothRoute(laidRoute());
+    TRAIL.forEach(([x, z], i) => { const k = Math.floor(x / CELL) + ',' + Math.floor(z / CELL); (GRID.get(k) ?? GRID.set(k, []).get(k)).push(i); });
+}
+export function trail() { ensureTrail(); return TRAIL; }
 export function nearTrail(x, z, reach = 24) {   // { d, i, h } of the nearest trail point within reach, or null
+    ensureTrail();
     const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), n = Math.ceil(reach / CELL); let best = null;
     for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) for (const i of GRID.get((cx + dx) + ',' + (cz + dz)) ?? []) {
         const d = Math.hypot(x - TRAIL[i][0], z - TRAIL[i][1]); if (d < reach && (!best || d < best.d)) best = { d, i, h: TRAIL[i][2] };
@@ -127,7 +144,7 @@ function keep(x, z, dW) {
     for (const [pts, r0, r1] of VALES) { const d = polyDist(pts, x, z); if (d < r1) k *= smooth(r0, r1, d); }
     return k;
 }
-// The horns' height over the land here (before the valleys are cut).
+// The horns' height over the land here (before the way is cut).
 export function hornsAt(x, z) {
     let m = 0;
     for (const [px, pz, ph, pr] of HORNS) {
@@ -137,33 +154,29 @@ export function hornsAt(x, z) {
     }
     return m;
 }
-const REACH = 900;   // (beyond this from every horn and the way through, nothing here changes the land)
 export const nearSummit = (x, z) => HORNS.some(([px, pz, , pr]) => Math.abs(x - px) < pr && Math.abs(z - pz) < pr);
 
+export const CARVE = { on: true };   // (off: the massif as it stands before the way is cut — the walker lays the road on it)
 // The land with the Summit's massif: h is the land eldoria.js made here, dW the distance to the great river.
 export function summitLand(h, x, z, dW) {
     if (!nearSummit(x, z)) return h;
     const m = hornsAt(x, z);
-    if (m <= 0) return h;
-    h += m * keep(x, z, dW);
-    // the valleys of the way through: a floor rising to the pass, walls of cliff either side
-    for (const V of [SOUTH, NORTH]) {
-        const [d, s] = nearAxis(V.axis, x, z), w = widthAt(V, s);
-        if (d > w + 400) continue;
-        const floor = floorAt(V, s) + Math.min(d, w) * 0.1 + (fbm(x * 0.05, z * 0.05, 2) - 0.5) * 3;
-        const rug = 0.6 + 0.8 * Math.pow(1 - Math.abs(fbm(x * 0.018 + 3, z * 0.018 - 7, 3) * 2 - 1), 2);   // buttresses and gullies, not a smooth plane
-        const wall = floor + Math.max(0, d - w) * 2.6 * rug + smooth(0, 30, d - w) * (fbm(x * 0.06, z * 0.06, 2) - 0.5) * 16;
-        h = Math.min(h, wall);
+    if (m > 0) h += m * keep(x, z, dW);
+    if (!CARVE.on) return h;
+    // the Summit Pass: a ledge in the cleft
+    { const d = Math.hypot(x - PASS.x, z - PASS.z); if (d < PASS.r + 30) h = Math.min(h, lerp(PASS.h, h, smooth(PASS.r, PASS.r + 30, d))); }
+    // the road: a flat way; above it the rock cut back steeply, below it a narrow built-up shelf, then the drop. Through
+    // the shoulder (near the pass) the cut opens into a cleft a dozen metres wide.
+    const t = nearTrail(x, z, 40);
+    if (t) {
+        const half = TRAIL_HALF + 5 * smooth(150, 50, Math.hypot(x - PASS.x, z - PASS.z));
+        const k = smooth(half, half + 1 + Math.abs(h - t.h) * (h > t.h ? 0.35 : 0.5), t.d);
+        h = t.h + (h - t.h) * k;
     }
-    // the pass: a ledge in the cleft
-    { const d = Math.hypot(x - PASS.x, z - PASS.z); if (d < PASS.r + 30) h = Math.min(h, lerp(PASS.h, h, smooth(PASS.r, PASS.r + 30, d))); if (d < PASS.r) h = PASS.h; }
-    // the trail cut into it: a flat path, a cut bank above it, built up over the drops below
-    const t = nearTrail(x, z, 30);
-    if (t) { const k = smooth(TRAIL_HALF, TRAIL_HALF + 1.5 + Math.abs(h - t.h) * 0.7, t.d); h = t.h + (h - t.h) * k; }
     return h;
 }
 
-// The massif's colours: snow on the heights (not on the cliffs), grey rock, scree lower down, the trail.
+// The massif's colours: snow on the heights (not on the cliffs), grey-violet rock, scree lower down, the road.
 export function summitColor(x, z, h, steep, col) {
     if (!nearSummit(x, z) || hornsAt(x, z) < 15) return false;
     const t = nearTrail(x, z, 6); if (t && t.d < TRAIL_HALF + 0.4) { col.set('#8a8274'); return true; }

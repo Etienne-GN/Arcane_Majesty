@@ -12,7 +12,7 @@ base = np.interp(h, [-2, 20, 80, 200, 400, 800], [60, 110, 140, 170, 215, 250])
 img = np.stack([base * shade] * 3, -1)
 img[slope > 1.0] = img[slope > 1.0] * 0.5 + np.array([200, 40, 40.]) * 0.5
 img[h < -2] = [60, 100, 150]
-for c in range(50, 1000, 50): img[(np.abs(h - c) < 1.2 * m['step'] * np.maximum(slope, 0.05) / 2)] = [30, 30, 30] if c % 200 else [0, 0, 120]
+for c in range(25, 1000, 25): img[(np.abs(h - c) < 1.2 * m['step'] * np.maximum(slope, 0.05) / 2)] = [30, 30, 30] if c % 200 else [0, 0, 120]
 im = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)); scale = max(1, 900 // max(n)); im = im.resize((n[1] * scale, n[0] * scale), Image.NEAREST); d = ImageDraw.Draw(im)
 for a in sys.argv[3:]:
     name, xz = a.split(':'); x, z = map(float, xz.split(',')); px, pz = (x - m['x0']) / m['step'] * scale, (z - m['z0']) / m['step'] * scale

@@ -27,7 +27,7 @@ import { createBeasts, NAMES as BEAST_NAMES } from '../actors/beast.js';
 import { buildRegion, regionHeight, buildArch } from '../../engine/region.js';
 import { settings } from '../../engine/settings.js';
 import * as THREE from 'three';
-import { summitLand, summitColor, nearTrail, PASS as SUMMIT_PASS } from './summit.js';
+import { summitLand, summitColor, nearTrail, setNaturalLand, TRAIL_HALF, PASS as SUMMIT_PASS } from './summit.js';
 import { shapeLands, landColor, riverProfiles, carveRivers, nearestRiver, VILLAGE, VILLAGE_ROAD, HIGHLANDS } from './landforms.js';
 // A region joins the open world without the square wall of hills that hid its old map's edge (its terrain.rim).
 const noRim = d => ({ ...d, terrain: { ...(d.terrain ?? {}), rim: 0 } });
@@ -213,6 +213,7 @@ function coastX(z) {
 
 // The land with every landform (landHeight), then the highland rivers carved into it (their surfaces come from the land:
 // landforms.js riverProfiles).
+setNaturalLand((x, z) => landHeight(x, z), (x, z) => riverDist(x, z));   // (the Summit's road is laid on the land as it stands: summit.js)
 export function eldoriaHeight(x, z) { const h = landHeight(x, z); return carveRivers(riverProfiles(landHeight), h, x, z); }
 export const highlandRivers = () => riverProfiles(landHeight);   // (for the checks)
 function landHeight(x, z) {
@@ -620,7 +621,7 @@ OGATE_Y = (() => { const keep = OGATE.x; OGATE.x = 1e9; let m = 0, n = 0; for (l
 // The open world's ground: the land, the places set into it, the roads graded in last (also used by tools/node_world.mjs).
 // (a place's blend ring never fills a river or open water: the land keeps its own height there, fading back over the banks)
 const keepWater = (x, z, h) => Math.max(1 - smooth(8, 34, riverDist(x, z)), smooth(WATER + 0.6, WATER - 1.2, h), 1 - smooth(5, 16, nearTrail(x, z, 18)?.d ?? 99));   // (and the Summit's trail: it keeps its own grade through the Approach's ring)
-export function worldHeights(stamps) { return graded(stampHeights(eldoriaHeight, stamps, 60, keepWater), stamps); }
+export function worldHeights(stamps) { return graded(stampHeights(eldoriaHeight, stamps, 60, keepWater, (x, z) => 1 - smooth(TRAIL_HALF + 1, TRAIL_HALF + 7, nearTrail(x, z, 12)?.d ?? 99)), stamps); }   // (the Summit's road keeps its own height right out of the Approach)
 export function createEldoriaWorld({ quality } = {}) {
     const stamps = makeStamps(quality);
     const heightAt = worldHeights(stamps);
@@ -635,7 +636,7 @@ export function createEldoriaWorld({ quality } = {}) {
     const gl = stamps.find(st => st.id === 'outdoor'), gs = gl?.map.spawns?.start;
     const gladeStart = gs ? { ...gs, x: gs.x + gl.ox, z: gs.z + gl.oz } : null;   // the glade's own arrival point
     let world = null;
-    world = createStreamWorld({ steep: 1.1,   // (~48°: the horns of the Divide can't be climbed — you slide; 2026-12-06)
+    world = createStreamWorld({ steep: 1.1, steepOff: (x, z) => (nearTrail(x, z, 8)?.d ?? 99) < TRAIL_HALF + 0.6,   // (~48°: the horns of the Divide can't be climbed — you slide; the Summit's road always walks; 2026-12-06)
         walls: divideWalls(), levelAt: levelAtEldoria,
         id: 'eldoria', name: 'Eldoria — the open world', seed: 501, size: 11200, heightAt, quality, stamps,
         spawn: gladeStart ?? { x: GLADE.x + 30, z: GLADE.z + 20, facing: toCity },
