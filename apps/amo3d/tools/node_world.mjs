@@ -32,6 +32,12 @@ try {
         console.log(`${st.id.padEnd(20)} jump ${jump.v.toFixed(1).padStart(5)} m @${jump.at}   steepest 1 m step ${step.v.toFixed(1).padStart(5)} m @${step.at}`);
     }
     else if (cmd === 'river') { const [a, b] = (args[0] ?? '-1e9,1e9').split(',').map(Number); console.log(E.RIVER_COURSE.filter(([x]) => x >= a && x <= b).filter((_, i) => i % 6 === 0).map(([x, z]) => `${x.toFixed(0)},${z.toFixed(0)}`).join(' ')); }
+    else if (cmd === 'trail') {   // the Summit's trail (summit.js): its length, and the steepest ground on it (the open world's limit is 1.1)
+        const SU = await vite.ssrLoadModule('/src/content/world/summit.js'), T = SU.TRAIL; let L = 0, worst = { k: 0 }, n = 0;
+        for (let i = 1; i < T.length; i++) L += Math.hypot(T[i][0] - T[i - 1][0], T[i][1] - T[i - 1][1]);
+        for (const [x, z] of T) { const gx = (H(x + 1, z) - H(x - 1, z)) / 2, gz = (H(x, z + 1) - H(x, z - 1)) / 2, k = Math.hypot(gx, gz); if (k > 1.1) { n++; console.log("  steep", k.toFixed(2), x.toFixed(0), z.toFixed(0), "h", H(x, z).toFixed(1), "trail", SU.TRAIL.find(p => p[0] === x)[2].toFixed(1)); } if (k > worst.k) worst = { k, at: `${x.toFixed(0)},${z.toFixed(0)} h ${H(x, z).toFixed(1)}` }; }
+        console.log(`trail ${L.toFixed(0)} m, ${T.length} points; steepest ground on it ${worst.k.toFixed(2)} @${worst.at}; points over 1.1: ${n}`);
+    }
     else if (cmd === 'stamps') for (const st of stamps) console.log(`${st.id.padEnd(20)} x ${st.X0.toFixed(0)}..${st.X1.toFixed(0)}  z ${st.Z0.toFixed(0)}..${st.Z1.toFixed(0)}  oy ${(st.oy ?? 0).toFixed(1)}`);
     else if (cmd === 'region') {   // region x0,z0,x1,z1 step out.bin: the ground (places included) as float32, for tools/region_map.py
         const [x0, z0, x1, z1] = args[0].split(',').map(Number), step = +args[1], nx = Math.floor((x1 - x0) / step) + 1, nz = Math.floor((z1 - z0) / step) + 1, a = new Float32Array(nx * nz);

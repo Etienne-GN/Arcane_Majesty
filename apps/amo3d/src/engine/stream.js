@@ -19,7 +19,7 @@ import { createOutdoorShell } from './outdoor.js';
 import { treeKinds } from '../content/models/flora.js';
 import { coreOf, registerCore } from '../content/actors/enemyCore.js';
 
-const TILE = 128, VIEW = 6, SLICE_MS = 6, WATER = -2, SWIM_DEPTH = 1.35;
+const TILE = 128, VIEW = 6, SLICE_MS = 6, WATER = -2, SWIM_DEPTH = 1.35, NOSLOPE = { k: 0, dx: 0, dz: 0 };
 const KIND_ORDER = ['pine', 'broad', 'birch', 'dead', 'palm', 'banana', 'cactus', 'bush'];   // (the tree kinds a biome may grow: content/models/flora.js)
 const LOD = d => (d <= 1 ? 48 : d <= 3 ? 16 : 6);   // segments per tile edge by ring distance
 
@@ -98,7 +98,7 @@ export function stampHeights(worldH, stamps, B = 60, keepAt = null) {   // keepA
         const edge = hOf(st)(ex - st.ox, ez - st.oz) + st.oy, w = worldH(x, z);
         // the ring as wide as the difference needs (~7 m of ring a metre of height, at least the place's own blend): a
         // gentle bank wherever the place sits above or below the land, never a steep one
-        const Bb = Math.min(RING_MAX, Math.max(st.blend ?? B, Math.abs(w - edge) * 7));
+        const Bb = Math.min(st.ringMax ?? RING_MAX, Math.max(st.blend ?? B, Math.abs(w - edge) * 7));   // (ringMax: a place at a mountain's foot — the Summit's Approach — lets the mountain stand close)
         if (bd >= Bb) return w;
         const ring = edge + (w - edge) * sm(0, Bb, bd), keep = keepAt ? keepAt(x, z, w) * sm(4, 40, bd) : 0;   // (at the edge the ring wins: no cliff into the water)
         return keep > 0 ? ring + (w - ring) * keep : ring;   // (where the land is lower the ramp only adds — a mountain's flanks; where it is higher it comes down to the edge: never a step)
@@ -108,7 +108,7 @@ export function stampHeights(worldH, stamps, B = 60, keepAt = null) {   // keepA
 // Hooks for a real world (content/world/eldoria.js): spawn {x,z,facing}; clearAt(x,z) — no trees here (roads, a town's
 // plateau); groundColor(x,z,h,col) — paint a road or a place (return true when painted); places [{name,x,z}] — markers
 // standing where a place will be built (W2.1), named when you come near.
-export function createStreamWorld({ id = 'stream_test', name = 'Open world test', size = 4096, seed = 4242, heightAt = continentHeight(size), spawn = null, clearAt = null, groundColor = null, places = [], stamps = [], chart = null, mood = null, biomeAt = null, spawnWild = null, extraGather = [], walls = [], levelAt = null, quality = { foliage: 1, shadows: true, shadowMap: 2048, shadowRange: 48, fogFar: 1, particles: 1 } } = {}) {
+export function createStreamWorld({ id = 'stream_test', name = 'Open world test', size = 4096, seed = 4242, heightAt = continentHeight(size), spawn = null, clearAt = null, groundColor = null, places = [], stamps = [], chart = null, mood = null, biomeAt = null, spawnWild = null, extraGather = [], walls = [], levelAt = null, steep = Infinity, quality = { foliage: 1, shadows: true, shadowMap: 2048, shadowRange: 48, fogFar: 1, particles: 1 } } = {}) {
     const scene = new THREE.Scene();
     const shell = createOutdoorShell(scene, { quality, mood: mood ?? { fog: '#c8d4d8', fogNear: 160, fogFar: 700, fogMix: 0.55 } });
     const lights = createLightPool(scene, quality.lights ?? (quality.name === 'low' ? 4 : 8));   // only the nearest lamps really light (a phone can't afford them all on every pixel)
@@ -671,7 +671,16 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         barrierAt: (x, z, r) => coll(x, z).some(c => c.barrier && overlap(c, x, z, r)),
         // the camera stops only at walls (buildings, the city wall, towers), not at every tree trunk
         camBlockedAt: (x, z, y) => !!colliderAt(coll(x, z).filter(c => c.ax !== undefined || c.r > 2), x, z, 0.2, y),
-        passable: (x, z) => Math.max(Math.abs(x), Math.abs(z)) <= EDGE,
+        // Ground too steep to climb (steep: the slope, rise over run; Eldoria's horns — summit.js): you can't walk up it,
+        // and standing on it you slide down (player.js). Inside a place its own ground rules (stairs, a city's streets).
+        maxSlope: steep,
+        slopeAt(x, z) {
+            if (steep === Infinity) return NOSLOPE;
+            for (const st of stamps) if (inShape(st, x, z)) return NOSLOPE;
+            const e = 1, gx = (heightAt(x + e, z) - heightAt(x - e, z)) / (2 * e), gz = (heightAt(x, z + e) - heightAt(x, z - e)) / (2 * e), k = Math.hypot(gx, gz) || 1e-6;
+            return { k, dx: -gx / k, dz: -gz / k };
+        },
+        passable: (x, z, y) => Math.max(Math.abs(x), Math.abs(z)) <= EDGE && !(steep < Infinity && y != null && heightAt(x, z) > y + 0.05 && map.slopeAt(x, z).k > steep),
         projectileHit(p) { if (p.y < heightAt(p.x, p.z) + 0.05) return 'ground'; const c = colliderAt(coll(p.x, p.z), p.x, p.z, 0.15, p.y); return c && p.y >= c.y0 + 0.5 ? 'object' : null; },
         groundNormal(x, z) { const e = 0.3; return new THREE.Vector3(heightAt(x - e, z) - heightAt(x + e, z), 2 * e, heightAt(x, z - e) - heightAt(x, z + e)).normalize(); },
         triggers: [], stations: [], hittables: [], gatherSpots: [], gates: [], spawns: { start: { x: 0, z: 0, facing: 0 } },   // (moved to dry, low ground below) stations: [], hittables: [], gatherSpots: [], gates: [],

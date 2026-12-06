@@ -27,6 +27,7 @@ import { createBeasts, NAMES as BEAST_NAMES } from '../actors/beast.js';
 import { buildRegion, regionHeight, buildArch } from '../../engine/region.js';
 import { settings } from '../../engine/settings.js';
 import * as THREE from 'three';
+import { summitLand, summitColor, nearTrail, PASS as SUMMIT_PASS } from './summit.js';
 import { shapeLands, landColor, riverProfiles, carveRivers, nearestRiver, VILLAGE, VILLAGE_ROAD, HIGHLANDS } from './landforms.js';
 // A region joins the open world without the square wall of hills that hid its old map's edge (its terrain.rim).
 const noRim = d => ({ ...d, terrain: { ...(d.terrain ?? {}), rim: 0 } });
@@ -66,7 +67,7 @@ function riverThroughGorge(pts) {
     const i = pts.findIndex(([x, z]) => Math.abs(x - 1292) < 2 && Math.abs(z + 2092) < 2);
     return i < 0 ? pts : [...pts.slice(0, i + 1), [1150, -2086], ...pts.slice(i + 1)];
 }
-const SUMMIT_HORNS = [], landTmp = new THREE.Color();   // (filled below, once the pass is known)
+const landTmp = new THREE.Color();
 const RIDGE = feat('ranges', /Summit/).world, FIREMT = feat('ranges', /Fire Gate/).world, RIVER = smoothCourse(riverThroughGorge(feat('rivers', /gorge/).world));
 // The river's distance, fast: its segments bucketed in 64 m cells (it is hundreds of points once smoothed).
 const RIV_GRID = new Map(), RIV_CELL = 64, RIV_REACH = 260;
@@ -94,7 +95,6 @@ function gladeRoadDist(x, z) {
     return GLADE_ROAD.length ? polyDist(GLADE_ROAD, x, z) : Infinity;
 }
 const LAB = place('Inferno Labyrinth'), RUINS = place('Ruins of Eldoria');
-SUMMIT_HORNS.push([PASS.x - 330, PASS.z - 140, 340, 330], [PASS.x + 300, PASS.z - 160, 300, 280], [PASS.x - 640, PASS.z - 110, 240, 260]);   // [x, z, height, radius]: west horn, east horn, a lesser western summit
 // 1 along the straight way from a to b (beyond a's footprint), fading over w metres to its sides.
 function gorgeMask(a, b, x, z, w) {
     const dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L;
@@ -179,7 +179,7 @@ export function divideWalls({ inner = true } = {}) {   // inner: the Summit's ri
     const west = []; for (let z = -5600; z <= 5600; z += 40) west.push([westFoot(z) - 250, z]);
     seg(west);
     seg([[SPUR[0][0], northFoot(SPUR[0][0]) - 250], ...SPUR]);
-    if (inner) seg(RIDGE, (x, z) => Math.hypot(x - PASS.x, z - (PASS.z - 120)) < 110);   // the Summit pass (where the trail crosses the crest, north of the Summit's marker): the one way through
+    if (inner) seg(RIDGE, (x, z) => Math.hypot(x - SUMMIT_PASS.x, z - SUMMIT_PASS.z) < 70);   // the Summit pass (where the trail crosses the crest, north of the Summit's marker): the one way through
     if (inner) seg(DIVIDE_EAST);
     return out;
 }
@@ -227,16 +227,7 @@ function landHeight(x, z) {
     const vale = smooth(160, 35, roadNear(x, z));
     const chains = Math.pow(1 - Math.abs(N(fbm(x * 0.0042 + 11, z * 0.0042 + 3, 4)) * 2 - 1), 2.2) * 52 * hilly * (1 - 0.9 * vale);   // (38 → 52 m, 2026-12-06: more relief)
     let h = 4 + N(fbm(x * 0.0011, z * 0.0011, 4)) * 30 + chains + (N(fbm(x * 0.0025, z * 0.0025, 3)) - 0.5) * 18 * (1 - 0.7 * vale) + (fbm(x * 0.02, z * 0.02, 2) - 0.5) * 3;
-    // the Summit's ridge, rugged, its pass dipping at the Summit
-    const dR = polyDist(RIDGE, x, z);
-    if (dR < 900) {
-        const rug = 0.75 + 0.5 * Math.pow(1 - Math.abs(fbm(x * 0.004 + 7, z * 0.004 - 3, 3) * 2 - 1), 2);
-        let r = 150 * Math.exp(-Math.pow(dR / 230, 2)) * rug;   // (108 → 150 m, 2026-12-06: "make the Summit of Despair huge")
-        r *= 1 - 0.8 * Math.exp(-Math.pow(Math.hypot(x - PASS.x, (z - (PASS.z - 100)) * 1.3) / 230, 2));   // the pass: the ridge dips to meet the Summit's own mountain (its map, stamped) where the trail crosses the crest
-        // the massif's great horns either side of the pass, towering over the trail (the trail itself keeps its mountain)
-        for (const [px, pz, ph, pr] of SUMMIT_HORNS) { const d = Math.hypot(x - px, z - pz); if (d < pr) r = Math.max(r, ph * Math.pow(1 - d / pr, 1.45) * (0.8 + 0.4 * rug)); }
-        h = Math.max(h, h * 0.4 + r);
-    }
+    // (the Summit's massif — summit.js — is raised after the river, below)
     // the Fire Gate's mountain
     // The fire mountain: a caldera, the Inferno Labyrinth in its hollow; a gorge through its wall toward the Fire Gate
     // (open) and another toward the Ruins (the way Xarathos barred); the Fire Gate in the valley at its western foot.
@@ -293,6 +284,8 @@ function landHeight(x, z) {
     // the land on either side over ~200 m
     if (dW < 230 && gorge < 0.5) { const floor = WATER + 2.5 + Math.max(0, dW - 30) * 0.05; h = h + (Math.min(h, floor + (dW / 230) ** 2 * 30) - h) * smooth(230, 40, dW) * (1 - gorge * 2); }
     if (dW < bank + 10) h = (WATER - 1.4) + (h - (WATER - 1.4)) * smooth(6, bank, dW);
+    // the Summit of Despair and the horns of the Divide round it, the one way through cut into them (summit.js, 2026-12-06)
+    h = summitLand(h, x, z, dW);
     // The peaks west of Thaloria (behind the Citadel as the cover sees it, the iron hills' high crests): sharp, craggy
     // horns standing over the river's valley — the land's standard for a mountain seen from afar.
     for (const [px, pz, ph, pr] of WEST_PEAKS) {
@@ -545,7 +538,7 @@ export function makeStamps(quality) {
             const lake = (REGION_DEFS[id].features ?? []).some(f => f.type === 'lake');
             // a region with a lake sits with its water at the world's sea level (the world's water fills it; its own sheet goes)
             const oy = lake ? WATER - (REGION_DEFS[id].water ?? -1.2) : Math.max(WATER + 3 - H0, eldoriaHeight(at.x, at.z) - H0);
-            out.push(prepStamp({ id, make: () => buildRegion(DEF, { quality }), heightAt: H, ox: at.x, oy, oz: at.z, rect, drop: new Set(IN_WORLD), blend: 100 }));   // (a wider ring: its banks gentle where it meets the land)
+            out.push(prepStamp({ id, make: () => buildRegion(DEF, { quality }), heightAt: H, ox: at.x, oy, oz: at.z, rect, drop: new Set(IN_WORLD), blend: 100, ...(id === 'summit_of_despair' ? { ringMax: 90 } : {}) }));   // (the Approach: at the Summit's foot, the massif stands close)   // (a wider ring: its banks gentle where it meets the land)
         } catch (e) { console.warn('[eldoria] stamp failed', id, e); }
     }
     // Coldhearth (2026-12-06): the Frost Highlands' village, on the upper terrace (landforms.js) — game-only
@@ -558,7 +551,6 @@ export function makeStamps(quality) {
         //  at the land's height]
         ['outdoor', () => createOutdoor({ quality }), GLADE, [-118, -118, 118, 118], ['thaloria'], null, 3],   // the whole vale: its cliffs, ridges and the waterfall
         ['east_road', () => createEastRoad({ quality }), EAST_ROAD, [-94, -78, 94, 78], ['thaloria', 'the_summit'], null],
-        ['the_summit', () => createMountain({ quality }), PASS, [-70, -92, 70, 90], [], [0, 88]],
         ['sylvan_sanctuary', () => createSanctuary({ quality }), SANCT, [-55, -55, 55, 55], [], [0, 0]],
     ];
     for (const [id, make, at, rect, drop, anchor, minOy = -Infinity] of more) {
@@ -627,7 +619,7 @@ VAULT_Y = (() => { const keep = VAULT.x; VAULT.x = 1e9; let m = 0, n = 0; for (l
 OGATE_Y = (() => { const keep = OGATE.x; OGATE.x = 1e9; let m = 0, n = 0; for (let a = 0; a < 6.28; a += 0.5) { m += eldoriaHeight(keep + Math.cos(a) * 40, OGATE.z + Math.sin(a) * 40); n++; } OGATE.x = keep; return m / n; })();   // the pad at the land's mean height round it
 // The open world's ground: the land, the places set into it, the roads graded in last (also used by tools/node_world.mjs).
 // (a place's blend ring never fills a river or open water: the land keeps its own height there, fading back over the banks)
-const keepWater = (x, z, h) => Math.max(1 - smooth(8, 34, riverDist(x, z)), smooth(WATER + 0.6, WATER - 1.2, h));
+const keepWater = (x, z, h) => Math.max(1 - smooth(8, 34, riverDist(x, z)), smooth(WATER + 0.6, WATER - 1.2, h), 1 - smooth(5, 16, nearTrail(x, z, 18)?.d ?? 99));   // (and the Summit's trail: it keeps its own grade through the Approach's ring)
 export function worldHeights(stamps) { return graded(stampHeights(eldoriaHeight, stamps, 60, keepWater), stamps); }
 export function createEldoriaWorld({ quality } = {}) {
     const stamps = makeStamps(quality);
@@ -643,7 +635,7 @@ export function createEldoriaWorld({ quality } = {}) {
     const gl = stamps.find(st => st.id === 'outdoor'), gs = gl?.map.spawns?.start;
     const gladeStart = gs ? { ...gs, x: gs.x + gl.ox, z: gs.z + gl.oz } : null;   // the glade's own arrival point
     let world = null;
-    world = createStreamWorld({
+    world = createStreamWorld({ steep: 1.1,   // (~48°: the horns of the Divide can't be climbed — you slide; 2026-12-06)
         walls: divideWalls(), levelAt: levelAtEldoria,
         id: 'eldoria', name: 'Eldoria — the open world', seed: 501, size: 11200, heightAt, quality, stamps,
         spawn: gladeStart ?? { x: GLADE.x + 30, z: GLADE.z + 20, facing: toCity },
@@ -687,8 +679,7 @@ export function createEldoriaWorld({ quality } = {}) {
                 if (h > 74 + nz) { col.set(h > 92 + nz ? '#6c6862' : '#7c766c'); return true; }
                 col.set(h > 52 + nz ? '#6e7a52' : '#5e7444'); return true;
             }
-            const dP = Math.hypot(x - PASS.x, z - PASS.z);   // the Summit's massif: bare rock above the trees, snow on the heights (as the mountain's own)
-            if (dP < 760) { const nz = fbm(x * 0.03, z * 0.03, 2) * 10; if (h > 92 + nz) { col.set('#e4e8ec'); return true; } if (h > 44 + nz) { col.set(h > 70 + nz ? '#6a6660' : '#7a756c'); return true; } }
+            if (summitColor(x, z, h, () => Math.hypot(eldoriaHeight(x + 2, z) - h, eldoriaHeight(x, z + 2) - h) / 2, col)) return true;   // the Summit's massif and the Divide's horns (summit.js)
             const dG = Math.hypot(x - GLADE.x, z - GLADE.z);   // the glade's range: snow down to its crater's rim, bare rock below the snow
             if (dG < 1300) { const nz = fbm(x * 0.03, z * 0.03, 2) * 8; if (h > 40 + nz) { col.set('#e6eaee'); return true; } if (h > 26 + nz) { col.set(h > 33 + nz ? '#6e6862' : '#7d7568'); return true; } }
             const dL = Math.hypot(x - LAB.x, z - LAB.z);   // the fire mountain: a snow-capped volcano

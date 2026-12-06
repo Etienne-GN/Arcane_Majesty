@@ -659,7 +659,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
                     if (stats.health <= 0) hud.message('The mountain takes him…');
                 }
             };
-            const sl = !m.terrain && m.slopeAt ? m.slopeAt(p.pos.x, p.pos.z) : null;
+            const sl = m.slopeAt && (!m.terrain || m.maxSlope < Infinity) && !p.mounted && !m.swimming?.(p.pos.x, p.pos.z) ? m.slopeAt(p.pos.x, p.pos.z) : null;   /* (the open world too: its unclimbable horns — stream.js slopeAt) */
             if (sl && sl.k > m.maxSlope && p.vy === 0) {
                 if (p.fallFrom == null) { p.fallFrom = p.pos.y; hud.message('You slip!'); }
                 p.slide = Math.min(14, (p.slide ?? 3) + dt * 18);
