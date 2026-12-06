@@ -28,6 +28,10 @@ const TORSO = {
     leather_jerkin: c => ({ chest: (y, th) => (Math.abs(th) < 0.06 && y > 1.15 ? c.collar : c.primary), skirt: { len: 0.3, open: 0.04, col: c.primary } }),
     tabard: c => ({ chest: (y, th) => (Math.abs(th) < 0.75 || Math.abs(th) > Math.PI - 0.75 ? c.primary : c.steel), skirt: { len: 0.55, open: 0.02, col: c.primary } }),
     gown: c => ({ chest: (y, th) => (y > 1.5 && Math.abs(th) < 0.9 ? c.trim : c.primary), belt: c.trim, skirt: { len: 1.0, open: 0, col: c.primary } }),
+    vest: c => ({ chest: (y, th) => (Math.abs(th) < 0.05 && y > 1.15 && ((y * 1000 | 0) % 75 < 14) ? c.trim : y > 1.5 && Math.abs(th) < 0.5 ? c.shirt : c.primary) }),
+    apron: c => ({ chest: (y, th) => (Math.abs(th) < 0.62 && y < 1.5 ? c.primary : c.shirt), belt: c.trim, skirt: { len: 0.5, open: 0, col: c.primary } }),
+    vestment: c => ({ chest: (y, th) => (Math.abs(Math.abs(th) - 0.3) < 0.1 ? c.stole : c.primary), skirt: { len: 0.95, open: 0, col: c.primary, trim: c.trim } }),
+    brigandine: c => ({ chest: (y, th) => (((y * 1000 | 0) % 80 < 10) && ((Math.abs(th) * 100 | 0) % 40 < 8) ? c.trim : c.primary), belt: c.trim, skirt: { len: 0.26, open: 0, col: c.primary } }),
 };
 
 // The skirt below the waist: rows from the waist down to the hem, hung from three joints at the waist (a flap following
@@ -76,8 +80,10 @@ export function wardrobeOutfit(L, F) {
     const T = colorsOf(L, 'torso'), G = colorsOf(L, 'legs'), Ft = colorsOf(L, 'feet'), A = colorsOf(L, 'arms');
     const tor = T && TORSO[T.id] ? TORSO[T.id](T.c) : null;
     if (!tor && !G && !Ft && !A) return null;
-    const legCol = G && G.id !== 'skirt' ? G.c.primary : null;
-    const skirt = tor?.skirt ?? (G?.id === 'skirt' ? { len: 0.62, open: 0, col: G.c.primary, trim: G.c.trim } : null);
+    const legSkirt = G?.id === 'skirt' ? { len: 0.62, open: 0, col: G.c.primary, trim: G.c.trim } : G?.id === 'kilt' ? { len: 0.4, open: 0, col: G.c.primary, trim: G.c.trim } : null;
+    const legCol = G && !legSkirt ? (G.id === 'greaves' ? G.c.dark : G.c.primary) : null;
+    const legLow = G?.id === 'breeches' ? G.c.hose : G?.id === 'greaves' ? G.c.primary : null;   // (below the knee: hose, or the shin greave)
+    const skirt = tor?.skirt ?? legSkirt;
     const tp = L.parts.torso?.colors?.primary ?? T?.c.primary ?? '#a3141f';   // (the classic parts' rule: plain sleeves take their own colour, the others their sleeve colour)
     const sleeve = A ? (A.id === 'sleeves' ? A.c.primary ?? tp : A.c.sleeve ?? tp) : null;
     const foot = Ft && Ft.id !== 'bare' ? Ft.c.primary : null;
@@ -98,7 +104,7 @@ export function wardrobeOutfit(L, F) {
     return {
         torso: (y, th, base) => (y > 1.6 ? base : y >= 1.065 ? (tor ? Wc(tor.chest(y, th), 1, base) : base) : y >= 1.03 ? (tor?.belt ? Wc(tor.belt, 1, base) : legCol ? Wc(legCol, 2, base) : tor ? Wc(tor.chest(y, th), 1, base) : base) : (legCol ? Wc(legCol, 2, base) : (tor && skirt ? Wc(tor.chest(y, th), 1, base) : base))),
         arm: (part, y) => Wc(armCol(part, y), 4, skin),
-        leg: (part, y, base) => (bootTop != null && part === 'shin' && y < bootTop ? Wc(Ft.c.primary, 3, base) : legCol ? Wc(legCol, 2, base) : base),
+        leg: (part, y, base) => (bootTop != null && part === 'shin' && y < bootTop ? Wc(Ft.c.primary, 3, base) : legLow && part === 'shin' && y < -0.09 ? Wc(legLow, 2, base) : legCol ? Wc(G.id === 'greaves' && part === 'thigh' && y < -0.04 ? G.c.primary : legCol, 2, base) : base),
         foot: foot ? Wc(foot, 3, skin) : foot,
         extra: skirt ? skirtExtra(skirt, F, `garment_skirt_${tor?.skirt ? T.own : G.own}`) : undefined,
         garments,

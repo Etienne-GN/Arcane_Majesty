@@ -101,5 +101,25 @@ export const HEADGEAR = [
             const f = ctx.add(ctx.head, new THREE.ConeGeometry(0.02, 0.3, 4), ctx.mat(ctx.colors.trim, { roughness: 0.9 }), -0.1, 0.36, -0.06); f.rotation.set(-0.5, 0, 0.6); f.scale.z = 0.3;
         },
     },
+    {
+        id: 'kettle_hat', label: 'Kettle hat',
+        colors: { primary: '#8a8e96', trim: '#5a3520' },
+        build(ctx) {   // a round steel cap with a wide brim, as foot soldiers and watchmen wear
+            const steel = ctx.mat(ctx.colors.primary, { metalness: 0.75, roughness: 0.35 }), lea = ctx.mat(ctx.colors.trim, { roughness: 0.8 });
+            const cap = ctx.add(ctx.head, new THREE.SphereGeometry(0.15, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), steel, 0, 0.17, 0); cap.scale.set(1.02, 0.95, 1.05);
+            ctx.add(ctx.head, new THREE.CylinderGeometry(0.24, 0.25, 0.015, 18), steel, 0, 0.17, 0);
+            ctx.add(ctx.head, new THREE.TorusGeometry(0.152, 0.01, 4, 16).rotateX(Math.PI / 2), lea, 0, 0.18, 0);
+        },
+    },
+    {
+        id: 'veil', label: 'Veil',
+        colors: { primary: '#e8e2d4', trim: '#d4a84a' },
+        build(ctx) {   // a light veil over the crown falling behind to the shoulders, held by a thin band
+            const cloth = ctx.mat(ctx.colors.primary, { side: THREE.DoubleSide, roughness: 0.9, transparent: true, opacity: 0.88 });
+            ctx.add(ctx.head, new THREE.SphereGeometry(0.158, 12, 8, Math.PI * 0.62, Math.PI * 1.76, 0, Math.PI * 0.55), cloth, 0, 0.13, -0.01);
+            ctx.add(ctx.head, new THREE.CylinderGeometry(0.15, 0.22, 0.3, 12, 1, true, Math.PI * 0.7, Math.PI * 1.6), cloth, 0, -0.05, -0.03);
+            ctx.add(ctx.head, new THREE.TorusGeometry(0.135, 0.006, 4, 18).rotateX(Math.PI / 2), ctx.mat(ctx.colors.trim, { metalness: 0.7, roughness: 0.3 }), 0, 0.18, 0);
+        },
+    },
     { id: 'none', label: 'None', build() {} },
 ];

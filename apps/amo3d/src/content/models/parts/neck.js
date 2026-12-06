@@ -26,5 +26,24 @@ export const NECK = [
             ctx.add(ctx.spine, new THREE.OctahedronGeometry(0.022), gem, 0, 0.49, 0.085);
         },
     },
+    {
+        id: 'amulet', label: 'Amulet',
+        colors: { primary: '#d4a84a', trim: '#4ab8e8' },
+        build(ctx) {   // a long chain with a glowing stone set in gold on the breast
+            const gold = ctx.mat(ctx.colors.primary, { metalness: 0.85, roughness: 0.25 });
+            const chain = ctx.add(ctx.spine, new THREE.TorusGeometry(0.12, 0.005, 4, 18, Math.PI), gold, 0, 0.5, 0.06); chain.rotation.set(Math.PI / 2 + 0.9, 0, 0);
+            ctx.add(ctx.spine, new THREE.CylinderGeometry(0.03, 0.03, 0.012, 10).rotateX(Math.PI / 2), gold, 0, 0.36, 0.17);
+            ctx.add(ctx.spine, new THREE.SphereGeometry(0.019, 8, 6), new THREE.MeshStandardMaterial({ color: ctx.colors.trim, emissive: ctx.colors.trim, emissiveIntensity: 0.8 }), 0, 0.36, 0.18);
+        },
+    },
+    {
+        id: 'gorget', label: 'Gorget',
+        colors: { primary: '#a8acb4', trim: '#d4a84a' },
+        build(ctx) {   // a steel collar round the throat, flaring over the top of the chest
+            const steel = ctx.mat(ctx.colors.primary, { side: THREE.DoubleSide, metalness: 0.8, roughness: 0.3 }), trim = ctx.mat(ctx.colors.trim, { metalness: 0.75, roughness: 0.3 });
+            const c = ctx.add(ctx.spine, new THREE.CylinderGeometry(0.085, 0.2, 0.12, 14, 1, true), steel, 0, 0.53, 0); c.scale.z = 0.82;
+            const r = ctx.add(ctx.spine, new THREE.TorusGeometry(0.2, 0.008, 4, 18).rotateX(Math.PI / 2), trim, 0, 0.47, 0); r.scale.y = 0.82;
+        },
+    },
     { id: 'none', label: 'None', build() {} },
 ];

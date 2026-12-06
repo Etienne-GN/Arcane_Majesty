@@ -209,4 +209,49 @@ export const TORSO = [
             throat(ctx);
         },
     },
+    {
+        id: 'vest', label: 'Vest',
+        colors: { primary: '#5a2a1e', collar: '#3a1a12', trim: '#d4a84a', shirt: '#e0d8c8' },
+        build(ctx) {   // a buttoned waistcoat over a white shirt
+            const v = ctx.mat(ctx.colors.primary, { side: THREE.DoubleSide, roughness: 0.75 }), gold = ctx.mat(ctx.colors.trim, { metalness: 0.7, roughness: 0.3 });
+            ctx.add(ctx.spine, chest(), ctx.mat(ctx.colors.shirt, { roughness: 0.95 }));
+            const j = ctx.add(ctx.spine, chest(), v); j.scale.set(1.05, 0.86, 1.05); j.position.y = 0.0;
+            for (let y = 0.1; y < 0.42; y += 0.075) ctx.add(ctx.spine, new THREE.SphereGeometry(0.01, 5, 4), gold, 0, y, 0.165);
+            throat(ctx);
+        },
+    },
+    {
+        id: 'apron', label: 'Apron',
+        colors: { primary: '#d8d0bc', trim: '#8a6a44', shirt: '#7a5a3a' },
+        build(ctx) {   // a working apron from the chest to the knee over a plain shirt (smiths wear it in leather)
+            const ap = ctx.mat(ctx.colors.primary, { side: THREE.DoubleSide, roughness: 0.95 }), tie = ctx.mat(ctx.colors.trim, { roughness: 0.9 });
+            ctx.add(ctx.spine, chest(), ctx.mat(ctx.colors.shirt, { roughness: 0.95 }));
+            ctx.add(ctx.spine, new THREE.BoxGeometry(0.26, 0.36, 0.015), ap, 0, 0.2, 0.17);
+            const low = ctx.add(ctx.hips, new THREE.BoxGeometry(0.34, 0.5, 0.015), ap, 0, -0.22, 0.19); low.rotation.x = -0.08;
+            ctx.add(ctx.spine, new THREE.CylinderGeometry(0.194, 0.192, 0.025, 10), tie, 0, 0.03, 0);
+            throat(ctx);
+        },
+    },
+    {
+        id: 'vestment', label: 'Vestment',
+        colors: { primary: '#e8e2d4', collar: '#c8c0b0', trim: '#d4a84a', stole: '#6a1a2a' },
+        build(ctx) {   // a long pale priest's robe with a coloured stole hanging from the neck
+            const robe = ctx.mat(ctx.colors.primary, { side: THREE.DoubleSide, roughness: 0.9 }), stole = ctx.mat(ctx.colors.stole, { roughness: 0.85 }), gold = ctx.mat(ctx.colors.trim, { metalness: 0.6, roughness: 0.35 });
+            ctx.add(ctx.spine, chest(), robe);
+            for (const s of [1, -1]) { ctx.add(ctx.spine, new THREE.BoxGeometry(0.06, 0.56, 0.012), stole, s * 0.06, 0.24, 0.165); ctx.add(ctx.hips, new THREE.BoxGeometry(0.06, 0.6, 0.012), stole, s * 0.06, -0.28, 0.2); ctx.add(ctx.hips, new THREE.BoxGeometry(0.065, 0.02, 0.014), gold, s * 0.06, -0.57, 0.205); }
+            skirt(ctx, { open: 0, len: 0.95, material: robe });
+            throat(ctx);
+        },
+    },
+    {
+        id: 'brigandine', label: 'Brigandine',
+        colors: { primary: '#6a1a1a', steel: '#b8bcc4', trim: '#d4a84a' },
+        build(ctx) {   // a cloth-covered coat of plates, its rivets in rows, to the hip
+            const cl = ctx.mat(ctx.colors.primary, { side: THREE.DoubleSide, roughness: 0.8 }), riv = ctx.mat(ctx.colors.trim, { metalness: 0.8, roughness: 0.3 });
+            const b = ctx.add(ctx.spine, chest(), cl); b.scale.set(1.06, 1, 1.08);
+            for (let y = 0.08; y < 0.48; y += 0.08) for (let a = -1.0; a <= 1.01; a += 0.4) ctx.add(ctx.spine, new THREE.SphereGeometry(0.009, 4, 3), riv, Math.sin(a) * 0.205, y, Math.cos(a) * 0.158);
+            skirt(ctx, { open: 0.02, len: 0.26, material: cl });
+            throat(ctx);
+        },
+    },
 ];

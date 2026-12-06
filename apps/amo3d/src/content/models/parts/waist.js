@@ -24,5 +24,40 @@ export const WAIST = [
             tail.rotation.z = 0.08;
         },
     },
+    {
+        id: 'rope_belt', label: 'Rope belt',
+        colors: { primary: '#b8a47a' },
+        build(ctx) {   // a cord twice round the waist, knotted at the side, the ends hanging
+            const rope = ctx.mat(ctx.colors.primary, { roughness: 0.95 });
+            for (const y of [0.0, 0.035]) ctx.add(ctx.spine, new THREE.TorusGeometry(0.19, 0.012, 5, 18).rotateX(Math.PI / 2), rope, 0, y, 0);
+            ctx.add(ctx.spine, new THREE.SphereGeometry(0.024, 6, 5), rope, 0.12, 0.015, 0.14);
+            for (const dx of [0.11, 0.135]) ctx.add(ctx.spine, new THREE.CylinderGeometry(0.008, 0.008, 0.26, 4), rope, dx, -0.12, 0.15);
+        },
+    },
+    {
+        id: 'pouches', label: 'Belt and pouches',
+        colors: { primary: '#5a3520', trim: '#a8acb4', dark: '#3e2416' },
+        build(ctx) {   // a belt with pouches at both hips and a small one behind
+            const leather = ctx.mat(ctx.colors.primary, { roughness: 0.8 }), dark = ctx.mat(ctx.colors.dark, { roughness: 0.8 }), buckle = ctx.mat(ctx.colors.trim, { metalness: 0.7, roughness: 0.35 });
+            ctx.add(ctx.spine, new THREE.CylinderGeometry(0.192, 0.19, 0.07, 10), leather, 0, 0.02, 0);
+            ctx.add(ctx.spine, new THREE.BoxGeometry(0.06, 0.06, 0.02), buckle, 0, 0.02, 0.148);
+            for (const [x, z, ry] of [[0.17, 0.06, 1.2], [-0.17, 0.06, -1.2], [0.06, -0.15, Math.PI]]) {
+                const p = ctx.add(ctx.spine, new THREE.BoxGeometry(0.09, 0.1, 0.05), dark, x, -0.04, z); p.rotation.y = ry;
+                const f = ctx.add(ctx.spine, new THREE.BoxGeometry(0.095, 0.04, 0.055), leather, x, 0.0, z); f.rotation.y = ry;
+            }
+        },
+    },
+    {
+        id: 'tassets', label: 'Tassets',
+        colors: { primary: '#a8acb4', trim: '#5a3520' },
+        build(ctx) {   // a sword belt with overlapping steel plates hanging over each thigh
+            const steel = ctx.mat(ctx.colors.primary, { metalness: 0.8, roughness: 0.3 }), leather = ctx.mat(ctx.colors.trim, { roughness: 0.8 });
+            ctx.add(ctx.spine, new THREE.CylinderGeometry(0.195, 0.192, 0.06, 10), leather, 0, 0.02, 0);
+            for (const s of [1, -1]) for (let i = 0; i < 3; i++) {
+                const p = ctx.add(ctx.hips, new THREE.BoxGeometry(0.15, 0.075, 0.018), steel, s * 0.11, -0.02 - i * 0.065, 0.16 - i * 0.004);
+                p.rotation.set(-0.12, s * 0.35, 0);
+            }
+        },
+    },
     { id: 'none', label: 'None', build() {} },
 ];

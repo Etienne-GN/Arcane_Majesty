@@ -132,8 +132,47 @@ export const ARMOURER_CATALOG = [
     { id: 'fur_mantle', price: 45, currency: 'gold' },
     { id: 'travelling_cloak', price: 35, currency: 'gold' },
     { id: 'backpack_item', price: 30, currency: 'gold' },
+    { id: 'smiths_apron', price: 38, currency: 'gold' },
+    { id: 'brigandine', price: 150, currency: 'gold' },
+    { id: 'blackened_cuirass', price: 300, currency: 'gold' },
+    { id: 'bronze_cuirass', price: 220, currency: 'gold' },
+    { id: 'steel_greaves', price: 130, currency: 'gold' },
+    { id: 'blackened_greaves', price: 170, currency: 'gold' },
+    { id: 'kettle_hat', price: 40, currency: 'gold' },
+    { id: 'bronze_helm', price: 85, currency: 'gold' },
+    { id: 'blackened_gauntlets', price: 140, currency: 'gold' },
+    { id: 'steel_tassets', price: 70, currency: 'gold' },
+    { id: 'steel_gorget', price: 60, currency: 'gold' },
 ];
-export const CATALOGS = { cartographer: CARTOGRAPHER_CATALOG, guild: GUILD_CATALOG, armourer: ARMOURER_CATALOG };
+// The tailor's stock (shops whose name says tailor/clothier): everyday clothes, hats, cloaks, belts and scarves
+export const TAILOR_CATALOG = [
+    { id: 'wool_trousers', price: 15, currency: 'gold' },
+    { id: 'travellers_skirt', price: 18, currency: 'gold' },
+    { id: 'feathered_cap', price: 30, currency: 'gold' },
+    { id: 'silk_gown', price: 120, currency: 'gold' },
+    { id: 'travelling_cloak', price: 35, currency: 'gold' },
+    { id: 'linen_vest', price: 30, currency: 'gold' },
+    { id: 'work_apron', price: 12, currency: 'gold' },
+    { id: 'pale_vestment', price: 55, currency: 'gold' },
+    { id: 'wool_breeches', price: 20, currency: 'gold' },
+    { id: 'plaid_kilt', price: 22, currency: 'gold' },
+    { id: 'linen_veil', price: 26, currency: 'gold' },
+    { id: 'wide_brim_hat', price: 18, currency: 'gold' },
+    { id: 'travellers_hood', price: 14, currency: 'gold' },
+    { id: 'fur_cloak', price: 60, currency: 'gold' },
+    { id: 'short_cape', price: 40, currency: 'gold' },
+    { id: 'quilted_sleeves', price: 12, currency: 'gold' },
+    { id: 'linen_shirt', price: 8, currency: 'gold' },
+    { id: 'peasant_shirt', price: 6, currency: 'gold' },
+    { id: 'scholars_robe', price: 70, currency: 'gold' },
+    { id: 'wool_tunic', price: 16, currency: 'gold' },
+    { id: 'soft_shoes', price: 10, currency: 'gold' },
+    { id: 'rope_belt', price: 5, currency: 'gold' },
+    { id: 'belt_and_pouches', price: 28, currency: 'gold' },
+    { id: 'silk_sash', price: 20, currency: 'gold' },
+    { id: 'wool_scarf', price: 8, currency: 'gold' },
+];
+export const CATALOGS = { cartographer: CARTOGRAPHER_CATALOG, guild: GUILD_CATALOG, armourer: ARMOURER_CATALOG, tailor: TAILOR_CATALOG };
 
 export const ITEMS = {
     // ── Eldoria's Prophecy: the story's own things (never sold, never dropped) ──
@@ -313,6 +352,239 @@ export const ITEMS = {
         wear: 'backpack', wearColors: { primary: '#5a4a32' },   // 3D: the Forge part it puts on
         stats: { stamina: 1 }, buyPrice: 30, sellPrice: 10,
         onUse: (stats) => stats.equipItem('backpack_item'),
+    },
+    // ── More clothing (autonomous run 2, 2026-12-05): new Forge garments, metal finishes (blackened, bronze, gilded),
+    //    neck and waist pieces worn in the accessory slots (wearSlot names the part slot) ──
+    linen_vest: {
+        id: 'linen_vest', name: "Linen Vest", description: "A buttoned waistcoat over a white shirt — a townsman’s Sunday best.",
+        color: 0x5a2a1e, icon: 'itm_leather_armor', stackable: false, slot: 'body', tier: 1, rarity: 'common',
+        wear: 'vest', wearColors: { primary: '#5a2a1e', shirt: '#e0d8c8' },   // 3D: the Forge part it puts on
+        stats: { intelligence: 1 }, buyPrice: 30, sellPrice: 10,
+        onUse: (stats) => stats.equipItem('linen_vest'),
+    },
+    work_apron: {
+        id: 'work_apron', name: "Work Apron", description: "Heavy canvas from the chest to the knee. It has seen ash, flour and worse.",
+        color: 0xd8d0bc, icon: 'itm_leather_armor', stackable: false, slot: 'body', tier: 1, rarity: 'common',
+        wear: 'apron', wearColors: { primary: '#d8d0bc', shirt: '#7a5a3a' },   // 3D: the Forge part it puts on
+        stats: { stamina: 1 }, buyPrice: 12, sellPrice: 4,
+        onUse: (stats) => stats.equipItem('work_apron'),
+    },
+    smiths_apron: {
+        id: 'smiths_apron', name: "Smith’s Apron", description: "Thick scarred leather. Sparks bounce off it.",
+        color: 0x5a3a22, icon: 'itm_leather_armor', stackable: false, slot: 'body', tier: 1, rarity: 'common',
+        wear: 'apron', wearColors: { primary: '#5a3a22', trim: '#2a1a10', shirt: '#4a4038' },   // 3D: the Forge part it puts on
+        stats: { stamina: 1, strength: 1 }, buyPrice: 38, sellPrice: 12,
+        onUse: (stats) => stats.equipItem('smiths_apron'),
+    },
+    pale_vestment: {
+        id: 'pale_vestment', name: "Pale Vestment", description: "A long robe of undyed wool with a red stole, as the chaplains wear.",
+        color: 0xe8e2d4, icon: 'itm_mantua', stackable: false, slot: 'body', tier: 1, rarity: 'common',
+        wear: 'vestment', wearColors: { primary: '#e8e2d4', stole: '#6a1a2a' },   // 3D: the Forge part it puts on
+        stats: { intelligence: 1, stamina: 1 }, buyPrice: 55, sellPrice: 18,
+        onUse: (stats) => stats.equipItem('pale_vestment'),
+    },
+    brigandine: {
+        id: 'brigandine', name: "Brigandine", description: "A coat of small plates riveted inside red cloth. Lighter than plate, nearly as stubborn.",
+        color: 0x6a1a1a, icon: 'itm_iron_armor', stackable: false, slot: 'body', tier: 2, rarity: 'uncommon',
+        wear: 'brigandine', wearColors: { primary: '#6a1a1a', trim: '#d4a84a' },   // 3D: the Forge part it puts on
+        stats: { stamina: 2, agility: 1 }, buyPrice: 150, sellPrice: 50,
+        onUse: (stats) => stats.equipItem('brigandine'),
+    },
+    blackened_cuirass: {
+        id: 'blackened_cuirass', name: "Blackened Cuirass", description: "A breastplate darkened in the forge against rust and moonlight.",
+        color: 0x2a2a30, icon: 'itm_iron_armor', stackable: false, slot: 'body', tier: 2, rarity: 'rare',
+        wear: 'plate_cuirass', wearColors: { primary: '#2a2a30', steel: '#34343c', trim: '#8a7a5a' },   // 3D: the Forge part it puts on
+        stats: { stamina: 3 }, buyPrice: 300, sellPrice: 100,
+        onUse: (stats) => stats.equipItem('blackened_cuirass'),
+    },
+    bronze_cuirass: {
+        id: 'bronze_cuirass', name: "Bronze Cuirass", description: "An old-fashioned breastplate of bronze, polished warm.",
+        color: 0xa0703a, icon: 'itm_iron_armor', stackable: false, slot: 'body', tier: 2, rarity: 'uncommon',
+        wear: 'plate_cuirass', wearColors: { primary: '#a0703a', steel: '#b07a3a', trim: '#e8c878' },   // 3D: the Forge part it puts on
+        stats: { stamina: 2 }, buyPrice: 220, sellPrice: 73,
+        onUse: (stats) => stats.equipItem('bronze_cuirass'),
+    },
+    gilded_cuirass: {
+        id: 'gilded_cuirass', name: "Gilded Cuirass", description: "Steel chased with gold leaf. A captain’s, or someone who wants to be taken for one.",
+        color: 0xd4b060, icon: 'itm_iron_armor', stackable: false, slot: 'body', tier: 3, rarity: 'rare',
+        wear: 'plate_cuirass', wearColors: { primary: '#d4b060', steel: '#c8a858', trim: '#f0e0a0' },   // 3D: the Forge part it puts on
+        stats: { stamina: 3 }, buyPrice: 420, sellPrice: 140,
+        onUse: (stats) => stats.equipItem('gilded_cuirass'),
+    },
+    wool_breeches: {
+        id: 'wool_breeches', name: "Wool Breeches", description: "Buckled under the knee over pale hose.",
+        color: 0x4a3a2a, icon: 'itm_leather_armor', stackable: false, slot: 'legs', tier: 1, rarity: 'common',
+        wear: 'breeches', wearColors: { primary: '#4a3a2a', hose: '#c8bca0' },   // 3D: the Forge part it puts on
+        stats: { agility: 1 }, buyPrice: 20, sellPrice: 6,
+        onUse: (stats) => stats.equipItem('wool_breeches'),
+    },
+    plaid_kilt: {
+        id: 'plaid_kilt', name: "Plaid Kilt", description: "A pleated wrap to the knee, the weave the herders of the Emerald Fields favour.",
+        color: 0x2a4a3a, icon: 'itm_leather_armor', stackable: false, slot: 'legs', tier: 1, rarity: 'common',
+        wear: 'kilt', wearColors: { primary: '#2a4a3a', trim: '#8a2a20' },   // 3D: the Forge part it puts on
+        stats: { agility: 1 }, buyPrice: 22, sellPrice: 7,
+        onUse: (stats) => stats.equipItem('plaid_kilt'),
+    },
+    steel_greaves: {
+        id: 'steel_greaves', name: "Steel Greaves", description: "Cuisses, knee cops and greaves on dark trousers.",
+        color: 0xa8acb4, icon: 'itm_iron_armor', stackable: false, slot: 'legs', tier: 2, rarity: 'uncommon',
+        wear: 'greaves', wearColors: { primary: '#a8acb4', dark: '#2a2420' },   // 3D: the Forge part it puts on
+        stats: { stamina: 2 }, buyPrice: 130, sellPrice: 43,
+        onUse: (stats) => stats.equipItem('steel_greaves'),
+    },
+    blackened_greaves: {
+        id: 'blackened_greaves', name: "Blackened Greaves", description: "Leg plates darkened to match a blackened cuirass.",
+        color: 0x2a2a30, icon: 'itm_iron_armor', stackable: false, slot: 'legs', tier: 2, rarity: 'rare',
+        wear: 'greaves', wearColors: { primary: '#2a2a30', dark: '#16141a' },   // 3D: the Forge part it puts on
+        stats: { stamina: 2, agility: 1 }, buyPrice: 170, sellPrice: 56,
+        onUse: (stats) => stats.equipItem('blackened_greaves'),
+    },
+    kettle_hat: {
+        id: 'kettle_hat', name: "Kettle Hat", description: "A round steel cap with a wide brim. The watch of every town wears one.",
+        color: 0x8a8e96, icon: 'itm_headgear_01', stackable: false, slot: 'head', tier: 1, rarity: 'common',
+        wear: 'kettle_hat', wearColors: { primary: '#8a8e96' },   // 3D: the Forge part it puts on
+        stats: { stamina: 1 }, buyPrice: 40, sellPrice: 13,
+        onUse: (stats) => stats.equipItem('kettle_hat'),
+    },
+    bronze_helm: {
+        id: 'bronze_helm', name: "Bronze Helm", description: "A plain round helm of bronze with a nasal.",
+        color: 0xa0703a, icon: 'itm_headgear_01', stackable: false, slot: 'head', tier: 2, rarity: 'uncommon',
+        wear: 'helmet', wearColors: { primary: '#a0703a', trim: '#7a5028' },   // 3D: the Forge part it puts on
+        stats: { stamina: 2 }, buyPrice: 85, sellPrice: 28,
+        onUse: (stats) => stats.equipItem('bronze_helm'),
+    },
+    linen_veil: {
+        id: 'linen_veil', name: "Linen Veil", description: "A light veil on a thin gold band.",
+        color: 0xe8e2d4, icon: 'itm_headgear_01', stackable: false, slot: 'head', tier: 1, rarity: 'common',
+        wear: 'veil', wearColors: { primary: '#e8e2d4' },   // 3D: the Forge part it puts on
+        stats: { intelligence: 1 }, buyPrice: 26, sellPrice: 8,
+        onUse: (stats) => stats.equipItem('linen_veil'),
+    },
+    wide_brim_hat: {
+        id: 'wide_brim_hat', name: "Wide-Brimmed Hat", description: "Keeps the sun and the rain off a traveller.",
+        color: 0x3a2e22, icon: 'itm_headgear_01', stackable: false, slot: 'head', tier: 1, rarity: 'common',
+        wear: 'wide_hat', wearColors: { primary: '#3a2e22' },   // 3D: the Forge part it puts on
+        stats: { agility: 1 }, buyPrice: 18, sellPrice: 6,
+        onUse: (stats) => stats.equipItem('wide_brim_hat'),
+    },
+    travellers_hood: {
+        id: 'travellers_hood', name: "Traveller’s Hood", description: "A wool hood that falls to the shoulders.",
+        color: 0x3a3a2a, icon: 'itm_headgear_01', stackable: false, slot: 'head', tier: 1, rarity: 'common',
+        wear: 'hood', wearColors: { primary: '#3a3a2a' },   // 3D: the Forge part it puts on
+        stats: { stamina: 1 }, buyPrice: 14, sellPrice: 4,
+        onUse: (stats) => stats.equipItem('travellers_hood'),
+    },
+    fur_cloak: {
+        id: 'fur_cloak', name: "Fur Cloak", description: "Heavy wool with a thick fur collar. Made for the Summit road.",
+        color: 0x4a3a2e, icon: 'itm_fur', stackable: false, slot: 'back', tier: 1, rarity: 'common',
+        wear: 'fur_cloak', wearSlot: 'cape', wearColors: { primary: '#4a3a2e', trim: '#8a7a64' },   // 3D: the Forge part it puts on
+        stats: { stamina: 2 }, buyPrice: 60, sellPrice: 20,
+        onUse: (stats) => stats.equipItem('fur_cloak'),
+    },
+    short_cape: {
+        id: 'short_cape', name: "Short Cape", description: "A red half cape pinned at one shoulder. Dashing, not warm.",
+        color: 0x8a1a24, icon: 'itm_mantua', stackable: false, slot: 'back', tier: 1, rarity: 'common',
+        wear: 'short_cape', wearSlot: 'cape', wearColors: { primary: '#8a1a24', trim: '#d4a84a' },   // 3D: the Forge part it puts on
+        stats: { intelligence: 1 }, buyPrice: 40, sellPrice: 13,
+        onUse: (stats) => stats.equipItem('short_cape'),
+    },
+    quilted_sleeves: {
+        id: 'quilted_sleeves', name: "Quilted Sleeves", description: "Padded sleeves laced to the shoulders of a coat.",
+        color: 0xb8a47a, icon: 'itm_leather_armor', stackable: false, slot: 'arms', tier: 1, rarity: 'common',
+        wear: 'sleeves', wearColors: { primary: '#b8a47a' },   // 3D: the Forge part it puts on
+        stats: { stamina: 1 }, buyPrice: 12, sellPrice: 4,
+        onUse: (stats) => stats.equipItem('quilted_sleeves'),
+    },
+    blackened_gauntlets: {
+        id: 'blackened_gauntlets', name: "Blackened Gauntlets", description: "Darkened steel to the elbow.",
+        color: 0x2a2a30, icon: 'itm_iron_armor', stackable: false, slot: 'arms', tier: 2, rarity: 'rare',
+        wear: 'gauntlets', wearColors: { primary: '#2a2a30', sleeve: '#16141a' },   // 3D: the Forge part it puts on
+        stats: { strength: 2 }, buyPrice: 140, sellPrice: 46,
+        onUse: (stats) => stats.equipItem('blackened_gauntlets'),
+    },
+    linen_shirt: {
+        id: 'linen_shirt', name: "Linen Shirt", description: "Plain bleached linen.",
+        color: 0xe0d8c8, icon: 'itm_leather_armor', stackable: false, slot: 'body', tier: 1, rarity: 'common',
+        wear: 'linen', wearColors: { primary: '#e0d8c8' },   // 3D: the Forge part it puts on
+        stats: { stamina: 1 }, buyPrice: 8, sellPrice: 2,
+        onUse: (stats) => stats.equipItem('linen_shirt'),
+    },
+    peasant_shirt: {
+        id: 'peasant_shirt', name: "Peasant Shirt", description: "Rough homespun, laced at the throat.",
+        color: 0xa89470, icon: 'itm_leather_armor', stackable: false, slot: 'body', tier: 1, rarity: 'common',
+        wear: 'peasant_shirt', wearColors: { primary: '#a89470' },   // 3D: the Forge part it puts on
+        stats: { stamina: 1 }, buyPrice: 6, sellPrice: 2,
+        onUse: (stats) => stats.equipItem('peasant_shirt'),
+    },
+    scholars_robe: {
+        id: 'scholars_robe', name: "Scholar’s Robe", description: "A long dark robe, ink on the cuffs.",
+        color: 0x2a2a4a, icon: 'itm_mantua', stackable: false, slot: 'body', tier: 1, rarity: 'common',
+        wear: 'robe', wearColors: { primary: '#2a2a4a' },   // 3D: the Forge part it puts on
+        stats: { intelligence: 2 }, buyPrice: 70, sellPrice: 23,
+        onUse: (stats) => stats.equipItem('scholars_robe'),
+    },
+    wool_tunic: {
+        id: 'wool_tunic', name: "Wool Tunic", description: "A belted tunic to the thigh.",
+        color: 0x5a3a2a, icon: 'itm_leather_armor', stackable: false, slot: 'body', tier: 1, rarity: 'common',
+        wear: 'tunic', wearColors: { primary: '#5a3a2a' },   // 3D: the Forge part it puts on
+        stats: { stamina: 1 }, buyPrice: 16, sellPrice: 5,
+        onUse: (stats) => stats.equipItem('wool_tunic'),
+    },
+    soft_shoes: {
+        id: 'soft_shoes', name: "Soft Shoes", description: "Turnshoes of soft leather.",
+        color: 0x4a3020, icon: 'itm_leather_armor', stackable: false, slot: 'feet', tier: 1, rarity: 'common',
+        wear: 'shoes', wearColors: { primary: '#4a3020' },   // 3D: the Forge part it puts on
+        stats: { agility: 1 }, buyPrice: 10, sellPrice: 3,
+        onUse: (stats) => stats.equipItem('soft_shoes'),
+    },
+    rope_belt: {
+        id: 'rope_belt', name: "Rope Belt", description: "A cord twice round the waist, knotted at the side.",
+        color: 0xb8a47a, icon: 'itm_pouch', stackable: false, slot: 'accessory', tier: 1, rarity: 'common',
+        wear: 'rope_belt', wearSlot: 'waist', wearColors: { primary: '#b8a47a' },   // 3D: the Forge part it puts on
+        stats: { agility: 1 }, buyPrice: 5, sellPrice: 1,
+        onUse: (stats) => stats.equipItem('rope_belt'),
+    },
+    belt_and_pouches: {
+        id: 'belt_and_pouches', name: "Belt and Pouches", description: "A belt hung with three pouches. Room for herbs, coins, a whetstone.",
+        color: 0x5a3520, icon: 'itm_pouch', stackable: false, slot: 'accessory', tier: 1, rarity: 'common',
+        wear: 'pouches', wearSlot: 'waist', wearColors: { primary: '#5a3520' },   // 3D: the Forge part it puts on
+        stats: { agility: 1 }, buyPrice: 28, sellPrice: 9,
+        onUse: (stats) => stats.equipItem('belt_and_pouches'),
+    },
+    steel_tassets: {
+        id: 'steel_tassets', name: "Steel Tassets", description: "Plates hung from a sword belt over the thighs.",
+        color: 0xa8acb4, icon: 'itm_iron_armor', stackable: false, slot: 'accessory', tier: 2, rarity: 'uncommon',
+        wear: 'tassets', wearSlot: 'waist', wearColors: { primary: '#a8acb4' },   // 3D: the Forge part it puts on
+        stats: { stamina: 1 }, buyPrice: 70, sellPrice: 23,
+        onUse: (stats) => stats.equipItem('steel_tassets'),
+    },
+    silk_sash: {
+        id: 'silk_sash', name: "Silk Sash", description: "A long sash, its tail hanging at the hip.",
+        color: 0x241a3a, icon: 'itm_pouch', stackable: false, slot: 'accessory', tier: 1, rarity: 'common',
+        wear: 'sash', wearSlot: 'waist', wearColors: { primary: '#241a3a' },   // 3D: the Forge part it puts on
+        stats: { intelligence: 1 }, buyPrice: 20, sellPrice: 6,
+        onUse: (stats) => stats.equipItem('silk_sash'),
+    },
+    wool_scarf: {
+        id: 'wool_scarf', name: "Wool Scarf", description: "Wound twice round the neck.",
+        color: 0x7a2a2a, icon: 'itm_pouch', stackable: false, slot: 'accessory', tier: 1, rarity: 'common',
+        wear: 'scarf', wearSlot: 'neck', wearColors: { primary: '#7a2a2a' },   // 3D: the Forge part it puts on
+        stats: { stamina: 1 }, buyPrice: 8, sellPrice: 2,
+        onUse: (stats) => stats.equipItem('wool_scarf'),
+    },
+    steel_gorget: {
+        id: 'steel_gorget', name: "Steel Gorget", description: "A steel collar over the throat and the top of the chest.",
+        color: 0xa8acb4, icon: 'itm_iron_armor', stackable: false, slot: 'accessory', tier: 2, rarity: 'uncommon',
+        wear: 'gorget', wearSlot: 'neck', wearColors: { primary: '#a8acb4' },   // 3D: the Forge part it puts on
+        stats: { stamina: 1 }, buyPrice: 60, sellPrice: 20,
+        onUse: (stats) => stats.equipItem('steel_gorget'),
+    },
+    glowstone_amulet: {
+        id: 'glowstone_amulet', name: "Glowstone Amulet", description: "A pale blue stone set in gold that never quite stops glowing.",
+        color: 0xd4a84a, icon: 'itm_pouch', stackable: false, slot: 'accessory', tier: 2, rarity: 'uncommon',
+        wear: 'amulet', wearSlot: 'neck', wearColors: { primary: '#d4a84a', trim: '#4ab8e8' },   // 3D: the Forge part it puts on
+        stats: { intelligence: 2 }, buyPrice: 120, sellPrice: 40,
+        onUse: (stats) => stats.equipItem('glowstone_amulet'),
     },
     // ── Consumables ──────────────────────────────────────────────────────────
     health_potion: {
