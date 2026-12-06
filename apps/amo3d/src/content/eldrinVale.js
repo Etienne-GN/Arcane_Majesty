@@ -4,7 +4,7 @@
 // Everything here is laid out in a local frame: u = right, v = away from the start point.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { flat, faceShade, fbm, smoothstep, Particles, radialTexture, NO_DECOR } from '../engine/lib.js';
+import { flat, faceShade, fbm, smoothstep, Particles, radialTexture, NO_DECOR, DECOR } from '../engine/lib.js';
 
 const T = { x: -60, z: -44 };
 const F = new THREE.Vector2(T.x, T.z).normalize();          // forward (away from spawn)
@@ -503,7 +503,7 @@ export function buildEldrin({ scene, heightAt, addCollider, rng, keepClear = () 
         scene.add(bm2);
     }
     const lupinPts = [];
-    for (let i = 0; i < (NO_DECOR ? 0 : 1400) && lupinPts.length < 90; i++) {   // (low graphics: no lupins; 2026-12-02: fewer — the user: "less of them")
+    for (let i = 0; i < (NO_DECOR ? 0 : 1400) && lupinPts.length < 90 * DECOR; i++) {   // (low graphics: no lupins; 2026-12-02: fewer — the user: "less of them")
         const u = -20 + rng() * 34, v = -14 + rng() * 16;
         const p = W(u, v);
         const y = heightAt(p.x, p.z);

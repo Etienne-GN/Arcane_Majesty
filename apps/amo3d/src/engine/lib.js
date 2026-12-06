@@ -27,7 +27,9 @@ export const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - 
 // On the low preset (phones) the flat-shaded surfaces are Lambert, not PBR: the same colours and facets for a fraction
 // of the cost per pixel (2026-11-22: ~2400 of them in the glade and in Thaloria). PBR-only options are left out.
 export const LITE = (() => { try { return !!pickQuality().lite; } catch { return false; } })();   // simple materials (Options › Graphics)
-export const NO_DECOR = (() => { try { return !pickQuality().decor; } catch { return false; } })();   // no small decorations (flowers, grass tufts…)
+// the small decorations' density (flowers, grass tufts, ferns, lupins): 0 none … 1 full (quality.decor; an old saved true/false reads as 1/0)
+export const DECOR = (() => { try { const d = pickQuality().decor; return d === true ? 1 : d === false ? 0 : Math.max(0, Math.min(1, +(d ?? 1))); } catch { return 1; } })();
+export const NO_DECOR = DECOR <= 0;   // none at all
 export const flat = (color, extra = {}) => {
     if (!LITE) return new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.9, ...extra });
     const { roughness, metalness, envMapIntensity, ...rest } = extra; void roughness; void metalness; void envMapIntensity;

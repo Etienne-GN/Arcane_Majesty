@@ -4,7 +4,7 @@
 //   pixelRatio  resolution (× the screen's pixels, capped by the device)
 //   fogFar      view distance (× the fog's reach)
 //   foliage     vegetation density (trees, bushes, ferns)
-//   decor       small decorations (flowers, grass tufts, lupins)
+//   decor       small decorations' density (flowers, grass tufts, ferns, lupins): 0 none … 1 full
 //   shadows / shadowMap / shadowRange   shadow quality
 //   particles   particles in the air (rain, ash, motes)
 //   lights      lamps that really light at once (the light pool)
@@ -17,12 +17,12 @@
 //   placeR      places farther than this (metres, to their edge) are hidden (at the fog's end: the land is sunk under them)
 //   mapBudget   the map's detail painted per frame (height samples)
 // (2026-12-06, a Note 10+ at 22–24 fps in the glade and ~15 in Duskmeet on low, an S25 Ultra at 60 on high: low made
-// lighter — low-poly trees, bushes and flowers (as many as on high: the regions keep their look), the land to 4 tiles under a fog ending by 480 m, places hidden past it, the map painted slower —
+// lighter — low-poly trees and bushes (as many as on high: the regions keep their look), fewer flowers and tufts, the land to 4 tiles under a fog ending by 480 m, places hidden past it, the map painted slower —
 // and medium set between the two)
 export const PRESETS = {
-    low: { name: 'low', pixelRatio: 1, antialias: false, shadows: false, shadowMap: 512, shadowRange: 40, foliage: 1, decor: true, particles: 0.4, fogFar: 0.65, lights: 3, lite: true, treeDetail: 0, view: 4, fogCap: 480, placeR: 480, mapBudget: 256 },
-    medium: { name: 'medium', pixelRatio: 1.25, antialias: true, shadows: true, shadowMap: 1024, shadowRange: 30, foliage: 1, decor: true, particles: 0.7, fogFar: 0.85, lights: 5, lite: false, treeDetail: 1, view: 5, fogCap: 620, placeR: 620, mapBudget: 768 },
-    high: { name: 'high', pixelRatio: 2, antialias: true, shadows: true, shadowMap: 4096, shadowRange: 72, foliage: 1, decor: true, particles: 1, fogFar: 1, lights: 8, lite: false, treeDetail: 2, view: 6, fogCap: null, placeR: null, mapBudget: 1300 },
+    low: { name: 'low', pixelRatio: 1, antialias: false, shadows: false, shadowMap: 512, shadowRange: 40, foliage: 1, decor: 0.35, particles: 0.4, fogFar: 0.65, lights: 3, lite: true, treeDetail: 0, view: 4, fogCap: 480, placeR: 480, mapBudget: 256 },
+    medium: { name: 'medium', pixelRatio: 1.25, antialias: true, shadows: true, shadowMap: 1024, shadowRange: 30, foliage: 1, decor: 0.65, particles: 0.7, fogFar: 0.85, lights: 5, lite: false, treeDetail: 1, view: 5, fogCap: 620, placeR: 620, mapBudget: 768 },
+    high: { name: 'high', pixelRatio: 2, antialias: true, shadows: true, shadowMap: 4096, shadowRange: 72, foliage: 1, decor: 1, particles: 1, fogFar: 1, lights: 8, lite: false, treeDetail: 2, view: 6, fogCap: null, placeR: null, mapBudget: 1300 },
 };
 const ORDER = ['low', 'medium', 'high'];
 const KEY = 'amo3d.quality', TWEAKS = 'amo3d.gfx';

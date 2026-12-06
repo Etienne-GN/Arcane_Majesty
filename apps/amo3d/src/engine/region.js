@@ -3,7 +3,7 @@
 // neighbouring regions; the builder returns the same map interface the glade has (heightAt,
 // colliders, nav, mapInfo, spawns, triggers, update with sky and weather…).
 import * as THREE from 'three';
-import { flat, mulberry32, colliderAt, pushOut, fbm, smoothstep, radialTexture, NO_DECOR } from './lib.js';
+import { flat, mulberry32, colliderAt, pushOut, fbm, smoothstep, radialTexture, NO_DECOR, DECOR } from './lib.js';
 import { createOutdoorShell } from './outdoor.js';
 import { createNav } from './nav.js';
 import { bakeStatic } from './batch.js';
@@ -242,7 +242,7 @@ export function buildRegion(def, { quality = { foliage: 1, shadows: true, shadow
     rocks.castShadow = rocks.receiveShadow = true;
     scene.add(rocks);
     const ferns = [];
-    for (let i = 0; i < (NO_DECOR ? 0 : 6000) && ferns.length < 2500 * quality.foliage * (def.undergrowth ?? 1); i++) {   // (low graphics: no undergrowth)   // undergrowth: 0 for barren places
+    for (let i = 0; i < (NO_DECOR ? 0 : 6000) && ferns.length < 2500 * DECOR * (def.undergrowth ?? 1); i++) {   // (low graphics: no undergrowth)   // undergrowth: 0 for barren places
         const x = (rng() - 0.5) * SIZE * 0.9, z = (rng() - 0.5) * SIZE * 0.9, h = heightAt(x, z);
         if (h < WATER + 0.3 || h > 6 || (trailDist(x, z) < 1.4) || roadInfo(def, x, z) || indexOf(def).buildings(x, z).some(b => rectDist(b, x, z) < 0.6)) continue;   // nothing growing through roads, paving or floors
         ferns.push([x, h, z]);
