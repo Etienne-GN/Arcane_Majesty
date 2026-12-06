@@ -356,7 +356,7 @@ const world = createMapManager({
         const ow = (world.maps.eldoria ??= createEldoriaWorld({ quality }));
         const st = ow.ensureStamp(id);   // (built now if it was waiting for you to come near)
         if (!st) return null;
-        if (at) return { id: 'eldoria', at: { ...at, x: at.x + st.ox, z: at.z + st.oz, y: undefined } };
+        if (at && !st.overlay) return { id: 'eldoria', at: { ...at, x: at.x + st.ox, z: at.z + st.oz, y: undefined } };   /* (an overlay place — the Summit's pass — is not the old map: its old positions mean nothing there; its start) */
         const key = `${id}:${sp}`;
         return { id: 'eldoria', spawn: ow.spawns[key] ? key : `${id}:start` };
     },
