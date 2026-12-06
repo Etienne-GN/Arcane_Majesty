@@ -630,6 +630,7 @@ function newcomerMorning() {
 const projTmp = new THREE.Vector3();
 const project = (x, y, z) => { projTmp.set(x, y, z).project(camera); return { x: (projTmp.x * 0.5 + 0.5) * innerWidth, y: (-projTmp.y * 0.5 + 0.5) * innerHeight, visible: projTmp.z < 1 }; };
 const scent = createScent({ stats, getMap: () => world.current, getPlayer: () => player.state });   // Mana Scent (game/scent.js)
+questHooks.power = id => id === 'aetheric_tear' ? travel?.tear() : sight.use();   /* the Tear and the Sight, cast as spells (player.js tryCast) */
 const sight = createSight({ stats, hud, getMap: () => world.current, getPlayer: () => player.state });   // Aether Sight, the active use (L)
 travel = createTravel({
     stats, hud, world, player,
@@ -927,6 +928,10 @@ function tick(dt) {
     let lift = 0;
     clockRules.advanceClock(stats, dt * 1000);
     sight.update(dt); scent.update(dt);
+    if (stats.spells) {   /* the Tear and the Sight are spells (Arcane): known as the abilities are — the Tear from the start, the Sight at its skill's level */
+        if (!(stats.spells.aetheric_tear > 0)) stats.spells.aetheric_tear = 1;
+        if (sight.level > 0 && !(stats.spells.aether_sight >= sight.level)) stats.spells.aether_sight = Math.min(3, sight.level);
+    }
     document.body.classList.toggle('sight-on', sight.level > 0); document.body.classList.toggle('sight-cd', sight.cooldown > 0 || sight.active);   // the SIGHT button (touch)   // amo: one real minute = one game hour
     const ctx = { ...clock(), message: hud.message, attunedGates: stats.attunedGates, player: player.state, camera,
         flags: (stats.flags ??= {}), shake: a => cam.kick(a), customHero: CUSTOM, players: net.targets(), hurtRemote: (id, dmg, from) => net.hurtRemote(id, dmg, from),

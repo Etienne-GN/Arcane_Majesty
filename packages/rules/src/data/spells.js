@@ -869,6 +869,33 @@ export const SPELLS = {
     // blinking … flight controlled by looking and moving … an end tier power very hard to get") — the game's last arcane
     // power. Not taught, not found on elites, never discovered by practice: the Drift-Codex (amo3d main.js) teaches it, at
     // level 45, to one who has heard Vorgos's condition. Its tiers still come from arcane practice (high thresholds).
+    // The Aetheric Tear and Aether Sight (2026-12-06, the user: "Aetheric tear should be a spell and should not be in the
+    // menu like sight too") — spells now, in the Arcane pages, castable and favourable like any other. Their own rules
+    // still run them (amo3d game/travel.js tear(), game/sight.js use()): mana, cooldown and tier come from there.
+    aetheric_tear: {
+        id: 'aetheric_tear',
+        name: 'Aetheric Tear',
+        element: 'arcane',
+        targetingType: 'self',
+        lore: "Eldrin tears the world open to a rift gate he has touched, and steps through the wound. It costs a great share of his mana, and he comes out reeling, with every beast near the gate able to smell the magic on him.",
+        passive: false,
+        manaCost: [0, 0, 0],      // (the Tear takes its own share of the mana pool: travel.js tearRules)
+        cooldown: [0, 0, 0],
+        learnFrom: ['innate'],
+        masteryThresholds: [999, 999],
+    },
+    aether_sight: {
+        id: 'aether_sight',
+        name: 'Aether Sight',
+        element: 'arcane',
+        targetingType: 'self',
+        lore: "The second hand of the world, read on purpose: for a few seconds the edges go blue-violet, what hides is shown, illusions cast no shadow, and every creature near is slowed as if the moment had thickened round it.",
+        passive: false,
+        manaCost: [0, 0, 0],      // (18 mana and a 14 s cooldown, taken by game/sight.js; its tier follows the Aetheric Sight skill)
+        cooldown: [0, 0, 0],
+        learnFrom: ['hermit'],
+        masteryThresholds: [999, 999],
+    },
     aether_drift: {
         id: 'aether_drift',
         name: 'Aether Drift',

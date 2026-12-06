@@ -19,7 +19,7 @@ const CASTABLE = new Set(CAST_LIST);
 const ALL = Object.values(SPELLS).filter(s => !s.id.startsWith('kill_') && !s.id.startsWith('take_'));
 const ORDER = ['fire', 'water', 'ice', 'earth', 'nature', 'wind', 'lightning', 'shadow', 'arcane'];
 const SIGN = { fire: 'fireball', water: 'water_conjure', ice: 'frostbite', earth: 'earth_pillar', nature: 'vine_grasp', wind: 'cyclone', lightning: 'arc_bolt', shadow: 'void_pulse', arcane: 'arcane_circle' };
-const LEARN = { scroll: 'a scroll', npc: 'a teacher', chest: 'a chest', quest: 'a quest', drop: 'an enemy\'s drop', codex: 'the Drift-Codex, at the end of the long road (level 45)' };
+const LEARN = { scroll: 'a scroll', npc: 'a teacher', chest: 'a chest', quest: 'a quest', drop: 'an enemy\'s drop', codex: 'the Drift-Codex, at the end of the long road (level 45)', innate: 'known from the start (a rift gate attuned to tear toward)', hermit: 'the Hermit\'s teaching, or the Aetheric Sight skill' };
 const STAR = '<svg viewBox="0 0 24 24" class="sicon"><circle cx="12" cy="12" r="11" fill="#3a0e08" stroke="#e8c878"/><path d="M12 4 L14 10 L20 10 L15 14 L17 20 L12 16.5 L7 20 L9 14 L4 10 L10 10Z" fill="#ffd76a"/></svg>';
 
 export function createBook({ stats, hud, save, hands = null, kind = 'spells' }) {

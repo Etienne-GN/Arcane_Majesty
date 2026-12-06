@@ -345,6 +345,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         const sp = spellId && CASTABLE.includes(spellId) && spellRules.SPELLS[spellId] ? spellRules.SPELLS[spellId] : activeSpell();
         if (!stats.spells?.[sp.id]) return hud.message(`You don't know ${sp.name} yet`);
         if (sp.minLevel && stats.level < sp.minLevel && !settings.god) return hud.message(`${sp.name} needs level ${sp.minLevel}`);
+        if (sp.id === 'aetheric_tear' || sp.id === 'aether_sight') return hooks.power?.(sp.id);   // (their own rules: travel.js, sight.js)
         if (sp.id === 'aether_drift' && (!map().terrain || p.mounted || p.wolf || p.diving)) return hud.message(p.mounted ? 'Dismount first' : 'The drift needs open sky');
         if (!stats.canCastSpell(sp.id)) return hud.message(`${sp.name} is not ready`);
         const cost = Math.round(stats.getSpellManaCost(sp.id) * buffMult('manaCostMult'));   // Overload: dearer
