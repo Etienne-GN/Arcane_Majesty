@@ -139,7 +139,8 @@ export const ENEMY_TYPES = {
         tint: null,
         lootTable: [
             { id: 'health_potion', chance: 0.35 },
-            { id: 'forest_herb',   chance: 0.25 }
+            { id: 'forest_herb',   chance: 0.25 },
+            { id: 'travellers_hood', chance: 0.06 }, { id: 'wool_breeches', chance: 0.05 }, { id: 'belt_and_pouches', chance: 0.05 }
         ]
     },
     treant: {
@@ -163,7 +164,7 @@ export const ENEMY_TYPES = {
         spriteKey: 'spr_shadow_sprite', tint: 0x224400,
         health: 38, damage: 14, speed: 48, sightRange: 120, attackRange: 95, xpReward: 32, patrolRadius: 56,
         keepDistance: true, minRange: 70,
-        lootTable: [{ id: 'ancient_scroll', chance: 0.20 }, { id: 'mana_potion', chance: 0.35 }]
+        lootTable: [{ id: 'ancient_scroll', chance: 0.20 }, { id: 'mana_potion', chance: 0.35 }, { id: 'scholars_robe', chance: 0.05 }, { id: 'silk_sash', chance: 0.06 }]
     },
     feral_boar: {
         spriteKey: 'spr_boar', animProfile: 'lpc_boar', tint: null,
@@ -177,7 +178,7 @@ export const ENEMY_TYPES = {
         spriteKey: 'spr_scout', tint: 0xddddaa,
         health: 30, damage: 10, speed: 45, sightRange: 130, attackRange: 115, xpReward: 28, patrolRadius: 64,
         keepDistance: true, minRange: 80,
-        lootTable: [{ id: 'bone_fragment', chance: 0.60 }, { id: 'health_potion', chance: 0.20 }]
+        lootTable: [{ id: 'bone_fragment', chance: 0.60 }, { id: 'health_potion', chance: 0.20 }, { id: 'kettle_hat', chance: 0.05 }, { id: 'rope_belt', chance: 0.06 }]
     },
     // ── East Road (Chapter 3) — bestiary.md's Whispering Woods roster ─────────
     blight_ent: {
@@ -194,7 +195,7 @@ export const ENEMY_TYPES = {
     corrupted_sentinel: {
         spriteKey: 'spr_treant', tint: 0x6a5a88,
         health: 240, damage: 17, speed: 22, sightRange: 90, attackRange: 38, xpReward: 140, patrolRadius: 12,
-        lootTable: [{ id: 'resonance_amulet', chance: 1.0 }, { id: 'mineral_ore', chance: 0.6 }]
+        lootTable: [{ id: 'resonance_amulet', chance: 1.0 }, { id: 'mineral_ore', chance: 0.6 }, { id: 'steel_gorget', chance: 0.06 }, { id: 'steel_tassets', chance: 0.05 }]
     },
     stone_golem: {
         spriteKey: 'spr_treant', tint: 0x888877,
@@ -209,7 +210,7 @@ export const ENEMY_TYPES = {
     cursed_knight: {
         spriteKey: 'spr_void_stalker', tint: 0x334455,
         health: 80, damage: 20, speed: 50, sightRange: 110, attackRange: 32, xpReward: 48, patrolRadius: 56,
-        lootTable: [{ id: 'health_potion', chance: 0.40 }, { id: 'spectral_dust', chance: 0.30 }, { id: 'ancient_scroll', chance: 0.10 }]
+        lootTable: [{ id: 'health_potion', chance: 0.40 }, { id: 'spectral_dust', chance: 0.30 }, { id: 'ancient_scroll', chance: 0.10 }, { id: 'blackened_cuirass', chance: 0.04 }, { id: 'blackened_greaves', chance: 0.05 }, { id: 'blackened_gauntlets', chance: 0.05 }]
     },
     runic_turret: {
         spriteKey: 'spr_wisp', tint: 0x4422cc,
@@ -286,7 +287,7 @@ export const ENEMY_TYPES = {
         spriteKey: 'spr_wisp', tint: 0x88ccff,
         health: 45, damage: 16, speed: 65, sightRange: 120, attackRange: 30, xpReward: 38, patrolRadius: 64,
         aoeOnDeath: { radius: 60, damage: 12 },
-        lootTable: [{ id: 'ice_crystal', chance: 0.60 }, { id: 'spectral_dust', chance: 0.30 }]
+        lootTable: [{ id: 'ice_crystal', chance: 0.60 }, { id: 'spectral_dust', chance: 0.30 }, { id: 'fur_cloak', chance: 0.06 }]
     },
     blizzard_sprite: {
         spriteKey: 'spr_wisp', tint: 0xcceeff,
@@ -342,13 +343,13 @@ export const ENEMY_TYPES = {
     mirror_shade: {
         spriteKey: 'spr_shadow_sprite', tint: 0x4444cc,
         health: 40, damage: 16, speed: 70, sightRange: 130, attackRange: 30, xpReward: 40, patrolRadius: 64,
-        lootTable: [{ id: 'corrupted_essence', chance: 0.40 }, { id: 'ancient_scroll', chance: 0.15 }]
+        lootTable: [{ id: 'corrupted_essence', chance: 0.40 }, { id: 'ancient_scroll', chance: 0.15 }, { id: 'glowstone_amulet', chance: 0.03 }]
     },
     arcane_sentinel: {
         spriteKey: 'spr_wisp', tint: 0xcc44ff,
         health: 90, damage: 24, speed: 0, sightRange: 160, attackRange: 135, xpReward: 60, patrolRadius: 0,
         stationary: true, keepDistance: true, minRange: 100, goldDrop: 5,
-        lootTable: [{ id: 'corrupted_essence', chance: 0.50 }, { id: 'mana_potion', chance: 0.40 }, { id: 'ancient_scroll', chance: 0.20 }]
+        lootTable: [{ id: 'corrupted_essence', chance: 0.50 }, { id: 'mana_potion', chance: 0.40 }, { id: 'ancient_scroll', chance: 0.20 }, { id: 'gilded_cuirass', chance: 0.03 }, { id: 'bronze_helm', chance: 0.05 }]
     },
     rift_walker: {
         spriteKey: 'spr_void_stalker', tint: 0x8800ff,

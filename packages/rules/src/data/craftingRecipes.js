@@ -123,6 +123,28 @@ export const CRAFTING_RECIPES = [
     { id: 'explosive_arrow', output: 'explosive_arrow', category: 'ammo', label: 'Explosive Arrows ×10', tier: 3, makes: 10, ingredients: [{ id: 'basic_arrow', qty: 10 }, { id: 'ember_stone', qty: 1 }, { id: 'resin', qty: 1 }] },
     { id: 'large_quiver',    output: 'large_quiver',    category: 'ammo', label: 'Large Quiver',         tier: 2, ingredients: [{ id: 'deer_hide', qty: 2 }, { id: 'resin', qty: 1 }] },
     { id: 'hunters_quiver',  output: 'hunters_quiver',  category: 'ammo', label: "Hunter's Quiver",      tier: 3, ingredients: [{ id: 'deer_hide', qty: 3 }, { id: 'wolf_pelt', qty: 1 }, { id: 'resin', qty: 2 }] },
+    // ── Clothes and armour of the new garments (autonomous run 2, 2026-12-05) ──
+    { id: 'craft_rope_belt', output: 'rope_belt', category: 'accessory', label: "Rope Belt", tier: 1, ingredients: [{ id: 'reed_fibre', qty: 3 }] },
+    { id: 'craft_belt_and_pouches', output: 'belt_and_pouches', category: 'accessory', label: "Belt and Pouches", tier: 1, ingredients: [{ id: 'deer_hide', qty: 2 }, { id: 'reed_fibre', qty: 1 }] },
+    { id: 'craft_wool_scarf', output: 'wool_scarf', category: 'accessory', label: "Wool Scarf", tier: 1, ingredients: [{ id: 'reed_fibre', qty: 2 }] },
+    { id: 'craft_steel_gorget', output: 'steel_gorget', category: 'accessory', label: "Steel Gorget", tier: 2, ingredients: [{ id: 'mineral_ore', qty: 3 }] },
+    { id: 'craft_steel_tassets', output: 'steel_tassets', category: 'accessory', label: "Steel Tassets", tier: 2, ingredients: [{ id: 'mineral_ore', qty: 3 }, { id: 'deer_hide', qty: 1 }] },
+    { id: 'craft_glowstone_amulet', output: 'glowstone_amulet', category: 'accessory', label: "Glowstone Amulet", tier: 3, ingredients: [{ id: 'silver_ore', qty: 2 }, { id: 'aether_shard', qty: 1 }, { id: 'glowcap', qty: 2 }] },
+    { id: 'craft_travellers_hood', output: 'travellers_hood', category: 'armor', label: "Traveller’s Hood", tier: 1, ingredients: [{ id: 'reed_fibre', qty: 2 }, { id: 'deer_hide', qty: 1 }] },
+    { id: 'craft_linen_shirt', output: 'linen_shirt', category: 'armor', label: "Linen Shirt", tier: 1, ingredients: [{ id: 'reed_fibre', qty: 3 }] },
+    { id: 'craft_work_apron', output: 'work_apron', category: 'armor', label: "Work Apron", tier: 1, ingredients: [{ id: 'reed_fibre', qty: 4 }] },
+    { id: 'craft_smiths_apron', output: 'smiths_apron', category: 'armor', label: "Smith’s Apron", tier: 1, ingredients: [{ id: 'deer_hide', qty: 3 }] },
+    { id: 'craft_wool_breeches', output: 'wool_breeches', category: 'armor', label: "Wool Breeches", tier: 1, ingredients: [{ id: 'reed_fibre', qty: 3 }, { id: 'deer_hide', qty: 1 }] },
+    { id: 'craft_fur_cloak', output: 'fur_cloak', category: 'armor', label: "Fur Cloak", tier: 2, ingredients: [{ id: 'wolf_pelt', qty: 2 }, { id: 'deer_hide', qty: 1 }] },
+    { id: 'craft_kettle_hat', output: 'kettle_hat', category: 'armor', label: "Kettle Hat", tier: 1, ingredients: [{ id: 'mineral_ore', qty: 3 }] },
+    { id: 'craft_bronze_helm', output: 'bronze_helm', category: 'armor', label: "Bronze Helm", tier: 2, ingredients: [{ id: 'mineral_ore', qty: 3 }, { id: 'ember_stone', qty: 1 }] },
+    { id: 'craft_brigandine', output: 'brigandine', category: 'armor', label: "Brigandine", tier: 2, ingredients: [{ id: 'mineral_ore', qty: 4 }, { id: 'deer_hide', qty: 2 }, { id: 'reed_fibre', qty: 2 }] },
+    { id: 'craft_steel_greaves', output: 'steel_greaves', category: 'armor', label: "Steel Greaves", tier: 2, ingredients: [{ id: 'mineral_ore', qty: 5 }, { id: 'deer_hide', qty: 1 }] },
+    { id: 'craft_bronze_cuirass', output: 'bronze_cuirass', category: 'armor', label: "Bronze Cuirass", tier: 2, ingredients: [{ id: 'mineral_ore', qty: 5 }, { id: 'ember_stone', qty: 2 }] },
+    { id: 'craft_blackened_cuirass', output: 'blackened_cuirass', category: 'armor', label: "Blackened Cuirass", tier: 3, ingredients: [{ id: 'mineral_ore', qty: 6 }, { id: 'ember_stone', qty: 2 }, { id: 'corrupted_essence', qty: 1 }] },
+    { id: 'craft_blackened_greaves', output: 'blackened_greaves', category: 'armor', label: "Blackened Greaves", tier: 3, ingredients: [{ id: 'mineral_ore', qty: 5 }, { id: 'ember_stone', qty: 1 }, { id: 'corrupted_essence', qty: 1 }] },
+    { id: 'craft_blackened_gauntlets', output: 'blackened_gauntlets', category: 'armor', label: "Blackened Gauntlets", tier: 3, ingredients: [{ id: 'mineral_ore', qty: 4 }, { id: 'ember_stone', qty: 1 }, { id: 'corrupted_essence', qty: 1 }] },
+    { id: 'craft_gilded_cuirass', output: 'gilded_cuirass', category: 'armor', label: "Gilded Cuirass", tier: 3, ingredients: [{ id: 'mineral_ore', qty: 5 }, { id: 'silver_ore', qty: 3 }, { id: 'river_pearl', qty: 1 }] },
 ];
 
 // Enchanting at the forge: binds an enchantment (ENCHANTS in items.js) to the
