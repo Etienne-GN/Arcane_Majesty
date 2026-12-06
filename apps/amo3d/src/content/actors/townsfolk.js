@@ -14,7 +14,40 @@ const pick = (arr, h, salt = 0) => arr[(h >>> salt) % arr.length];
 const SKIN = ['#f1c9a5', '#e2b48f', '#c98f6a', '#a8704a', '#7a4e32'];
 const HAIR = ['#1a1410', '#3a2418', '#5a3a22', '#8a5a2a', '#d9b25a', '#a8452a', '#8a8a8a'];
 
+// (2026-12-06, TODO §4 "Townsfolk built from the archetypes and new parts") the new garments, by trade and rank — worn over
+// the role's outfit (look.wear: one part per slot): aprons at the smithy, the inn and the stalls, vests and pouches on the
+// traders, breeches and rope belts on the labourers, the sergeant's brigandine, gorgets and kettle hats on the watch,
+// a vestment on the priest, gowns, amulets and capes on the nobility.
+const C = c => ({ primary: c, dark: c, trim: '#b89a5a' });
+function garmentsFor(r, h) {
+    const W = {}, by = (k, n) => (h >>> k) % n;
+    const id = r.id;
+    if (id === 'smith') Object.assign(W, { torso: { id: 'apron', colors: C('#4a3424') }, legs: { id: 'breeches', colors: C('#3a3430') } });
+    else if (id === 'innkeeper') Object.assign(W, { torso: { id: 'apron', colors: C('#d8d0c0') }, waist: { id: 'pouches', colors: C('#5a3a22') } });
+    else if (id === 'alchemist') Object.assign(W, { torso: { id: 'apron', colors: C('#5a6a4a') }, neck: { id: 'amulet', colors: C('#8ad0c0') } });
+    else if (id === 'thaloria_cartographer') Object.assign(W, { torso: { id: 'vest', colors: C('#3a4a5a') }, cape: { id: 'short_cape', colors: C('#5a4a3a') } });
+    else if (id === 'sergeant') Object.assign(W, { torso: { id: 'brigandine', colors: C('#5a2a2a') }, neck: { id: 'gorget', colors: C('#9aa0a8') }, headgear: { id: 'kettle_hat', colors: C('#8a9098') }, waist: { id: 'tassets', colors: C('#8a9098') } });
+    else if (id === 'lady') Object.assign(W, { torso: { id: 'gown', colors: C(pick(['#5a2a6a', '#2a3a6a', '#6a1a2a'], h, 4)) }, neck: { id: 'amulet', colors: C('#d8b84a') } });
+    else if (id === 'lord') Object.assign(W, { cape: { id: 'short_cape', colors: C('#2a1a2a') }, neck: { id: 'amulet', colors: C('#d8b84a') } });
+    else if (id === 'priest') Object.assign(W, { torso: { id: 'vestment', colors: C('#e8e0d0') } });
+    else switch (r.role) {
+        case 'merchant': W.waist = { id: 'pouches', colors: C('#5a3a22') }; if (by(6, 2)) W.torso = { id: by(8, 2) ? 'vest' : 'apron', colors: C(pick(['#6a4a2a', '#2a4a3a', '#d8d0c0'], h, 9)) }; break;
+        case 'labourer': W.legs = { id: 'breeches', colors: C('#4a4038') }; W.waist = { id: 'rope_belt', colors: C('#a8905a') }; break;
+        case 'guard': W.neck = { id: 'gorget', colors: C('#9aa0a8') }; if (by(5, 2)) { W.headgear = { id: 'kettle_hat', colors: C('#8a9098') }; W.waist = { id: 'tassets', colors: C('#8a9098') }; } break;
+        case 'priest': W.waist = { id: 'rope_belt', colors: C('#c8b890') }; if (by(7, 2)) W.neck = { id: 'amulet', colors: C('#c8a050') }; break;
+        case 'noble': if (by(4, 2)) W.cape = { id: by(6, 2) ? 'fur_cloak' : 'short_cape', colors: C(pick(['#3a2a1a', '#2a2a3a', '#4a1a1a'], h, 3)) }; break;
+        case 'beggar': W.waist = { id: 'rope_belt', colors: C('#7a6a4a') }; break;
+        case 'drunk': W.torso = { id: 'vest', colors: C('#5a3a22') }; break;
+    }
+    return W;
+}
+
 export function lookFor(r) {   // (the Forge's cast list reads it too)
+    const l = lookOf(r); l.wear = garmentsFor(r, hash(r.id));
+    if (r.id === 'lady') { l.body = { ...(l.body ?? {}), preset: 'adult_female' }; l.facialHair = { style: 'none', color: l.hair.color }; }
+    return l;
+}
+function lookOf(r) {
     const h = hash(r.id), hair = pick(HAIR, h, 3);
     const base = {
         skin: pick(SKIN, h), eyes: pick(['#5a7ab0', '#6a5a3a', '#4a8a5a', '#3a3a4a'], h, 7),
