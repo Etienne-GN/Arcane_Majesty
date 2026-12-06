@@ -3,6 +3,37 @@
 // The Deep Shaft under Iron Hollow — the miners' closed shaft where "something cracks the props at night":
 // level 1 the old workings, level 2 the deep gallery and what lives there.
 export const DUNGEONS = {
+    // (2026-12-05, autonomous run 2 — TODO §10 "more caves"; all game-only, origin: game; the new puzzle kinds)
+    // The Drowned Grotto off Lake Aethera's shore: a flooded cave the lake's marsh-lights came out of; the fishers stay away.
+    aethera_grotto: {
+        puzzles: [{ type: 'braziers', count: 4, reward: ['soul_gem_mana', 'silver_ore', 'health_potion'] }, { type: 'plates', count: 3, reward: ['heart_crystal', 'mana_potion'] }],
+        id: 'aethera_grotto', name: 'The Drowned Grotto', seed: 4411, level: 16, size: 30, rooms: 7, theme: 'cave',
+        enemies: { kinds: ['bog_lurker', 'will_o_wisp', 'wisp', 'wisp', 'rot_toad', 'mushroom_walker'], per: [1, 3] },
+        boss: { kind: 'vine_horror', name: 'The Mire-Heart' },
+        chests: ['health_potion', 'mana_potion', 'silver_ore', 'forest_herb', 'mushroom_spore', 'ancient_scroll'],
+        chestRooms: 2,
+        exit: { to: 'lake_aethera', spawn: 'from_grotto', label: 'Out to the lake shore — Lake Aethera' },
+    },
+    // The Rime Caves under the Summit of Despair: ice caves round a frozen spring, where the cold things of the heights go to ground.
+    rime_caves: {
+        puzzles: [{ type: 'braziers', count: 5, burn: 18, reward: ['ice_crystal', 'heart_crystal', 'soul_gem_mana'] }, { type: 'levers', count: 2 }],
+        id: 'rime_caves', name: 'The Rime Caves', seed: 5123, level: 21, size: 32, rooms: 8, theme: 'ice',
+        enemies: { kinds: ['blizzard_sprite', 'frost_shade', 'ice_revenant', 'glacier_crab', 'spider_blue', 'spider_white'], per: [1, 3] },
+        boss: { kind: 'frost_bear', name: 'The White Sleeper' },
+        chests: ['ice_crystal', 'ice_crystal', 'health_potion', 'mana_potion', 'silver_ore', 'mineral_ore'],
+        chestRooms: 2,
+        exit: { to: 'summit_of_despair', spawn: 'from_rime_caves', label: 'Up into the snow — the Summit' },
+    },
+    // The Root Hollows beneath Whisper-Wood: a maze of passages the great roots grew through, their walls shifting as the roots breathe.
+    whisper_hollows: {
+        puzzles: [{ type: 'shifting', count: 12, period: 7 }, { type: 'plates', count: 4, hold: 7, reward: ['heart_crystal', 'forest_herb', 'soul_gem_mana'] }],
+        id: 'whisper_hollows', name: 'The Root Hollows', seed: 6313, level: 24, size: 31, rooms: 6, layout: 'maze', theme: 'cave',
+        enemies: { kinds: ['mushroom_walker', 'amanita_walker', 'giant_spider', 'spider_green', 'dark_druid', 'mushroom_shaman', 'vine_horror'], per: [1, 2] },
+        boss: { kind: 'treant', name: 'The Rotting Oak' },
+        chests: ['forest_herb', 'mushroom_spore', 'health_potion', 'mana_potion', 'venom_sac', 'ancient_scroll'],
+        chestRooms: 2,
+        exit: { to: 'whisper_wood', spawn: 'from_hollows', label: 'Up the root stair — Whisper-Wood' },
+    },
     // The Undercroft beneath Graywatch (2026-12-02, TODO §10 — game-only, origin: game): the old cistern caves the watch
     // drew its water from, until the spiders came up the shafts. A natural cave, with a sealed gate (two levers) before the
     // nest and a ring of rune stones that keep the watch's old cache.

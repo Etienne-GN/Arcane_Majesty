@@ -1,7 +1,7 @@
 {
   "id": "summit_of_despair",
-  "name": "Summit of Despair — the Approach",
-  "lore": "Act II (Song 4): the frozen high pass east of Thaloria, where the Aether runs thin. Layout from amo's summit_of_despair map (trail north; Widow's Overlook west; the Rime Hollow east; Malphas at the top — the boss is not in 3D yet).",
+  "name": "Summit of Despair \u2014 the Approach",
+  "lore": "Act II (Song 4): the frozen high pass east of Thaloria, where the Aether runs thin. Layout from amo's summit_of_despair map (trail north; Widow's Overlook west; the Rime Hollow east; Malphas at the top \u2014 the boss is not in 3D yet).",
   "seed": 404,
   "half": 95,
   "water": -9,
@@ -172,7 +172,7 @@
     {
       "x": 6,
       "z": 22,
-      "text": "A scout's journal, half-frozen: \"...the whispering thing arrived before the cold got the rest of us. Tell the Archivists — it feeds on doubt, not blood...\""
+      "text": "A scout's journal, half-frozen: \"...the whispering thing arrived before the cold got the rest of us. Tell the Archivists \u2014 it feeds on doubt, not blood...\""
     }
   ],
   "gates": [
@@ -315,6 +315,12 @@
       "x": 0,
       "z": -63,
       "icon": "tower"
+    },
+    {
+      "name": "the Rime Caves",
+      "x": 35,
+      "z": -43,
+      "icon": "door"
     }
   ],
   "links": [
@@ -328,7 +334,7 @@
       "toSpawn": "from_summit"
     },
     {
-      "label": "The climb — the mountain itself",
+      "label": "The climb \u2014 the mountain itself",
       "x": -7,
       "z": -74,
       "facing": 0,
@@ -350,5 +356,27 @@
     "x": -7,
     "z": 60,
     "facing": 3.1416
-  }
+  },
+  "doors": [
+    {
+      "x": 35,
+      "z": -43,
+      "r": 1.3,
+      "label": "An ice cave under the Rime Hollow \u2014 the Rime Caves (go down)",
+      "to": "rime_caves",
+      "toSpawn": "enter",
+      "spawn": "from_rime_caves",
+      "out": 2.5,
+      "facing": 0
+    }
+  ],
+  "props": [
+    {
+      "type": "mine",
+      "x": 35,
+      "z": -45,
+      "ry": 0,
+      "clear": 6
+    }
+  ]
 }

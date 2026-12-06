@@ -21,6 +21,7 @@ const THEMES = {
     inferno: { floor: [0x4a3e3a, 0x564842], wall: 0x3e3644, wallTop: 0x5a4e5e, fog: 0x2a1008, torch: 0xff7a30, ambient: 0xb87a5a, timber: 0x2a2020, cracks: 0xc8481a },
     crypt: { floor: [0x5a5862, 0x66646e], wall: 0x4e4c58, wallTop: 0x6a6876, fog: 0x0e0e16, torch: 0xb8d0ff, ambient: 0x8a8aa8, timber: 0x3a3430 },
     cave: { floor: [0x4a4642, 0x524e48], wall: 0x55504a, wallTop: 0x3e3a36, fog: 0x07090b, torch: 0x8ad8e8, ambient: 0x5a6a7a, timber: 0x3a3028 },   // (2026-12-02) a natural cave: dark rock, cold glowing mushrooms, boulders
+    ice: { floor: [0x8a98a8, 0x96a4b4], wall: 0x8a9cb0, wallTop: 0xd8e4f0, fog: 0x0a1018, torch: 0x9ad8ff, ambient: 0x8aa0c0, timber: 0x4a4a52 },   // (2026-12-05) an ice cave: blue-grey rock, rime on the walls' tops, cold light
     sanguine: { floor: [0x5e4044, 0x6a484c], wall: 0x4a2c32, wallTop: 0x6a343c, fog: 0x1a0a0e, torch: 0xe8505a, ambient: 0xb87880, timber: 0x2a1a1c, cracks: 0x6a0a14 },   // the Sanguine Vaults: dark red stone, crimson lamps, old stains in the floor
 };
 
@@ -137,7 +138,7 @@ function buildDungeonLevel(def) {
             }
         }
     }
-    if (def.theme === 'cave') {   // boulders along the room walls, glowing mushrooms in clusters
+    if (def.theme === 'cave' || def.theme === 'ice') {   // boulders along the room walls, glowing mushrooms in clusters
         const rock = flat(0x5a5650), rockD = flat(0x45423e), cap = new THREE.MeshStandardMaterial({ color: 0x9af0e0, emissive: 0x3ab8a8, emissiveIntensity: 1.4, flatShading: true }), stem = flat(0xd8d0c0);
         for (const r of rooms) {
             for (let k = 0; k < 3; k++) {
@@ -305,6 +306,97 @@ function buildDungeonLevel(def) {
             const names = order.map(k => SIGNS[k][0]);
             map.stations.push({ mode: 'sign', text: `A tablet among the stones: "Wake them as the keepers did — first ${names[0]}, then ${names.slice(1, -1).join(', then ')}${n > 2 ? ', and last ' : ' and '}${names.at(-1)}."`, pos: new THREE.Vector3(wx(r.x), 0, wz(r.y)) });
             puzzleUpdates.push(t => { for (const S of stones) { S.sign.rotation.y = t * 0.8; S.sign.position.y = 1.4 + Math.sin(t * 2 + S.x) * 0.04; } });
+        }
+    }
+    // (2026-12-05, autonomous run 2 — TODO §10 "more puzzle kinds") three more:
+    //   { type: 'plates', count, reward }: pressure plates in a room; each sinks under you and rises again after a while
+    //     (P.hold s); every plate down at once and a slab grinds aside — a hidden chest. Run them in the right order.
+    //   { type: 'braziers', count, reward }: cold braziers round a room; light each (use it); each burns P.burn s, then
+    //     gutters out; all burning together and the hidden chest opens.
+    //   { type: 'shifting', count }: stone blocks across the corridors that rise and sink on a beat, in two groups out of
+    //     step (a moving-wall maze): wait for yours to sink, then go.
+    const hiddenChest = (r, key, reward, msg, ctx) => {
+        const cx = wx(r.cx), cz = wz(r.cy);
+        buildChest(scene, cx, 0, cz, 0); colliders.push({ x: cx, z: cz, r: 0.55, kind: 'wall', y0: -1, y1: 1 });
+        map.stations.push({ mode: 'chest', key, title: 'A hidden chest', seed: reward ?? ['health_potion', 'mana_potion'], pos: new THREE.Vector3(cx, 0, cz + 0.9) });
+        (ctx?.banner ?? ctx?.message)?.(msg);
+    };
+    for (const P of def.puzzles ?? []) {
+        if (P.type === 'plates') {
+            const r = freeRoom(), n = Math.max(2, Math.min(5, P.count ?? 3)), hold = P.hold ?? 6, plates = [];
+            const plateM = () => new THREE.MeshStandardMaterial({ color: 0x8a8478, emissive: 0xc8a050, emissiveIntensity: 0, flatShading: true });
+            for (let k = 0; k < n; k++) {
+                const a = (k / n) * Math.PI * 2 + 0.4, R0 = Math.min(r.w, r.h) * C * 0.32, x = wx(r.cx) + Math.cos(a) * R0, z = wz(r.cy) + Math.sin(a) * R0;
+                const m = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.12, 1.1), plateM()); m.position.set(x, 0.06, z); m.receiveShadow = true; scene.add(m);
+                const rim = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.04, 1.3), stoneM); rim.position.set(x, 0.02, z); scene.add(rim);
+                plates.push({ x, z, m, t: 0 });
+            }
+            let solved = false;
+            map.stations.push({ mode: 'sign', text: `Worn into the floor by many feet: "The stones remember weight, but not for long. Press them all, and be quick about it — ${n} of them, ${hold} heartbeats each."`, pos: new THREE.Vector3(wx(r.x), 0, wz(r.y)) });
+            puzzleUpdates.push((t, dt, ctx) => {
+                const me = ctx?.player?.pos;
+                for (const pl of plates) {
+                    if (me && Math.abs(me.x - pl.x) < 0.6 && Math.abs(me.z - pl.z) < 0.6) { if (pl.t <= 0) ctx?.message?.('A plate sinks with a click.'); pl.t = hold; }
+                    else if (pl.t > 0 && !solved) pl.t -= dt;
+                    const down = solved || pl.t > 0;
+                    pl.m.position.y = down ? 0.0 : 0.06; pl.m.material.emissiveIntensity = down ? 0.6 + (solved ? 0.6 : Math.max(0, pl.t / hold) * 0.4) : 0;
+                }
+                if (!solved && plates.every(pl => pl.t > 0)) { solved = true; hiddenChest(r, `${def.id}_plates`, P.reward, 'Every plate holds — a slab grinds aside.', ctx); }
+            });
+        }
+        if (P.type === 'braziers') {
+            const r = freeRoom(), n = Math.max(2, Math.min(6, P.count ?? 4)), burn = P.burn ?? 20, bz = [];
+            for (let k = 0; k < n; k++) {
+                const a = (k / n) * Math.PI * 2, R0 = Math.min(r.w, r.h) * C * 0.34, x = wx(r.cx) + Math.cos(a) * R0, z = wz(r.cy) + Math.sin(a) * R0;
+                const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.18, 0.35, 8), iron); bowl.position.set(x, 1.0, z); scene.add(bowl);
+                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.12, 0.85, 6), iron); leg.position.set(x, 0.42, z); scene.add(leg);
+                const fire = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.55, 6), new THREE.MeshBasicMaterial({ color: 0xffa040, toneMapped: false, transparent: true, opacity: 0.9 })); fire.position.set(x, 1.45, z); fire.visible = false; scene.add(fire);
+                colliders.push({ x, z, r: 0.4, kind: 'wall', y0: -1, y1: 1.2 });
+                const B = { x, z, fire, t: 0 }; bz.push(B);
+                map.stations.push({ mode: 'brazier', pos: new THREE.Vector3(x, 0, z + 0.75), onUse: ({ hud }) => {
+                    if (solved) { hud?.message?.('It burns on, steady.'); return; }
+                    B.t = burn; B.fire.visible = true; hud?.message?.(`The brazier catches — ${bz.filter(q => q.t > 0).length} of ${n} burning.`);
+                    if (bz.every(q => q.t > 0)) { solved = true; hiddenChest(r, `${def.id}_braziers`, P.reward, 'All the fires burn together — a slab grinds aside.', { banner: hud?.banner?.bind(hud), message: hud?.message?.bind(hud) }); }
+                } });
+            }
+            let solved = false;
+            map.stations.push({ mode: 'sign', text: `Soot-black letters over the door: "Light the watch-fires, all ${n}, before the first one dies. They never burned long — the oil is thin."`, pos: new THREE.Vector3(wx(r.x), 0, wz(r.y)) });
+            puzzleUpdates.push((t, dt, ctx) => {
+                for (const B of bz) {
+                    if (!solved && B.t > 0 && (B.t -= dt) <= 0) { B.fire.visible = false; ctx?.message?.('A brazier gutters out.'); }
+                    if (B.fire.visible) { B.fire.scale.set(1, 0.85 + Math.sin(t * 11 + B.x) * 0.15, 1); B.fire.material.opacity = solved ? 0.95 : 0.5 + 0.45 * Math.min(1, B.t / burn); }
+                }
+            });
+        }
+        if (P.type === 'shifting') {
+            // corridor cells (not in a room, floor both ways along one axis): every few, a block — groups A and B out of step
+            const cells = [];
+            for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
+                if (!grid[j][i] || rooms.some(r => i >= r.x - 1 && i <= r.x + r.w && j >= r.y - 1 && j <= r.y + r.h)) continue;
+                const ew = grid[j][i - 1] && grid[j][i + 1] && !grid[j - 1][i] && !grid[j + 1][i], ns = grid[j - 1][i] && grid[j + 1][i] && !grid[j][i - 1] && !grid[j][i + 1];
+                if ((ew || ns) && (i * 31 + j * 17) % 5 === 0) cells.push([i, j]);
+            }
+            const pick = cells.sort(() => rng() - 0.5).slice(0, P.count ?? 10), blockM = flat(0x7a7470), runeM = new THREE.MeshBasicMaterial({ color: 0x8ab0ff, toneMapped: false });
+            const blocks = pick.map(([i, j], k) => {
+                const m = new THREE.Mesh(new THREE.BoxGeometry(C * 0.98, H * 0.8, C * 0.98), blockM); m.position.set(wx(i), -H * 0.4, wz(j)); m.castShadow = true; scene.add(m);
+                const rn = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, C), runeM); rn.position.y = H * 0.4 - 0.01; rn.scale.set(1, 0.1, 1); m.add(rn);
+                return { m, c: { x: wx(i), z: wz(j), r: C * 0.55, kind: 'wall', y0: -1, y1: H }, g: k % 2, up: false };
+            });
+            const PERIOD = P.period ?? 7;
+            puzzleUpdates.push((t, dt, ctx) => {
+                for (const B of blocks) {
+                    const ph = ((t / PERIOD) + B.g * 0.5) % 1, want = ph < 0.5;   // up for half the beat, its partner the other half
+                    const target = want ? H * 0.4 : -H * 0.4 - 0.05;
+                    B.m.position.y += (target - B.m.position.y) * Math.min(1, dt * 3);
+                    const isUp = B.m.position.y > -H * 0.1;
+                    if (isUp !== B.up) {
+                        B.up = isUp;
+                        if (isUp) { colliders.push(B.c); const me = ctx?.player?.pos; if (me && Math.hypot(me.x - B.c.x, me.z - B.c.z) < C * 0.6) { me.x += (me.x >= B.c.x ? 1 : -1) * 0.01; } }   // (it rises: map.resolve pushes you out of it)
+                        else { const ix = colliders.indexOf(B.c); if (ix >= 0) colliders.splice(ix, 1); }
+                    }
+                }
+            });
+            if (blocks.length) map.stations.push({ mode: 'sign', text: '"The halls breathe," says a line cut by the door. "Wait for the stone to bow, then pass."', pos: new THREE.Vector3(wx(entry.x) + 1.2, 0, wz(entry.y)) });
         }
     }
     map.nav = createNav({ colliders, passable: map.passable, half, cell: 1 });
