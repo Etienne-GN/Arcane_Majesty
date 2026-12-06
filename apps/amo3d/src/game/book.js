@@ -9,10 +9,11 @@
 // drawing of what it does; descriptions in IM Fell English italic, headings in IM Fell English.
 import '@fontsource/im-fell-english/400.css';
 import '@fontsource/im-fell-english/400-italic.css';
-import { PlayerStats as PS, spells as SP, styleData, styles as styleRules, weapons as weaponRules } from '@rules';
+import { PlayerStats as PS, spells as SP, styleData, styles as styleRules, weapons as weaponRules, abilityData, talents as talentRules } from '@rules';
 import { CASTABLE as CAST_LIST } from './fireball.js';
 import { ELEMENTS, iconSVG, drawingSVG } from './spellIcons.js';
 import { MAX_FAVS } from './hands.js';
+import { settings } from '../engine/settings.js';
 
 const { MASTERY_DEFS } = PS, { SPELLS, TIER_NAMES, spellTooltip } = SP, { STYLES, STYLE_SKILLS } = styleData;
 const CASTABLE = new Set(CAST_LIST);
@@ -241,14 +242,31 @@ export function createBook({ stats, hud, save, hands = null, kind = 'spells' }) 
         L.append(el('div', 'sub', `${stats.skillPoints ?? 0} skill point${stats.skillPoints === 1 ? '' : 's'} to spend — one each level.`));
         const reqText = r => !r ? '' : [r.level && `level ${r.level}`, r.strength && `STR ${r.strength}`, r.intelligence && `INT ${r.intelligence}`, r.agility && `AGI ${r.agility}`, r.stamina && `STA ${r.stamina}`,
             ...Object.entries(r.resonance ?? {}).map(([e, v]) => `${e} resonance ${v}`)].filter(Boolean).join(' · ');
-        const KEYS = { blink_step: 'H · the BLINK button · gamepad B (or Back)' }, rows = [];
+        const KEYS = { blink_step: 'the spell Blink-Step (Book → Arcane), on the third spell button · H' }, rows = [];
+        // Class abilities: the third spell button's own for a fighter (data/abilities.js) — not tied to a hand.
+        const cls = abilityData.heroClass(stats), mine = abilityData.abilitiesOf(cls);
+        if (mine.length) {
+            const head = el('div', 'e'), hb = el('div', 'body');
+            hb.append(el('div', 't', `Class abilities — ${talentRules.CLASSES[cls]?.name ?? cls}`), el('div', 'sub', 'On the third spell button (H · touch · pad), whatever is in your hands.'));
+            head.append(hb); rows.push(head);
+            for (const a of mine) {
+                const open = stats.level >= a.level || settings.god, on = (stats.flags?.utilSpell ?? null) === a.id;
+                const row = el('div', 'e'), body = el('div', 'body');
+                const t = el('div', 't', a.name); t.append(el('small', null, open ? `cooldown ${Math.round(a.cd / 1000)} s` : `opens at level ${a.level}`));
+                body.append(t, el('div', 'hand', a.description)); row.append(body);
+                if (!open) row.append(el('span', 'tag', `Level ${a.level}`));
+                else if (on) row.append(el('span', 'tag', '★ On the 3rd button'));
+                else { const b = el('button', 'btn', 'Equip (3rd button)'); b.onclick = () => { (stats.flags ??= {}).utilSpell = a.id; hud.banner(`${a.name} — on the third spell button`); save?.(); render(); }; row.append(b); }
+                rows.push(row);
+            }
+        }
         for (const k of Object.values(stats.skills ?? {})) {
             if (k.id === 'basic_strike' && k.level >= k.maxLevel) continue;
             const row = el('div', 'e'), body = el('div', 'body');
             const t = el('div', 't', k.name); t.append(el('small', null, `level ${k.level} / ${k.maxLevel}`));
             body.append(t, el('div', 'hand', k.description.replace(' [H]', '').replace(' [V]', '')));
             if (KEYS[k.id] && k.level > 0) body.append(el('div', 'sub', `Use: ${KEYS[k.id]}`));
-            if (k.id === 'aetheric_sight') body.append(el('div', 'sub', 'Use: L · MENU → Aether Sight — slows what is near, shows how far each creature sees, and what hides (18 mana, 14 s).'));
+            if (k.id === 'aetheric_sight') body.append(el('div', 'sub', 'Use: the spell Aether Sight (Book → Arcane), on the third spell button · L — slows what is near, shows how far each creature sees, and what hides (18 mana, 14 s).'));
             const can = stats.canUnlock?.(k.id);
             if (!can && k.level < k.maxLevel && k.requirements) body.append(el('div', 'sub', `Needs: ${reqText(k.requirements)}`));
             row.append(body);

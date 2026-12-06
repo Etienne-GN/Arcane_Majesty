@@ -124,6 +124,7 @@ export const STATUS_DEFS = {
     rampage:       { id: 'rampage',       label: 'Rampage',       duration: 6000, tint: 0xff6633, buff: true, statsMult: 1.4, swingMult: 0.8 },
     vanished:      { id: 'vanished',      label: 'Vanished',      duration: 3000, tint: null,     buff: true },
     raging:        { id: 'raging',        label: 'Rage',          duration: 8000, tint: 0xff3322, buff: true, statsMult: 1.25, damageTakenMult: 1.1 },
+    rallied:       { id: 'rallied',       label: 'Rallied',       duration: 12000, tint: 0xffd040, buff: true, statsMult: 1.2, damageTakenMult: 0.85 },   // Battle Shout (data/abilities.js)
     frenzy:        { id: 'frenzy',        label: 'Frenzy',        duration: 5000, tint: 0xff9933, buff: true, swingMult: 0.6 },
     deflecting:    { id: 'deflecting',    label: 'Deflect',       duration: 3000, tint: 0xbbddaa, buff: true },
     perfect_block: { id: 'perfect_block', label: 'Perfect Block', duration: 2000, tint: 0x88aaff, buff: true },
@@ -145,5 +146,5 @@ export const STATUS_TINT_PRIORITY = [
     'cursed', 'blessed', 'swift', 'warded', 'wet', 'poison',
     'dirty', 'silenced', 'void_tainted', 'marked',
     'dazed', 'bleeding', 'sundered', 'crippled',
-    'perfect_block', 'parrying', 'shield_wall', 'rampage', 'raging', 'frenzy', 'steady', 'taunting', 'deflecting', 'vanished',
+    'perfect_block', 'parrying', 'shield_wall', 'rampage', 'raging', 'rallied', 'frenzy', 'steady', 'taunting', 'deflecting', 'vanished',
 ];

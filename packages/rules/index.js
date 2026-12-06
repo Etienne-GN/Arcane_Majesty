@@ -30,6 +30,7 @@ export * as StatusManager from './src/systems/StatusManager.js';
 export * as statuses from './src/data/statuses.js';
 export * as spells from './src/data/spells.js';
 export * as styleData from './src/data/styles.js';
+export * as abilityData from './src/data/abilities.js';   // class abilities on the third spell button
 export * as enemyMagic from './src/data/enemyMagic.js';
 export * as enemyAffinities from './src/data/enemyAffinities.js';
 export * as elites from './src/data/elites.js';

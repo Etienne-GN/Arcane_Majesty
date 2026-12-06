@@ -2,7 +2,7 @@
 // (an amo character sheet, the player controller, spells, HUD, saving) and the content (maps).
 import { drapeAll } from './engine/drape.js';
 import * as THREE from 'three';
-import { spells as spellsAll, mastery as masteryRules } from '@rules';
+import { spells as spellsAll, mastery as masteryRules, abilityData } from '@rules';
 import { gameClock as clockRules, weather as weatherRules, eastRoadMap, thaloriaMap } from '@rules';
 import { movementRules, PlayerStats as PS, items as itemRules, weapons as weaponRules, talents as talentRules } from '@rules';
 import { pickQuality, nextQuality, setQualityName, setTweaks } from './engine/quality.js';
@@ -524,6 +524,20 @@ if (!heroDef && !stats.flags?.eldrinKit) {
 dressHero(); showWeapons();
 stats.onEquipChange(slot => { if (slot === 'head' || slot === 'body') { dressHero(); showWeapons(); } });
 stats.onEquipChange(showWeapons);
+// The third spell button (touch: the old BLINK button; H; gamepad): what the Book or the book of Skills put on it
+// (stats.flags.utilSpell) — a movement or seeing spell you know (spells.js utility), or one of your class's abilities
+// open at your level (data/abilities.js: Charge, Battle Shout… for a warrior like Kael); else the first of them.
+function thirdChoices() {
+    const sp = Object.values(spellsAll.SPELLS).filter(s => s.utility && stats.spells?.[s.id] > 0).map(s => s.id);
+    const ab = abilityData.abilitiesOf(abilityData.heroClass(stats)).filter(a => settings.god || stats.level >= a.level).map(a => a.id);
+    return [...ab, ...sp];
+}
+function thirdCurrent() { const c = thirdChoices(), id = stats.flags?.utilSpell; return c.includes(id) ? id : c[0] ?? null; }
+function thirdUse() {
+    const id = thirdCurrent();
+    if (!id) return hud.message('Nothing on the third button yet — a spell like Blink-Step, or your class\'s abilities (book of Skills)');
+    return abilityData.ABILITIES[id] ? skills.useAbility(id) : player.castUtil(id);
+}
 const skills = createSkills({ stats, player, hud, cam, world, archery: () => archery });
 const archery = createArchery({ stats, player, hud, cam, world, loot });
 // Working a node: the tool it needs comes out in the right hand (a pickaxe at the ore, the axe at the deadwood, the
@@ -834,7 +848,7 @@ function tick(dt) {
     if (act.book) book.toggle(true);
     if (act.skillbook) skillBook.toggle(true);
     if (act.quit) pause.toggle(true);
-    if (act.blink) player.castUtil();   /* the third spell button (H / touch / pad): Blink-Step, Drift, Sight, Tear… */
+    if (act.blink) thirdUse();   /* the third spell button (H / touch / pad): Blink-Step, Drift, Sight, Tear… or the class's abilities */
     if (act.shift && !player.state.dead) {   // the change: human ↔ wolf
         if (!WEREWOLF) hud.message('Only the Guardians of the Wild can take the wolf form.');
         else if (player.state.cast) { /* not mid-spell */ }
@@ -878,7 +892,7 @@ function tick(dt) {
         { const m = world.current; if (m?.heightAt) drapeAll((x, z) => Math.max(m.groundAt ? m.groundAt(x, z) : m.heightAt(x, z), m.waterAt ? m.waterAt(x, z) : (m.mapInfo?.water ?? -Infinity))); }   // spell rings and marks on the relief
     }
     hands.update();
-    if ((handsTick -= dt) <= 0) { handsTick = 0.1; hands.render(); const util = player.utilSpell(); document.body.classList.toggle('blink-on', !!util); if (util && utilBtn && utilBtn.textContent !== spellsAll.SPELLS[util].short) utilBtn.textContent = spellsAll.SPELLS[util].short ?? 'SPELL'; document.body.classList.toggle('wolf-on', WEREWOLF); player.setWolf(WEREWOLF && !!stats.flags?.wolfForm); }
+    if ((handsTick -= dt) <= 0) { handsTick = 0.1; hands.render(); const util = thirdCurrent(), def = util && (abilityData.ABILITIES[util] ?? spellsAll.SPELLS[util]); document.body.classList.toggle('blink-on', !!util); if (def && utilBtn && utilBtn.textContent !== (def.short ?? 'SPELL')) utilBtn.textContent = def.short ?? 'SPELL'; document.body.classList.toggle('wolf-on', WEREWOLF); player.setWolf(WEREWOLF && !!stats.flags?.wolfForm); }
     mapView.update(player.state, cam.yaw);
     if (world.current.lava != null && !player.state.dead && !settings.god && player.state.pos.y < world.current.lava + 0.35) {   // magma: it burns
         lavaTick -= dt; if (lavaTick <= 0) { lavaTick = 0.5; player.hurt(9, player.state.pos.clone()); hud.message('The magma burns!'); }

@@ -6,13 +6,14 @@
 // shadowstep (behind the nearest enemy), taunt (draw them in, take less), shot (a bow / crossbow skill shot),
 // volley (quick magic bolts), chain (a bolt that jumps), release (all your mana in a blast around you).
 import { drape } from '../engine/drape.js';
-import { styles as styleRules, styleData, weapons as weaponRules, mastery as M, items as itemRules, statuses } from '@rules';
+import { styles as styleRules, styleData, abilityData, weapons as weaponRules, mastery as M, items as itemRules, statuses } from '@rules';
 
 const { STYLE_SKILLS, STYLES } = styleData;
 const { skillState, practising } = styleRules;
 const { WEAPON_TYPES, typeOf } = weaponRules;
 const { STATUS_DEFS } = statuses;
-const PLAYABLE = new Set(['strike', 'spin', 'buff', 'dash', 'leap', 'line', 'flurry', 'shadowstep', 'taunt', 'shot', 'volley', 'chain', 'release']);
+const { ABILITIES } = abilityData;
+const PLAYABLE = new Set(['heal', 'disengage', 'strike', 'spin', 'buff', 'dash', 'leap', 'line', 'flurry', 'shadowstep', 'taunt', 'shot', 'volley', 'chain', 'release']);
 import * as THREE from 'three';
 import { coreOf } from '../content/actors/enemyCore.js';
 import { createSkillFx } from './skillFx.js';
@@ -52,6 +53,14 @@ const MOVES = {
     channel:          { pose: 'channel', dur: 1.0 },
     overload:         { pose: 'raise', dur: 0.9, fx: 'sparkle', color: 0xff88ff },
     release:          { pose: 'raise', dur: 0.45, hitAt: 0.9 },
+    // class abilities (data/abilities.js)
+    charge:           { pose: 'riposte', dur: 0.45 },
+    battle_shout:     { pose: 'roar', dur: 0.9, fx: 'roar', color: 0xffd040 },
+    second_wind:      { pose: 'roar', dur: 0.8 },
+    camouflage:       { pose: 'vanish', dur: 0.6, fx: 'smoke' },
+    smoke_bomb:       { pose: 'vanish', dur: 0.6, fx: 'smoke' },
+    flying_kick:      { pose: 'land', dur: 0.62 },
+    iron_body:        { pose: 'guard', dur: 0.8, fx: 'stance' },
 };
 
 const CSS = `
@@ -182,10 +191,15 @@ export function createSkills({ stats, player, hud, cam, world, archery = () => n
         const { weapon, skills } = bar();
         return useId(skills[i], weapon);
     }
-    function useId(id, weapon, side = null) {
-        const k = STYLE_SKILLS[id];
+    // A class ability (the third spell button): no style or mastery needed, the blow lands with what is in the main hand.
+    function useAbility(id) {
+        const id0 = stats.equipment.weapon, w = id0 ? typeOf(itemRules.ITEMS[id0]) : 'fists';
+        return useId(id, WEAPON_TYPES[w] ? w : 'fists', null, true);
+    }
+    function useId(id, weapon, side = null, ability = false) {
+        const k = ability ? ABILITIES[id] : STYLE_SKILLS[id];
         if (!k) return false;
-        const state = skillState(stats.styles, id, stats.weaponLevel(weapon), true);
+        const state = ability ? 'ok' : skillState(stats.styles, id, stats.weaponLevel(weapon), true);
         if (state === 'style') return hud.message(`Learn the ${STYLES[k.style].name} style first (practise it)`), false;
         if (state === 'mastery') return hud.message(`${k.name} needs ${WEAPON_TYPES[weapon].label} mastery ${k.unlock}`), false;
         if ((cds[id] ?? 0) > 0) return hud.message(`${k.name} is not ready`), false;
@@ -214,7 +228,8 @@ export function createSkills({ stats, player, hud, cam, world, archery = () => n
         if (k.kind === 'buff') {
             player.addBuff(k.buff, k.buffMs ?? STATUS_DEFS[k.buff]?.duration ?? 3000);
             hud.message(k.name);
-            if (id === 'vanish') { p.veil = (k.buffMs ?? 3000) / 1000; vfx.puff(P(), 30, [0.16, 0.12, 0.2], 1.2); sfx.puff(); }
+            if (k.provoke) for (const h of world.current.hittables ?? []) if (h.alive && h.kind !== 'deer' && Math.hypot(h.pos.x - P().x, h.pos.z - P().z) < k.provoke) h.provoke?.();
+            if (id === 'vanish' || k.veil) { p.veil = (k.buffMs ?? 3000) / 1000; vfx.puff(P(), 30, [0.16, 0.12, 0.2], 1.2); sfx.puff(); }
             else if (mv?.fx === 'roar') { vfx.shock(P(), 3.5, mv.color); vfx.burst(at(1.3), mv.color, 30, 3, { up: 3 }); sfx.roar(); cam.kick(0.15); }
             else if (mv?.fx === 'wall') { vfx.shock(P(), 2, 0x9ab8ff); sfx.parry(); }
             else if (mv?.fx === 'flash') { vfx.burst(ahead(0.7, 1.2), 0xffe2a0, 16, 2); sfx.parry(); }
@@ -222,6 +237,14 @@ export function createSkills({ stats, player, hud, cam, world, archery = () => n
             else if (mv?.fx === 'sparkle') { vfx.burst(at(1.6), mv.color, 26, 2.5, { up: 2.5 }); sfx.cast(); }
             else if (id === 'deflect_arrows' || id === 'parry') sfx.whoosh();
             else if (id === 'channel') sfx.cast();
+        } else if (k.kind === 'heal') {   // Second Wind: a share of your health back
+            const n = Math.round(stats.maxHealth * (k.heal ?? 0.25));
+            stats.health = Math.min(stats.maxHealth, stats.health + n);
+            hud.floater(at(2.2), `+${n}`, '#9fe0a0'); vfx.burst(at(1.2), 0x9fe0a0, 24, 2.5, { up: 2.5 }); sfx.roar?.(); hud.message(k.name);
+        } else if (k.kind === 'disengage') {   // Disengage: a leap back, still facing the fight
+            const f = p.facing; p.facing = f + Math.PI; sfx.whoosh(); vfx.puff(P(), 14);
+            travel(toM(k.dist ?? 150), 0.35, () => vfx.puff(P(), 10), { arc: 1.2 }); p.facing = f;
+            hud.message(k.name);
         } else if (k.kind === 'strike') {
             if (!mv) player.playStrike();
             sfx.swing();
@@ -338,5 +361,5 @@ export function createSkills({ stats, player, hud, cam, world, archery = () => n
         else if (fin.around) vfx.arc(p.pos, p.facing, 2, { from: -Math.PI, to: Math.PI, width: 0.4 });
         if (hits.length) vfx.burst(at, 0xfff0c0, 18, 4); else sfx.whoosh();
     };
-    return { use, useId, update, vfx };
+    return { use, useId, useAbility, update, vfx, cooldown: id => cds[id] ?? 0 };
 }

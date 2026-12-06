@@ -325,8 +325,8 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         if (id && stats.spells?.[id] > 0 && UTILITY.includes(id)) return id;
         return UTILITY.find(u => stats.spells?.[u] > 0) ?? null;
     }
-    function castUtil() {
-        const id = utilSpell();
+    function castUtil(id0 = null) {
+        const id = id0 ?? utilSpell();
         if (!id) return hud.message('No spell on the third button yet — Blink-Step, the Sight, the Tear… (the Book)');
         return tryCast(id);
     }
