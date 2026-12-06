@@ -212,6 +212,9 @@ export function createEastRoad({ quality }) {
         const posts = D.spawns.enemies.filter(e => e.type === type).map(e => ({ x: wx(e.x), z: wz(e.y) }));
         map.hittables.push(...createBeasts({ scene, map, rng: dailyRng(`east_road:${type}`), type, posts, rareFrom: D }));   // elites: a new roll every day, the same for every player online
     }
+    // Act I's boss (autonomous run 2, 2026-12-05): the book's ch. 4 — the shadow-touched pack that rings Eldrin's fire in the
+    // Birch Copse, and its lead creature, "the largest, the one whose eyes burned greenest" (the copse's three stalkers are its pack)
+    map.hittables.push(...createBeasts({ scene, map, rng: dailyRng('east_road:pack_leader'), type: 'void_stalker', posts: [{ x: wx(36), z: wz(111), boss: true, name: 'The Pack-Leader' }], rareFrom: D }));
 
     // ---------- Oren, the chronicler, at the shepherd's lean-to ----------
     map.people = [];

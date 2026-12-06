@@ -49,7 +49,7 @@ export const ELDORIAS_PROPHECY = {
             // Bible names "Spell-Blade + Rift-Gate tease" — same reasoning
             // as chapter 2; nothing safe to map it to yet.
             unlocks: [],
-            boss: null, // early optional miniboss, not a real gate
+            boss: null, // early optional miniboss, not a real gate — the Pack-Leader in the East Road's Birch Copse (book ch. 4; eastRoad.js)
         },
         {
             id: 'ch04_summit_of_despair', song: 4, act: 2,
