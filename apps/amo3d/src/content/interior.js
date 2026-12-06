@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { flat, colliderAt, pushOut } from '../engine/lib.js';
 import { buildChest } from '../game/chest.js';
 import { createTownsfolk } from './actors/townsfolk.js';
+import { createVillagers } from './actors/villagers.js';
 
 const FLOORS = { taupe: 0x9a8a78, wood: 0x8a6a48, stone: 0x8e8a84, gray: 0x8a8a8a, red: 0x9a5a48, green: 0x6a7a5a };
 const WALLS = { red_brick: 0x9a4a3a, stone: 0x8a8680, wood: 0x7a5a3a, plaster: 0xd8ccb4, gray: 0x8a8884, tan: 0xc8b090, white: 0xe0d8c8 };
@@ -124,7 +125,7 @@ export function createInterior({ id, def, exitTo, innerDoors = {} }) {
     const map = {
         id, name: def.displayName ?? id, scene, colliders, terrain: false,
         camera: { maxDist: 11, pitch: 0.95, dist: 8.5 },
-        groundAt: () => 0,
+        groundAt: () => 0, heightAt: () => 0,
         passable: x => true,
         blockedAt(x, z, r, y = 0) { const c = colliderAt(colliders, x, z, r, y); if (c) return c.kind; return walk(Math.floor(x + W / 2), Math.floor(z + H / 2)) ? null : 'wall'; },
         stepBlocked: () => false,
@@ -165,6 +166,13 @@ export function createInterior({ id, def, exitTo, innerDoors = {} }) {
 
     // People who are in this room right now (amo's townsfolk with mapId === this interior).
     map.town = createTownsfolk({ scene, W, H, mapId: id, resolve: (pos, r) => pushOut(colliders, pos, r) });
+    // a town room's own keepers (content/townInteriors.js: the innkeeper, the shopkeeper, residents) — villagers, talked to as the town's people are
+    if (def.people?.length) {
+        const keepers = createVillagers({ scene, map, people: def.people.map(p => ({ ...p, x: wx(p.gx), z: wz(p.gy) })) });
+        const folk = map.town;
+        map.town = { people: [...folk.people, ...keepers.people], update(dt, ctx) { folk.update(dt, ctx); keepers.update(dt, ctx); }, setVisible(v) { folk.setVisible?.(v); keepers.setVisible(v); },
+            nearestPerson(pos, within) { return keepers.nearestPerson(pos, within) ?? folk.nearestPerson(pos, within); }, nearestNamed(pos, within) { return keepers.nearestPerson(pos, within) ?? folk.nearestNamed?.(pos, within); } };
+    }
 
     const hideTmp = new THREE.Vector3();
     map.update = (t, dt, ctx) => {

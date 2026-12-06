@@ -37,6 +37,39 @@ const KINDS = {
         ['potted_flower', 0, 1], ['potted_flower', W - 1, 1],
     ],
 };
+// (2026-12-05, autonomous run 2 — TODO §10 "townsfolk inside the new rooms") who keeps each room: villagers (actors/villagers.js)
+// placed in the room's cells. A shop's wares follow its name (the tailor sells clothes, the smithy arms and armour…).
+const shopCatalog = n => /tailor/i.test(n) ? 'tailor' : /smith|armour|armory|armoury/i.test(n) ? 'armourer' : /book|scriptor|exchange|guild/i.test(n) ? 'guild' : /harbour|map/i.test(n) ? 'cartographer' : undefined;
+const LINES = {
+    patron: [['Mind the stew. The cook has opinions.', 'They say the roads were safer once. They always say that.'], ['One more, then home. That was three ago.', 'Heard a wolf howl on the way in. Big one.'], ['I came for the quiet. Then the singing started.', 'Strangers bring news. Got any?']],
+    resident: [['Wipe your boots. Mud everywhere this time of year.', 'We keep to ourselves here. Mostly.'], ['Lost? The door is behind you.', 'My mother built this house with her own hands. Don\'t touch the shelf.'], ['If you are selling something, I have no coin.', 'Nights have been colder. Something in the air.']],
+    soldier: [['Bunks are for the watch. Move along unless you are signing on.', 'Keep your blade sharp and your boots dry. The rest is luck.'], ['Double shifts again. Something stirs out there.', 'We drill at dawn. You look like you could use it.']],
+    chaplain: [['Sit a while. The quiet does more than words.', 'Light a candle for whoever you left behind.'], ['The roads are hard. This roof is not.', 'Even the old tales speak of rest between the battles.']],
+    child: [['Are you a real adventurer? Do you have a sword? Can I see?'], ['Mum says I can\'t go past the well. I went past the well.']],
+};
+function roomPeople(id, b, kind, W, H, r, town) {
+    const pick = arr => arr[Math.floor(r() * arr.length)], cell = (x, y) => [1 + Math.max(0, Math.min(W - 1, x)), 1 + Math.max(0, Math.min(H - 1, y))];
+    const P = (name, role, [x, y], facing, extra = {}) => ({ name, role, gx: x, gy: y, facing, ...extra });
+    const mid = Math.floor(W / 2), out = [];
+    if (kind === 'inn') {
+        out.push(P(b.name ? `Keeper of ${b.name.replace(/\s*\(.*\)$/, '')}` : 'Innkeeper', 'innkeeper', cell(mid, 0), 0, { greeting: `Welcome to ${b.name ? b.name.replace(/\s*\(.*\)$/, '') : 'the inn'}. A bed and a hot meal for the night — 8 gold.`, price: 8 }));
+        out.push(P('Patron', 'villager', cell(3, 5), Math.PI / 2, { lines: pick(LINES.patron), wander: 1.5 }));
+        if (W > 9) out.push(P('Traveller', 'villager', cell(W - 4, H - 3), -Math.PI / 2, { lines: pick(LINES.patron), archetype: 'peasant' }));
+    } else if (kind === 'shop') {
+        const cat = shopCatalog(b.name ?? '');
+        out.push(P(b.name ? b.name.replace(/^The /, '').replace(/^./, c => c.toUpperCase()) : 'Shopkeeper', 'merchant', cell(mid, 1), 0, { catalog: cat, greeting: cat === 'tailor' ? 'Cloth, cut and sewn here. Try anything on — gently.' : cat === 'armourer' ? 'Steel and leather, honest work. What do you need?' : cat === 'guild' ? 'Manuals, scrolls, the wisdom of better fighters than either of us.' : cat === 'cartographer' ? 'Charts of the coast and the roads. Never travel blind.' : 'Have a look. Fair prices, mostly.' }));
+    } else if (kind === 'barracks') {
+        out.push(P('Soldier', 'soldier', cell(mid, Math.floor(H / 2) - 1), Math.PI, { lines: pick(LINES.soldier) }));
+        if (W > 10) out.push(P('Off-duty soldier', 'guard', cell(2, H - 3), Math.PI / 2, { lines: pick(LINES.soldier), wander: 2 }));
+    } else if (kind === 'chapel') {
+        out.push(P('Chaplain', 'villager', cell(mid, 2), Math.PI, { archetype: 'mage', lines: pick(LINES.chaplain) }));
+    } else {
+        out.push(P(b.name ? `${b.name.replace(/^The /, '').replace(/^./, c => c.toUpperCase())}'s keeper` : `A resident of ${town}`, 'villager', cell(2, 3), Math.PI / 2, { lines: pick(LINES.resident), wander: 1.5 }));
+        if (r() < 0.35) out.push(P('Child', 'child', cell(W - 3, H - 3), Math.PI, { archetype: 'child', lines: pick(LINES.child), wander: 2 }));
+    }
+    return out;
+}
+
 const CHESTS = { inn: ['roasted_rabbit', 'fresh_milk', 'health_potion'], house: ['potato', 'carrot', 'wild_berries'], barracks: ['health_potion', 'mineral_ore', 'basic_arrow'], shop: ['herb_tea', 'mana_potion', 'reed_fibre'], chapel: ['health_potion', 'moonpetal', 'ancient_scroll'] };
 
 function makeRoom(id, b, kind, town) {
@@ -55,7 +88,8 @@ function makeRoom(id, b, kind, town) {
     let cx = 1, cy = GH - 2; while (used.has(`${cx},${cy}`) && cx < GW - 2) cx++;   // the chest: by the near wall, left of the door
     const chests = [{ x: cx, y: cy, items: CHESTS[kind] ?? CHESTS.house }];
     const signs = b.signText ? [{ x: GW - 2, y: GH - 2, text: b.signText }] : [];
-    return { displayName: b.name ? b.name.replace(/\s*\(.*\)$/, '') : `A house in ${town}`, tiles, sheetDecorations: [{ items }], portals: [{ x: doorX, y: GH - 1, label: `Outside` }], spawns: { chests, signs } };
+    const people = b.noPeople ? [] : roomPeople(id, b, kind, W, H, r, town).filter(p => { const k = `${p.gx},${p.gy}`; if (used.has(k)) { for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [1, 1], [-1, 1]]) { const k2 = `${p.gx + dx},${p.gy + dy}`; if (!used.has(k2) && p.gx + dx > 0 && p.gx + dx < GW - 1 && p.gy + dy > 0 && p.gy + dy < GH - 1) { p.gx += dx; p.gy += dy; used.add(k2); return true; } } return false; } used.add(k); return true; });
+    return { displayName: b.name ? b.name.replace(/\s*\(.*\)$/, '') : `A house in ${town}`, tiles, sheetDecorations: [{ items }], portals: [{ x: doorX, y: GH - 1, label: `Outside` }], spawns: { chests, signs }, people };
 }
 
 // every building that asks for one, in every region: id → { def, region, door } (the region's door spawn: door:<id>)
