@@ -143,6 +143,11 @@ export const CRAFTING_RECIPES = [
     { id: 'craft_bronze_cuirass', output: 'bronze_cuirass', category: 'armor', label: "Bronze Cuirass", tier: 2, ingredients: [{ id: 'mineral_ore', qty: 5 }, { id: 'ember_stone', qty: 2 }] },
     { id: 'craft_blackened_cuirass', output: 'blackened_cuirass', category: 'armor', label: "Blackened Cuirass", tier: 3, ingredients: [{ id: 'mineral_ore', qty: 6 }, { id: 'ember_stone', qty: 2 }, { id: 'corrupted_essence', qty: 1 }] },
     { id: 'craft_blackened_greaves', output: 'blackened_greaves', category: 'armor', label: "Blackened Greaves", tier: 3, ingredients: [{ id: 'mineral_ore', qty: 5 }, { id: 'ember_stone', qty: 1 }, { id: 'corrupted_essence', qty: 1 }] },
+    // (2026-12-06) the spiders' silk and dust: silk clothes, a veil whitened with bone, the blackened finish with shadow
+    { id: 'craft_silk_sash', output: 'silk_sash', category: 'accessory', label: "Silk Sash", tier: 1, ingredients: [{ id: 'spider_silk', qty: 2 }] },
+    { id: 'craft_silk_gown', output: 'silk_gown', category: 'armor', label: "Silk Gown", tier: 2, ingredients: [{ id: 'spider_silk', qty: 4 }, { id: 'ruby_dust', qty: 1 }] },
+    { id: 'craft_linen_veil', output: 'linen_veil', category: 'armor', label: "Linen Veil", tier: 1, ingredients: [{ id: 'reed_fibre', qty: 2 }, { id: 'bone_dust', qty: 1 }] },
+    { id: 'craft_blackened_cuirass_shadow', output: 'blackened_cuirass', category: 'armor', label: "Blackened Cuirass (shadow)", tier: 3, ingredients: [{ id: 'mineral_ore', qty: 6 }, { id: 'shadow_essence', qty: 2 }] },
     { id: 'craft_blackened_gauntlets', output: 'blackened_gauntlets', category: 'armor', label: "Blackened Gauntlets", tier: 3, ingredients: [{ id: 'mineral_ore', qty: 4 }, { id: 'ember_stone', qty: 1 }, { id: 'corrupted_essence', qty: 1 }] },
     { id: 'craft_gilded_cuirass', output: 'gilded_cuirass', category: 'armor', label: "Gilded Cuirass", tier: 3, ingredients: [{ id: 'mineral_ore', qty: 5 }, { id: 'silver_ore', qty: 3 }, { id: 'river_pearl', qty: 1 }] },
 ];

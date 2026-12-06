@@ -13,6 +13,7 @@ import { mulberry32 } from '../../engine/lib.js';
 import { overlayMap, kit, C } from './overlay.js';
 import { createBeasts } from '../actors/beast.js';
 import { createAnimals } from '../actors/animals.js';
+import { createVillagers } from '../actors/villagers.js';
 
 const hash = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
 
@@ -155,7 +156,13 @@ export function waysideStamps({ H, prepStamp, roads, places, avoid, roadNear, ri
                 map.stations.push({ mode: 'campfire', pos: new THREE.Vector3(fx + 1.2, K.H(fx + 1.2, fz), fz) });
                 map.stations.push({ mode: 'bed', pos: new THREE.Vector3(dx, inn.y, dz) });
                 map.mapInfo.landmarks.push({ name: 'A wayside inn', x: 0, z: 0, icon: 'house' });
-                map.update = t => { flame.scale.y = 1 + Math.sin(t * 11) * 0.12 + Math.sin(t * 7.3) * 0.08; };
+                // the innkeeper at the door (a room for the night), a traveller by the fire
+                const kx = dx - nx * 1.6 + tx * 1.4, kz = dz - nz * 1.6 + tz * 1.4;
+                map.town = createVillagers({ scene: map.scene, map, people: [
+                    { name: 'Innkeeper', role: 'innkeeper', x: kx, z: kz, facing: Math.atan2(-nx, -nz), price: 8, greeting: 'Off the road, are you? A bed and a hot meal for the night — 8 gold.' },
+                    { name: 'Traveller', role: 'villager', x: fx + 1.8, z: fz + 1.2, facing: Math.atan2(-1.8, -1.2), lines: ['Bandits on the roads again. They watch from the hills, then come down where the road narrows.', 'Every milestone between here and the next town, I count. It helps.', 'Pray at the shrines by the road — it does you good, whoever is listening.'] },
+                ] });
+                map.update = (t, dt) => { flame.scale.y = 1 + Math.sin(t * 11) * 0.12 + Math.sin(t * 7.3) * 0.08; map.town.update(dt); };
             }, { silent: false });
             // a gibbet a little way on, where the road leaves the inn behind
             const j = Math.min(c.length - 2, i + 9), g = side(c, j, -s), gx = c[j][0] + g.nx * 6, gz = c[j][1] + g.nz * 6;
@@ -198,7 +205,12 @@ export function waysideStamps({ H, prepStamp, roads, places, avoid, roadNear, ri
                 let mill = null;
                 if (n % 3 === 0) { const [mx, mz] = at(-30, -8); mill = K.windmill(mx, mz, ry + Math.PI); }
                 map.mapInfo.landmarks.push({ name: 'A farmstead', x: houseAt[0], z: houseAt[1], icon: 'house' });
-                map.update = (t, dt, ctx) => { if (mill) mill.rotation.z = t * 0.6; for (const h of map.hittables) h.update(dt, ctx); };
+                const [fx0, fz0] = at(0, 5);   // (in the yard, between the house and the road)
+                map.town = createVillagers({ scene: map.scene, map, rng, people: [
+                    { name: n % 2 ? 'Farmer' : 'Farmwife', role: 'merchant', archetype: 'peasant', catalog: 'farm', x: houseAt[0] + fx0, z: houseAt[1] + fz0, facing: ry, wander: 3,
+                      greeting: 'Fresh from the field this morning. Eggs, milk, whatever the ground gave us.' },
+                ] });
+                map.update = (t, dt, ctx) => { if (mill) mill.rotation.z = t * 0.6; for (const h of map.hittables) h.update(dt, ctx); map.town.update(dt); };
             });
         }
     });
@@ -224,7 +236,7 @@ export function waysideStamps({ H, prepStamp, roads, places, avoid, roadNear, ri
             K.log(2.5, 1.5, 0.4); K.log(-2.4, -1.2, 2.1);
             const ca = toRoad + Math.PI, cpos = K.chest(Math.sin(ca) * 10, Math.cos(ca) * 10, ca + Math.PI);
             map.stations.push({ mode: 'chest', key: `bandit_camp_${n}`, title: 'What the bandits took', pos: cpos,
-                seed: [['health_potion', 2], ['mana_potion', 1], [['leather_gloves', 'leather_boots', 'wool_scarf', 'silver_ring', 'leather_bracers'][n % 5], 1], ['regen_potion', 1]] });
+                seed: [['health_potion', 2], ['mana_potion', 1], [['leather_gloves', 'leather_boots', 'wool_scarf', 'silver_ring', 'leather_bracers', 'leather_jerkin'][n % 6], 1], [['travellers_hood', 'wool_breeches', 'belt_and_pouches', 'kettle_hat', 'brigandine', 'steel_gorget'][n % 6], 1], ['regen_potion', 1]] });
             const posts = [0, 1, 2, 3].map(k => { const a = toRoad + k * 1.6 + 0.5; return { x: Math.sin(a) * 5.5, z: Math.cos(a) * 5.5 }; });
             posts.push({ x: Math.sin(ca) * 7, z: Math.cos(ca) * 7, boss: true, name: 'Brigand Captain' });
             map.hittables.push(...createBeasts({ scene: map.scene, map, rng, type: 'scout', posts }));

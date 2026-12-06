@@ -172,7 +172,17 @@ export const TAILOR_CATALOG = [
     { id: 'silk_sash', price: 20, currency: 'gold' },
     { id: 'wool_scarf', price: 8, currency: 'gold' },
 ];
-export const CATALOGS = { cartographer: CARTOGRAPHER_CATALOG, guild: GUILD_CATALOG, armourer: ARMOURER_CATALOG, tailor: TAILOR_CATALOG };
+// a farmstead's produce (2026-12-06: the farmer by the road — apps/amo3d content/world/wayside.js)
+export const FARM_CATALOG = [
+    { id: 'carrot', price: 3, currency: 'gold' },
+    { id: 'cabbage', price: 3, currency: 'gold' },
+    { id: 'potato', price: 3, currency: 'gold' },
+    { id: 'fresh_egg', price: 3, currency: 'gold' },
+    { id: 'fresh_milk', price: 4, currency: 'gold' },
+    { id: 'honeyberry', price: 4, currency: 'gold' },
+    { id: 'travel_provisions', price: 26, currency: 'gold' },
+];
+export const CATALOGS = { cartographer: CARTOGRAPHER_CATALOG, guild: GUILD_CATALOG, armourer: ARMOURER_CATALOG, tailor: TAILOR_CATALOG, farm: FARM_CATALOG };
 
 export const ITEMS = {
     // ── Eldoria's Prophecy: the story's own things (never sold, never dropped) ──
@@ -1944,6 +1954,27 @@ export const ITEMS = {
         description: 'Trout simmered with potatoes and carrots. Restores 45 HP, 10 MP and regenerates 30 HP over time.',
         color: 0xb89a6a, icon: 'itm_fish', stackable: true, buyPrice: 0, sellPrice: 18,
         onUse: (stats) => { stats.health = Math.min(stats.health + 45, stats.maxHealth); stats.mana = Math.min(stats.mana + 10, stats.maxMana); stats._foodRegen = (stats._foodRegen ?? 0) + 30; return true; },
+    },
+    // (2026-12-06: the spiders' drops named in worldMap.js, which no item answered)
+    spider_silk: {
+        id: 'spider_silk', name: 'Spider Silk',
+        description: 'A hank of grey silk pulled from a great spider\'s web. Stronger than linen, lighter than wool.',
+        color: 0xd8d8e0, icon: 'itm_glowing_dust', stackable: true, buyPrice: 0, sellPrice: 12, onUse: () => false,
+    },
+    ruby_dust: {
+        id: 'ruby_dust', name: 'Ruby Dust',
+        description: 'Red grit from a spider\'s crop — it has been swallowing stones. Alchemists and jewellers buy it.',
+        color: 0xc8303a, icon: 'itm_glowing_dust', stackable: true, buyPrice: 0, sellPrice: 14, onUse: () => false,
+    },
+    bone_dust: {
+        id: 'bone_dust', name: 'Bone Dust',
+        description: 'Fine white powder from old bones. Used in poultices and in whitening cloth.',
+        color: 0xe8e4d8, icon: 'itm_glowing_dust', stackable: true, buyPrice: 0, sellPrice: 6, onUse: () => false,
+    },
+    shadow_essence: {
+        id: 'shadow_essence', name: 'Shadow Essence',
+        description: 'A cold smear of dark that will not wash off the glass. It darkens metal like nothing else.',
+        color: 0x3a2a4a, icon: 'itm_glowing_dust', stackable: true, buyPrice: 0, sellPrice: 18, onUse: () => false,
     },
     reed_fibre: {
         id: 'reed_fibre', name: 'Reed Fibre',

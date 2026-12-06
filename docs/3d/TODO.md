@@ -68,7 +68,7 @@ entity, browsed by class, each opening in the Sculptor:
 - [x] (2026-12-05: 33 new items with `wear`, neck/waist pieces as accessories with `wearSlot`, the tailor's stock, recipes, loot) Wear what you equip: every wearable item in `packages/rules` maps to a 3D part (`game/wardrobe.js`); new items for the new parts, sold in shops and dropped as loot.
 - [ ] Townsfolk built from the archetypes and new parts, so Thaloria's 41 residents look varied (guards, nobles, traders, children).
 - [ ] Phase 8 from the roadmap: more shapes, colours and parts for heroes in `forge.html`.
-- [ ] A race slot on the body: ears, skin and eye tones, build, glow (Aurorian light, Nythorian shadow), horns or marks for the Fallen.
+- [x] (found done 2026-12-06: look.js RACES, the Forge's Body chips — ears, skin, eyes, glow, veins) A race slot on the body: ears, skin and eye tones, build, glow (Aurorian light, Nythorian shadow), horns or marks for the Fallen.
 
 ## 5. Creatures
 - [ ] **v2 models for every kind, shaped in the Sculptor** (LAYERS_PLAN step 6) — done: the wolf, the horse (after the user's sheet), the animals, the shadow soldiers (2026-11-27: the v2 male body in the shadow material under their armour, sharing the Male layer; a Sculptor subject). 2026-11-27: every mob is a Sculptor subject ('Mob · …': the 29 beasts, the Guardian of the Wild, the Shadow-man, Malphas, the Shadow Balrog, the deer — built as the game builds them; the Cursed Knight and the shadow soldiers shaped through the Male layer, the rest shown until each has its own v2 body). Next: the beasts — the human-shaped first (Cursed Knight, Grave-Wraith, Frost-Shade, the casters), then the four-legged, then the odd shapes; the werewolves when they come.
@@ -105,12 +105,12 @@ entity, browsed by class, each opening in the Sculptor:
 - [ ] Lore DB sync owed for game-only places: the Corrupted Rim, the Hermit's camp (`origin: "game"`).
 
 ## 9. Skills, items & economy
-- [ ] Field Notes skill in the Skills book.
+- [x] (2026-12-05) Field Notes skill in the Skills book.
 - [x] Tools (0.18.0): gathering takes out the tool the node needs (pickaxe, axe, sickle, rod) and works it, or kneels to pick; the Torch (merchant, 6 gold) held in the left hand lights the dark (a light every scene keeps at zero, so lighting it never rebuilds shaders). Lantern: not yet.
 - [x] The claymore draws as the claymore (0.18.0).
 - [x] Story rewards (0.18.0): chapters 6–12 give the Umbral Dagger, Manual: Shadow, a Crystalline Rod, a Heartwood Bracer, the Arcane Sceptre, a Void Pendant and the Staff of the First Covenant, with glint.
 - [x] Werewolf change animation (0.18.0): doubled over and shaking, dark smoke and fur as the body turns, up with a roar (or a long breath).
-- [ ] Shops and loot for the new clothes and weapons; crafting recipes for them.
+- [x] (2026-12-05 autonomous run 2 step 6; 2026-12-06: spider silk/dusts made real items with recipes, bandit chests carry the new clothes, farmers sell produce — FARM_CATALOG) Shops and loot for the new clothes and weapons; crafting recipes for them.
 - [x] ★ **A checkout step at merchants** (2026-11-18) (and other traders): put several items in a basket to buy or sell, review the total, then confirm — no more one-click purchases.
 
 ## 10. World & maps ★
@@ -121,7 +121,7 @@ entity, browsed by class, each opening in the Sculptor:
   - Puzzles in the dungeon engine (def.puzzles): **levers** (iron bars across every way into the boss's room, raised when every lever in the other rooms is pulled; a tablet at the way in) and **rune stones** (each crowned with its own glowing sign; a tablet's riddle gives the order; right → a hidden chest, wrong → they go dark). Every dungeon has one now; the Keepers' Vaults both.
   - A new cave, **the Undercroft beneath Graywatch** (theme 'cave': boulders, glowing mushrooms; levers + runes; the Cistern Mother — a spider queen), its mouth at the edge of Graywatch's clearing. Game-only (origin: game).
   - **34 town rooms** (content/townInteriors.js — inns, houses, barracks, shops, chapels, sized from each building, seeded): a building with "interior" in its region file gets a door on its front wall — Duskmeet, Graywatch, Iron Hollow, Port Silver, the Crossroads, the Emerald Fields, Lake Aethera, New Ravenspire, Thaloria's lower town.
-- [ ] More: townsfolk inside the new rooms; more puzzle kinds (pressure plates, light the braziers, a moving-wall maze); more caves.
+- [x] (2026-12-05 autonomous run 2 steps 3–4; 2026-12-06: an innkeeper and a traveller at the wayside inns) More: townsfolk inside the new rooms; more puzzle kinds (pressure plates, light the braziers, a moving-wall maze); more caves.
 - [ ] Region editor: painting tools, place props, test spawns.
 
 ## 11. Release, platform & housekeeping
