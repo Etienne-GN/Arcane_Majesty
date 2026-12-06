@@ -30,19 +30,19 @@ game-only lore gets `origin: "game"`.
 ## 2b. ★ The unified library with its editor (asked 2026-11-27 — for later)
 The user: "like the Bestiary, but unified for everything, by classes — with an editor". One library ("the codex") of every
 entity, browsed by class, each opening in the Sculptor:
-- [ ] **Classes:** mobs, animals, bosses; world objects (trees, chests, fences, houses…); weapons and armour, everything
+- [x] **Classes:** (in the Library, checked 2026-12-05) mobs, animals, bosses; world objects (trees, chests, fences, houses…); weapons and armour, everything
   wearable; NPCs (townsfolk, cast, story people).
-- [ ] **Forge → library:** a character made in the Forge appears in the library and opens in the Sculptor, with all its
+- [x] **Forge → library:** (cast files are Library people; garment and body clones listed in the Forge — checked 2026-12-05) a character made in the Forge appears in the library and opens in the Sculptor, with all its
   accessories editable.
-- [ ] **Clone:** copy any item or mob, change it, save it as a new entry of its own.
+- [x] **Clone:** (content/clones.js, /api/library — checked 2026-12-05) copy any item or mob, change it, save it as a new entry of its own.
 - [ ] Builds on: the Bestiary (src/bestiary), the Sculptor (subjects, layers, alternates), the Forge's cast files, the
   Sculptor's Mob subjects; props and wearables need a Sculptor path (today: bodies and creatures only).
 
 ## 4. Characters & clothing ★ — ONLY after §2 (every NPC and the Forge on the v2 models): no clothing work before the model
-- [ ] **More garments in every Forge slot** (today ~1–4 each). Torso: gambeson, chain shirt, plate cuirass, leather jerkin, tabard, gown/dress, vest, apron, priest's vestment. Legs: skirts, kilts, greaves, breeches, hose. Feet: sandals, riding boots, sabatons. Arms: gloves, gauntlets, vambraces. Shoulders: mantle, fur collar, plate pauldrons. Waist: pouches, tassets, rope belt. Neck: amulets, scarves, gorget. Head: circlet, crown, coif, great helm, kettle hat, feathered cap, veils. Back: quiver, cloak variants, banner pole, backpack.
-- [ ] Patterns and finishes: trim, embroidery, studs, wear and dirt, metal tints (iron, steel, bronze, gold, blackened).
+- [x] (2026-12-05, autonomous run 2: vest, apron, vestment, brigandine, breeches, greaves, kilt, rope belt, pouches, tassets, amulet, gorget, kettle hat, veil, fur cloak, short cape) **More garments in every Forge slot** (today ~1–4 each). Torso: gambeson, chain shirt, plate cuirass, leather jerkin, tabard, gown/dress, vest, apron, priest's vestment. Legs: skirts, kilts, greaves, breeches, hose. Feet: sandals, riding boots, sabatons. Arms: gloves, gauntlets, vambraces. Shoulders: mantle, fur collar, plate pauldrons. Waist: pouches, tassets, rope belt. Neck: amulets, scarves, gorget. Head: circlet, crown, coif, great helm, kettle hat, feathered cap, veils. Back: quiver, cloak variants, banner pole, backpack.
+- [ ] Patterns and finishes: trim, embroidery, studs, wear and dirt, ~~metal tints (iron, steel, bronze, gold, blackened)~~ (2026-12-05: as item colours — blackened, bronze, gilded).
 - [ ] More hair, beard and face options (brows, scars, eye glow, age lines); polish the female, child and elder bodies.
-- [ ] Wear what you equip: every wearable item in `packages/rules` maps to a 3D part (`game/wardrobe.js`); new items for the new parts, sold in shops and dropped as loot.
+- [x] (2026-12-05: 33 new items with `wear`, neck/waist pieces as accessories with `wearSlot`, the tailor's stock, recipes, loot) Wear what you equip: every wearable item in `packages/rules` maps to a 3D part (`game/wardrobe.js`); new items for the new parts, sold in shops and dropped as loot.
 - [ ] Townsfolk built from the archetypes and new parts, so Thaloria's 41 residents look varied (guards, nobles, traders, children).
 - [ ] Phase 8 from the roadmap: more shapes, colours and parts for heroes in `forge.html`.
 - [ ] A race slot on the body: ears, skin and eye tones, build, glow (Aurorian light, Nythorian shadow), horns or marks for the Fallen.
@@ -52,9 +52,9 @@ entity, browsed by class, each opening in the Sculptor:
 - [x] (0.19.0) 14 more bodies (content/actors/bodies2.js): Giant Spider and the Spider Queen (a boss in Whisper-Wood), Frost Bear, Ice Revenant, Glacier Crab and Wendigo (the Summit), Ash Crawler and Cinder Hawk (the Fire Gate), Forge Daemon (the Inferno halls), Plague Rat (Graywatch), Rot Toad (Whisper-Wood, Lake Aethera), Dark Druid and Mushroom Shaman (Whisper-Wood, casters), Arcane Sentinel (the Keepers' Vaults); spiders in the Deep Shaft too.
 - [x] 2026-12-02: the characters from the user's sheets as cast files (Forge parts on the new bodies): Kael, Valhen, Acheron, Nychtoros, Anya (battle), Anya (robed) — looks only, no lore (Valhen, Acheron, Nychtoros are not in the DB). Nychtoros got his own model the same day (models/v2/nychtoros.js: cowl, void face, violet eyes, tattered robe, shreds; rags in the layer 'nychtoros', Sculptor 'Nychtoros · rags'); stubble on the new heads draws as a block (Valhen goes without).
 - [x] 2026-12-02: v2 bodies for the Giant Spider and Spider Queen (after the tarantula sheet), the Cinder Hawk and Gloom-Beak (after the hawk sheet), the Dark Druid (the v2 man in the game's robe — robed.js; the see-through ghosts stay classic) and the deer (its own joints); layers giant_spider, spider_queen, cinder_hawk, gloom_beak, deer; their sheets in the Sculptor's reference window.
-- [ ] ~70 creature types still without a body (birds, small animals, the swamp and arcane families' rest, skeleton archers…); their own codex sketches (today a body plan per family).
-- [ ] More bosses, one per campaign act.
-- [ ] Codex: a Field Notes skill (auto write-up — the hook exists), more sketch body plans.
+- [ ] (2026-12-05: 70 bodies added — 41 animals, 10 spiders, 19 monsters (AUTONOMOUS_RUN_2.md); still to do: the water creatures, cave fish and shark; the codex sketches) ~70 creature types still without a body (birds, small animals, the swamp and arcane families' rest, skeleton archers…); their own codex sketches (today a body plan per family).
+- [x] (2026-12-05) More bosses, one per campaign act — Act I's Pack-Leader in the Birch Copse (Acts II and III already had theirs).
+- [ ] Codex: ~~a Field Notes skill~~ (done 2026-12-05: a passive in the skill list), more sketch body plans.
 
 ## 6. Magic
 - [x] Enemy magic (0.18.0, content/actors/enemyMagic3d.js on amo's ENEMY_KITS): casters shape spells (a ring fills at their feet, they stand still; a stun, silence or hush breaks it), bolts fly at you (dodge, block, parry, deflect), hexes (curse, silence — no spells — and Unweave, which strips your buffs), wards, empowerment, quickening and mending on their allies (bubbles, embers, sparks); dungeon bosses raise the Void Aegis (blows do a third) at half and a quarter health.
@@ -78,7 +78,7 @@ entity, browsed by class, each opening in the Sculptor:
 - [x] Phase 9, one chapter per pass (built 2026-11-19; played through and filled in from the book 2026-11-25 — see ROADMAP) (from the book, the beat sheet and the lore DB): 6 Treachery's Bite (the Fire Gate, Oren's betrayal), 7 The Solitary Path (the Descent), 8 Inferno's Trial (the Inferno Labyrinth), 9 Eldoria's Heartbeat (the Ruins of Eldoria), 10 Heart of War (the Heartstone Chamber, the Ancient Door), 11 The Weight of Eternity, 12 Dawn's Embrace (Eldrin's Tower).
 - [x] Chapters 1–5 reviewed in 3D (2026-11-19). Found: chapters 1 and 2 were not built (ch. 1's quest never started; ch. 2 a placeholder), and nothing led from one chapter to the next. Done: **ch. 1 Echoes of Stone** in the tower's study (the strata cores, the second journal, the letter from Silverrun — book ch. 1), **ch. 2 Dreamweaver's Call** (content/vision.js + content/prologue.js: the candle flattens, the bell rings every hour, the vision — the violet sky, the city out of true, the man who holds a door without a frame and breaks, the woman's silent vigil, the storm's eye: Vorgos's lines from the book; Eldrin wakes on the floor with the Compass), and the threads: each chapter now opens the next (3 Odyssey's Dawn → 4 Whisperer of Doubt → 5 The Elemental's Trial → 6 Treachery's Bite) with a "Next:" banner. Checked: the Sanctuary → Fire Gate way opens with Aether Sight.
 - [x] The book's ch. 3, The Scholar's Life (2026-11-19): the compass tested at the study's window, the three fragments in the Forbidden Archive (a manifest, a canticle, a physician's note — Eldrin has held the Archive's key for thirty years, as in the book: the Library's register now says so), home to pack and lock the tower ("The scholar's life is mine to live no more.") — then Odyssey's Dawn.
-- [ ] Still in chapters 3–5: a cutscene feel for Oren's first meeting and the Hermit (camera moves).
+- [x] (2026-12-05) Still in chapters 3–5: a cutscene feel for Oren's first meeting and the Hermit (camera moves) — the first talk arcs round to their face, then over the shoulder (main.js cineCamera).
 - [ ] Lore DB sync owed for game-only places: the Corrupted Rim, the Hermit's camp (`origin: "game"`).
 
 ## 9. Skills, items & economy
@@ -109,7 +109,7 @@ entity, browsed by class, each opening in the Sculptor:
 - [ ] Release signing key: keep the debug key until a store release (user, 2026-11-19); switching means one uninstall on phones (saves lost) — add a save export first.
 - [x] The player manual for 3D (2026-11-19): `apps/amo3d/manual.html`, shipped in the game (title → HOW TO PLAY): controls for keyboard, gamepad and touch, the hands, combat, styles, magic, enemies, the world, living there, the story, menus, options, the Workshop.
 - [x] CI: actions/setup-java v5 (the deprecation warning).
-- [ ] CLAUDE.md: the DB counts are outdated (7 races now, not 6).
+- [x] CLAUDE.md: the DB counts are outdated (7 races now, not 6). (Done: CLAUDE.md has the 2026-11-26 counts, 7 races.)
 
 ## 12. Repo cleanup (later — asked 2026-11-25)
 - [ ] Move the old 2D assets and unused related stuff (apps/amo, apps/tool_suite, LPC sheets, 2D-only tools and data) out of this repo to an archive, and clean the repo — plan it with the user first.

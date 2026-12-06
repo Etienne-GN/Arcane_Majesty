@@ -404,3 +404,13 @@ Nothing below is in the DB. Checked 2026-11-26 against the DB on scarif (it time
 - [x] **The sealed reliquary** on the rise (Nythoria): "SEALED BY THOSE WHO STAYED…".
 - [x] **The Sanguine Vaults' inside** (album Crimson Covenant: the Covenant's subterranean headquarters and soul-bank): the tithe halls, the soul-cisterns, the Tithe-Keeper, What Drinks in the Cisterns, the seal read with the sight ("a tithe-mark").
 - [x] **Chapter scenes from the book** (not new names, check the wording only): the vow below the landing, the gate of flame, the three golems' figures (the lock, the knot, the foundation), the Magma-Eaters and Cinder-Souls trial, the Hermit's return scene.
+
+## ☐ Pending — new game names from autonomous run 2 (2026-12-05), not yet canon-checked
+Game-side only (`origin: "game"` when synced); nothing written to the DB. Each needs its canon check before any sync.
+- [ ] **The Drowned Grotto** — a cave off Lake Aethera (dungeon `aethera_grotto`), its boss **the Mire-Heart** (a vine horror).
+- [ ] **The Rime Caves** — under the Summit of Despair (`rime_caves`), its boss **the White Sleeper** (a frost bear).
+- [ ] **The Root Hollows** — under Whisper-Wood (`whisper_hollows`), its boss **the Rotting Oak** (a treant).
+- [ ] **The Pack-Leader** — Act I's boss in the East Road's Birch Copse. 📖 From the book (ch. 4: the shadow-touched pack's "lead creature"); only the label is new.
+- [ ] Creature names new to the 3D game (some from amo's data): the ten small spiders (Moss, Bark, Blood, Frost, Ash, Sun, Ember, Bloom, Bone, Shadow Spider), the Brigand Scout, the Hollow Cat, the Void Fox, the Plague Heron, the Ash Vulture, the Rot Frog, the Ember Lizard, the Blight Moth, the corrupted elk/deer/boar/rabbit.
+- [ ] Clothing flavour: "the herders of the Emerald Fields" favour a plaid kilt (items.js `plaid_kilt`); "the Summit road" fur cloak.
+
