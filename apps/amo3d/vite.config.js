@@ -263,6 +263,7 @@ export default defineConfig({
     },
     plugins: [v2EditsApi(), mapBakeApi(), jsonDirApi('/api/cast', castDir, 'cast'), jsonDirApi('/api/region', regionDir, 'regions'), jsonDirApi('/api/mobnotes', mobNotesDir, 'mob_notes'), jsonDirApi('/api/npcnotes', npcNotesDir, 'npc_notes'), jsonDirApi('/api/itemnotes', itemNotesDir, 'item_notes'), jsonDirApi('/api/library', libraryDir, 'library'), jsonDirApi('/api/biomes', biomesDir, 'biomes'), jsonDirApi('/api/biomemaps', biomeMapsDir, 'biome_maps')],
     build: {
+        target: 'es2022',   // (top-level await: the Library page loads its notes and clones before it lists — WebView/Chrome 89+)
         // (the Sculptor, the Land Editor and its biomes page: dev server only — not in the phone or desktop builds)
         rollupOptions: { input: { main: 'index.html', forge: 'forge.html', bestiary: 'bestiary.html', library: 'library.html', manual: 'manual.html' } },
     },
