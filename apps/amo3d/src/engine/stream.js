@@ -3,7 +3,8 @@
 //   · the world is cut into TILE-metre tiles; only those within VIEW tiles of the player exist;
 //   · level of detail by distance: near tiles ~2.7 m between vertices, middle ~8 m, far ~21 m; every tile carries a
 //     skirt (its edge dropped 6 m) so the seams between levels never show a crack;
-//   · tiles are built off the critical path: at most BUDGET per frame, the nearest first (no stutter when walking);
+//   · tiles are built off the critical path: a few rows at a time, SLICE_MS of each frame, the nearest first (no stutter
+//     walking, nor flying the Aether Drift);
 //   · trees and rocks: instanced per near tile, with their colliders; far tiles are bare (the fog hides them);
 //   · one water plane follows the player;
 //   · no floating origin: at Eldoria's planned size (±3.75 km) float precision stays ~0.5 mm — not needed yet.
@@ -13,12 +14,12 @@ import { setLevelContext } from '../content/actors/enemyCore.js';
 import * as THREE from 'three';
 import { settings } from './settings.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { flat, mulberry32, colliderAt, pushOut, fbm, LITE } from './lib.js';
+import { flat, mulberry32, colliderAt, pushOut, fbm, LITE, overlap, disposeGeometries } from './lib.js';
 import { createOutdoorShell } from './outdoor.js';
 import { treeKinds } from '../content/models/flora.js';
 import { coreOf, registerCore } from '../content/actors/enemyCore.js';
 
-const TILE = 128, VIEW = 6, BUDGET = 2, WATER = -2, SWIM_DEPTH = 1.35;
+const TILE = 128, VIEW = 6, SLICE_MS = 6, WATER = -2, SWIM_DEPTH = 1.35;
 const KIND_ORDER = ['pine', 'broad', 'birch', 'dead', 'palm', 'banana', 'cactus', 'bush'];   // (the tree kinds a biome may grow: content/models/flora.js)
 const LOD = d => (d <= 1 ? 48 : d <= 3 ? 16 : 6);   // segments per tile edge by ring distance
 
@@ -317,7 +318,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         st.hitN = (st.map.hittables ?? []).length;
         for (const t of tiles.values()) {   // the tiles under it, rebuilt now (its ground sinks; first in the queue)
             const x0 = t.tx * TILE - half, z0 = t.tz * TILE - half;
-            if (t.lod !== null && x0 < st.X1 + 36 && x0 + TILE > st.X0 - 36 && z0 < st.Z1 + 36 && z0 + TILE > st.Z0 - 36) { t.reflora = true; queue.unshift({ t, lod: t.lod, d: 0 }); }
+            if (t.lod !== null && x0 < st.X1 + 36 && x0 + TILE > st.X0 - 36 && z0 < st.Z1 + 36 && z0 + TILE > st.Z0 - 36) { t.reflora = true; if (active?.t === t) active = null; queue.unshift({ t, lod: t.lod, d: 0 }); }
         }
         refreshLife();
         st.onBuilt?.(st.map);
@@ -367,7 +368,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         for (let i = wild.length - 1; i >= 0; i--) {
             const w = wild[i], d = Math.hypot(w.h.pos.x - P.x, w.h.pos.z - P.z);
             w.deadT = w.h.alive === false ? (w.deadT ?? 0) + 1.5 : 0;
-            if (d > 260 || w.deadT > 20) { w.h.root?.parent?.remove(w.h.root); wild.splice(i, 1); changed = true; }
+            if (d > 260 || w.deadT > 20) { w.h.root?.parent?.remove(w.h.root); disposeGeometries(w.h.root); wild.splice(i, 1); changed = true; }
         }
         const nA = wild.filter(w => w.kind === 'animal').length, nB = wild.filter(w => w.kind === 'beast').length;
         if (nA < 9 || nB < 3) {
@@ -393,7 +394,10 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     }
 
     // One tile's terrain: a (seg+1)² grid of heights plus a skirt round its edge, dropped 6 m.
-    function tileGeometry(tx, tz, seg) {
+    // A tile's ground, built a few rows at a time (a generator: stream() runs it within a few ms each frame — the
+    // Aether Drift crosses a tile every 3 s and a near tile costs ~50 ms, a hitch when built in one go; 2026-12-06).
+    function tileGeometry(tx, tz, seg) { const it = tileGeometryGen(tx, tz, seg); let r; while (!(r = it.next()).done); return r.value; }
+    function* tileGeometryGen(tx, tz, seg) {
         const x0 = tx * TILE - half, z0 = tz * TILE - half, step = TILE / seg, n = seg + 1;
         const border = [];
         for (let i = 0; i < seg; i++) border.push([i, 0]);
@@ -405,6 +409,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
             const x = x0 + i * step, z = z0 + j * step, h = heightAt(x, z), k = j * n + i;
             H[k] = h; pos.set([x, h - sinkAt(x, z), z], k * 3);
+            if (i === seg && j % 4 === 3) yield;
         }
         for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {   // colour by height and slope
             const k = j * n + i, h = H[k];
@@ -427,6 +432,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
                 break;
             }
             colr.set([col.r, col.g, col.b], k * 3);
+            if (i === seg && j % 4 === 3) yield;
         }
         border.forEach(([i, j], b) => { const k = j * n + i, o = (n * n + b) * 3; pos.set([pos[k * 3], pos[k * 3 + 1] - 6, pos[k * 3 + 2]], o); colr.set([colr[k * 3], colr[k * 3 + 1], colr[k * 3 + 2]], o); });
         const idx = [];
@@ -440,6 +446,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
         g.setAttribute('color', new THREE.BufferAttribute(colr, 3));
         g.setIndex(idx);
+        yield;
         g.computeVertexNormals();
         g.computeBoundingSphere();
         return g;
@@ -499,7 +506,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
                     q.setFromAxisAngle(Y, tr.r); m4.compose(v.set(tr.x, tr.h - 0.1, tr.z), q, sc.setScalar(tr.s * (kind === 'dead' || kind === 'cactus' ? 0.7 : kind === 'banana' ? 0.6 : 1))); im.setMatrixAt(i, m4);
                     const tc = B?.colors?.[kind];
                     im.setColorAt(i, kind === 'dead' ? col.setHex(0x4a4038) : kind === 'cactus' ? col.setHex(0x4e7a3a) : tc ? col.set(tc) : kind === 'pine' ? col.setHSL(0.33, 0.4, 0.18 + tr.tint * 0.06) : kind === 'birch' ? col.setHSL(0.2, 0.5, 0.36) : col.setHSL(0.25 + tr.tint * 0.05, 0.45, 0.25));
-                    t.colliders.push({ x: tr.x, z: tr.z, r: K[kind].r * tr.s, kind: 'wall', y0: tr.h - 0.5, y1: tr.h + 5 * tr.s });
+                    t.colliders.push({ x: tr.x, z: tr.z, r: K[kind].r * tr.s, kind: 'wall', y0: tr.h - 0.5, y1: tr.h + 5 * tr.s, tree: true });
                 });
                 im.userData.dynamic = true; scene.add(im); t.trees.push(im);
             }
@@ -514,30 +521,31 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
                 q.setFromAxisAngle(Y, tr.r); m4.compose(v.set(tr.x, tr.h - 0.1, tr.z), q, sc.setScalar(tr.s));
                 trunks?.setMatrixAt(i, m4); crowns?.setMatrixAt(i, m4);
                 if (crowns) crowns.setColorAt(i, tint ? col.copy(tint).offsetHSL(0, 0, (tr.tint - 0.5) * 0.06) : kind === 'pine' ? col.setHSL(0.33, 0.4, 0.18 + tr.tint * 0.06) : kind === 'birch' ? col.setHSL(0.2 + tr.tint * 0.04, 0.5, 0.36) : col.setHSL(0.25 + tr.tint * 0.05, 0.45, 0.25));
-                if (kind !== 'bush') t.colliders.push({ x: tr.x, z: tr.z, r: Kd.r * tr.s, kind: 'wall', y0: tr.h - 0.5, y1: tr.h + 5 * tr.s });   /* (you walk through a shrub) */
+                if (kind !== 'bush') t.colliders.push({ x: tr.x, z: tr.z, r: Kd.r * tr.s, kind: 'wall', y0: tr.h - 0.5, y1: tr.h + 5 * tr.s, tree: true });   /* (you walk through a shrub) */
             });
             for (const im of [trunks, crowns]) { if (!im) continue; im.castShadow = !cheap; im.receiveShadow = !cheap; im.userData.dynamic = true; scene.add(im); t.trees.push(im); }
         }
     }
 
-    function build(t, lod) {
-        const t0 = performance.now();
+    function build(t, lod) { const t0 = performance.now(), it = buildGen(t, lod); while (!it.next().done); const ms = performance.now() - t0; stats.lastMs = ms; stats.maxMs = Math.max(stats.maxMs * 0.995, ms); }
+    let active = null;   // the tile being built a slice at a time: { t, lod, gen }
+    function* buildGen(t, lod) {
+        const geo = yield* tileGeometryGen(t.tx, t.tz, LOD(lod));   // (the old ground stays until the new one is ready)
         if (t.mesh) { scene.remove(t.mesh); t.mesh.geometry.dispose(); }
-        t.mesh = new THREE.Mesh(tileGeometry(t.tx, t.tz, LOD(lod)), terrainMat);
+        t.mesh = new THREE.Mesh(geo, terrainMat);
         t.mesh.receiveShadow = lod <= 1; t.mesh.userData.dynamic = true;
         scene.add(t.mesh);
         const wantTrees = lod <= 2, cheap = lod >= 2, mid = lod === 1;
         if (wantTrees && t.trees.length && (t.cheap !== cheap || t.mid !== mid || t.reflora)) dropFlora(t);
         t.reflora = false;   // near ↔ middle ↔ far: rebuilt at the other detail
-        if (wantTrees && !t.trees.length) tileFlora(t, cheap, mid);
+        if (wantTrees && !t.trees.length) { yield; tileFlora(t, cheap, mid); }   // (the trees in a slice of their own)
         if (!wantTrees && t.trees.length) dropFlora(t);
-        t.lod = lod; t.pending = false;
-        const ms = performance.now() - t0; stats.lastMs = ms; stats.maxMs = Math.max(stats.maxMs * 0.995, ms); stats.built++;
+        t.lod = lod; t.pending = false; stats.built++;
     }
     function dropFlora(t) { for (const im of t.trees) { scene.remove(im); im.dispose(); } t.trees = []; t.colliders = []; t.treePts = []; }
-    function drop(key, t) { if (t.mesh) { scene.remove(t.mesh); t.mesh.geometry.dispose(); } dropFlora(t); tiles.delete(key); }
+    function drop(key, t) { if (active?.t === t) active = null; if (t.mesh) { scene.remove(t.mesh); t.mesh.geometry.dispose(); } dropFlora(t); tiles.delete(key); }
 
-    let cx = null, cz = null;
+    let cx = null, cz = null, lastP = null;
     function stream(px, pz) {
         const tx = Math.floor((px + half) / TILE), tz = Math.floor((pz + half) / TILE);
         if (tx !== cx || tz !== cz) {   // the player crossed into another tile: what should exist, at what detail
@@ -554,11 +562,18 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
                 let t = tiles.get(key);
                 if (!t) { t = { tx: w.x, tz: w.z, lod: null, mesh: null, trees: [], colliders: [] }; tiles.set(key, t); }
                 const lod = w.d <= 1 ? w.d : w.d <= 3 ? 2 : 4;
+                if (active?.t === t) { if (active.lod === lod) continue; active = null; }   // (being built at the detail still wanted: carry on)
                 if (t.lod === null || LOD(t.lod) !== LOD(lod) || (lod <= 2) !== (t.lod <= 2) || t.reflora) queue.push({ t, lod, d: w.d });
             }
             queue.sort((a, b) => a.d - b.d);
         }
-        for (let n = 0; n < BUDGET && queue.length; n++) { const job = queue.shift(); build(job.t, job.lod); }
+        const s0 = performance.now();   // a few ms of building each frame, a slice at a time (at least one slice)
+        do {
+            if (!active) { if (!queue.length) break; const job = queue.shift(); active = { t: job.t, lod: job.lod, gen: buildGen(job.t, job.lod) }; }
+            const t1 = performance.now(), r = active.gen.next(), ms = performance.now() - t1;
+            stats.lastMs = ms; stats.maxMs = Math.max(stats.maxMs * 0.995, ms);
+            if (r.done) active = null;
+        } while (performance.now() - s0 < SLICE_MS);
         water.position.set(px, WATER, pz);
     }
 
@@ -649,6 +664,11 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             return null;
         },
         resolve: (pos, r) => pushOut(coll(pos.x, pos.z), pos, r),
+        // a story place's crest wall or its gate of flame (flagged barrier): the Aether Drift may not fly over it — at any
+        // height it sets you down there (a restriction, not an invisible wall: player.js driftStep; 2026-12-06)
+        // a wall that is not a tree (the Aether Drift slips through the woods, not through stone)
+        solidAt: (x, z, r, y) => !!colliderAt(coll(x, z).filter(c => !c.tree && c.kind === 'wall'), x, z, r, y),
+        barrierAt: (x, z, r) => coll(x, z).some(c => c.barrier && overlap(c, x, z, r)),
         // the camera stops only at walls (buildings, the city wall, towers), not at every tree trunk
         camBlockedAt: (x, z, y) => !!colliderAt(coll(x, z).filter(c => c.ax !== undefined || c.r > 2), x, z, 0.2, y),
         passable: (x, z) => Math.max(Math.abs(x), Math.abs(z)) <= EDGE,
@@ -658,11 +678,11 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         mapInfo: null, weatherDef: { id, biome: 'temperate' },   // (a world's chart: set below from `chart`)
         // the trees standing now in an area (the minimap)
         treesIn(x0, z0, x1, z1) { const out = []; for (const t of tiles.values()) for (const p of t.treePts ?? []) if (p[0] > x0 && p[0] < x1 && p[1] > z0 && p[1] < z1) out.push(p); return out; },
-        stamps, streamStats: () => ({ tiles: tiles.size, queue: queue.length, built: stats.built, lastMs: +stats.lastMs.toFixed(1), maxMs: +stats.maxMs.toFixed(1), fps, worstFrameMs: +worst.toFixed(1) }),
+        stamps, streamStats: () => ({ stampsBuilt: stamps.filter(s => s.built).length, placesPending: lastP ? stamps.filter(s => !s.built && inRect(s, lastP.x, lastP.z, BUILD_R)).length : 1, tiles: tiles.size, queue: queue.length + (active ? 1 : 0), built: stats.built, lastMs: +stats.lastMs.toFixed(1), maxMs: +stats.maxMs.toFixed(1), fps, worstFrameMs: +worst.toFixed(1) }),
         update(t, dt, ctx) {
             lights.update(dt, ctx.player.pos);
             frame++;
-            const P = ctx.player.pos;
+            const P = ctx.player.pos; lastP = P;
             stream(P.x, P.z);
             let building = false;
             for (const st of stamps) {   // a stamped place's creatures, while the player is within reach of it

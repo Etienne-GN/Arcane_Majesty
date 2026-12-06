@@ -200,7 +200,13 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
     // camera looks while you move (look up to climb, down to dive; sideways input slides), sprint for more speed; mana drains
     // each second (not in god mode). Casting it again — or running dry — sets him gently down where he is.
     let driftFx = null;
-    function makeDriftFx() {
+    const driftFxs = {};   // one per look: 'light' (Aurorian / Eldorian magic: Eldrin) and 'shadow' (Nythorian: Seraphina, a Shadowblade)
+    // (2026-12-06, the user) a light drift is a bright wisp — the brighter in Nythoria's dark, where it shows from far; a
+    // shadow drift is a smoky shade — subtle in Nythoria, plain to see in Eldoria's daylight
+    const driftStyle = () => { const h = stats.flags?.hero; return h && (h.classId === 'shadowblade' || h.id === 'seraphina' || h.campaign === 'tapestry' && h.classId === 'shadowblade') ? 'shadow' : 'light'; };
+    const inNythoria = () => (world.id ?? map()?.id ?? '').startsWith('nythoria');
+    function makeDriftFx(style = 'light') {
+        if (style === 'shadow') return makeShadowFx();
         const g = new THREE.Group(), N = 56;
         const add = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: true });
         const core = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 8), new THREE.MeshBasicMaterial({ color: 0xf2f6ff, fog: true }));
@@ -212,12 +218,29 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         for (let i = 0; i < N; i++) { puffs.setColorAt(i, new THREE.Color(0, 0, 0)); }
         g.add(core, halo); g.renderOrder = 4;
         const holder = new THREE.Group(); holder.add(g, puffs);
-        return { holder, g, core, halo, wisps, puffs, P, next: 0, spawnT: 0, m4: new THREE.Matrix4(), c: new THREE.Color() };
+        return { style: 'light', holder, g, core, halo, wisps, puffs, P, next: 0, spawnT: 0, m4: new THREE.Matrix4(), c: new THREE.Color() };
+    }
+    function makeShadowFx() {   // a smoky shade: dark, drawn over the world (not added to its light)
+        const g = new THREE.Group(), N = 56;
+        const dark = c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.55, depthWrite: false, fog: true });
+        const core = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), dark(0x120a1c)); core.material.opacity = 0.85;
+        const halo = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 10), dark(0x2a1838)); halo.material.opacity = 0.3;
+        const wisps = [0, 1, 2].map(() => { const w = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), dark(0x3a2050)); g.add(w); return w; });
+        const puffs = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), dark(0xffffff), N);
+        puffs.material.opacity = 0.42; puffs.instanceMatrix.setUsage(THREE.DynamicDrawUsage); puffs.frustumCulled = false;
+        const P = Array.from({ length: N }, () => ({ x: 0, y: -999, z: 0, age: 9, life: 1, vy: 0 }));
+        for (let i = 0; i < N; i++) puffs.setColorAt(i, new THREE.Color(0.1, 0.07, 0.14));
+        g.add(core, halo); g.renderOrder = 4;
+        const holder = new THREE.Group(); holder.add(g, puffs);
+        return { style: 'shadow', holder, g, core, halo, wisps, puffs, P, next: 0, spawnT: 0, m4: new THREE.Matrix4(), c: new THREE.Color() };
     }
     function startDrift(lvl) {
         const sp = spellRules.SPELLS.aether_drift;
-        driftFx ??= makeDriftFx();
-        if (!driftFx.holder.parent) (hero.root.parent ?? map().scene).add(driftFx.holder);
+        const style = driftStyle();
+        if (driftFx && driftFx.style !== style) { driftFx.holder.parent?.remove(driftFx.holder); }
+        driftFx = driftFxs[style] ??= makeDriftFx(style);
+        const sc = hero.root.parent ?? map().scene;   // (in the world you are in now — it once stayed in Eldoria's, unseen in Nythoria)
+        if (driftFx.holder.parent !== sc) sc.add(driftFx.holder);
         driftFx.holder.visible = true;
         p.drift = { lvl, speed: sp.flySpeed[lvl - 1] ?? 26, drain: sp.drainPerSec[lvl - 1] ?? 7, vel: new THREE.Vector3(0, 6, 0), t: 0, landing: false };
         p.strike = null; p.move = null; p.hop = null; p.vy = 0; p.fallFrom = null;
@@ -233,7 +256,11 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         const F = driftFx, d = p.drift; if (!F) return;
         const t = d ? d.t : 0, cx = p.pos.x, cy = p.pos.y + 1.0, cz = p.pos.z;
         F.g.position.set(cx, cy + Math.sin(t * 3.1) * 0.06, cz);
-        F.halo.scale.setScalar(1 + Math.sin(t * 5.3) * 0.12);
+        const nyth = inNythoria(), shade = F.style === 'shadow';
+        const loud = shade ? (nyth ? 0.45 : 1) : (nyth ? 1.6 : 1);   // a light in the dark, a shade in the light: what shows
+        F.halo.scale.setScalar((1 + Math.sin(t * 5.3) * 0.12) * (shade ? 1 : nyth ? 1.8 : 1));
+        if (shade) { F.halo.material.opacity = 0.3 * loud; F.puffs.material.opacity = 0.42 * loud; F.core.material.opacity = 0.85 * Math.min(1, loud + 0.2); }
+        else F.halo.material.opacity = nyth ? 0.6 : 0.35;
         F.wisps.forEach((w, i) => { const a = t * (2.4 + i * 0.7) + i * 2.1, r = 0.32 + 0.08 * Math.sin(t * 2 + i); w.position.set(Math.cos(a) * r, Math.sin(t * 1.7 + i * 1.3) * 0.18, Math.sin(a) * r); });
         // the smoke it leaves behind: puffs that swell, rise a little and fade (more of them, the faster it goes)
         F.spawnT -= dt;
@@ -248,15 +275,17 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         F.P.forEach((q, i) => {
             q.age += dt; const k = Math.min(1, q.age / q.life);
             q.y += q.vy * dt;
-            const sc = k >= 1 ? 0.0001 : (q.s0 ?? 0.15) + k * 0.55;
+            const sc = k >= 1 ? 0.0001 : shade ? (q.s0 ?? 0.15) + Math.sin(k * Math.PI) * 0.5 : (q.s0 ?? 0.15) + k * 0.55;   // (smoke swells then thins away)
             F.m4.makeScale(sc, sc, sc).setPosition(q.x, q.y, q.z); F.puffs.setMatrixAt(i, F.m4);
-            const a = k >= 1 ? 0 : (1 - k) * (1 - k) * 0.55; F.puffs.setColorAt(i, F.c.setRGB(0.62 * a, 0.7 * a, 0.85 * a));
+            if (shade) F.puffs.setColorAt(i, F.c.setRGB(0.1, 0.07, 0.14));
+            else { const a = k >= 1 ? 0 : (1 - k) * (1 - k) * 0.55 * loud; F.puffs.setColorAt(i, F.c.setRGB(0.62 * a, 0.7 * a, 0.85 * a)); }
         });
         F.puffs.instanceMatrix.needsUpdate = true; if (F.puffs.instanceColor) F.puffs.instanceColor.needsUpdate = true;
     }
     function driftStep(dt, act) {
         const d = p.drift, m = map();
         d.t += dt;
+        if (!d.landing) stats.addManaScent?.(20 * dt);   // (loud: the drift reeks of magic — it outruns the scent's fading (12/s) and climbs to the top in a long flight; 2026-12-06, the user)
         if (!d.landing && !settings.god) { stats.mana -= d.drain * dt; if (stats.mana <= 0) { stats.mana = 0; endDrift('The drift thins — it sets you down'); } }
         const ground = x => Math.max(m.heightAt(x.x, x.z), m.mapInfo?.water ?? -Infinity);
         if (d.landing) {   // settling: down to the ground where you are, slowing, then the body again
@@ -274,8 +303,11 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
             if (want.lengthSq() < 1) d.vel.y += Math.sin(d.t * 2) * 0.4 * dt;   // hovering, it bobs
         }
         const nx = p.pos.x + d.vel.x * dt, nz = p.pos.z + d.vel.z * dt, half = (m.mapInfo?.half ?? 5000) - 40;
-        const blocked = m.blockedAt?.(nx, nz, 0.25, p.pos.y + 1);   // (smoke slips through the trees and over the roofs, not through walls)
-        if (blocked !== 'wall' && Math.abs(nx) < half && Math.abs(nz) < half) { p.pos.x = nx; p.pos.z = nz; } else { d.vel.x *= -0.2; d.vel.z *= -0.2; }
+        const blocked = (m.solidAt ? m.solidAt(nx, nz, 0.25, p.pos.y + 1) : m.blockedAt?.(nx, nz, 0.25, p.pos.y + 1) === 'wall') ? 'wall' : null;   // (smoke slips through the trees and over the roofs, not through walls)
+        const steps = Math.ceil(Math.hypot(nx - p.pos.x, nz - p.pos.z) / 0.7);   // (swept: fast and at a low frame rate it must not slip through a thin barrier)
+        let barred = false; for (let i = 1; i <= steps && !barred; i++) barred = !!m.barrierAt?.(p.pos.x + (nx - p.pos.x) * i / steps, p.pos.z + (nz - p.pos.z) * i / steps, 0.4);
+        if (barred && !d.landing) { d.vel.x = 0; d.vel.z = 0; endDrift('The Aether thickens here — the drift will not carry you on. You take shape.'); }   // (a restriction, not an invisible wall: a story place not yet open sets you down — 2026-12-06, the user)
+        if (blocked !== 'wall' && !barred && Math.abs(nx) < half && Math.abs(nz) < half) { p.pos.x = nx; p.pos.z = nz; } else { d.vel.x *= -0.2; d.vel.z *= -0.2; }
         p.pos.y += d.vel.y * dt;
         const g = ground(p.pos);
         if (p.pos.y < g + (d.landing ? 0 : 0.6)) { p.pos.y = g + (d.landing ? 0 : 0.6); if (d.vel.y < 0) d.vel.y = 0; }
@@ -290,6 +322,8 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
             hero.root.visible = true; hero.root.position.copy(p.pos);
             if (driftFx) { driftFx.g.visible = false; setTimeout(() => { if (!p.drift && driftFx) driftFx.holder.visible = false; }, 1200); }   // (the last smoke fades out)
             p.invuln = Math.max(p.invuln, 0.4);
+            stats.addManaScent?.(45);   // landing: a burst of it — everything near smells where you came down
+            blinkFx?.(p.pos.clone().setY(p.pos.y + 0.6), p.pos.clone().setY(p.pos.y + 1.4));
         }
         return 0;
     }
@@ -360,6 +394,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         if (sp.minLevel && stats.level < sp.minLevel && !settings.god) return hud.message(`${sp.name} needs level ${sp.minLevel}`);
         if (sp.id === 'blink_step') return blink();
         if (sp.id === 'aetheric_tear' || sp.id === 'aether_sight') return hooks.power?.(sp.id);   // (their own rules: travel.js, sight.js)
+        if (sp.id === 'aether_drift' && !settings.god && !stats.flags?.hero && stats.questLog?.main_whisperer_of_doubt?.status !== 'completed') return hud.message('The drift will not come yet — not before the Summit is crossed');   // (the story: no flying past its early road)
         if (sp.id === 'aether_drift' && (!map().terrain || p.mounted || p.wolf || p.diving)) return hud.message(p.mounted ? 'Dismount first' : 'The drift needs open sky');
         if (!stats.canCastSpell(sp.id)) return hud.message(`${sp.name} is not ready`);
         const cost = Math.round(stats.getSpellManaCost(sp.id) * buffMult('manaCostMult'));   // Overload: dearer

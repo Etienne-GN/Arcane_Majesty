@@ -56,12 +56,13 @@ import { LOOKS } from './storyLooks.js';   // the story's people (the Forge's ca
 
 export function createChapters({ stats, hud, dialogue, quests, save, player, world, relock, cam }) {
     const flags = () => (stats.flags ??= {});
-    // The Drift-Codex (2026-12-06, game-only): where Vorgos stood lies a thin grey book — Aether Drift, the end power, readable
-    // from level 45 (main.js item drift_codex). Given once; saves already past the condition get it on their next tick.
+    // The Drift-Codex (2026-12-06, game-only): once Malphas has retreated from the Summit pass (Whisperer of Doubt done), a
+    // thin grey book lies in the ring of old stones — Aether Drift (main.js item drift_codex). Not before: flown, the early
+    // story would be skipped. Given once; saves already past it get it on their next tick.
     function giveDriftCodex() {
         if (flags().drift_codex_given) return;
         flags().drift_codex_given = true; stats.addItem?.('drift_codex', 1);
-        hud.message('Where he stood lies a thin grey book that weighs nothing — the Drift-Codex.');
+        hud.message('Where Malphas stood, in the ring of old stones, lies a thin grey book that weighs nothing — the Drift-Codex.');
     }
     const active = id => stats.questLog?.[id]?.status === 'active';
     const done = id => stats.questLog?.[id]?.status === 'completed';
@@ -371,7 +372,6 @@ export function createChapters({ stats, hud, dialogue, quests, save, player, wor
                     vorgos.root.parent?.remove(vorgos.root); st.vorgos = 'done';
                     flags().vorgos_condition = true; hud.banner('The Weight of Eternity'); step('ch11_vorgos', 'main_weight_of_eternity');
                     hud.message('Bring the Stone home to your tower.');
-                    giveDriftCodex();
                 });
             });
             begin('main_weight_of_eternity');
@@ -468,6 +468,6 @@ export function createChapters({ stats, hud, dialogue, quests, save, player, wor
             if (!map._chapter) map._chapter = BUILDERS[id](map);
             scene = map._chapter;
         },
-        update(dt, ctx) { if (flags().vorgos_condition && !flags().drift_codex_given) giveDriftCodex(); scene?.update(dt, ctx); },
+        update(dt, ctx) { if (!flags().drift_codex_given && done('main_whisperer_of_doubt')) giveDriftCodex(); scene?.update(dt, ctx); },
     };
 }

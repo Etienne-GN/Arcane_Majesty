@@ -69,7 +69,7 @@ export function body2(type, layer = null) {
         parts.kind = 'legs';
         if (settings.charModels === 'new') {   // (2026-12-02, after the user's sheet) the v2 spider over the same leg joints: the classic shapes go, the eyes (and the queen's spines) stay
             const keep = new Set([parts.eyes]); if (q) root.children.forEach(o => { if (o.geometry?.type === 'ConeGeometry' && o.position.y > 1.2) keep.add(o); });
-            const old = []; root.traverse(o => { if (o.isMesh && !keep.has(o)) old.push(o); }); for (const o of old) o.removeFromParent();
+            const old = []; root.traverse(o => { if (o.isMesh && !keep.has(o)) old.push(o); }); for (const o of old) { o.removeFromParent(); o.geometry?.dispose(); }   /* (the classic meshes, replaced: freed) */
             buildSpiderV2(root, parts.legs, { k, queen: q, colors: sp, layer: layer ?? (q ? 'spider_queen' : 'giant_spider') });   // (the small ones share the giant spider's shape layer)
             parts.eyes.position.set(0, 0.6 * k, 0.43 * k); parts.eyes.scale.set(0.45, 0.6, 1);   // (a small cluster on the cephalothorax's brow)
         }
@@ -167,7 +167,7 @@ export function body2(type, layer = null) {
         parts.eyes = add(new THREE.BoxGeometry(0.1, 0.02, 0.02), glow(0xffe060), 0, 0.05, 0.22);
         parts.kind = 'flyer';
         if (settings.charModels === 'new') {   // (2026-12-02, after the user's hawk sheet) the v2 hawk on the same wing pivots, its feathers smouldering
-            const old = []; root.traverse(o => { if (o.isMesh && o !== parts.eyes) old.push(o); }); for (const o of old) o.removeFromParent();
+            const old = []; root.traverse(o => { if (o.isMesh && o !== parts.eyes) old.push(o); }); for (const o of old) { o.removeFromParent(); o.geometry?.dispose(); }
             const out = buildBirdV2(root, parts.wingL, parts.wingR, { k: 1, back: '#5a2a1a', belly: '#c8784a', wingTop: '#4a2216', wingUnder: '#a8582a', tail: '#d0602a', tailBand: '#3a1810', beak: '#e0b040', layer: layer ?? 'cinder_hawk' });
             for (const m of [].concat(out?.mesh?.material ?? [])) { m.emissive = new THREE.Color(0xff5a1a); m.emissiveIntensity = 0.35; }
             parts.eyes.position.set(0, 0.07, 0.33); parts.eyes.scale.set(0.9, 1, 1);

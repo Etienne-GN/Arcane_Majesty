@@ -152,9 +152,9 @@ Object.assign(itemRules.ITEMS, {
     // The Wizard's Hat (3D only — the 2D game is archived): sold by the merchant for glint.
     // The Drift-Codex (2026-12-06): the one way to learn Aether Drift (packages/rules spells.js) — given when Vorgos has set
     // his condition (the end of the long road, content/chapters.js), readable from level 45.
-    drift_codex: { id: 'drift_codex', name: 'The Drift-Codex', description: 'A thin book of grey vellum that weighs nothing, its pages blank until you stop expecting words. Teaches Aether Drift: to become a drift of light and smoke and go where you look. Readable from level 45.',
+    drift_codex: { id: 'drift_codex', name: 'The Drift-Codex', description: 'A thin book of grey vellum that weighs nothing, its pages blank until you stop expecting words. Teaches Aether Drift: to become a drift of light and smoke and go where you look. Anything that hunts by the scent of magic will know where you land.',
         color: 0xb8c8f0, icon: 'itm_book', stackable: false, rarity: 'legendary', buyPrice: 0, sellPrice: 0,
-        onUse: st => { if (st.level < 45 && !settings.god) { hudRef?.message?.('The Drift-Codex stays blank — level 45'); return false; } const ok = st.learnSpell('aether_drift'); if (ok) hudRef?.banner?.('Aether Drift'); return ok; } },
+        onUse: st => { const ok = st.learnSpell('aether_drift'); if (ok) hudRef?.banner?.('Aether Drift'); return ok; } },
     wizards_hat: { id: 'wizards_hat', name: "Wizard's Hat", description: 'A tall pointed hat of midnight felt, its brim dusted with faint stars. +2 INT, +1 STA.',
         color: 0x2a2350, hatStyle: 'wizard', icon: 'itm_headgear_01', stackable: false, slot: 'head', tier: 2, rarity: 'uncommon',
         stats: { intelligence: 2, stamina: 1 }, buyPrice: 140, sellPrice: 45, onUse: st => st.equipItem('wizards_hat') },
@@ -672,7 +672,8 @@ showWeapons();
 function save() {
     const p = player.state;
     if (p.dead || !world.current) return false;
-    return saveGame(stats, { map: world.id, x: p.pos.x, y: p.pos.y, z: p.pos.z, facing: p.facing });
+    const y = p.drift ? (world.current.groundAt?.(p.pos.x, p.pos.z, p.pos.y) ?? world.current.heightAt?.(p.pos.x, p.pos.z) ?? p.pos.y) : p.pos.y;   /* (in the Aether Drift: the ground under you, not the sky — 2026-12-06) */
+    return saveGame(stats, { map: world.id, x: p.pos.x, y, z: p.pos.z, facing: p.facing });
 }
 setInterval(save, 20000);
 addEventListener('pagehide', save);
@@ -725,9 +726,9 @@ if (!SHOW_TITLE) {   // (2026-11-27, the user: "an animation that plays when we 
         const now = performance.now(), frame = now - last; last = now;
         const m = world.current;
         if (m && !warming) { warming = true; Promise.resolve(renderer.compileAsync?.(m.scene, camera)).finally(() => { warmed = true; }); }
-        const s = m?.streamStats?.(), good = m && warmed && (!s || s.queue === 0) && frame < 70;
+        const s = m?.streamStats?.(), good = m && warmed && (!s || (s.queue === 0 && !s.placesPending)) && frame < 70;   /* (2026-12-06, the user: the HUD over an empty world while loading — also wait for the places round you) */
         ok = good ? ok + 1 : 0;
-        if ((ok >= 10 && now - t0 > 700) || now - t0 > 15000) { document.body.classList.add('booted'); setTimeout(() => boot?.remove(), 900); }
+        if ((ok >= 10 && now - t0 > 700) || now - t0 > 45000) { document.body.classList.add('booted'); setTimeout(() => boot?.remove(), 900); }
         else requestAnimationFrame(watch);
     };
     requestAnimationFrame(watch);
@@ -946,6 +947,7 @@ function tick(dt) {
     sight.update(dt); scent.update(dt);
     if (stats.spells) {   /* the Tear and the Sight are spells (Arcane): known as the abilities are — the Tear from the start, the Sight at its skill's level */
         if (!(stats.spells.aetheric_tear > 0)) stats.spells.aetheric_tear = 1;
+        if (CUSTOM && stats.level >= 15 && !stats.flags.drift_codex_given) { stats.flags.drift_codex_given = true; stats.addItem?.('drift_codex', 1); hud.message('Among your things, a thin grey book that weighs nothing — the Drift-Codex.'); }   /* (a made hero: no Summit to cross — at level 15) */
         const as = stats.flags?.activeSpell; if (as && spellsAll.SPELLS[as]?.utility) { stats.flags.utilSpell = as; stats.flags.activeSpell = 'fireball'; }   /* (a class-slot spell on FIRE, from 0.56.2: moved to the class slot) */
         const bl = Math.min(3, stats.skills?.blink_step?.level ?? 0); if (bl > 0 && !(stats.spells.blink_step >= bl)) stats.spells.blink_step = bl;
         if (sight.level > 0 && !(stats.spells.aether_sight >= sight.level)) stats.spells.aether_sight = Math.min(3, sight.level);
@@ -1028,6 +1030,10 @@ else if (CUSTOM) {   // a hero of your own begins where they chose in the Forge 
     else world.enter('thaloria_inn', 'enter');   // wakes at the inn (the newcomer's story)
 }
 else world.enter('outdoor', 'start');
+{   /* a save made high in the air (in the drift, before 0.56.5): set down on the ground, not woken in the fog */
+    const p = player.state, m = world.current;
+    if (savedAt && m?.terrain && m.heightAt) { const g = m.groundAt?.(p.pos.x, p.pos.z, p.pos.y) ?? m.heightAt(p.pos.x, p.pos.z); if (p.pos.y > g + 12) { p.pos.y = g; p.vy = 0; p.fallFrom = null; } }
+}
 const loop = startLoop({ renderer, tick, render: () => { renderer.render(world.current.scene, camera); perf.frame(); } });
 
 // Handle for headless checks.

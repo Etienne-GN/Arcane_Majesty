@@ -5,6 +5,28 @@ history stays in `ROADMAP.md`. Lore rule: verify against the Neo4j DB before inv
 game-only lore gets `origin: "game"`.
 
 **Order (user, 2026-11-26):** canon check → controller mapping → the v2 models everywhere → multiplayer → clothing & the race body (only once every NPC and the Forge are on v2) → creatures → magic → fighting styles → the rest; races last. Music waits for the user's tracks.
+## ★ NEXT — asked 2026-12-06 (too much for one session; take them in this order unless the user says otherwise)
+- [ ] **Roads and the life of a medieval fantasy world** ★ — real roads between the places (cobbled near towns, dirt
+  tracks beyond, waymarks, bridges, milestones, wayside shrines, inns at crossroads), and **remote bandit camps**
+  (tents, a fire, palisade, loot, bandits who ambush the roads), plus what such a world has: farms and fields,
+  mills, watchtowers, ruins, shepherds' huts, hunters' lodges, gibbets at crossroads, standing stones. New named places
+  → LORE_REVIEW pending (canon check before any DB sync).
+- [ ] **Swimming movement** ★ — a real swim (strokes, treading water at the surface, diving, the camera at the
+  waterline), not walking through water.
+- [ ] **Falling and jump physics** ★ — a falling pose and its animation, a landing (a roll / a heavy land by height),
+  momentum carried into a jump and a fall, air control, falling damage that reads.
+- [ ] **A second class slot** ★ — where HOP is now; HOP moves to where the class slot is; the two class slots a bit
+  smaller than the standard buttons (touch). Two class-slot choices in the Book / book of Skills, two keys and pad
+  buttons.
+- [ ] **Controller button mappings: review together** ★ (after the second class slot) — every action, both layouts.
+- [ ] **Aether Drift, what is left** — the story gate (Whisperer of Doubt done) and the restriction at the story
+  places (the drift sets you down, no invisible wall) are in; NOT yet tested in play: flying to a closed story place
+  (Fire Gate, Inferno Labyrinth) sets you down outside. A place built as you fly near it still costs one hitch
+  (~145 ms headless; slice integrate() like the tiles). Places built stay built: a flight across the whole world
+  builds them all (watch memory on the phone).
+- [ ] **Look**: the drift's light vs shadow look (Eldrin bright, brighter in Nythoria; a Nythorian shade, subtle in
+  Nythoria, plain in daylight) — check in game.
+
 ## 0. ⚠️ CANON CHECK PENDING ★★ (decided 2026-11-19 — must be done before any lore DB sync)
 - [x] **The book: Eldrin's age** — DONE 2026-12-02 (34 at the start; every passage revised, REVIEW.md #12) (user, 2026-11-26) — Eldrin is in his thirties during Eldoria's Prophecy, not ~60. Revise `books/eldorias_prophecy/canon/characters.md` ("~60 at the start of the quest") and every passage that ages him: ch. 3 ("thirty years" with the Archive's key; the staff "worn smooth by thirty years of stairs"), ch. 14 ("sixty years being right"), the "forty years" of strata and journals, the Hermit's lines that assume an old scholar, and the game's texts that do (Mana Dart / spell lore "years", the 2D Hermit's "forty years" is gone with the 2D quests). He is **34** at the beginning (born ~467 AGD — decided 2026-11-26).
 - [x] 2026-11-26: the check is done, approved and applied — written up in `docs/3d/CANON_CHECK.md` — 8 decisions for the user (§A), proposed verdicts for every section (§B); apply after the user answers (§C).

@@ -35,6 +35,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          # (2026-12-06: v0.56.4 failed — Maven Central answered 429 Too Many Requests to two tag builds at once; with
+          # Gradle's downloads cached a build fetches almost nothing)
+          cache: gradle
+          cache-dependency-path: |
+            apps/amo3d/android/**/*.gradle*
+            apps/amo3d/android/**/gradle-wrapper.properties
 
       # The Ubuntu runners ship the Android SDK (ANDROID_HOME); Gradle fetches any missing platform itself.
 

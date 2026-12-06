@@ -426,4 +426,4 @@ The user asked for distinct biomes: a snowy highland with a village, a desert, c
 
 ## ☐ Pending — Aether Drift (2026-12-06, game-only, not yet canon-checked)
 - **Aether Drift** (spell, end tier, level 45) — Eldrin becomes a small drift of pale light and smoke and flies where he looks. Check: is such a transformation fitting for Eldrin's arcane art, and does it clash with the Aether as Vorgos's domain?
-- **The Drift-Codex** (item) — a weightless grey book left where Vorgos stood after he sets his condition (end of ch11); the only way to learn Aether Drift. Check: should Vorgos be tied to it?
+- **The Drift-Codex** (item) — a weightless grey book found in the ring of old stones at the Summit pass once Malphas retreats (Whisperer of Doubt); the only way to learn Aether Drift (a made hero finds it at level 15). Check: who left it there — Malphas, Vorgos, the pass itself?

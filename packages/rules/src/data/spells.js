@@ -922,7 +922,8 @@ export const SPELLS = {
         drainPerSec: [7, 5.5, 4],     // (mana each second while in the drift)
         flySpeed:  [26, 33, 40],      // (m/s — Blink-Step jumps a few metres; the drift crosses a valley in seconds)
         cooldown:  [6000, 5000, 4000],
-        minLevel: 45,
+        // (2026-12-06, the user: "it has to be accessible" — no level needed; in the story it waits until the Summit is
+        // crossed (amo3d player.js), and it is loud: the drift leaves mana scent, a burst of it on landing)
         learnFrom: ['codex'],
         masteryThresholds: [70, 95],
     },

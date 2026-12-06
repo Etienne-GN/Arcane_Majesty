@@ -77,9 +77,14 @@ export function faceShade(geo, colors, rng, groupSize = 2) {
     return g;
 }
 
+// Free the geometry of a tree of objects leaving the world for good (despawned wildlife…): the GPU buffers go with it
+// (2026-12-06: flying the Aether Drift spawned and dropped animals by the dozen — their meshes piled up). Materials are
+// left alone: they are shared, and freeing one would recompile its shader the next time it is drawn (a hitch).
+export function disposeGeometries(o) { o?.traverse?.(c => { if (c.geometry && !c.isInstancedMesh) c.geometry.dispose(); if (c.isSkinnedMesh) c.skeleton?.dispose(); }); }   // (+ a skinned body's bone texture)
+
 // ---------- colliders ----------
 // Circle {x,z,r} or segment {ax,az,bx,bz,r}; kind 'wall' | 'hop'; vertical span [y0, y1].
-function overlap(c, x, z, r) {
+export function overlap(c, x, z, r) {
     if (c.ax !== undefined) {
         const dx = c.bx - c.ax, dz = c.bz - c.az;
         const t = Math.max(0, Math.min(1, ((x - c.ax) * dx + (z - c.az) * dz) / (dx * dx + dz * dz)));

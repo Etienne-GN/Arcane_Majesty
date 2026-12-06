@@ -516,14 +516,14 @@ export function makeStamps(quality) {
                 const x0 = ax + (bx - ax) * i / n, z0 = az + (bz - az) * i / n, x1 = ax + (bx - ax) * (i + 1) / n, z1 = az + (bz - az) * (i + 1) / n;
                 const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
                 if (gaps.some(g => Math.hypot(g.p.x - mx, g.p.z - mz) < 11)) continue;
-                map.colliders.push({ ax: x0, az: z0, bx: x1, bz: z1, r: 0.6, kind: 'wall', y0: -60, y1: 200 });
+                map.colliders.push({ ax: x0, az: z0, bx: x1, bz: z1, r: 0.6, kind: 'wall', y0: -60, y1: 200, barrier: true });
             }
         }
         map._gates = [];
         for (const { w, p } of gaps) {
             if (!w.requires) continue;
             const ca = Math.cos(w.a), sa = Math.sin(w.a);
-            const wall = { ax: p.x + sa * 11, az: p.z - ca * 11, bx: p.x - sa * 11, bz: p.z + ca * 11, r: 0.8, kind: 'wall', y0: -60, y1: 200 };
+            const wall = { ax: p.x + sa * 11, az: p.z - ca * 11, bx: p.x - sa * 11, bz: p.z + ca * 11, r: 0.8, kind: 'wall', y0: -60, y1: 200, barrier: true };
             const veil = buildArch(map.scene, p.x, map.heightAt(p.x, p.z), p.z, Math.atan2(ca, sa) + Math.PI / 2);   // an arch across the pass
             veil.userData.veil = false; veil.material.color?.setHex?.(0xff7a2a); veil.scale.set(3, 1.6, 1);   // its veil a wall of flame (it stays: not a door)
             map.colliders.push(wall);
