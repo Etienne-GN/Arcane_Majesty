@@ -51,7 +51,10 @@ export function createOrbitCamera(camera) {
                 return;
             }
             cam.target.lerp(tmp.set(focus.x, focus.y + 1.4 + lift * 0.5, focus.z), k);
-            let dist = cam.dist;
+            // swimming (cam.water): the camera comes down to skim the water, a little nearer (the pitch you set is kept for after)
+            cam.waterK = (cam.waterK ?? 0) + ((cam.water ? 1 : 0) - (cam.waterK ?? 0)) * Math.min(1, dt * 2.5);
+            const pitch0 = cam.pitch; cam.pitch += (Math.min(cam.pitch, 0.1) - cam.pitch) * cam.waterK;
+            let dist = cam.dist * (1 - 0.25 * cam.waterK);
             if (blockedAt) {   // the nearest wall along the line out to the camera (sampled every ~0.5 m)
                 const n = Math.ceil(cam.dist / 0.5), cx = Math.sin(cam.yaw) * Math.cos(cam.pitch), cy = Math.sin(cam.pitch), cz = Math.cos(cam.yaw) * Math.cos(cam.pitch);
                 for (let i = 2; i <= n; i++) { const d = i / n * cam.dist; if (blockedAt(cam.target.x + cx * d, cam.target.z + cz * d, 0.2, cam.target.y + cy * d)) { dist = Math.max(1.2, d - 0.6); break; } }
@@ -73,6 +76,7 @@ export function createOrbitCamera(camera) {
                 for (let a2 = 0; a2 < 6.28; a2 += 1.05) g = Math.max(g, groundAt(x + Math.cos(a2) * 1.2, z + Math.sin(a2) * 1.2) - 0.25);
                 camera.position.y = Math.max(camera.position.y, g + 0.7);
             }
+            cam.pitch = pitch0;
             camera.lookAt(cam.target);
             if (cam.shake > 0.001) {
                 camera.position.x += (Math.random() - 0.5) * cam.shake;

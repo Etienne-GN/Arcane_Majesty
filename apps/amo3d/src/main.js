@@ -962,6 +962,7 @@ function tick(dt) {
     if (!world.step(dt) && !teleport.leaving) lift = player.step(dt, act, ctx);   // (held still while the light takes you)
     const p = player.state;
     updateHorse(dt);
+    cam.water = !p.mounted && !p.diving && !!map.swimming?.(p.pos.x, p.pos.z);   // swimming: the camera at the waterline
     if (player.state.diving) lift += player.state.diving.depth * 2;   // (cam.update halves lift: the camera dives with you)
     { const under = player.state.diving && camera.position.y < -2.05; if (under !== uwShown) { uwShown = under; uw.style.opacity = under ? 1 : 0; } }   // under water: a blue-green veil
     const camFloor = map.heightAt && !p.diving && map.mapInfo?.water != null ? (x, z) => (map.waterAt ? map.waterAt(x, z) : map.mapInfo.water) + 0.35 : null;   // (above the water's surface, unless you dive — only the camera's lowest point: the water never stands "in the way")

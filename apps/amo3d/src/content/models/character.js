@@ -343,12 +343,12 @@ export function createCharacter(lookIn = DEFAULT_LOOK) {
     }
     setWeapons(handSpec(L.parts.right) ?? false, handSpec(L.parts.left));
 
-    let phase = 0, amp = 0, run = 0, air = 0, t = 0;
+    let phase = 0, amp = 0, run = 0, air = 0, t = 0, swimW = 0, swimMove = 0, diveW = 0, stroke = 0, fallW = 0;
     const GUARD_MOUNT = 2.75;   // a blade at rest: pointing ahead and a little down
     const calm = new THREE.Color(0x3ce0d0), blaze = new THREE.Color(0xff7a20);
 
     // speed in m/s, sprinting bool, hopK 0..1 progress (null when grounded), castK 0..1 (null when not casting)
-    function update(dt, { speed, sprinting, hopK, castK = null, strikeK = null, thrust = false, incant = false, strikeHand = 'R', castHand = 'R', blockK = null, move = null, strikeCombo = 1, rollK = null, seated = false }) {
+    function update(dt, { speed, sprinting, hopK, castK = null, strikeK = null, thrust = false, incant = false, strikeHand = 'R', castHand = 'R', blockK = null, move = null, strikeCombo = 1, rollK = null, seated = false, swim = null, fallV = 0, landing = null }) {
         t += dt;
         const ease = k => 1 - Math.exp(-dt * k);
         amp += (Math.min(1, speed / 4) - amp) * ease(10);
@@ -682,10 +682,76 @@ export function createCharacter(lookIn = DEFAULT_LOOK) {
             for (const Ar of [arms.L, arms.R]) { Ar.upper.rotation.x = -1.0 * w; Ar.fore.rotation.x = -1.5 * w; }
             head.rotation.x = -0.4 * w;
         } else if (hips.rotation.x !== 0) hips.rotation.x = 0;
+        bodyMotion(dt, ease, { swim, fallV, landing, castK, strikeK, move, rollK, seated });
         M.crystal.emissive.copy(calm).lerp(blaze, blazeK);
         M.crystal.emissiveIntensity = 1.8 + Math.sin(t * 3) * 0.6;
 
         if (crystal) crystal.rotation.y += dt * 1.5;
+    }
+
+    // Swimming, falling and landing (2026-12-06, the user: "do the swim and fall animations"): laid over the pose above.
+    //   swim { moving, dive }: at rest, treading water — upright, the arms sculling out to the sides, the legs pedalling
+    //     slowly; moving, a breaststroke — the body pitched forward along the surface (the head kept up), the arms
+    //     reaching ahead, sweeping out and back to the chest, the legs drawn up and kicking; diving, flatter, the head down.
+    //   fallV (m/s, < 0 falling): past a short drop, arms thrown up and out, legs pedalling, the body arched — flailing.
+    //   landing { k 0..1, heavy, roll }: a soft crouch; from high up a heavy landing, one hand to the ground.
+    const lerpKeys = (keys, u) => { for (let i = 1; i < keys.length; i++) if (u <= keys[i][0]) { const [u0, a] = keys[i - 1], [u1, b] = keys[i], f = (u - u0) / (u1 - u0 || 1), e = f * f * (3 - 2 * f); return a.map((v, j) => v + (b[j] - v) * e); } return keys.at(-1)[1]; };
+    //                 u     arm x  arm out  elbow   thigh x  shin   thigh out
+    const STROKE = [[0, [-2.95, 0.15, -0.05, 0.05, 0.08, 0.0]], [0.28, [-2.95, 0.2, -0.05, 0.05, 0.08, 0.0]], [0.55, [-1.7, 1.05, -0.55, -0.1, 0.25, 0.05]],
+        [0.72, [-1.05, 0.45, -2.0, -0.85, 1.95, 0.42]], [0.86, [-2.2, 0.2, -1.0, -0.6, 1.4, 0.38]], [1, [-2.95, 0.15, -0.05, 0.05, 0.08, 0.0]]];
+    function bodyMotion(dt, ease, { swim, fallV, landing, castK, strikeK, move, rollK, seated }) {
+        const busy = castK != null || strikeK != null || !!move || rollK != null || seated;
+        swimW += ((swim ? 1 : 0) - swimW) * ease(5);
+        swimMove += ((swim?.moving ? 1 : 0) - swimMove) * ease(3);
+        diveW += ((swim?.dive ? 1 : 0) - diveW) * ease(3);
+        fallW += ((fallV < -4.5 && !swim ? Math.min(1, (-fallV - 4.5) / 4) : 0) - fallW) * ease(8);
+        const mix = (o, k, v, w) => { o[k] += (v - o[k]) * w; };
+        if (swimW > 0.01) {
+            const W = swimW, mv = swimMove;
+            stroke += dt * (0.55 + 0.35 * mv);
+            const u = stroke % 1, [ax, aout, el, tx, sh, tout] = lerpKeys(STROKE, u);
+            // treading water: slow sculling and pedalling
+            const tw = Math.sin(t * 3.2), tw2 = Math.cos(t * 3.2);
+            const pitch = mv * (0.95 + 0.45 * diveW) + 0.08 * (1 - mv);
+            hips.rotation.x += (pitch - hips.rotation.x) * W;
+            body.position.y += (0.32 * mv * (1 - diveW)) * W;   // (pitched forward the head would sink: the body rides up so it stays above the water)
+            for (const [k, sd] of [['L', 1], ['R', -1]]) {
+                const A = arms[k], Lg = legs[k], ph = k === 'L' ? 1 : -1;
+                if (!busy || k === 'L') {
+                    mix(A.upper.rotation, 'x', ax * mv + (-0.45 + tw * 0.12 * ph) * (1 - mv), W);
+                    mix(A.upper.rotation, 'z', sd * (aout * mv + (1.05 + tw2 * 0.18) * (1 - mv)), W);
+                    mix(A.fore.rotation, 'x', el * mv + (-0.55 + tw * 0.3) * (1 - mv), W);
+                }
+                mix(Lg.thigh.rotation, 'x', tx * mv + (-0.45 + Math.sin(t * 2.6 + (ph > 0 ? 0 : Math.PI)) * 0.4) * (1 - mv), W);
+                mix(Lg.shin.rotation, 'x', sh * mv + (0.95 + Math.cos(t * 2.6 + (ph > 0 ? 0 : Math.PI)) * 0.45) * (1 - mv), W);
+                mix(Lg.thigh.rotation, 'z', sd * tout * mv, W);
+            }
+            mix(spine.rotation, 'x', 0.05 * (1 - mv) - 0.12 * mv, W);
+            spine.rotation.y *= 1 - W;
+            mix(head.rotation, 'x', -pitch * (0.85 - 0.5 * diveW) - (1 - mv) * 0.05, W);   // the head up, looking ahead (under water: down along the dive)
+        }
+        if (fallW > 0.01 && !busy) {
+            const W = fallW, f = Math.sin(t * 9), f2 = Math.cos(t * 7);
+            for (const [k, sd] of [['L', 1], ['R', -1]]) {
+                const A = arms[k], Lg = legs[k], ph = k === 'L' ? 1 : -1;
+                mix(A.upper.rotation, 'x', -2.1 + f * 0.45 * ph, W);
+                mix(A.upper.rotation, 'z', sd * (0.95 + f2 * 0.2), W);
+                mix(A.fore.rotation, 'x', -0.45 + f2 * 0.25 * ph, W);
+                mix(Lg.thigh.rotation, 'x', -0.35 + Math.sin(t * 7 + (ph > 0 ? 0 : Math.PI)) * 0.55, W);
+                mix(Lg.shin.rotation, 'x', 0.75 + Math.cos(t * 7 + (ph > 0 ? 0 : Math.PI)) * 0.4, W);
+            }
+            mix(spine.rotation, 'x', -0.18, W);
+            mix(head.rotation, 'x', 0.35, W);   // looking down at the ground coming up
+        }
+        if (landing && !busy) {
+            const k = Math.min(1, landing.k), w = (k < 0.18 ? k / 0.18 : 1 - (k - 0.18) / 0.82) * (landing.heavy ? 1 : 0.6), e = w * w * (3 - 2 * w);
+            body.position.y -= (landing.heavy ? 0.42 : 0.24) * e;
+            for (const Lg of [legs.L, legs.R]) { Lg.thigh.rotation.x += (-1.15 * e) - Lg.thigh.rotation.x * e; Lg.shin.rotation.x += (2.0 * e) - Lg.shin.rotation.x * e; }
+            spine.rotation.x += (landing.heavy ? 0.6 : 0.35) * e;
+            head.rotation.x -= 0.3 * e;
+            if (landing.heavy) { arms.R.upper.rotation.x += (-0.75 - arms.R.upper.rotation.x) * e; arms.R.fore.rotation.x += (-0.1 - arms.R.fore.rotation.x) * e; arms.R.upper.rotation.z += (-0.25 - arms.R.upper.rotation.z) * e; }   // a hand to the ground
+            arms.L.upper.rotation.z += (0.7 - arms.L.upper.rotation.z) * e * 0.6;   // the other out for balance
+        }
     }
 
     return {

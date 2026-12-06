@@ -11,9 +11,9 @@ game-only lore gets `origin: "game"`.
   (tents, a fire, palisade, loot, bandits who ambush the roads), plus what such a world has: farms and fields,
   mills, watchtowers, ruins, shepherds' huts, hunters' lodges, gibbets at crossroads, standing stones. New named places
   → LORE_REVIEW pending (canon check before any DB sync).
-- [ ] **Swimming movement** ★ — a real swim (strokes, treading water at the surface, diving, the camera at the
+- [x] (2026-12-06: character.js bodyMotion — treading water at rest, a breaststroke moving, flatter diving; camera.js cam.water lowers the camera to skim the water) **Swimming movement** ★ — a real swim (strokes, treading water at the surface, diving, the camera at the
   waterline), not walking through water.
-- [ ] **Falling and jump physics** ★ — a falling pose and its animation, a landing (a roll / a heavy land by height),
+- [x] (2026-12-06: a flailing fall pose past a short drop; landings by height — a soft crouch, a heavy landing with a hand down and a moment to rise, a roll when running that takes 3 m off; momentum carried through the air with light steering; 'A hard/brutal landing', a camera jolt. Jump momentum is still the hop's own) **Falling and jump physics** ★ — a falling pose and its animation, a landing (a roll / a heavy land by height),
   momentum carried into a jump and a fall, air control, falling damage that reads.
 - [x] ~~A second class slot~~ → **one class slot with four favourites** (2026-12-06, the user's change of plan; game/classSlot.js):
   gamepad — D-pad ↑ → ↓ ← use the 1st…4th at once (a cross by the hands shows them), the hotbar moved to HOLDING the

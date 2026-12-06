@@ -54,7 +54,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
     };
     hero.root.rotation.order = 'YXZ';
     const baseSpeed = () => 100 + stats.attributes.agility * 4;   // px/s — amo's Player.js
-    const dir = new THREE.Vector3(), tryPos = new THREE.Vector3(), tmp = new THREE.Vector3();
+    const dir = new THREE.Vector3(), tryPos = new THREE.Vector3(), tmp = new THREE.Vector3(), tmpV = new THREE.Vector3();
     let triggerLock = false;
     let lastCtx = null;
     const echoes = [];   // Echo (Quickcast): spells that happen again a moment later
@@ -638,12 +638,18 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
             p.speed = Math.hypot(h.to.x - h.from.x, h.to.z - h.from.z) / (MOVE.HOP_MS / 1000);
             if (h.t >= 1) p.hop = null;
         } else {
-            if (moving) {
+            // In the air (a fall, off a ledge or a roof): you keep the way you were going, and steer only a little
+            const airborne = p.vy !== 0 && !p.slide && !p.mounted;
+            p.airV ??= new THREE.Vector3();
+            if (moving || (airborne && p.airV.lengthSq() > 0.01)) {
                 const wading = !!m.wading?.(p.pos.x, p.pos.z);
                 const swimming = !!m.swimming?.(p.pos.x, p.pos.z);   // deep water: a slow swim, no sprint
                 // Analog sticks walk slower when pushed less; full tilt = amo's speed.
                 const speed = (moveSpeed(baseSpeed(), stats.fatigueFraction, swimming ? 0.42 : wading ? 0.6 : 1, p.sprinting && !swimming) / PX) * (p.cast ? (p.cast.incant && !p.cast.fired ? 0 : 0.45) : 1) * Math.max(0.35, push) * buffMult('speedMult') * (p.wolf ? 1.3 : 1) * (p.mounted?.kind === 'boat' ? (p.mounted.speed ?? 1.9 / 0.42) : p.mounted && !swimming ? 2.4 : 1);   // (a boat: rowing, faster than swimming)   // the wolf form runs faster; on horseback, far faster
-                tryPos.copy(p.pos).addScaledVector(dir, speed * dt);
+                const heavyLand = p.landing?.heavy && p.landing.k < 0.7 ? 0.25 : 1;   /* (a heavy landing: a moment to get up) */
+                const want = moving ? tmpV.copy(dir).multiplyScalar(speed * heavyLand) : tmpV.set(0, 0, 0);
+                if (airborne) { if (moving) p.airV.lerp(want, Math.min(1, dt * 1.4)); else p.airV.multiplyScalar(Math.exp(-dt * 0.3)); } else p.airV.copy(want);   /* (no stick in the air: the way you were going carries on) */
+                tryPos.copy(p.pos).addScaledVector(p.airV, dt);
                 if (p.mounted?.kind === 'boat' && !m.swimming?.(tryPos.x, tryPos.z)) tryPos.copy(p.pos);   // a boat stays on deep water
                 m.resolve(tryPos, PLAYER_R);
                 if (!passable(tryPos.x, tryPos.z)) {
@@ -653,8 +659,8 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
                 }
                 p.speed = Math.hypot(tryPos.x - p.pos.x, tryPos.z - p.pos.z) / dt;
                 p.pos.x = tryPos.x; p.pos.z = tryPos.z;
-                if (!p.cast) p.facing += angleDiff(p.facing, Math.atan2(dir.x, dir.z)) * Math.min(1, dt * 12);
-            } else p.speed = 0;
+                if (!p.cast && moving) p.facing += angleDiff(p.facing, Math.atan2(dir.x, dir.z)) * Math.min(1, dt * (airborne ? 3 : 12));
+            } else { p.speed = 0; p.airV.set(0, 0, 0); }
 
             // Knockback from a hit, and never inside an enemy.
             if (p.knock.lengthSq() > 0.01) {
@@ -674,8 +680,16 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
             // fallDamage (the mountain), a long fall hurts or kills.
             // On a too-steep face (the mountain) you slide down it; the whole drop counts as a fall.
             const land = (g, slid = false) => {
-                const drop = ((p.fallFrom ?? g) - g) * (slid ? 0.45 : 1);   /* (a slide down scree hurts less than a fall through the air) */
+                let drop = ((p.fallFrom ?? g) - g) * (slid ? 0.45 : 1), rollTo = null;   /* (a slide down scree hurts less than a fall through the air) */
                 p.fallFrom = null;
+                // the landing, by height: a soft crouch; from higher, running, a roll that takes some of it; standing, a heavy landing
+                if (!slid && drop > 1.6) {
+                    const rolled = drop > 4 && drop < 22 && p.airV.length() > 2.2 && !p.mounted;
+                    if (rolled) { const to = p.pos.clone().addScaledVector(p.airV, 0.5); if (!blockedPx(to.x * PX, to.z * PX)) rollTo = to; drop -= 3; }
+                    else p.landing = { k: 0, dur: drop > 4 ? 0.85 : 0.4, heavy: drop > 4 };
+                    if (drop > 4) { sfx.hop?.(); cam?.kick?.(Math.min(0.5, drop * 0.025)); }
+                    if (drop > 4) hud.message(rolled ? 'You roll with the fall' : drop > 10 ? 'A brutal landing' : 'A hard landing');
+                }
                 if (m.fallDamage && drop > 4 && !settings.god) {
                     const dmg = drop >= 22 ? stats.maxHealth * 2 : Math.round((drop - 4) * stats.maxHealth / 18);
                     p.invuln = 0;
@@ -683,6 +697,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
                     p.knock.set(0, 0, 0);
                     if (stats.health <= 0) hud.message('The mountain takes him…');
                 }
+                if (rollTo && stats.health > 0) p.hop = { t: 0, from: p.pos.clone(), to: rollTo, baseY: g, roll: true };   /* (after the hurt: a roll is untouchable) */
             };
             const sl = m.slopeAt && (!m.terrain || m.maxSlope < Infinity) && !p.mounted && !m.swimming?.(p.pos.x, p.pos.z) ? m.slopeAt(p.pos.x, p.pos.z) : null;   /* (the open world too: its unclimbable horns — stream.js slopeAt) */
             if (sl && sl.k > m.maxSlope && p.vy === 0) {
@@ -721,7 +736,8 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         p.blockCd = Math.max(0, (p.blockCd ?? 0) - dt);
         if (p.shot) { p.shot.t += dt / 0.3; if (p.shot.t >= 1) p.shot = null; }
         hero.root.rotation.y = p.facing + (p.spin ? p.spin.t * Math.PI * 2 * (p.spin.turns ?? 1) : 0);
-        hero.update(dt, { seated: !!p.mounted, speed: p.mounted ? 0 : p.speed, sprinting: p.sprinting, hopK: p.hop && !p.hop.roll ? p.hop.t : null, rollK: p.hop?.roll ? p.hop.t : null, castK: p.cast ? p.cast.t : p.shot ? p.shot.t : null, incant: !!p.cast?.incant, castHand: p.cast?.hand ?? 'R', strikeK: p.strike ? p.strike.t : null, thrust: !!p.strike?.thrust, strikeHand: p.strike?.hand ?? 'R', strikeCombo: p.strike?.combo ?? 1, blockK: p.block ? Math.min(1, p.block.t / 0.12) : null, move: p.move ? { id: p.move.id, k: p.move.t, hand: p.move.hand } : null });
+        if (p.landing) { p.landing.k += dt / p.landing.dur; if (p.landing.k >= 1) p.landing = null; }
+        hero.update(dt, { swim: swimNow ? { moving: p.speed > 0.3, dive: !!p.diving } : null, fallV: p.hop || p.drift ? 0 : p.vy, landing: p.landing ? { k: p.landing.k, heavy: p.landing.heavy } : null, seated: !!p.mounted, speed: p.mounted ? 0 : p.speed, sprinting: p.sprinting, hopK: p.hop && !p.hop.roll ? p.hop.t : null, rollK: p.hop?.roll ? p.hop.t : null, castK: p.cast ? p.cast.t : p.shot ? p.shot.t : null, incant: !!p.cast?.incant, castHand: p.cast?.hand ?? 'R', strikeK: p.strike ? p.strike.t : null, thrust: !!p.strike?.thrust, strikeHand: p.strike?.hand ?? 'R', strikeCombo: p.strike?.combo ?? 1, blockK: p.block ? Math.min(1, p.block.t / 0.12) : null, move: p.move ? { id: p.move.id, k: p.move.t, hand: p.move.hand } : null });
 
         // Doors.
         let nearLabel = null, inside = false;
