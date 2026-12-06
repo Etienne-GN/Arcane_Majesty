@@ -270,6 +270,35 @@ export function waysideStamps({ H, prepStamp, roads, places, avoid, roadNear, ri
         }
     }
 
+    // ---- the waters: sharks off the coast (a fin cutting the water — they bite only what swims), pale fish in the lake ----
+    const lake = places.find(p => p.name === 'Lake Aethera');
+    const wetAt = (x, z) => H(x, z) < WATER - 1.4;
+    const shoreDist = (x, z) => { for (let r = 20; r <= 260; r += 20) for (let a = 0; a < 8; a++) if (!wetAt(x + Math.cos(a * 0.785) * r, z + Math.sin(a * 0.785) * r)) return r; return 999; };
+    const waters = [];
+    for (let k = 0; k < 6000 && waters.filter(w => w.kind === 'shark').length < 6; k++) {
+        const x = (hash(k * 0.913, 4.1) - 0.5) * 10400, z = (hash(7.7, k * 1.37) - 0.5) * 10400;
+        if (!wetAt(x, z) || H(x, z) > WATER - 6 || (lake && Math.hypot(lake.x - x, lake.z - z) < 2000) || riverDist(x, z) < 200) continue;
+        const sd = shoreDist(x, z); if (sd < 60 || sd > 260 || waters.some(w => Math.hypot(w.x - x, w.z - z) < 900)) continue;
+        waters.push({ kind: 'shark', x, z, n: 2 });
+    }
+    if (lake) for (let k = 0; k < 4000 && waters.filter(w => w.kind === 'cave_fish').length < 4; k++) {
+        const a = hash(k * 0.71, 2.3) * Math.PI * 2, r = 80 + hash(3.1, k * 0.53) * 700, x = lake.x + Math.cos(a) * r, z = lake.z + Math.sin(a) * r;
+        if (!wetAt(x, z) || H(x, z) > WATER - 2.2 || waters.some(w => Math.hypot(w.x - x, w.z - z) < 220)) continue;
+        waters.push({ kind: 'cave_fish', x, z, n: 5 });
+    }
+    waters.forEach((w, n) => {
+        const st = prepStamp({ id: `waters_${w.kind}_${n}`, overlay: true, silent: true, heightAt: (lx, lz) => H(lx + w.x, lz + w.z), ox: w.x, oy: 0, oz: w.z, rect: [-60, -60, 60, 60], wake: w.kind === 'shark' ? 220 : 120, round: 2.2, wobble: 0.05,
+            make: () => {
+                const map = overlayMap(`waters_${w.kind}_${n}`, w.kind === 'shark' ? 'Shark waters' : 'The lake', w.x, w.z, H, { swimming: (lx, lz) => wetAt(lx + w.x, lz + w.z), waterAt: () => WATER }), rng = mulberry32(n * 97 + 5);
+                const posts = []; for (let i = 0; i < w.n; i++) { const a = rng() * 6.28, r = rng() * (w.kind === 'shark' ? 25 : 14); if (wetAt(w.x + Math.cos(a) * r, w.z + Math.sin(a) * r)) posts.push({ x: Math.cos(a) * r, z: Math.sin(a) * r }); }
+                if (!posts.length) posts.push({ x: 0, z: 0 });
+                map.hittables.push(...createBeasts({ scene: map.scene, map, rng, type: w.kind, posts }));
+                map.update = (t, dt, ctx) => { for (const h of map.hittables) h.update(dt, ctx); };
+                return map;
+            } });
+        out.push(st);
+    });
+
     // the fields' ground (for the land's colours): which field a point is in, and which row
     const FG = new Map(), FC = 64;
     for (const f of fields) { const r = Math.hypot(f.w, f.d) / 2; for (let i = Math.floor((f.x - r) / FC); i <= Math.floor((f.x + r) / FC); i++) for (let j = Math.floor((f.z - r) / FC); j <= Math.floor((f.z + r) / FC); j++) { const k = i + ',' + j; if (!FG.has(k)) FG.set(k, []); FG.get(k).push(f); } }

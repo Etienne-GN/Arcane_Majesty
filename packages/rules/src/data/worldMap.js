@@ -604,7 +604,7 @@ export const ENEMY_TYPES = {
     shark: {
         spriteKey: 'spr_shark', animProfile: 'lpc_shark', tint: null,
         bodyConfig: { w: 80, h: 40, ox: 40, oy: 60 },
-        health: 90, damage: 28, speed: 110, sightRange: 160, attackRange: 50, xpReward: 55, patrolRadius: 120,
+        health: 90, damage: 16, speed: 110, sightRange: 160, attackRange: 50, xpReward: 55, patrolRadius: 120,   /* (2026-12-06: 28 killed a swimmer in three bites) */
         lootTable: [{ id: 'deer_meat', chance: 0.50 }, { id: 'bone_fragment', chance: 0.60 }]
     },
     // ── Birds — ambient, passive, scatter across all zones ───────────────────

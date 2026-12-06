@@ -13,6 +13,7 @@ const worldMapTypes = () => ENM.ENEMY_TYPES;
 
 import { body2, NAMES2, FLYERS2, PLATE2 } from './bodies2.js';
 import { body3, NAMES3, PLATE3, BOLTS } from './bodies3.js';
+import { body4, NAMES4, PLATE4 } from './bodies4.js';
 import { buildHound } from '../models/hound.js';
 import { buildRobed } from '../models/robed.js';
 import { settings } from '../../engine/settings.js';
@@ -23,13 +24,14 @@ import { buildWolf } from './wolf.js';
 import { shapeInPlace } from '../models/v2/props.js';
 import { buildBirdV2 } from '../models/v2/creatures.js';
 import { LAYERS } from '../models/v2/base.js';
-export const NAMES = { ...NAMES2, ...NAMES3, grave_wraith: 'Grave-Wraith', cursed_knight: 'Cursed Knight', lava_elemental: 'Magma-Eater', ember_imp: 'Cinder-Soul', stone_golem: 'Obsidian Golem', cave_bat: 'Cave Bat', blind_stalker: 'Blind Stalker', deep_horror: 'Deep Horror', gloom_beak: 'Gloom-Beak', frost_shade: 'Frost-Shade', crag_fiend: 'Crag-Fiend', void_stalker: 'Void-Stalker', blight_ent: 'Blight-Ent', root_wraith: 'Root-Wraith', corrupted_sentinel: 'Corrupted Sentinel' };
+export const NAMES = { ...NAMES2, ...NAMES3, ...NAMES4, grave_wraith: 'Grave-Wraith', cursed_knight: 'Cursed Knight', lava_elemental: 'Magma-Eater', ember_imp: 'Cinder-Soul', stone_golem: 'Obsidian Golem', cave_bat: 'Cave Bat', blind_stalker: 'Blind Stalker', deep_horror: 'Deep Horror', gloom_beak: 'Gloom-Beak', frost_shade: 'Frost-Shade', crag_fiend: 'Crag-Fiend', void_stalker: 'Void-Stalker', blight_ent: 'Blight-Ent', root_wraith: 'Root-Wraith', corrupted_sentinel: 'Corrupted Sentinel' };
 const TUNE = { sight: 2.6, reach: 2, speed: 1.4 };
 
 export { body as beastBody };   // (the Sculptor builds a mob's body as the game does — then wraps it to shape it)
 function body(type, layer = null) {   // (layer: a Library clone's own, where its body has layers)
     const b2 = body2(type, layer); if (b2) return b2;   // the newer families (bodies2.js)
     const b3 = body3(type); if (b3) return b3;   // the last of amo's creatures (bodies3.js, 2026-12-05)
+    const b4 = body4(type); if (b4) return b4;   // the water's creatures (bodies4.js, 2026-12-06)
     const root = new THREE.Group(), parts = {};
     const add = (geo, m, x = 0, y = 0, z = 0, parent = root) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; };
     if (type === 'grave_wraith' && settings.charModels === 'new') {   // (2026-12-05, TODO §5: the human-shaped first) the v2 man as a
@@ -276,6 +278,7 @@ function createBeast({ scene, map, rng, type, home, elite = null, name = null, l
     const ai = { state: 'idle', timer: rng() * 3, heading: rng() * 6.28, speed: 0, cd: 1 + rng(), t: rng() * 10, target: null, hit: false };
     const navKey = {};
     const flyer = type === 'gloom_beak' || type === 'cave_bat' || FLYERS2.has(type);
+    const swimmer = parts.kind === 'swim', wet = (x, z) => !map.swimming || !!map.swimming(x, z), surfaceAt = (x, z) => map.waterAt?.(x, z) ?? map.mapInfo?.water ?? -2;   // (a fish: deep water only, at its depth under the surface)
     const isBoss = !!elite?.boss; let strikes = 0, slam = false, ring = null;   // a boss slams every third attack: a ring on the ground, then everything in it is hit
     const turn = (want, k) => { const d = ((((want - ai.heading) + Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) - Math.PI; ai.heading += d * Math.min(1, k); };
     // (2026-12-05) the ones that shoot (bodies3.js BOLTS: the skeleton archer's arrows, the turret's and the sprites' bolts):
@@ -325,8 +328,8 @@ function createBeast({ scene, map, rng, type, home, elite = null, name = null, l
         if (!core.tick(dt, ctx)) {   // dead: topple / fall, then respawn at home
             if (ring) ring.visible = false;
             const k = Math.min(1, s.deadT / 0.6);
-            root.rotation.z = (Math.PI / 2) * k;
-            root.position.y = map.heightAt(pos.x, pos.z) + (flyer ? 0.2 : 0);
+            root.rotation.z = (swimmer ? Math.PI : Math.PI / 2) * k;
+            root.position.y = swimmer ? surfaceAt(pos.x, pos.z) - 0.15 * k - (parts.depth ?? 0.5) * (1 - k) : map.heightAt(pos.x, pos.z) + (flyer ? 0.2 : 0);   /* (a fish floats belly up) */
             root.visible = s.deadT < 10;
             if (!core.net.puppet && s.deadT > core.respawnS) { core.revive(); pos.set(home.x, map.heightAt(home.x, home.z), home.z); root.rotation.z = 0; root.visible = true; ai.state = 'idle'; }
             core.updatePlate(ctx.camera, flyer ? 3.4 : 2.8);
@@ -342,12 +345,12 @@ function createBeast({ scene, map, rng, type, home, elite = null, name = null, l
         let want = 0;
         if (core.stunned()) { if (ai.state === 'windup' || ai.state === 'strike') ai.state = 'chase'; }
         else if (ai.state === 'idle' || ai.state === 'wander') {
-            if (!T.dead && toP < SIGHT) { ai.state = 'notice'; ai.timer = 0.5; if (toP < 18) sfx.growl(); }
+            if (!T.dead && toP < SIGHT && (!swimmer || (DEF.damage > 0 && wet(P.x, P.z)))) { ai.state = 'notice'; ai.timer = 0.5; if (toP < 18) sfx.growl(); }
             else if (ai.state === 'idle' && (ai.timer -= dt) <= 0) { const a = rng() * 6.28, r = 2 + rng() * 6; ai.target = { x: home.x + Math.cos(a) * r, z: home.z + Math.sin(a) * r }; ai.state = 'wander'; }
             else if (ai.state === 'wander') { turn(Math.atan2(ai.target.x - pos.x, ai.target.z - pos.z), dt * 3); want = SPEED * 0.35; if (Math.hypot(ai.target.x - pos.x, ai.target.z - pos.z) < 0.8) { ai.state = 'idle'; ai.timer = 2 + rng() * 3; } }
         } else if (ai.state === 'notice') { turn(ang, dt * 8); if ((ai.timer -= dt) <= 0) ai.state = 'chase'; }
         else if (ai.state === 'return') { const h = map.nav ? map.nav.aim(pos, home, navKey, dt) : home; turn(Math.atan2(h.x - pos.x, h.z - pos.z), dt * 5); want = SPEED * 0.7; if (fromHome < 1.5) { ai.state = 'idle'; s.hp = Math.min(DEF.health, s.hp + 10); } }
-        else if (T.dead || fromHome > ((ai.huntT ?? 0) > 0 ? 70 : 30) || (toP > SIGHT * 2 && !((ai.huntT ?? 0) > 0))) ai.state = 'return';   // (following a Mana Scent it hunts farther: game/scent.js)
+        else if (T.dead || (swimmer && !wet(P.x, P.z)) || fromHome > ((ai.huntT ?? 0) > 0 ? 70 : 30) || (toP > SIGHT * 2 && !((ai.huntT ?? 0) > 0))) ai.state = 'return';   // (following a Mana Scent it hunts farther: game/scent.js)
         else if (ai.state === 'chase') {
             const g = toP > REACH + 1 && map.nav && !flyer ? map.nav.aim(pos, P, navKey, dt) : P;
             turn(Math.atan2(g.x - pos.x, g.z - pos.z), dt * 7);
@@ -376,17 +379,24 @@ function createBeast({ scene, map, rng, type, home, elite = null, name = null, l
         const px = pos.x, pz = pos.z;
         pos.x += Math.sin(ai.heading) * ai.speed * dt;
         pos.z += Math.cos(ai.heading) * ai.speed * dt;
-        if (!flyer) { map.resolve(pos, 0.5); if (map.blockedAt(pos.x, pos.z, 0.4) === 'wall' && !map.passable(pos.x, pos.z)) { pos.x = px; pos.z = pz; } }
+        if (swimmer && !wet(pos.x, pos.z)) { pos.x = px; pos.z = pz; ai.heading += Math.PI * (0.5 + rng() * 0.5); if (ai.state === 'wander') { ai.state = 'idle'; ai.timer = 0.5; } }   // the shore: turn back
+        else if (!flyer && !swimmer) { map.resolve(pos, 0.5); if (map.blockedAt(pos.x, pos.z, 0.4) === 'wall' && !map.passable(pos.x, pos.z)) { pos.x = px; pos.z = pz; } }
         const d = Math.hypot(pos.x - P.x, pos.z - P.z);
         if (d < 0.8 && d > 1e-4) { pos.x = P.x + (pos.x - P.x) / d * 0.8; pos.z = P.z + (pos.z - P.z) / d * 0.8; }
-        pos.y = map.heightAt(pos.x, pos.z);
+        pos.y = swimmer ? surfaceAt(pos.x, pos.z) - (parts.depth ?? 0.5) : map.heightAt(pos.x, pos.z);
         }
 
         // Animate.
         root.position.copy(pos);
         root.rotation.y = ai.heading;
         const tell = ai.state === 'windup';
-        if (flyer) {   // circle high, drop to dive (a cave bat flutters low, under the roof)
+        if (swimmer) {   // under the surface, the tail beating, the body swaying; a lunge up on the bite
+            const sp = Math.min(1, Math.abs(ai.speed) / 2);
+            root.position.y = surfaceAt(pos.x, pos.z) - (parts.depth ?? 0.5) + (ai.state === 'strike' ? 0.35 : tell ? -0.15 : Math.sin(ai.t * 1.1) * 0.05);
+            parts.tail.rotation.y = Math.sin(ai.t * (3 + 6 * sp)) * (0.25 + 0.25 * sp);
+            parts.body.rotation.y = -parts.tail.rotation.y * 0.25;
+            root.rotation.x = ai.state === 'strike' ? -0.25 : tell ? 0.1 : 0;
+        } else if (flyer) {   // circle high, drop to dive (a cave bat flutters low, under the roof)
             const lowK = type === 'cave_bat' ? 0.45 : 1, alt = (ai.state === 'strike' ? 1.0 : tell ? 2.0 : 3.2 + Math.sin(ai.t * 1.3) * 0.4) * lowK;
             root.position.y = pos.y + alt;
             const flap = Math.sin(ai.t * (tell ? 4 : 9)) * (ai.state === 'strike' ? 0.15 : 0.6);
@@ -428,7 +438,7 @@ function createBeast({ scene, map, rng, type, home, elite = null, name = null, l
         }
         parts.eyes.material.color?.setRGB?.(tell ? 2 : 1, tell ? 1.4 : 1, tell ? 0.6 : 1);
         core.tell(ai.state === 'windup', ai.heading, REACH);   // the tell: a red fan where the blow will fall
-        core.updatePlate(ctx.camera, flyer ? 4.2 : type === 'crag_fiend' ? 3.0 : PLATE2[type] ?? PLATE3[type] ?? 2.4);
+        core.updatePlate(ctx.camera, flyer ? 4.2 : type === 'crag_fiend' ? 3.0 : PLATE2[type] ?? PLATE3[type] ?? PLATE4[type] ?? 2.4);
     }
 
     return {
