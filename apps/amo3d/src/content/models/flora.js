@@ -79,6 +79,18 @@ export function treeKinds() {
                 crown: mergeGeometries(leaves.map(g => { g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; })),
             };
         })(),
+        // (2026-12-06, the user: "tropical zones should not have round trees, only palm trees and bushes") a low tropical
+        // shrub: blades fanned up and out from the ground, no trunk to speak of
+        bush: (() => {
+            const blades = [];
+            for (let k = 0; k < 11; k++) {
+                const a = k / 11 * Math.PI * 2 + k * 0.7, up = 0.55 + (k % 4) * 0.18, len = 0.9 + (k % 3) * 0.3;
+                blades.push(new THREE.BoxGeometry(len, 0.04, 0.32).translate(len / 2, 0, 0).rotateZ(up).rotateY(a).translate(0, 0.12, 0));
+                blades.push(new THREE.BoxGeometry(len * 0.55, 0.04, 0.26).translate(len * 0.27, 0, 0).rotateZ(up - 0.8).translate(Math.cos(up) * len, Math.sin(up) * len, 0).rotateY(a).translate(0, 0.12, 0));
+            }
+            return { trunk: new THREE.CylinderGeometry(0.06, 0.09, 0.3, 5).translate(0, 0.15, 0), trunkColor: 0x5a6a30, r: 0.15,
+                crown: mergeGeometries(blades.map(g => { g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; })) };
+        })(),
         cactus: {
             trunk: mergeGeometries([
                 new THREE.CylinderGeometry(0.3, 0.36, 3.6, 8).translate(0, 1.8, 0), new THREE.SphereGeometry(0.3, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 3.6, 0),

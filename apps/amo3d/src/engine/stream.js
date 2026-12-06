@@ -19,7 +19,7 @@ import { treeKinds } from '../content/models/flora.js';
 import { coreOf, registerCore } from '../content/actors/enemyCore.js';
 
 const TILE = 128, VIEW = 6, BUDGET = 2, WATER = -2, SWIM_DEPTH = 1.35;
-const KIND_ORDER = ['pine', 'broad', 'birch', 'dead', 'palm', 'banana', 'cactus'];   // (the tree kinds a biome may grow: content/models/flora.js)
+const KIND_ORDER = ['pine', 'broad', 'birch', 'dead', 'palm', 'banana', 'cactus', 'bush'];   // (the tree kinds a biome may grow: content/models/flora.js)
 const LOD = d => (d <= 1 ? 48 : d <= 3 ? 16 : 6);   // segments per tile edge by ring distance
 
 // The test continent: rolling land, a ridged mountain range, valleys, a coast all round (size × size metres).
@@ -450,7 +450,8 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     // Far trees (tiles two or three away): one coarse crown each, no trunk, no shadow — a tenth of the triangles.
     // Middle trees (the eight tiles round yours): a single crown, a third of the triangles; full detail only on your own tile.
     const MID = { pine: mergeGeometries([new THREE.ConeGeometry(1.5, 2.6, 6).translate(0, 2.6, 0), new THREE.ConeGeometry(1.0, 2.2, 6).translate(0, 4.0, 0)].map(g => { g.deleteAttribute('uv'); return g; })), broad: (() => { const g = new THREE.IcosahedronGeometry(2.0, 1).translate(0, 3.7, 0); g.deleteAttribute('uv'); return g; })(), birch: (() => { const g = new THREE.IcosahedronGeometry(1.5, 1).scale(1, 1.4, 1).translate(0, 4.0, 0); g.deleteAttribute('uv'); return g; })() };
-    const CHEAP = { pine: new THREE.ConeGeometry(1.5, 5.0, 5).translate(0, 3.0, 0), broad: new THREE.IcosahedronGeometry(2.0, 0).translate(0, 3.7, 0) };
+    const CHEAP = { pine: new THREE.ConeGeometry(1.5, 5.0, 5).translate(0, 3.0, 0), broad: new THREE.IcosahedronGeometry(2.0, 0).translate(0, 3.7, 0),
+        palm: mergeGeometries([new THREE.CylinderGeometry(0.14, 0.2, 7, 4).translate(0, 3.5, 0), new THREE.ConeGeometry(2.6, 1.1, 6).rotateX(Math.PI).translate(0, 7.3, 0)].map(g => g.index ? g.toNonIndexed() : g)) };   // (far palms: a thin trunk under a flat spray, not a ball)
     function tileFlora(t, cheap = false, mid = false) {
         t.cheap = cheap; t.mid = mid;
         const rng = mulberry32(seed + t.tx * 7919 + t.tz * 104729);
@@ -460,7 +461,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         // (2026-12-06) a biome may grow denser woods (density up to 2.4, fewer clearings), trees higher up (its tree line:
         // the snowy highlands' pines) and its own kinds (palms and bananas on the isles, cacti in the desert)
         const tries = Math.round(220 * Math.min(2.4, B ? B.density : 1)), kinds = B ? B.kinds : { pine: 0.4, broad: 0.6 };
-        const treeLine = B?.treeLine ?? 38, clearing = B?.clearing ?? 0.5, alpine = !(kinds.palm || kinds.banana || kinds.cactus);
+        const treeLine = B?.treeLine ?? 38, clearing = B?.clearing ?? 0.5, alpine = !(kinds.palm || kinds.banana || kinds.cactus || kinds.bush);
         const pick = (h, r) => { if (alpine && h > 18 && r < 0.6) return kinds.dead > 0.3 && r < kinds.dead ? 'dead' : 'pine'; let acc = 0; for (const k of KIND_ORDER) { acc += kinds[k] ?? 0; if (r < acc) return k; } return 'broad'; };
         for (let i = 0; i < tries; i++) {
             const x = x0 + rng() * TILE, z = z0 + rng() * TILE, h = heightAt(x, z);
@@ -490,7 +491,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             }
         }
         if (cheap) {   // far: two batches only — cones (pines; dead trees in grey-brown) and rounds (broadleaves, birches)
-            const groups = { pine: [...byKind.pine.map(t2 => [t2, 'pine']), ...byKind.dead.map(t2 => [t2, 'dead']), ...byKind.cactus.map(t2 => [t2, 'cactus'])], broad: [...byKind.broad.map(t2 => [t2, 'broad']), ...byKind.birch.map(t2 => [t2, 'birch']), ...byKind.palm.map(t2 => [t2, 'palm']), ...byKind.banana.map(t2 => [t2, 'banana'])] };
+            const groups = { pine: [...byKind.pine.map(t2 => [t2, 'pine']), ...byKind.dead.map(t2 => [t2, 'dead']), ...byKind.cactus.map(t2 => [t2, 'cactus'])], broad: [...byKind.broad.map(t2 => [t2, 'broad']), ...byKind.birch.map(t2 => [t2, 'birch'])], palm: [...byKind.palm.map(t2 => [t2, 'palm']), ...byKind.banana.map(t2 => [t2, 'banana'])] };   // (bushes: too small to draw far)
             for (const [g, list] of Object.entries(groups)) {
                 if (!list.length) continue;
                 const im = new THREE.InstancedMesh(CHEAP[g], flat(0xffffff), list.length);
@@ -513,7 +514,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
                 q.setFromAxisAngle(Y, tr.r); m4.compose(v.set(tr.x, tr.h - 0.1, tr.z), q, sc.setScalar(tr.s));
                 trunks?.setMatrixAt(i, m4); crowns?.setMatrixAt(i, m4);
                 if (crowns) crowns.setColorAt(i, tint ? col.copy(tint).offsetHSL(0, 0, (tr.tint - 0.5) * 0.06) : kind === 'pine' ? col.setHSL(0.33, 0.4, 0.18 + tr.tint * 0.06) : kind === 'birch' ? col.setHSL(0.2 + tr.tint * 0.04, 0.5, 0.36) : col.setHSL(0.25 + tr.tint * 0.05, 0.45, 0.25));
-                t.colliders.push({ x: tr.x, z: tr.z, r: Kd.r * tr.s, kind: 'wall', y0: tr.h - 0.5, y1: tr.h + 5 * tr.s });
+                if (kind !== 'bush') t.colliders.push({ x: tr.x, z: tr.z, r: Kd.r * tr.s, kind: 'wall', y0: tr.h - 0.5, y1: tr.h + 5 * tr.s });   /* (you walk through a shrub) */
             });
             for (const im of [trunks, crowns]) { if (!im) continue; im.castShadow = !cheap; im.receiveShadow = !cheap; im.userData.dynamic = true; scene.add(im); t.trees.push(im); }
         }

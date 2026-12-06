@@ -14,13 +14,13 @@
     "clearing": 0.42,
     "kinds": {
       "palm": 0.55,
-      "banana": 0.35,
-      "broad": 0.1
+      "banana": 0.25,
+      "bush": 0.2
     },
     "colors": {
       "palm": "#3e8a34",
       "banana": "#56a23c",
-      "broad": "#3e7a2e"
+      "bush": "#4a9a36"
     },
     "trunk": {
       "palm": "#9a7e56"
