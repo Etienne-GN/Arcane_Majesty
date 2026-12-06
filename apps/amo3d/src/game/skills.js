@@ -191,7 +191,7 @@ export function createSkills({ stats, player, hud, cam, world, archery = () => n
         const { weapon, skills } = bar();
         return useId(skills[i], weapon);
     }
-    // A class ability (the third spell button): no style or mastery needed, the blow lands with what is in the main hand.
+    // A class ability (the class slot): no style or mastery needed, the blow lands with what is in the main hand.
     function useAbility(id) {
         const id0 = stats.equipment.weapon, w = id0 ? typeOf(itemRules.ITEMS[id0]) : 'fists';
         return useId(id, WEAPON_TYPES[w] ? w : 'fists', null, true);

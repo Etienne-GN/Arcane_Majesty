@@ -114,7 +114,7 @@ const interiorBuilders = Object.fromEntries(Object.keys(parentOf).map(id => [id,
 // God mode (testing) knows every spell at its top tier — the castable ones, the passives (Stone Skin) and the end powers
 // (Aether Drift) alike; turning it off forgets the ones it lent.
 let hudRef = null;
-let utilBtn = null;   /* the third spell button (touch), labelled with its spell */   /* the HUD, for items defined before it exists (the Drift-Codex) */
+let utilBtn = null;   /* the class slot (touch), labelled with its spell */   /* the HUD, for items defined before it exists (the Drift-Codex) */
 const GOD_SPELLS = Object.keys(spellsAll.SPELLS).filter(id => !id.startsWith('kill_') && !id.startsWith('take_'));
 function godSpells() {
     const CASTABLE = GOD_SPELLS;   /* (2026-12-06, the user: "make sure every magics are available in god mode") */
@@ -524,7 +524,7 @@ if (!heroDef && !stats.flags?.eldrinKit) {
 dressHero(); showWeapons();
 stats.onEquipChange(slot => { if (slot === 'head' || slot === 'body') { dressHero(); showWeapons(); } });
 stats.onEquipChange(showWeapons);
-// The third spell button (touch: the old BLINK button; H; gamepad): what the Book or the book of Skills put on it
+// The class slot (touch: the old BLINK button; H; gamepad): what the Book or the book of Skills put on it
 // (stats.flags.utilSpell) — a movement or seeing spell you know (spells.js utility), or one of your class's abilities
 // open at your level (data/abilities.js: Charge, Battle Shout… for a warrior like Kael); else the first of them.
 function thirdChoices() {
@@ -535,7 +535,7 @@ function thirdChoices() {
 function thirdCurrent() { const c = thirdChoices(), id = stats.flags?.utilSpell; return c.includes(id) ? id : c[0] ?? null; }
 function thirdUse() {
     const id = thirdCurrent();
-    if (!id) return hud.message('Nothing on the third button yet — a spell like Blink-Step, or your class\'s abilities (book of Skills)');
+    if (!id) return hud.message('Nothing on the class slot yet — a spell like Blink-Step, or your class\'s abilities (book of Skills)');
     return abilityData.ABILITIES[id] ? skills.useAbility(id) : player.castUtil(id);
 }
 const skills = createSkills({ stats, player, hud, cam, world, archery: () => archery });
@@ -848,7 +848,7 @@ function tick(dt) {
     if (act.book) book.toggle(true);
     if (act.skillbook) skillBook.toggle(true);
     if (act.quit) pause.toggle(true);
-    if (act.blink) thirdUse();   /* the third spell button (H / touch / pad): Blink-Step, Drift, Sight, Tear… or the class's abilities */
+    if (act.blink) thirdUse();   /* the class slot (H / touch / pad): Blink-Step, Drift, Sight, Tear… or the class's abilities */
     if (act.shift && !player.state.dead) {   // the change: human ↔ wolf
         if (!WEREWOLF) hud.message('Only the Guardians of the Wild can take the wolf form.');
         else if (player.state.cast) { /* not mid-spell */ }
@@ -946,6 +946,7 @@ function tick(dt) {
     sight.update(dt); scent.update(dt);
     if (stats.spells) {   /* the Tear and the Sight are spells (Arcane): known as the abilities are — the Tear from the start, the Sight at its skill's level */
         if (!(stats.spells.aetheric_tear > 0)) stats.spells.aetheric_tear = 1;
+        const as = stats.flags?.activeSpell; if (as && spellsAll.SPELLS[as]?.utility) { stats.flags.utilSpell = as; stats.flags.activeSpell = 'fireball'; }   /* (a class-slot spell on FIRE, from 0.56.2: moved to the class slot) */
         const bl = Math.min(3, stats.skills?.blink_step?.level ?? 0); if (bl > 0 && !(stats.spells.blink_step >= bl)) stats.spells.blink_step = bl;
         if (sight.level > 0 && !(stats.spells.aether_sight >= sight.level)) stats.spells.aether_sight = Math.min(3, sight.level);
     }

@@ -103,7 +103,7 @@ export function createBook({ stats, hud, save, hands = null, kind = 'spells' }) 
     const wlabel = t => weaponRules.WEAPON_TYPES[hands?.base?.(t) ?? t]?.label ?? t;
     const isActive = s => s.utility ? (stats.flags?.utilSpell ?? null) === s.id : two() ? ['R', 'L'].some(sd => hands.current(sd) === `spell:${s.id}`) : active() === s.id;
     function equipSpell(s) {
-        if (s.utility) { (stats.flags ??= {}).utilSpell = s.id; hud.banner(`${s.name} — on the third spell button`); save?.(); render(); return; }
+        if (s.utility) { (stats.flags ??= {}).utilSpell = s.id; hud.banner(`${s.name} — on the class slot`); save?.(); render(); return; }
         if (two()) {
             const sd = hands.magicHand(); if (!sd) return hud.message('Hold a staff or wand to cast spells');
             if (hands.equip(sd, `spell:${s.id}`) === 'full') { replacing = { type: hands.slotKey(sd), action: `spell:${s.id}`, equip: true }; sel = s.id; render(); return; }
@@ -162,7 +162,7 @@ export function createBook({ stats, hud, save, hands = null, kind = 'spells' }) 
             sel = s.id; render();
         };
         list.append(row);
-        if (k && CASTABLE.has(s.id) && !s.passive) favBits(row, `spell:${s.id}`, list);
+        if (k && CASTABLE.has(s.id) && !s.passive && !s.utility) favBits(row, `spell:${s.id}`, list);   // (class-slot spells: not a hand's favourite)
     }
     function spellPage(p, s) {
         if (!s) { p.append(el('div', 'hand', 'Choose a spell on the left to read about it.')); return; }
@@ -176,7 +176,7 @@ export function createBook({ stats, hud, save, hands = null, kind = 'spells' }) 
         if (k && s.passive) side('Always on');
         else if (k && !CASTABLE.has(s.id)) side('Not castable yet');
         else if (k && isActive(s)) side('★ Equipped');
-        else if (k) { const b = el('button', 'btn side', s.utility ? 'Equip (3rd button)' : 'Equip'); b.onclick = () => equipSpell(s); h.append(b); }
+        else if (k) { const b = el('button', 'btn side', s.utility ? 'Equip (class slot)' : 'Equip'); b.onclick = () => equipSpell(s); h.append(b); }
         if (replacing?.equip && replacing.action === `spell:${s.id}`) replaceBox(p);
         const mana = s.manaCost?.[lvl - 1] || null;
         p.append(el('div', 'stats', `${mana != null ? `Mana ${mana} · ` : ''}${spellTooltip(s, lvl, stats.attributes.intelligence)}`));
@@ -242,12 +242,12 @@ export function createBook({ stats, hud, save, hands = null, kind = 'spells' }) 
         L.append(el('div', 'sub', `${stats.skillPoints ?? 0} skill point${stats.skillPoints === 1 ? '' : 's'} to spend — one each level.`));
         const reqText = r => !r ? '' : [r.level && `level ${r.level}`, r.strength && `STR ${r.strength}`, r.intelligence && `INT ${r.intelligence}`, r.agility && `AGI ${r.agility}`, r.stamina && `STA ${r.stamina}`,
             ...Object.entries(r.resonance ?? {}).map(([e, v]) => `${e} resonance ${v}`)].filter(Boolean).join(' · ');
-        const KEYS = { blink_step: 'the spell Blink-Step (Book → Arcane), on the third spell button · H' }, rows = [];
-        // Class abilities: the third spell button's own for a fighter (data/abilities.js) — not tied to a hand.
+        const KEYS = { blink_step: 'the spell Blink-Step (Book → Arcane), on the class slot · H' }, rows = [];
+        // Class abilities: the class slot's own for a fighter (data/abilities.js) — not tied to a hand.
         const cls = abilityData.heroClass(stats), mine = abilityData.abilitiesOf(cls);
         if (mine.length) {
             const head = el('div', 'e'), hb = el('div', 'body');
-            hb.append(el('div', 't', `Class abilities — ${talentRules.CLASSES[cls]?.name ?? cls}`), el('div', 'sub', 'On the third spell button (H · touch · pad), whatever is in your hands.'));
+            hb.append(el('div', 't', `Class abilities — ${talentRules.CLASSES[cls]?.name ?? cls}`), el('div', 'sub', 'On the class slot (H · touch · pad), whatever is in your hands.'));
             head.append(hb); rows.push(head);
             for (const a of mine) {
                 const open = stats.level >= a.level || settings.god, on = (stats.flags?.utilSpell ?? null) === a.id;
@@ -255,8 +255,8 @@ export function createBook({ stats, hud, save, hands = null, kind = 'spells' }) 
                 const t = el('div', 't', a.name); t.append(el('small', null, open ? `cooldown ${Math.round(a.cd / 1000)} s` : `opens at level ${a.level}`));
                 body.append(t, el('div', 'hand', a.description)); row.append(body);
                 if (!open) row.append(el('span', 'tag', `Level ${a.level}`));
-                else if (on) row.append(el('span', 'tag', '★ On the 3rd button'));
-                else { const b = el('button', 'btn', 'Equip (3rd button)'); b.onclick = () => { (stats.flags ??= {}).utilSpell = a.id; hud.banner(`${a.name} — on the third spell button`); save?.(); render(); }; row.append(b); }
+                else if (on) row.append(el('span', 'tag', '★ On the class slot'));
+                else { const b = el('button', 'btn', 'Equip (class slot)'); b.onclick = () => { (stats.flags ??= {}).utilSpell = a.id; hud.banner(`${a.name} — on the class slot`); save?.(); render(); }; row.append(b); }
                 rows.push(row);
             }
         }
@@ -266,7 +266,7 @@ export function createBook({ stats, hud, save, hands = null, kind = 'spells' }) 
             const t = el('div', 't', k.name); t.append(el('small', null, `level ${k.level} / ${k.maxLevel}`));
             body.append(t, el('div', 'hand', k.description.replace(' [H]', '').replace(' [V]', '')));
             if (KEYS[k.id] && k.level > 0) body.append(el('div', 'sub', `Use: ${KEYS[k.id]}`));
-            if (k.id === 'aetheric_sight') body.append(el('div', 'sub', 'Use: the spell Aether Sight (Book → Arcane), on the third spell button · L — slows what is near, shows how far each creature sees, and what hides (18 mana, 14 s).'));
+            if (k.id === 'aetheric_sight') body.append(el('div', 'sub', 'Use: the spell Aether Sight (Book → Arcane), on the class slot · L — slows what is near, shows how far each creature sees, and what hides (18 mana, 14 s).'));
             const can = stats.canUnlock?.(k.id);
             if (!can && k.level < k.maxLevel && k.requirements) body.append(el('div', 'sub', `Needs: ${reqText(k.requirements)}`));
             row.append(body);

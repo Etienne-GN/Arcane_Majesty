@@ -16,14 +16,14 @@ export const ACTIONS = {
     hands: [
         A('hop', 'Hop / dodge', 'hop'), A('handR', 'Right hand (hold: aim)', 'handR', 'hand'), A('handL', 'Left hand (hold: aim)', 'handL', 'hand'),
         A('cycleR', 'Right hand: next favourite (hold: fan)', 'cycleR', 'cycle'), A('cycleL', 'Left hand: next favourite (hold: fan)', 'cycleL', 'cycle'),
-        A('sprint', 'Sprint (held)', 'sprint', 'state'), A('blink', 'Blink-Step', 'blink'), A('sight', 'Aether Sight', 'sight'),
+        A('sprint', 'Sprint (held)', 'sprint', 'state'), A('blink', 'Class slot (Blink-Step…)', 'blink'), A('sight', 'Aether Sight', 'sight'),
         A('inventory', 'Satchel', 'inventory'), A('sheet', 'Character', 'sheet'), A('camcycle', 'Camera distance', 'camcycle'), A('shift', "A werewolf's change", 'shift'),
         A('hotbar0', 'Hotbar 1', 'hotbar:0'), A('hotbar1', 'Hotbar 2', 'hotbar:1'), A('hotbar2', 'Hotbar 3', 'hotbar:2'), A('hotbar3', 'Hotbar 4', 'hotbar:3'),
     ],
     classic: [
         A('hop', 'Hop / dodge', 'hop'), A('cast', 'Cast (FIRE)', 'cast'), A('strike', 'Strike (HIT)', 'strike'), A('sprint', 'Sprint (held)', 'sprint', 'state'),
         A('skill0', 'Style skill 1', 'skill:0'), A('skill1', 'Style skill 2', 'skill:1'), A('skill2', 'Style skill 3', 'skill:2'),
-        A('blink', 'Blink-Step', 'blink'), A('sight', 'Aether Sight', 'sight'), A('inventory', 'Satchel', 'inventory'), A('sheet', 'Character', 'sheet'), A('camcycle', 'Camera distance', 'camcycle'),
+        A('blink', 'Class slot (Blink-Step…)', 'blink'), A('sight', 'Aether Sight', 'sight'), A('inventory', 'Satchel', 'inventory'), A('sheet', 'Character', 'sheet'), A('camcycle', 'Camera distance', 'camcycle'),
         A('hotbar0', 'Hotbar 1', 'hotbar:0'), A('hotbar1', 'Hotbar 2', 'hotbar:1'), A('hotbar2', 'Hotbar 3', 'hotbar:2'), A('hotbar3', 'Hotbar 4', 'hotbar:3'),
     ],
 };

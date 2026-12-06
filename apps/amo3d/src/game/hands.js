@@ -42,7 +42,7 @@ export function createHands({ stats, hud, isTouch, input }) {
     const canHold = (type, action) => {
         type = base(type);
         if (action === 'hit') return true;
-        if (action.startsWith('spell:')) return MAGIC.has(type) && CASTABLE.includes(action.slice(6));
+        if (action.startsWith('spell:')) return MAGIC.has(type) && CASTABLE.includes(action.slice(6)) && !SPELLS[action.slice(6)]?.utility;   /* (Blink, Drift, Sight, Tear…: the class slot's, not a hand's) */
         if (action.startsWith('skill:')) { const k = STYLE_SKILLS[action.slice(6)]; return !!k && STYLES[k.style]?.weapon === type; }
         return false;
     };

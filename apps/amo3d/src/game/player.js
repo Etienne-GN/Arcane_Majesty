@@ -317,7 +317,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         blinkFx?.(from, p.pos.clone());
         return true;
     }
-    // The third spell button (touch: the old BLINK button; keys: H): the movement and seeing spells (utility: true) — the
+    // The class slot (touch: the old BLINK button; keys: H): the movement and seeing spells (utility: true) — the
     // one chosen in the Book (stats.flags.utilSpell), else the first one known.
     const UTILITY = Object.values(spellRules.SPELLS).filter(s => s.utility).map(s => s.id);
     function utilSpell() {
@@ -327,7 +327,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
     }
     function castUtil(id0 = null) {
         const id = id0 ?? utilSpell();
-        if (!id) return hud.message('No spell on the third button yet — Blink-Step, the Sight, the Tear… (the Book)');
+        if (!id) return hud.message('No spell on the class slot yet — Blink-Step, the Sight, the Tear… (the Book)');
         return tryCast(id);
     }
     function activeSpell() {
