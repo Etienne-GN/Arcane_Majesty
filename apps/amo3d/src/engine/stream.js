@@ -16,7 +16,7 @@ import { settings } from './settings.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { flat, mulberry32, colliderAt, pushOut, fbm, LITE, overlap, disposeGeometries } from './lib.js';
 import { createOutdoorShell } from './outdoor.js';
-import { treeKinds } from '../content/models/flora.js';
+import { treeKinds, treeLods } from '../content/models/flora.js';
 import { coreOf, registerCore } from '../content/actors/enemyCore.js';
 
 const TILE = 128, VIEW = 6, SLICE_MS = 6, WATER = -2, SWIM_DEPTH = 1.35, NOSLOPE = { k: 0, dx: 0, dz: 0 };
@@ -465,12 +465,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     const MID = { pine: mergeGeometries([new THREE.ConeGeometry(1.5, 2.6, 6).translate(0, 2.6, 0), new THREE.ConeGeometry(1.0, 2.2, 6).translate(0, 4.0, 0)].map(g => { g.deleteAttribute('uv'); return g; })), broad: (() => { const g = new THREE.IcosahedronGeometry(2.0, 1).translate(0, 3.7, 0); g.deleteAttribute('uv'); return g; })(), birch: (() => { const g = new THREE.IcosahedronGeometry(1.5, 1).scale(1, 1.4, 1).translate(0, 4.0, 0); g.deleteAttribute('uv'); return g; })() };
     const CHEAP = { pine: new THREE.ConeGeometry(1.5, 5.0, 5).translate(0, 3.0, 0), broad: new THREE.IcosahedronGeometry(2.0, 0).translate(0, 3.7, 0),
         palm: mergeGeometries([new THREE.CylinderGeometry(0.14, 0.2, 7, 4).translate(0, 3.5, 0), new THREE.ConeGeometry(2.6, 1.1, 6).rotateX(Math.PI).translate(0, 7.3, 0)].map(g => g.index ? g.toNonIndexed() : g)) };   // (far palms: a thin trunk under a flat spray, not a ball)
-    // (2026-12-06) the low-poly trees (quality.treeDetail): as many trees, fewer faces — a few-faced crown and a plain trunk
-    const noUV = g => { g.deleteAttribute('uv'); return g; };
-    const LO = { pine: mergeGeometries([new THREE.ConeGeometry(1.5, 2.6, 5).translate(0, 2.6, 0), new THREE.ConeGeometry(1.0, 2.2, 5).translate(0, 4.0, 0)].map(noUV)),
-        broad: mergeGeometries([new THREE.IcosahedronGeometry(1.9, 0).translate(0, 3.7, 0), new THREE.IcosahedronGeometry(1.2, 0).translate(0.9, 3.3, 0.3)].map(noUV)),
-        birch: noUV(new THREE.IcosahedronGeometry(1.5, 0).scale(1, 1.4, 1).translate(0, 4.0, 0)) };
-    const LO_TRUNK = { pine: noUV(new THREE.CylinderGeometry(0.16, 0.26, 2.0, 4, 1, true).translate(0, 1.0, 0)), broad: noUV(new THREE.CylinderGeometry(0.2, 0.34, 2.8, 5, 1, true).translate(0, 1.4, 0)), birch: noUV(new THREE.CylinderGeometry(0.09, 0.15, 4.4, 4, 1, true).translate(0, 2.2, 0)) };
+    const { LO, LO_TRUNK } = treeLods();   /* (the low-poly trees: models/flora.js) */
     function tileFlora(t, cheap = false, mid = false) {
         t.cheap = cheap; t.mid = mid;
         const rng = mulberry32(seed + t.tx * 7919 + t.tz * 104729);

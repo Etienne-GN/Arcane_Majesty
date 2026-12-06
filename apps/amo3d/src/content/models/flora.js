@@ -102,3 +102,19 @@ export function treeKinds() {
     };
     return cache;
 }
+
+// (2026-12-06) lighter trees for the lower graphics presets (quality.treeDetail): as many trees, fewer faces —
+// MID: a single crown (the open world's trees a tile away; every region tree on low), LO: a few-faced crown, LO_TRUNK: a plain trunk
+let lods = null;
+export function treeLods() {
+    if (lods) return lods;
+    const noUV = g => { g.deleteAttribute('uv'); return g; };
+    lods = {
+        MID: { pine: mergeGeometries([new THREE.ConeGeometry(1.5, 2.6, 6).translate(0, 2.6, 0), new THREE.ConeGeometry(1.0, 2.2, 6).translate(0, 4.0, 0)].map(noUV)), broad: noUV(new THREE.IcosahedronGeometry(2.0, 1).translate(0, 3.7, 0)), birch: noUV(new THREE.IcosahedronGeometry(1.5, 1).scale(1, 1.4, 1).translate(0, 4.0, 0)) },
+        LO: { pine: mergeGeometries([new THREE.ConeGeometry(1.5, 2.6, 5).translate(0, 2.6, 0), new THREE.ConeGeometry(1.0, 2.2, 5).translate(0, 4.0, 0)].map(noUV)),
+            broad: mergeGeometries([new THREE.IcosahedronGeometry(1.9, 0).translate(0, 3.7, 0), new THREE.IcosahedronGeometry(1.2, 0).translate(0.9, 3.3, 0.3)].map(noUV)),
+            birch: noUV(new THREE.IcosahedronGeometry(1.5, 0).scale(1, 1.4, 1).translate(0, 4.0, 0)) },
+        LO_TRUNK: { pine: noUV(new THREE.CylinderGeometry(0.16, 0.26, 2.0, 4, 1, true).translate(0, 1.0, 0)), broad: noUV(new THREE.CylinderGeometry(0.2, 0.34, 2.8, 5, 1, true).translate(0, 1.4, 0)), birch: noUV(new THREE.CylinderGeometry(0.09, 0.15, 4.4, 4, 1, true).translate(0, 2.2, 0)) },
+    };
+    return lods;
+}

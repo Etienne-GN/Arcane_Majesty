@@ -284,7 +284,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     }
 
     // ---------- bushes & flowers ----------
-    const bushList = [], flowerList = [];
+    const bushList = [], flowerList = [], LOWPOLY = (quality.treeDetail ?? 2) === 0;
     for (let i = 0; i < 3000; i++) {
         const x = (rng() - 0.5) * 170, z = (rng() - 0.5) * 170;
         const h = heightAt(x, z);
@@ -293,7 +293,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         else if (!NO_DECOR && flowerList.length < 300 * quality.foliage && Math.hypot(x, z) < 60) flowerList.push({ x, z, h });
     }
     const bushes = new THREE.InstancedMesh(
-        mergeGeometries([new THREE.IcosahedronGeometry(0.7, 1).translate(0, 0.45, 0), new THREE.IcosahedronGeometry(0.5, 1).translate(0.5, 0.35, 0.2)]),
+        mergeGeometries([new THREE.IcosahedronGeometry(0.7, LOWPOLY ? 0 : 1).translate(0, 0.45, 0), new THREE.IcosahedronGeometry(0.5, LOWPOLY ? 0 : 1).translate(0.5, 0.35, 0.2)]),   /* (low graphics: fewer faces, as many bushes) */
         flat(0xffffff), bushList.length);
     bushList.forEach((b, i) => {
         q.setFromAxisAngle(Y, rng() * 6);
@@ -306,7 +306,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     // (2026-12-02, the user: "the little prisms floating everywhere — make them flowers, and fewer") a thin stem with two leaves
     // and five petals round its heart, on the ground
     const stemGeo = mergeGeometries([new THREE.CylinderGeometry(0.006, 0.008, 0.22, 3).translate(0, 0.11, 0), new THREE.BoxGeometry(0.06, 0.004, 0.02).translate(0.03, 0.07, 0).rotateZ(-0.4), new THREE.BoxGeometry(0.05, 0.004, 0.018).translate(-0.025, 0.1, 0).rotateZ(0.4)]);
-    const bloomGeo = mergeGeometries([...Array.from({ length: 5 }, (_, k) => new THREE.SphereGeometry(0.022, 5, 3).scale(1, 0.35, 0.6).translate(0.026, 0.225, 0).rotateY(k * Math.PI * 0.4)), new THREE.SphereGeometry(0.014, 5, 3).translate(0, 0.23, 0)]);
+    const bloomGeo = LOWPOLY ? mergeGeometries([new THREE.CircleGeometry(0.05, 5).rotateX(-Math.PI / 2).translate(0, 0.225, 0), new THREE.CircleGeometry(0.05, 5).rotateX(Math.PI / 2).translate(0, 0.224, 0)].map(c => { c.deleteAttribute('uv'); return c; })) : mergeGeometries([...Array.from({ length: 5 }, (_, k) => new THREE.SphereGeometry(0.022, 5, 3).scale(1, 0.35, 0.6).translate(0.026, 0.225, 0).rotateY(k * Math.PI * 0.4)), new THREE.SphereGeometry(0.014, 5, 3).translate(0, 0.23, 0)]);
     const flowers = new THREE.InstancedMesh(stemGeo, flat(0xffffff), flowerList.length), petals = new THREE.InstancedMesh(bloomGeo, flat(0xffffff), flowerList.length);
     const petal = [0xf4e27a, 0xffffff, 0xb58ee0, 0xe86a6a, 0x8fc4f0];
     flowerList.forEach((f, i) => {

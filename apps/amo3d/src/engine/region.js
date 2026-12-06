@@ -7,7 +7,7 @@ import { flat, mulberry32, colliderAt, pushOut, fbm, smoothstep, radialTexture, 
 import { createOutdoorShell } from './outdoor.js';
 import { createNav } from './nav.js';
 import { bakeStatic } from './batch.js';
-import { treeKinds } from '../content/models/flora.js';
+import { treeKinds, treeLods } from '../content/models/flora.js';
 import { createWolves } from '../content/actors/wolf.js';
 import { createShadows } from '../content/actors/shadowSoldier.js';
 import { createDeer } from '../content/actors/deer.js';
@@ -194,7 +194,7 @@ export function buildRegion(def, { quality = { foliage: 1, shadows: true, shadow
     const totalW = weights.reduce((s, [, w]) => s + w, 0);
     const pickKind = () => { let r = rng() * totalW; for (const [k, w] of weights) if ((r -= w) < 0) return k; return weights[0][0]; };
     const trees = [];
-    const target = Math.round((def.trees?.count ?? 500) * Math.max(0.5, quality.foliage));
+    const target = def.trees?.count ?? 500;   /* (as many trees on every preset — a place's woods are its look; low draws them lighter, below) */
     for (let i = 0; i < target * 6 && trees.length < target; i++) {
         const x = (rng() - 0.5) * SIZE * 0.96, z = (rng() - 0.5) * SIZE * 0.96, h = heightAt(x, z);
         if (h < WATER + 0.5 || h > 14 || reserved(x, z)) continue;
@@ -212,8 +212,9 @@ export function buildRegion(def, { quality = { foliage: 1, shadows: true, shadow
         const list = trees.filter(t => t.kind === kind);
         if (!list.length) continue;
         const Kd = K[kind];
-        const trunks = new THREE.InstancedMesh(Kd.trunk, flat(def.trees?.trunk?.[kind] ?? Kd.trunkColor), list.length);
-        const crowns = kind === 'dead' ? null : new THREE.InstancedMesh(Kd.crown, flat(0xffffff), list.length);
+        const lite = (quality.treeDetail ?? 2) === 0, L = treeLods();   // (low: a single crown and a plain trunk)
+        const trunks = new THREE.InstancedMesh(lite && L.LO_TRUNK[kind] ? L.LO_TRUNK[kind] : Kd.trunk, flat(def.trees?.trunk?.[kind] ?? Kd.trunkColor), list.length);
+        const crowns = kind === 'dead' ? null : new THREE.InstancedMesh(lite && L.MID[kind] ? L.MID[kind] : Kd.crown, flat(0xffffff), list.length);
         list.forEach((t, i) => {
             q.setFromAxisAngle(Y, t.rot);
             m4.compose(v.set(t.x, t.h - 0.1, t.z), q, sc.setScalar(t.s));
