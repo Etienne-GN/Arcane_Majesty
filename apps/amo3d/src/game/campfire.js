@@ -22,7 +22,7 @@ export const STATION_PROMPT = {
     boat: 'G — Board the boat',
     campfire: 'G — Cook or rest at the campfire', hearth: 'G — Cook at the hearth',
     bed: 'G — Sleep until morning', lever: 'G — Pull the lever', rune: 'G — Touch the rune stone', brazier: 'G — Light the brazier',
-    alchemy: 'G — Brew at the cauldron', workbench: 'G — Craft at the workbench', chest: 'G — Open the chest', gate: 'G — Touch the monolith', sign: 'G — Read', cairn: 'G — Touch the cairn', board: 'G — Read the bounty board', desk: 'G — Sit and write up the codex',
+    alchemy: 'G — Brew at the cauldron', workbench: 'G — Craft at the workbench', chest: 'G — Open the chest', gate: 'G — Touch the monolith', sign: 'G — Read', cairn: 'G — Touch the cairn', shrine: 'G — Pray at the shrine', board: 'G — Read the bounty board', desk: 'G — Sit and write up the codex',
 };
 const CSS = `
 #camp { position: fixed; inset: 0; z-index: 8; display: none; place-items: center; background: #05060acc;
