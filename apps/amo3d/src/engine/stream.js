@@ -19,6 +19,7 @@ import { treeKinds } from '../content/models/flora.js';
 import { coreOf, registerCore } from '../content/actors/enemyCore.js';
 
 const TILE = 128, VIEW = 6, BUDGET = 2, WATER = -2, SWIM_DEPTH = 1.35;
+const KIND_ORDER = ['pine', 'broad', 'birch', 'dead', 'palm', 'banana', 'cactus'];   // (the tree kinds a biome may grow: content/models/flora.js)
 const LOD = d => (d <= 1 ? 48 : d <= 3 ? 16 : 6);   // segments per tile edge by ring distance
 
 // The test continent: rolling land, a ridged mountain range, valleys, a coast all round (size × size metres).
@@ -454,20 +455,24 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         t.cheap = cheap; t.mid = mid;
         const rng = mulberry32(seed + t.tx * 7919 + t.tz * 104729);
         const x0 = t.tx * TILE - half, z0 = t.tz * TILE - half;
-        const byKind = { pine: [], broad: [], birch: [], dead: [] };
+        const byKind = Object.fromEntries(KIND_ORDER.map(k => [k, []]));
         const B = biomeAt ? biomeAt(x0 + TILE / 2, z0 + TILE / 2) : null;   // the tile's biome: how many trees, which kinds, their colours
-        const tries = Math.round(220 * Math.min(1.6, B ? B.density : 1)), kinds = B ? B.kinds : { pine: 0.4, broad: 0.6 };
-        const pick = (h, r) => { if (h > 18 && r < 0.6) return kinds.dead > 0.3 && r < kinds.dead ? 'dead' : 'pine'; let acc = 0; for (const k of ['pine', 'broad', 'birch', 'dead']) { acc += kinds[k] ?? 0; if (r < acc) return k; } return 'broad'; };
+        // (2026-12-06) a biome may grow denser woods (density up to 2.4, fewer clearings), trees higher up (its tree line:
+        // the snowy highlands' pines) and its own kinds (palms and bananas on the isles, cacti in the desert)
+        const tries = Math.round(220 * Math.min(2.4, B ? B.density : 1)), kinds = B ? B.kinds : { pine: 0.4, broad: 0.6 };
+        const treeLine = B?.treeLine ?? 38, clearing = B?.clearing ?? 0.5, alpine = !(kinds.palm || kinds.banana || kinds.cactus);
+        const pick = (h, r) => { if (alpine && h > 18 && r < 0.6) return kinds.dead > 0.3 && r < kinds.dead ? 'dead' : 'pine'; let acc = 0; for (const k of KIND_ORDER) { acc += kinds[k] ?? 0; if (r < acc) return k; } return 'broad'; };
         for (let i = 0; i < tries; i++) {
             const x = x0 + rng() * TILE, z = z0 + rng() * TILE, h = heightAt(x, z);
-            if (h < WATER + 1 || h > 38) continue;
-            if (fbm(x * 0.012 + 3, z * 0.012 + 9, 3) < 0.5) continue;   // woods and clearings
+            if (h < WATER + 1 || h > treeLine) continue;
+            if (fbm(x * 0.012 + 3, z * 0.012 + 9, 3) < clearing) continue;   // woods and clearings
+            if (B?.biome?.vegetation?.slopeMax && Math.abs(heightAt(x + 2, z) - h) + Math.abs(heightAt(x, z + 2) - h) > B.biome.vegetation.slopeMax) continue;   // (no trees on the canyons' walls)
             if (clearAt && clearAt(x, z)) continue;   // roads, a town's ground
             if (stamped(x, z, 1)) continue;   // a stamped place brings its own (the land's forest runs right up to its edge)
             if (nearForest(x, z)) continue;   // (round a place's forest the ring below plants instead)
             const kind = pick(h, rng());
             byKind[kind].push({ x, z, h, s: 0.8 + rng() * 0.6, r: rng() * 6.28, tint: rng() });
-            (t.treePts ??= []).push([x, z, kind === 'pine' || kind === 'dead']);   // (the minimap draws them)
+            (t.treePts ??= []).push([x, z, kind === 'pine' || kind === 'dead' || kind === 'cactus']);   // (the minimap draws them)
         }
         // a place's forest carries on past its edge: within 40 m, the land's trees as dense as the place's own there, thinning out
         for (const st of stamps) {
@@ -485,14 +490,14 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             }
         }
         if (cheap) {   // far: two batches only — cones (pines; dead trees in grey-brown) and rounds (broadleaves, birches)
-            const groups = { pine: [...byKind.pine.map(t2 => [t2, 'pine']), ...byKind.dead.map(t2 => [t2, 'dead'])], broad: [...byKind.broad.map(t2 => [t2, 'broad']), ...byKind.birch.map(t2 => [t2, 'birch'])] };
+            const groups = { pine: [...byKind.pine.map(t2 => [t2, 'pine']), ...byKind.dead.map(t2 => [t2, 'dead']), ...byKind.cactus.map(t2 => [t2, 'cactus'])], broad: [...byKind.broad.map(t2 => [t2, 'broad']), ...byKind.birch.map(t2 => [t2, 'birch']), ...byKind.palm.map(t2 => [t2, 'palm']), ...byKind.banana.map(t2 => [t2, 'banana'])] };
             for (const [g, list] of Object.entries(groups)) {
                 if (!list.length) continue;
                 const im = new THREE.InstancedMesh(CHEAP[g], flat(0xffffff), list.length);
                 list.forEach(([tr, kind], i) => {
-                    q.setFromAxisAngle(Y, tr.r); m4.compose(v.set(tr.x, tr.h - 0.1, tr.z), q, sc.setScalar(tr.s * (kind === 'dead' ? 0.7 : 1))); im.setMatrixAt(i, m4);
+                    q.setFromAxisAngle(Y, tr.r); m4.compose(v.set(tr.x, tr.h - 0.1, tr.z), q, sc.setScalar(tr.s * (kind === 'dead' || kind === 'cactus' ? 0.7 : kind === 'banana' ? 0.6 : 1))); im.setMatrixAt(i, m4);
                     const tc = B?.colors?.[kind];
-                    im.setColorAt(i, kind === 'dead' ? col.setHex(0x4a4038) : tc ? col.set(tc) : kind === 'pine' ? col.setHSL(0.33, 0.4, 0.18 + tr.tint * 0.06) : kind === 'birch' ? col.setHSL(0.2, 0.5, 0.36) : col.setHSL(0.25 + tr.tint * 0.05, 0.45, 0.25));
+                    im.setColorAt(i, kind === 'dead' ? col.setHex(0x4a4038) : kind === 'cactus' ? col.setHex(0x4e7a3a) : tc ? col.set(tc) : kind === 'pine' ? col.setHSL(0.33, 0.4, 0.18 + tr.tint * 0.06) : kind === 'birch' ? col.setHSL(0.2, 0.5, 0.36) : col.setHSL(0.25 + tr.tint * 0.05, 0.45, 0.25));
                     t.colliders.push({ x: tr.x, z: tr.z, r: K[kind].r * tr.s, kind: 'wall', y0: tr.h - 0.5, y1: tr.h + 5 * tr.s });
                 });
                 im.userData.dynamic = true; scene.add(im); t.trees.push(im);
@@ -501,7 +506,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         }
         for (const [kind, list] of Object.entries(byKind)) {
             if (!list.length) continue;
-            const Kd = K[kind], cheapGeo = CHEAP[kind === 'birch' ? 'broad' : kind === 'dead' ? null : kind], noCrown = kind === 'dead';
+            const Kd = K[kind], noCrown = !Kd.crown.attributes.position;
             const trunks = cheap && !noCrown ? null : new THREE.InstancedMesh(Kd.trunk, flat(B?.trunk?.[kind] ?? Kd.trunkColor), list.length), crowns = noCrown ? null : new THREE.InstancedMesh(mid && MID[kind] ? MID[kind] : Kd.crown, flat(0xffffff), list.length);
             const tint = B?.colors?.[kind] ? new THREE.Color(B.colors[kind]) : null;
             list.forEach((tr, i) => {

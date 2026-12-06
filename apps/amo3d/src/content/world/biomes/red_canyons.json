@@ -1,0 +1,71 @@
+{
+  "id": "red_canyons",
+  "name": "Red Canyons",
+  "description": "Terraced mesas of banded red rock round the Sanguine Vaults, cut by canyons where the roads and a river run; needles of stone, scrub on the shelves (2026-12-06; working name, pending the canon check).",
+  "radius": 900,
+  "palette": {
+    "grassA": "#b88456",
+    "grassB": "#c49060",
+    "rock": "#a4502e",
+    "dirt": "#b07a4a"
+  },
+  "vegetation": {
+    "density": 0.3,
+    "clearing": 0.5,
+    "slopeMax": 2.2,
+    "kinds": {
+      "dead": 0.45,
+      "pine": 0.25,
+      "cactus": 0.3
+    },
+    "colors": {
+      "pine": "#4a5a32"
+    },
+    "trunk": {
+      "dead": "#6a5040"
+    }
+  },
+  "creatures": [
+    "scout",
+    "skeleton_archer",
+    "spider_orange",
+    "spider_red",
+    "crag_fiend",
+    "cinder_hawk",
+    "ash_crawler"
+  ],
+  "mood": {
+    "fog": "#d8a888",
+    "fogNear": 100,
+    "fogFar": 760,
+    "fogMix": 0.45,
+    "light": 1.1,
+    "nightFloor": 0.45
+  },
+  "wildlife": [
+    [
+      "vulture",
+      3
+    ],
+    [
+      "goat",
+      2
+    ],
+    [
+      "llama",
+      2
+    ],
+    [
+      "snake",
+      2
+    ],
+    [
+      "ember_lizard",
+      1
+    ],
+    [
+      "crow",
+      1
+    ]
+  ]
+}

@@ -18,6 +18,8 @@ const ELDORIA = [
     ['Inferno Labyrinth', 41], ['Ruins of Eldoria', 43], ['The Ancient Door', 44],
 ].map(([n, l]) => [at(n), l]).filter(([p]) => p);
 const ISLES = [[4125, 2231], 25];   // the Sunward Isles (ARCHIPELAGO in eldoria.js)
+// the lands of landforms.js (2026-12-06): Coldhearth and the Frost Highlands, the Sand Wastes, the Red Canyons, the Deepwoods
+const LANDS = [[[-2560, -1990], 22], [[-2900, -2400], 27], [[-1500, 1150], 19], [[300, 1450], 26], [[-2350, 2250], 24], [[2700, -700], 16]];
 const NYTHORIA = [
     ['The Crossroads', 3], ['Lake Aethera', 18], ['The Citadel of Thaloria', 25], ['Thaloria', 22], ['Iron Hollow', 28], ['Whisper-Wood', 30],
     ['The Great Rift', 43], ['The Obsidian Gate', 36], ['Inferno Labyrinth', 48], ['Fire Gate', 45], ['Ruins of Eldoria', 46], ['Graywatch', 34], ['Port Silver', 24], ['The Emerald Fields', 12],
@@ -30,7 +32,7 @@ function blend(list, R = 450) {
         return Math.max(1, Math.min(50, Math.round(s / w)));
     };
 }
-export const levelAtEldoria = blend([...ELDORIA, ISLES]);
+export const levelAtEldoria = blend([...ELDORIA, ISLES, ...LANDS]);
 export const levelAtNythoria = blend(NYTHORIA);
 
 // A creature's stats at a level: its type keeps its character (a wolf stays a wolf), scaled from its natural level

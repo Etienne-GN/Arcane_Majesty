@@ -1,52 +1,68 @@
 {
   "id": "sunward_isles",
   "name": "Sunward Isles",
-  "description": "The archipelago off the south-east: bright sea meadows, pale sand beaches, broadleaf and birch woods on the bigger islands, rock where they rise steeply from the sea.",
+  "description": "The archipelago off the south-east, tropical: wide beaches of pale sand, coconut palms and banana groves, bright green hills (2026-12-06, the user: a beachy/islands zone with sands and banana trees).",
   "radius": 900,
   "palette": {
-    "grassA": "#6e9a4c",
-    "grassB": "#9ab862",
-    "rock": "#8a8478",
-    "dirt": "#b8a478"
+    "grassA": "#5ea83e",
+    "grassB": "#86c24e",
+    "rock": "#9a8e7a",
+    "dirt": "#d8c8a0"
   },
   "vegetation": {
-    "density": 0.85,
+    "density": 1.3,
+    "clearing": 0.42,
     "kinds": {
-      "broad": 0.55,
-      "birch": 0.3,
-      "pine": 0.15
+      "palm": 0.55,
+      "banana": 0.35,
+      "broad": 0.1
+    },
+    "colors": {
+      "palm": "#3e8a34",
+      "banana": "#56a23c",
+      "broad": "#3e7a2e"
+    },
+    "trunk": {
+      "palm": "#9a7e56"
     }
   },
   "creatures": [
-    "spider_yellow"
+    "spider_yellow",
+    "spider_pink",
+    "vine_horror",
+    "bog_lurker"
   ],
   "mood": {
-    "fog": "#d0dce4",
-    "fogNear": 140,
-    "fogFar": 820,
-    "fogMix": 0.35,
-    "light": 1.08,
+    "fog": "#d8ecf0",
+    "fogNear": 160,
+    "fogFar": 900,
+    "fogMix": 0.3,
+    "light": 1.15,
     "nightFloor": 0.5
   },
   "wildlife": [
     [
-      "crow",
-      3
-    ],
-    [
-      "rabbit",
-      2
-    ],
-    [
-      "lion",
+      "crocodile",
       1
     ],
     [
-      "lioness",
+      "bird_white",
+      3
+    ],
+    [
+      "heron",
       2
     ],
     [
-      "bird_white",
+      "giant_frog",
+      1
+    ],
+    [
+      "snake",
+      1
+    ],
+    [
+      "bird_bluejay",
       2
     ]
   ]

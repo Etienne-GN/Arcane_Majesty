@@ -414,3 +414,12 @@ Game-side only (`origin: "game"` when synced); nothing written to the DB. Each n
 - [ ] Creature names new to the 3D game (some from amo's data): the ten small spiders (Moss, Bark, Blood, Frost, Ash, Sun, Ember, Bloom, Bone, Shadow Spider), the Brigand Scout, the Hollow Cat, the Void Fox, the Plague Heron, the Ash Vulture, the Rot Frog, the Ember Lizard, the Blight Moth, the corrupted elk/deer/boar/rabbit.
 - [ ] Clothing flavour: "the herders of the Emerald Fields" favour a plaid kilt (items.js `plaid_kilt`); "the Summit road" fur cloak.
 
+
+## ☐ Pending — the new lands of 2026-12-06 (game-only, not yet canon-checked)
+The user asked for distinct biomes: a snowy highland with a village, a desert, canyons, dense forests, tropical isles (apps/amo3d/src/content/world/landforms.js). Working names, game-side only (`origin: "game"` when synced); nothing written to the DB.
+- [ ] **The Frost Highlands** — snowy terraces under a ring of peaks NW of Lake Aethera; a river falls off both terraces into the lake.
+- [ ] **Coldhearth** — the highlands' village (regions/coldhearth.json): the Banked Ember (inn), a smithy, a furrier, the cold chapel (its bell rung in blizzards), the watch-house; Old Brenna, Hunter Joss, Watch-sergeant Hale.
+- [ ] **The Sand Wastes** — dunes on the Crossroads–Duskmeet road, with an oasis.
+- [ ] **The Red Canyons** — mesas round the Sanguine Vaults (the Vaults' own lore unchanged: their gatehouse now stands on a canyon floor).
+- [ ] **Deepwood** — the dense forests round Whisper-Wood and east of the glade.
+- [ ] The Sunward Isles made tropical (palms, banana trees): check against any lore of their climate.

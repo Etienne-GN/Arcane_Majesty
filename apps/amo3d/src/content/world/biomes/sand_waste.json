@@ -1,0 +1,63 @@
+{
+  "id": "sand_waste",
+  "name": "Sand Wastes",
+  "description": "Dunes on the Duskmeet road: long crescents of pale sand, flat-topped buttes, cacti and bleached dead trees, an oasis among palms (2026-12-06; working name, pending the canon check).",
+  "radius": 760,
+  "palette": {
+    "grassA": "#d8b87c",
+    "grassB": "#e2c48a",
+    "rock": "#b0703e",
+    "dirt": "#c8a46a"
+  },
+  "vegetation": {
+    "density": 0.2,
+    "clearing": 0.45,
+    "kinds": {
+      "cactus": 0.75,
+      "dead": 0.25
+    },
+    "trunk": {
+      "dead": "#8a7a66"
+    }
+  },
+  "creatures": [
+    "spider_yellow",
+    "ash_crawler",
+    "scout",
+    "cinder_hawk"
+  ],
+  "mood": {
+    "fog": "#e8d8b8",
+    "fogNear": 120,
+    "fogFar": 900,
+    "fogMix": 0.4,
+    "light": 1.2,
+    "nightFloor": 0.45
+  },
+  "wildlife": [
+    [
+      "snake",
+      3
+    ],
+    [
+      "vulture",
+      2
+    ],
+    [
+      "fire_lizard",
+      2
+    ],
+    [
+      "lion",
+      1
+    ],
+    [
+      "lioness",
+      1
+    ],
+    [
+      "rat",
+      1
+    ]
+  ]
+}

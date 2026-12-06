@@ -22,7 +22,8 @@
   "inferno_labyrinth": "inferno",
   "ruins_of_eldoria": "ruined_moor",
   "the_crossroads": "temperate_meadow",
-  "new_ravenspire": "scarland_heath"
+  "new_ravenspire": "scarland_heath",
+  "coldhearth": "frost_highlands"
  },
  "zones": [
   {
@@ -41,7 +42,8 @@
    "x": 4125,
    "z": 2231,
    "r": 1100,
-   "biome": "sunward_isles"
+   "biome": "sunward_isles",
+   "edge": "strong"
   },
   {
    "x": 2480,
@@ -80,6 +82,53 @@
    "z": 2172,
    "r": 480,
    "biome": "rift_scar"
+  },
+  {
+   "x": -2700,
+   "z": -2150,
+   "r": 1250,
+   "biome": "frost_highlands",
+   "edge": "strong",
+   "note": "Frost Highlands (landforms.js)"
+  },
+  {
+   "x": -1500,
+   "z": 1150,
+   "r": 800,
+   "biome": "sand_waste",
+   "edge": "strong",
+   "note": "Sand Wastes"
+  },
+  {
+   "x": -1290,
+   "z": 1390,
+   "r": 150,
+   "biome": "oasis",
+   "note": "the oasis"
+  },
+  {
+   "x": 300,
+   "z": 1450,
+   "r": 960,
+   "biome": "red_canyons",
+   "edge": "strong",
+   "note": "Red Canyons"
+  },
+  {
+   "x": -2350,
+   "z": 2250,
+   "r": 780,
+   "biome": "deep_forest",
+   "edge": "strong",
+   "note": "Deepwood round Whisper-Wood"
+  },
+  {
+   "x": 2700,
+   "z": -700,
+   "r": 650,
+   "biome": "deep_forest",
+   "edge": "strong",
+   "note": "Deepwood east of the glade"
   }
  ]
 }

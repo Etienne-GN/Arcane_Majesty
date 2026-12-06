@@ -27,6 +27,7 @@ import { createBeasts, NAMES as BEAST_NAMES } from '../actors/beast.js';
 import { buildRegion, regionHeight, buildArch } from '../../engine/region.js';
 import { settings } from '../../engine/settings.js';
 import * as THREE from 'three';
+import { shapeLands, landColor, riverProfiles, carveRivers, nearestRiver, VILLAGE, VILLAGE_ROAD, HIGHLANDS } from './landforms.js';
 // A region joins the open world without the square wall of hills that hid its old map's edge (its terrain.rim).
 const noRim = d => ({ ...d, terrain: { ...(d.terrain ?? {}), rim: 0 } });
 const REGION_DEFS = Object.fromEntries(Object.values(import.meta.glob('../regions/*.json', { eager: true, import: 'default' })).map(d => [d.id, d]));
@@ -65,6 +66,7 @@ function riverThroughGorge(pts) {
     const i = pts.findIndex(([x, z]) => Math.abs(x - 1292) < 2 && Math.abs(z + 2092) < 2);
     return i < 0 ? pts : [...pts.slice(0, i + 1), [1150, -2086], ...pts.slice(i + 1)];
 }
+const SUMMIT_HORNS = [], landTmp = new THREE.Color();   // (filled below, once the pass is known)
 const RIDGE = feat('ranges', /Summit/).world, FIREMT = feat('ranges', /Fire Gate/).world, RIVER = smoothCourse(riverThroughGorge(feat('rivers', /gorge/).world));
 // The river's distance, fast: its segments bucketed in 64 m cells (it is hundreds of points once smoothed).
 const RIV_GRID = new Map(), RIV_CELL = 64, RIV_REACH = 260;
@@ -79,7 +81,7 @@ function riverDist(x, z) {
     for (const i of list) { const [ax, az] = RIVER[i], [bx, bz] = RIVER[i + 1], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t)); }
     return best;
 }
-const COAST = LAYOUT.features.coast.world, ROADS = LAYOUT.features.roads.map(r => r.world);
+const COAST = LAYOUT.features.coast.world, ROADS = [...LAYOUT.features.roads.map(r => r.world), VILLAGE_ROAD];   // (+ the way up to the highland village: landforms.js)
 const SANCT = place('Sylvan Sanctuary'), CITY = place('Thaloria'), CITADEL = place('The Citadel of Thaloria'), GLADE = place("Thaloria Glade (Eldrin's Tower's vale)"), PASS = place('Summit of Despair'), FIRE = place('Fire Gate');
 // The glade's range (offsets from the vale, metres): [x, z, height, radius]. The city lies north-west (~870 m); the road
 // leaves south.
@@ -92,13 +94,14 @@ function gladeRoadDist(x, z) {
     return GLADE_ROAD.length ? polyDist(GLADE_ROAD, x, z) : Infinity;
 }
 const LAB = place('Inferno Labyrinth'), RUINS = place('Ruins of Eldoria');
+SUMMIT_HORNS.push([PASS.x - 330, PASS.z - 140, 340, 330], [PASS.x + 300, PASS.z - 160, 300, 280], [PASS.x - 640, PASS.z - 110, 240, 260]);   // [x, z, height, radius]: west horn, east horn, a lesser western summit
 // 1 along the straight way from a to b (beyond a's footprint), fading over w metres to its sides.
 function gorgeMask(a, b, x, z, w) {
     const dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L;
     const along = (x - a.x) * ux + (z - a.z) * uz, lat = Math.abs(-(x - a.x) * uz + (z - a.z) * ux);
     return along > 0 && along < L ? smooth(w * 1.8, w, lat) : 0;
 }
-const WEST_PEAKS = [[850, -2390, 230, 330], [1010, -2530, 290, 360], [760, -2240, 170, 280], [1160, -2470, 200, 300], [640, -2420, 190, 260]];   // [x, z, height, radius]
+const WEST_PEAKS = [[850, -2390, 300, 360], [1010, -2530, 380, 400], [760, -2240, 220, 300], [1160, -2470, 260, 320], [640, -2420, 250, 290]];   // (×1.3, 2026-12-06)   // [x, z, height, radius]
 // Lake Aethera, the great lake (asked 2026-11-20: big, islands, a marsh, a beach): ~1.2 km across, south-west of the
 // Lake Aethera place (which sits on its north-east shore where the river comes in). A wandering shore; deep in the
 // middle; islands (the Sunken Temple's on the east); a reed marsh on the west shore; a sandy beach on the south-east.
@@ -208,7 +211,11 @@ function coastX(z) {
     return z < COAST[0][1] ? COAST[0][0] : COAST[COAST.length - 1][0];
 }
 
-export function eldoriaHeight(x, z) {
+// The land with every landform (landHeight), then the highland rivers carved into it (their surfaces come from the land:
+// landforms.js riverProfiles).
+export function eldoriaHeight(x, z) { const h = landHeight(x, z); return carveRivers(riverProfiles(landHeight), h, x, z); }
+export const highlandRivers = () => riverProfiles(landHeight);   // (for the checks)
+function landHeight(x, z) {
     // gentle land
     // the land between places: broad swells; in some country ridged chains of foothills with valleys between, in other
     // country open plains (a slow mask decides which); rolling ground; the small unevenness underfoot
@@ -218,14 +225,16 @@ export function eldoriaHeight(x, z) {
     // roads follow valleys: within ~150 m of a road the foothills and the rolling ground ease off (the land shaped round
     // the way people travel, so a road never has to climb over a crest)
     const vale = smooth(160, 35, roadNear(x, z));
-    const chains = Math.pow(1 - Math.abs(N(fbm(x * 0.0042 + 11, z * 0.0042 + 3, 4)) * 2 - 1), 2.2) * 38 * hilly * (1 - 0.9 * vale);
-    let h = 4 + N(fbm(x * 0.0011, z * 0.0011, 4)) * 22 + chains + (N(fbm(x * 0.0025, z * 0.0025, 3)) - 0.5) * 18 * (1 - 0.7 * vale) + (fbm(x * 0.02, z * 0.02, 2) - 0.5) * 3;
+    const chains = Math.pow(1 - Math.abs(N(fbm(x * 0.0042 + 11, z * 0.0042 + 3, 4)) * 2 - 1), 2.2) * 52 * hilly * (1 - 0.9 * vale);   // (38 → 52 m, 2026-12-06: more relief)
+    let h = 4 + N(fbm(x * 0.0011, z * 0.0011, 4)) * 30 + chains + (N(fbm(x * 0.0025, z * 0.0025, 3)) - 0.5) * 18 * (1 - 0.7 * vale) + (fbm(x * 0.02, z * 0.02, 2) - 0.5) * 3;
     // the Summit's ridge, rugged, its pass dipping at the Summit
     const dR = polyDist(RIDGE, x, z);
     if (dR < 900) {
         const rug = 0.75 + 0.5 * Math.pow(1 - Math.abs(fbm(x * 0.004 + 7, z * 0.004 - 3, 3) * 2 - 1), 2);
-        let r = 108 * Math.exp(-Math.pow(dR / 210, 2)) * rug;
-        r *= 1 - 0.74 * Math.exp(-Math.pow(Math.hypot(x - PASS.x, (z - (PASS.z - 100)) * 1.3) / 230, 2));   // the pass: the ridge dips to meet the Summit's own mountain (its map, stamped) where the trail crosses the crest
+        let r = 150 * Math.exp(-Math.pow(dR / 230, 2)) * rug;   // (108 → 150 m, 2026-12-06: "make the Summit of Despair huge")
+        r *= 1 - 0.8 * Math.exp(-Math.pow(Math.hypot(x - PASS.x, (z - (PASS.z - 100)) * 1.3) / 230, 2));   // the pass: the ridge dips to meet the Summit's own mountain (its map, stamped) where the trail crosses the crest
+        // the massif's great horns either side of the pass, towering over the trail (the trail itself keeps its mountain)
+        for (const [px, pz, ph, pr] of SUMMIT_HORNS) { const d = Math.hypot(x - px, z - pz); if (d < pr) r = Math.max(r, ph * Math.pow(1 - d / pr, 1.45) * (0.8 + 0.4 * rug)); }
         h = Math.max(h, h * 0.4 + r);
     }
     // the Fire Gate's mountain
@@ -290,6 +299,8 @@ export function eldoriaHeight(x, z) {
         const d = Math.hypot(x - px, z - pz);
         if (d < pr) { const crag = 0.75 + 0.5 * Math.pow(1 - Math.abs(fbm(x * 0.012 + px, z * 0.012 + pz, 3) * 2 - 1), 2); h = Math.max(h, h + ph * Math.pow(1 - d / pr, 1.7) * crag); }
     }
+    // the lands (landforms.js): the Frost Highlands, the Middle Range, the Sand Wastes, the Red Canyons
+    h = shapeLands(h, x, z, roadNear(x, z));
     // Lake Aethera: the lake bed, the shore graded to it (a sandy beach, a reed marsh of pools and mud), its islands
     { const L = lakeInfo(x, z);
       if (L.inside > -260) {
@@ -328,10 +339,10 @@ export function eldoriaHeight(x, z) {
     { const foot = westFoot(z);
       if (x < foot + 50) {
           const crestX = foot - 420, rugW = 0.7 + 0.6 * Math.pow(1 - Math.abs(fbm(x * 0.006 - 57, z * 0.006 + 83, 3) * 2 - 1), 2);
-          const crestH = 58 + 92 * Math.pow(N(fbm(z * 0.0021 + 11, x * 0.0004 - 4, 3)), 1.6);   // summits up to ~150 m, saddles ~60 m
+          const crestH = 80 + 200 * Math.pow(N(fbm(z * 0.0021 + 11, x * 0.0004 - 4, 3)), 1.6);   // summits up to ~280 m, saddles ~80 m (2026-12-06: bigger mountains)
           const ridge = crestH * Math.exp(-Math.pow((x - crestX) / 290, 2)) * rugW;
           const hills = 26 * smooth(foot + 50, foot - 260, x) * (0.7 + 0.6 * fbm(x * 0.01, z * 0.01, 2));
-          const beyond = x < crestX ? 48 * smooth(crestX, crestX - 400, x) * (0.8 + 0.4 * fbm(x * 0.004, z * 0.004, 2)) : 0;
+          const beyond = x < crestX ? 75 * smooth(crestX, crestX - 400, x) * (0.8 + 0.4 * fbm(x * 0.004, z * 0.004, 2)) : 0;
           h = Math.max(h, h + (Math.max(ridge, hills, beyond) - h) * smooth(foot + 50, foot - 200, x));
       } }
     // the continent's coast: the ocean beyond it (cliffs where the land is high, beaches where it is low); the islands
@@ -339,7 +350,8 @@ export function eldoriaHeight(x, z) {
       if (d > R - 220) h = h + (WATER - 14 - h) * smooth(R - 160, R + 70, d);
       if (Math.hypot(x - ARCHI.c.x, z - ARCHI.c.z) < 1200) for (const I of ARCHI.isles) {
           const di = Math.hypot(x - I.x, z - I.z), w = I.r * (1 + 0.22 * Math.sin(Math.atan2(z - I.z, x - I.x) * 3 + I.x * 0.01) + 0.1 * Math.sin(Math.atan2(z - I.z, x - I.x) * 7));
-          if (di < w * 1.4) h = Math.max(h, WATER - 3 + (I.h + 3) * Math.pow(Math.max(0, 1 - di / (w * 1.4)), 1.25) * (0.8 + 0.4 * fbm(x * 0.03, z * 0.03, 2)));
+          if (di < w * 1.4) { const u = 1 - di / (w * 1.4);   // (2026-12-06: tropical isles) a shallow shelf, a wide beach of pale sand, then the island's hill
+              h = Math.max(h, WATER - 4 + 4.9 * smooth(0, 0.2, u) + 0.5 * smooth(0.2, 0.34, u) + I.h * Math.pow(smooth(0.3, 1, u), 1.3) * (0.8 + 0.4 * fbm(x * 0.03, z * 0.03, 2))); }
       } }
     // the north: high mountains where the land runs on beyond the world (the old straight east coast and south edge are
     // gone: the coast above replaces them)
@@ -348,10 +360,10 @@ export function eldoriaHeight(x, z) {
     { const foot = northFoot(x);   // a wandering foot, kept clear of every place
       if (z < foot + 50) {
           const crestZ = foot - 420, rugN = 0.7 + 0.6 * Math.pow(1 - Math.abs(fbm(x * 0.006 + 91, z * 0.006 - 41, 3) * 2 - 1), 2);
-          const crestH = 62 + 98 * Math.pow(N(fbm(x * 0.0021 - 7, z * 0.0004 + 19, 3)), 1.6);   // summits up to ~160 m, saddles ~62 m
+          const crestH = 90 + 230 * Math.pow(N(fbm(x * 0.0021 - 7, z * 0.0004 + 19, 3)), 1.6);   // summits up to ~320 m, saddles ~90 m (2026-12-06: bigger mountains)
           const ridge = crestH * Math.exp(-Math.pow((z - crestZ) / 300, 2)) * rugN;
           const hills = 26 * smooth(foot + 50, foot - 260, z) * (0.7 + 0.6 * fbm(x * 0.01 + 5, z * 0.01, 2));
-          const beyond = z < crestZ ? 50 * smooth(crestZ, crestZ - 400, z) * (0.8 + 0.4 * fbm(x * 0.004 + 3, z * 0.004, 2)) : 0;
+          const beyond = z < crestZ ? 80 * smooth(crestZ, crestZ - 400, z) * (0.8 + 0.4 * fbm(x * 0.004 + 3, z * 0.004, 2)) : 0;
           h = Math.max(h, h + (Math.max(ridge, hills, beyond) - h) * smooth(foot + 50, foot - 200, z));
       } }
     return h;
@@ -460,7 +472,7 @@ const STORY = [
     { id: 'ruins_of_eldoria', name: 'Ruins of Eldoria', ways: [{ to: () => place('Inferno Labyrinth') }] },
 ];
 // Every exit that led from one of these places to another of them is gone in the open world: you walk there.
-const IN_WORLD = ['outdoor', 'thaloria', 'east_road', 'the_summit', 'sylvan_sanctuary', 'thaloria_lower', 'citadel_plateau', 'summit_of_despair', 'whisper_wood', 'the_crossroads', 'iron_hollow', 'duskmeet', 'graywatch', 'lake_aethera', 'port_silver', 'emerald_fields', 'new_ravenspire', 'fire_gate', 'inferno_labyrinth', 'ruins_of_eldoria'];
+const IN_WORLD = ['coldhearth', 'outdoor', 'thaloria', 'east_road', 'the_summit', 'sylvan_sanctuary', 'thaloria_lower', 'citadel_plateau', 'summit_of_despair', 'whisper_wood', 'the_crossroads', 'iron_hollow', 'duskmeet', 'graywatch', 'lake_aethera', 'port_silver', 'emerald_fields', 'new_ravenspire', 'fire_gate', 'inferno_labyrinth', 'ruins_of_eldoria'];
 export function makeStamps(quality) {
     // Thaloria: the scholar-city on its hill (content/thaloriaCity.js, from the plan), the gorge on its north side.
     const out = [prepStamp({ id: 'thaloria', map: createThaloriaCity({ quality }), ox: CITY.x, oy: 2, oz: CITY.z, rect: [-188, -126, 188, 262], drop: new Set(IN_WORLD), round: 3.2, wobble: 0.04 })];   // (a walled city: a squarer outline, still no sharp corner)
@@ -536,6 +548,11 @@ export function makeStamps(quality) {
             out.push(prepStamp({ id, make: () => buildRegion(DEF, { quality }), heightAt: H, ox: at.x, oy, oz: at.z, rect, drop: new Set(IN_WORLD), blend: 100 }));   // (a wider ring: its banks gentle where it meets the land)
         } catch (e) { console.warn('[eldoria] stamp failed', id, e); }
     }
+    // Coldhearth (2026-12-06): the Frost Highlands' village, on the upper terrace (landforms.js) — game-only
+    try {
+        const DEF = noRim(REGION_DEFS.coldhearth), H = regionHeight(DEF), H0 = H(0, 0), half = (REGION_DEFS.coldhearth.half ?? 64) - 6;
+        out.push(prepStamp({ id: 'coldhearth', make: () => buildRegion(DEF, { quality }), heightAt: H, ox: VILLAGE.x, oy: eldoriaHeight(VILLAGE.x, VILLAGE.z) - H0, oz: VILLAGE.z, rect: [-half, -half, half, half], drop: new Set(IN_WORLD), blend: 100 }));
+    } catch (e) { console.warn('[eldoria] stamp failed', 'coldhearth', e); }
     const more = [
         // [id, build, where, rect (cropped inside the old map's border walls), dropped exits, anchor: the local point set
         //  at the land's height]
@@ -569,21 +586,25 @@ export function makeBiomes(stamps, BIOME_MAP = BIOME_MAP_E) {   // (a world's bi
     const mk = (b, x, z, core, R) => ({ b, x, z, core, R, gA: new THREE.Color(b.palette.grassA), gB: new THREE.Color(b.palette.grassB), rock: new THREE.Color(b.palette.rock), fog: new THREE.Color(b.mood.fog) });
     const srcs = [];
     for (const st of stamps) { const b = BIOMES[BIOME_MAP.places?.[st.id]]; if (b) srcs.push(mk(b, st.cx, st.cz, Math.min(st.ha, st.hb) * 0.9, b.radius ?? 600)); }
-    for (const zn of BIOME_MAP.zones ?? []) { const b = BIOMES[zn.biome]; if (b) srcs.push(mk(b, zn.x, zn.z, zn.r * 0.6, zn.r)); }
+    // (a zone with "edge": strong rules its own land fully — no meadow trees in its snow or sand — and gives way to its
+    // neighbours over a wide band; its outline wanders, never a circle. Distinct lands, no line between them.)
+    for (const zn of BIOME_MAP.zones ?? []) { const b = BIOMES[zn.biome]; if (b) srcs.push(zn.edge === 'strong' ? { ...mk(b, zn.x, zn.z, zn.r * 0.62, zn.r * 0.7), wob: zn.r * 0.2 } : mk(b, zn.x, zn.z, zn.r * 0.6, zn.r)); }
     const baseB = BIOMES[BIOME_MAP.base] ?? Object.values(BIOMES)[0], base = mk(baseB, 0, 0, 0, 1), baseW = BIOME_MAP.baseWeight ?? 0.18;
     const cache = new Map(), CELL = 24;
     function at(cx, cz) {
         const key = cx + ',' + cz; let r = cache.get(key); if (r) return r;
         const x = cx * CELL, z = cz * CELL, ws = [[base, baseW]];
-        for (const s0 of srcs) { const d = Math.max(0, Math.hypot(x - s0.x, z - s0.z) - s0.core); if (d < s0.R * 1.6) ws.push([s0, Math.exp(-2.5 * (d / s0.R) ** 2)]); }
+        let sharp = 0;   // (inside a strong zone the map's base biome gives way: no meadow trees in the snow)
+        for (const s0 of srcs) { const d = Math.max(0, Math.hypot(x - s0.x, z - s0.z) - s0.core + (s0.wob ? (fbm(x * 0.0022 + s0.x * 0.001, z * 0.0022, 2) - 0.5) * 2 * s0.wob - s0.wob * 0.9 * (0.17 * Math.sin(3 * Math.atan2(z - s0.z, x - s0.x) + s0.x * 0.001) + 0.1 * Math.sin(5 * Math.atan2(z - s0.z, x - s0.x) + 1.3 + s0.z * 0.001)) / 0.2 : 0)); if (d < s0.R * 1.6) { const e = Math.exp(-2.5 * (d / s0.R) ** 2); ws.push([s0, e * (s0.wob ? 2.5 : 1)]); if (s0.wob) sharp = Math.max(sharp, e); } }
+        ws[0][1] = baseW * (1 - sharp);
         const tot = ws.reduce((a, w) => a + w[1], 0);
-        r = { gA: new THREE.Color(0, 0, 0), gB: new THREE.Color(0, 0, 0), rock: new THREE.Color(0, 0, 0), fogC: new THREE.Color(0, 0, 0), density: 0, kinds: {}, mood: { fogNear: 0, fogFar: 0, fogMix: 0, light: 0, nightFloor: 0 } };
+        r = { gA: new THREE.Color(0, 0, 0), gB: new THREE.Color(0, 0, 0), rock: new THREE.Color(0, 0, 0), fogC: new THREE.Color(0, 0, 0), density: 0, treeLine: 0, clearing: 0, kinds: {}, mood: { fogNear: 0, fogFar: 0, fogMix: 0, light: 0, nightFloor: 0 } };
         let top = null, tw = 0;
         for (const [s0, w0] of ws) {
             const w = w0 / tot, B = s0.b;
             for (const k of ['gA', 'gB', 'rock']) { r[k].r += s0[k].r * w; r[k].g += s0[k].g * w; r[k].b += s0[k].b * w; }
             r.fogC.r += s0.fog.r * w; r.fogC.g += s0.fog.g * w; r.fogC.b += s0.fog.b * w;
-            r.density += (B.vegetation?.density ?? 1) * w;
+            r.density += (B.vegetation?.density ?? 1) * w; r.treeLine += (B.vegetation?.treeLine ?? 38) * w; r.clearing += (B.vegetation?.clearing ?? 0.5) * w;
             for (const [k, v] of Object.entries(B.vegetation?.kinds ?? {})) r.kinds[k] = (r.kinds[k] ?? 0) + v * w;
             for (const k of Object.keys(r.mood)) r.mood[k] += (B.mood?.[k] ?? baseB.mood[k]) * w;
             if (w > tw) { tw = w; top = B; }
@@ -617,6 +638,7 @@ export function createEldoriaWorld({ quality } = {}) {
     const FIELDS_AT = place('The Emerald Fields');
     BUILT_HERE.add('The Sunken Temple'); BUILT_HERE.add('Sanguine Vaults');
     const places = LAYOUT.places.map(p => { const f = BUILT_IN_FIELDS[p.name]; return { name: p.name, x: f ? FIELDS_AT.x + f[0] : p.world[0], z: f ? FIELDS_AT.z + f[1] : p.world[1], noMarker: BUILT_HERE.has(p.name) }; });
+    places.push({ name: 'Coldhearth', x: VILLAGE.x, z: VILLAGE.z });   // (game-only places, not in the lore DB's layout)
     const toCity = Math.atan2(CITY.x - GLADE.x, CITY.z - GLADE.z);
     const gl = stamps.find(st => st.id === 'outdoor'), gs = gl?.map.spawns?.start;
     const gladeStart = gs ? { ...gs, x: gs.x + gl.ox, z: gs.z + gl.oz } : null;   // the glade's own arrival point
@@ -642,7 +664,7 @@ export function createEldoriaWorld({ quality } = {}) {
             return [];
         },
         chart: { pxPerM: 0.04, tileM: 4, detail: true, baked: 'eldoria', biomeLabels: biomeLabels(stamps), groundAt: (x, z) => (roadDist(x, z) < 6 ? 'road' : null) },
-        clearAt: (x, z) => roadDist(x, z) < 5 || Math.hypot(x - RELIQUARY.x, z - RELIQUARY.z) < 13 || (() => { const L = lakeInfo(x, z); return (L.beach > 0.3 && L.inside > -45) || (L.marsh > 0.4 && L.inside > -120 && fbm(x * 0.05, z * 0.05, 2) > 0.45); })() || Math.hypot(x - GLADE.x, z - GLADE.z) < 70 || riverDist(x, z) < 9 || polyDist(RIFT, x, z) < 34 || Math.hypot(x - OGATE.x, z - OGATE.z) < 26,   // (nothing grows in the Rift, nor on the Gate's pad)
+        clearAt: (x, z) => roadDist(x, z) < 5 || Math.hypot(x - RELIQUARY.x, z - RELIQUARY.z) < 13 || (() => { const L = lakeInfo(x, z); return (L.beach > 0.3 && L.inside > -45) || (L.marsh > 0.4 && L.inside > -120 && fbm(x * 0.05, z * 0.05, 2) > 0.45); })() || Math.hypot(x - GLADE.x, z - GLADE.z) < 70 || riverDist(x, z) < 9 || (() => { const r = nearestRiver(riverProfiles(landHeight), x, z, 24); return !!r && r.d < r.w + 4; })() || polyDist(RIFT, x, z) < 34 || Math.hypot(x - OGATE.x, z - OGATE.z) < 26,   // (nothing grows in the Rift, nor on the Gate's pad)
         groundColor: (x, z, h, col) => {
             if (h < WATER + 1.6 && h > WATER - 0.6) { const L = lakeInfo(x, z); if (L.marsh > 0.1 && L.inside > -220 && L.inside < 140) { const n = fbm(x * 0.09, z * 0.09, 2); col.set(n > 0.56 ? '#3e5a2a' : n > 0.44 ? '#4a5a30' : '#4a4630'); return true; } }   // the marsh: mud, rushes, sedge
             if (h < WATER + 0.8) return false;
@@ -656,7 +678,9 @@ export function createEldoriaWorld({ quality } = {}) {
                 const n = fbm(x * 0.06, z * 0.06, 2), k = smooth(140, 30, dR);
                 if (n * k > 0.32 || dR < 34) { col.set(dR < 34 && fbm(x * 0.2, z * 0.2, 2) > 0.62 ? '#4a2a6a' : n > 0.55 ? '#2a2628' : '#3e3836'); return true; }
             } }
-            if (h < WATER + 2.4 && Math.hypot(x - ARCHI.c.x, z - ARCHI.c.z) < 1250) { const n = fbm(x * 0.08, z * 0.08, 2); col.set(n > 0.6 ? '#d6c492' : '#e4d6a8'); return true; }   // the isles' pale beaches
+            if (h < WATER + 3.2 && Math.hypot(x - ARCHI.c.x, z - ARCHI.c.z) < 1250) { const n = fbm(x * 0.08, z * 0.08, 2); col.set(n > 0.6 ? '#ecdcb0' : '#f2e6c4'); return true; }   // the isles' pale beaches
+            { const c = landColor(x, z, h, () => (Math.abs(eldoriaHeight(x + 2, z) - h) + Math.abs(eldoriaHeight(x, z + 2) - h)) / 2);   // the lands' own grounds (landforms.js), blended into the country round them
+              if (c) { const b = biomeAt(x, z); col.copy(b.gA).lerp(b.gB, fbm(x * 0.02, z * 0.02, 2)); if (c[1] < 1) { landTmp.set(c[0]); col.lerp(landTmp, c[1]); } else col.set(c[0]); return true; } }
             if ((x < westFoot(z) + 60 || z < northFoot(x) + 60) && h > 30) {   // the western and northern chains: snow only on their summits, bare rock below, high meadows lower
                 const nz = fbm(x * 0.03, z * 0.03, 2) * 12;
                 if (h > 112 + nz) { col.set('#e4e8ec'); return true; }
@@ -664,7 +688,7 @@ export function createEldoriaWorld({ quality } = {}) {
                 col.set(h > 52 + nz ? '#6e7a52' : '#5e7444'); return true;
             }
             const dP = Math.hypot(x - PASS.x, z - PASS.z);   // the Summit's massif: bare rock above the trees, snow on the heights (as the mountain's own)
-            if (dP < 420) { const nz = fbm(x * 0.03, z * 0.03, 2) * 10; if (h > 92 + nz) { col.set('#e4e8ec'); return true; } if (h > 44 + nz) { col.set(h > 70 + nz ? '#6a6660' : '#7a756c'); return true; } }
+            if (dP < 760) { const nz = fbm(x * 0.03, z * 0.03, 2) * 10; if (h > 92 + nz) { col.set('#e4e8ec'); return true; } if (h > 44 + nz) { col.set(h > 70 + nz ? '#6a6660' : '#7a756c'); return true; } }
             const dG = Math.hypot(x - GLADE.x, z - GLADE.z);   // the glade's range: snow down to its crater's rim, bare rock below the snow
             if (dG < 1300) { const nz = fbm(x * 0.03, z * 0.03, 2) * 8; if (h > 40 + nz) { col.set('#e6eaee'); return true; } if (h > 26 + nz) { col.set(h > 33 + nz ? '#6e6862' : '#7d7568'); return true; } }
             const dL = Math.hypot(x - LAB.x, z - LAB.z);   // the fire mountain: a snow-capped volcano
@@ -800,6 +824,63 @@ export function createEldoriaWorld({ quality } = {}) {
       const vaultDoor = { x: V.x, z: V.z - 6, r: 1.1, label: 'The blood-red door — sealed', lockedLabel: 'The blood-red door — sealed', requires: 'vaults_seal_read', _to: 'sanguine_vaults_1', _label: 'Down into the Sanguine Vaults', to: null, spawn: 'start' };
       world.triggers.push(vaultDoor);
       world.spawns.sanguine_vaults = { x: V.x, z: V.z + 4, facing: Math.PI };   // (back up from the Vaults: before the gatehouse)
+    }
+    // ---------- the highland rivers' water and their waterfalls (landforms.js; 2026-12-06, the user: "rivers with waterfalls") ----------
+    // Each river above the sea carries its own water: a ribbon along its course at its surface, flowing downstream; where
+    // the surface falls off a cliff the ribbon falls with it — a waterfall (white water on the steep, mist at its foot).
+    { const P = riverProfiles(landHeight), mats = [], mists = [];
+      const mat = () => new THREE.ShaderMaterial({
+          transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true,
+          uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 } }]),
+          vertexShader: `attribute float steep; varying vec2 vUv; varying float vSteep;
+              #include <fog_pars_vertex>
+              void main(){ vUv = uv; vSteep = steep; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;
+              #include <fog_vertex>
+              }`,
+          fragmentShader: `uniform float uT; varying vec2 vUv; varying float vSteep;
+              #include <fog_pars_fragment>
+              float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+              float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
+              void main(){
+                  float sp = mix(0.6, 5.0, vSteep);
+                  vec2 p = vec2(vUv.x * 4.0, vUv.y * 0.25 - uT * sp);
+                  float s = n(p * vec2(1.0, 2.0)) * 0.6 + n(p * vec2(3.0, 6.0)) * 0.4;
+                  float foam = max(smoothstep(0.62, 0.9, s) * 0.5, vSteep * smoothstep(0.25, 0.7, s));
+                  vec3 deep = vec3(0.16, 0.34, 0.42), c = mix(deep, vec3(0.92, 0.96, 1.0), foam);
+                  float edge = smoothstep(0.0, 0.1, vUv.x) * smoothstep(1.0, 0.9, vUv.x);
+                  gl_FragColor = vec4(c, mix(0.78, 0.95, vSteep) * edge);
+                  #include <fog_fragment>
+              }`,
+      });
+      for (const R of Object.values(P)) {
+          const pts = R.pts.filter(p => p[2] > WATER + 0.15);
+          if (pts.length < 2) continue;
+          const pos = [], uv = [], steep = [], idx = []; let v = 0;
+          pts.forEach((p, i) => {
+              const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L;
+              const hw = R.w * 1.3, y = p[2] + 0.05, st = Math.min(1, Math.max(0, (a[2] - b[2]) / (L * 0.9)));
+              if (i) v += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1], p[2] - pts[i - 1][2]);
+              pos.push(p[0] + nx * hw, y, p[1] + nz * hw, p[0] - nx * hw, y, p[1] - nz * hw); uv.push(0, v, 1, v); steep.push(st, st);
+              if (i) { const k = i * 2; idx.push(k - 2, k, k - 1, k - 1, k, k + 1); }
+          });
+          const g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('steep', new THREE.Float32BufferAttribute(steep, 1));
+          g.setIndex(idx); g.computeBoundingSphere();
+          const m = mat(), mesh = new THREE.Mesh(g, m); mesh.renderOrder = 2; mats.push(m); world.scene.add(mesh);
+          for (const f of R.falls) {   // mist and a churn of white water at each fall's foot
+              const [bx, bz, by] = R.pts[Math.min(R.pts.length - 1, f.i1 + 1)], hgt = f.top - f.bottom;
+              const [ax, az] = R.pts[f.i0], ux = (bx - ax) / (Math.hypot(bx - ax, bz - az) || 1), uz = (bz - az) / (Math.hypot(bx - ax, bz - az) || 1);
+              for (let q = 0; q < 3; q++) {   // a few soft puffs drifting off the foot of the fall
+                  const mist = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.16, depthWrite: false, fog: true }));
+                  mist.position.set(bx + ux * (2 + q * 3) + (q - 1) * uz * 2, by + 1 + q * 0.6, bz + uz * (2 + q * 3) - (q - 1) * ux * 2); mist.scale.set(R.w * (1 - q * 0.2), Math.min(7, 2 + hgt * 0.1), R.w * (1 - q * 0.2));
+                  mist.renderOrder = 3; world.scene.add(mist); mists.push({ m: mist, base: mist.scale.y, ph: bx + q });
+              }
+          }
+      }
+      world.riverFalls = Object.fromEntries(Object.entries(P).map(([id, R]) => [id, R.falls.map(f => ({ x: R.pts[f.i0][0], z: R.pts[f.i0][1], top: +f.top.toFixed(1), bottom: +f.bottom.toFixed(1) }))]));   // (for the checks)
+      const upd = world.update; world.update = (t2, dt, ctx) => { upd(t2, dt, ctx); for (const m of mats) m.uniforms.uT.value = t2; for (const q of mists) q.m.scale.y = q.base * (1 + 0.12 * Math.sin(t2 * 1.7 + q.ph)); };
+      // the rivers are water: wading in them, as in the sea's shallows
+      const baseWade = world.wading; world.wading = (x, z) => baseWade(x, z) || (() => { const r = nearestRiver(P, x, z, 20); return !!r && r.d < r.w && r.s > WATER; })();
     }
     // ---------- the Sunward Isles: a fishing hamlet (huts, a pier with boats, drying racks) and a ruin on the tallest isle ----------
     if (ISLE_HAMLET && ISLE_RUIN) {

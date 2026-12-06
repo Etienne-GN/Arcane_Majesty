@@ -1,0 +1,70 @@
+{
+  "id": "frost_highlands",
+  "name": "Frost Highlands",
+  "description": "The high snow country north-west of the lake: two great terraces under a ring of peaks, frosted pines, a river falling off the cliffs, a village on the upper terrace (2026-12-06; working name, pending the canon check).",
+  "radius": 900,
+  "palette": {
+    "grassA": "#e2e8ee",
+    "grassB": "#f0f4f8",
+    "rock": "#6a6c74",
+    "dirt": "#9a9a9e"
+  },
+  "vegetation": {
+    "density": 0.8,
+    "treeLine": 150,
+    "clearing": 0.46,
+    "kinds": {
+      "pine": 0.88,
+      "dead": 0.12
+    },
+    "colors": {
+      "pine": "#3e5c54"
+    },
+    "trunk": {
+      "dead": "#5a5450"
+    }
+  },
+  "creatures": [
+    "frost_bear",
+    "wendigo",
+    "ice_revenant",
+    "blizzard_sprite",
+    "frost_shade",
+    "spider_white",
+    "glacier_crab"
+  ],
+  "mood": {
+    "fog": "#d4dee8",
+    "fogNear": 60,
+    "fogFar": 520,
+    "fogMix": 0.65,
+    "light": 0.95,
+    "nightFloor": 0.5
+  },
+  "wildlife": [
+    [
+      "arctic_fox",
+      3
+    ],
+    [
+      "polar_bear",
+      1
+    ],
+    [
+      "elk",
+      2
+    ],
+    [
+      "goat",
+      2
+    ],
+    [
+      "bird_white",
+      2
+    ],
+    [
+      "crow",
+      1
+    ]
+  ]
+}

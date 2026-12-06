@@ -1,0 +1,51 @@
+{
+  "id": "oasis",
+  "name": "Oasis",
+  "description": "A pool in the Sand Wastes, ringed with palms and banana plants (2026-12-06).",
+  "radius": 120,
+  "palette": {
+    "grassA": "#6e8a3e",
+    "grassB": "#86a24a",
+    "rock": "#b0703e",
+    "dirt": "#b89a64"
+  },
+  "vegetation": {
+    "density": 1.6,
+    "clearing": 0.2,
+    "kinds": {
+      "palm": 0.7,
+      "banana": 0.3
+    },
+    "colors": {
+      "palm": "#4e8a3a",
+      "banana": "#5e9a3e"
+    }
+  },
+  "creatures": [],
+  "mood": {
+    "fog": "#e0dcc0",
+    "fogNear": 120,
+    "fogFar": 900,
+    "fogMix": 0.4,
+    "light": 1.15,
+    "nightFloor": 0.45
+  },
+  "wildlife": [
+    [
+      "heron",
+      1
+    ],
+    [
+      "giant_frog",
+      1
+    ],
+    [
+      "bird_white",
+      2
+    ],
+    [
+      "snake",
+      1
+    ]
+  ]
+}

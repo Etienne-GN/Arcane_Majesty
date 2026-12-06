@@ -1,0 +1,74 @@
+{
+  "id": "deep_forest",
+  "name": "Deepwood",
+  "description": "Old forest, tall and close: oak and pine in the gloom, few clearings, moss underfoot (2026-12-06; working name, pending the canon check).",
+  "radius": 800,
+  "palette": {
+    "grassA": "#2e4a26",
+    "grassB": "#3e5a2c",
+    "rock": "#56544a",
+    "dirt": "#4a3e2a"
+  },
+  "vegetation": {
+    "density": 2.3,
+    "clearing": 0.36,
+    "kinds": {
+      "broad": 0.5,
+      "pine": 0.4,
+      "birch": 0.05,
+      "dead": 0.05
+    },
+    "colors": {
+      "pine": "#1e3e26",
+      "broad": "#2a4e24"
+    }
+  },
+  "creatures": [
+    "treant",
+    "giant_spider",
+    "spider_green",
+    "spider_brown",
+    "dark_druid",
+    "mushroom_walker",
+    "vine_horror",
+    "will_o_wisp"
+  ],
+  "mood": {
+    "fog": "#3e5444",
+    "fogNear": 40,
+    "fogFar": 340,
+    "fogMix": 0.62,
+    "light": 0.72,
+    "nightFloor": 0.55
+  },
+  "wildlife": [
+    [
+      "grizzly_bear",
+      1
+    ],
+    [
+      "boar",
+      2
+    ],
+    [
+      "elk",
+      2
+    ],
+    [
+      "forest_fox",
+      2
+    ],
+    [
+      "squirrel",
+      3
+    ],
+    [
+      "crow",
+      2
+    ],
+    [
+      "glow_moth",
+      2
+    ]
+  ]
+}

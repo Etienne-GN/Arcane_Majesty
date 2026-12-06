@@ -45,6 +45,48 @@ export function treeKinds() {
             ]), trunkColor: 0x3a3430, r: 0.3,
             crown: new THREE.BufferGeometry(),
         },
+        // (2026-12-06, the user: "a beachy/islands zone with sands and banana trees", "a desertic area") the tropical
+        // isles' coconut palm and banana plant, and the desert's cactus (its "trunk" is the whole plant, no crown)
+        palm: (() => {
+            const segs = [], n = 6;
+            let x = 0, y = 0, tilt = 0.06;
+            for (let i = 0; i < n; i++) {   // a slender trunk, leaning and curving as it rises
+                const len = 1.25, r0 = 0.2 - i * 0.018, r1 = r0 - 0.018;
+                segs.push(new THREE.CylinderGeometry(r1, r0, len, 6).rotateZ(-tilt).translate(x + Math.sin(tilt) * len / 2, y + Math.cos(tilt) * len / 2, 0));
+                x += Math.sin(tilt) * len; y += Math.cos(tilt) * len; tilt += 0.05;
+            }
+            const top = [x, y];
+            const fronds = [];
+            for (let k = 0; k < 8; k++) {   // fronds: a rising inner half and a drooping outer half each, fanned round the top
+                const a = k / 8 * Math.PI * 2 + (k % 2) * 0.2;
+                const inner = new THREE.BoxGeometry(1.6, 0.05, 0.62).translate(0.8, 0, 0).rotateZ(0.32).rotateY(a).translate(top[0], top[1], 0);
+                const outer = new THREE.BoxGeometry(1.7, 0.05, 0.5).translate(0.85, 0, 0).rotateZ(-0.55).translate(1.5, 0.5, 0).rotateY(a).translate(top[0], top[1], 0);
+                fronds.push(inner, outer);
+            }
+            for (let k = 0; k < 3; k++) fronds.push(new THREE.IcosahedronGeometry(0.16, 0).translate(top[0] + Math.cos(k * 2.1) * 0.22, top[1] - 0.25, Math.sin(k * 2.1) * 0.22));   // coconuts
+            return { trunk: mergeGeometries(segs), trunkColor: 0x8a6e4a, r: 0.28, crown: mergeGeometries(fronds.map(g => { g.deleteAttribute('uv'); return g; }).map(g => g.index ? g.toNonIndexed() : g)) };
+        })(),
+        banana: (() => {
+            const leaves = [];
+            for (let k = 0; k < 7; k++) {   // broad paddle leaves arching out from the top of a short pseudo-stem
+                const a = k / 7 * Math.PI * 2 + k * 0.4, up = 0.5 + (k % 3) * 0.25;
+                leaves.push(new THREE.BoxGeometry(1.9, 0.04, 0.7).translate(0.95, 0, 0).rotateZ(up).rotateY(a).translate(0, 2.3, 0));
+                leaves.push(new THREE.BoxGeometry(1.2, 0.04, 0.6).translate(0.6, 0, 0).rotateZ(up - 0.9).translate(Math.cos(up) * 1.85, Math.sin(up) * 1.85, 0).rotateY(a).translate(0, 2.3, 0));
+            }
+            leaves.push(new THREE.CylinderGeometry(0.16, 0.08, 0.6, 6).translate(0.35, 1.95, 0));   // a hanging bunch
+            return {
+                trunk: mergeGeometries([new THREE.CylinderGeometry(0.17, 0.24, 2.4, 7).translate(0, 1.2, 0), new THREE.CylinderGeometry(0.1, 0.14, 1.6, 6).rotateZ(0.25).translate(0.55, 0.8, 0.3)]), trunkColor: 0x6e7a3e, r: 0.3,
+                crown: mergeGeometries(leaves.map(g => { g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; })),
+            };
+        })(),
+        cactus: {
+            trunk: mergeGeometries([
+                new THREE.CylinderGeometry(0.3, 0.36, 3.6, 8).translate(0, 1.8, 0), new THREE.SphereGeometry(0.3, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 3.6, 0),
+                new THREE.CylinderGeometry(0.17, 0.17, 0.7, 7).rotateZ(Math.PI / 2).translate(0.6, 1.6, 0), new THREE.CylinderGeometry(0.17, 0.19, 1.3, 7).translate(0.92, 2.2, 0), new THREE.SphereGeometry(0.17, 7, 3, 0, Math.PI * 2, 0, Math.PI / 2).translate(0.92, 2.85, 0),
+                new THREE.CylinderGeometry(0.15, 0.15, 0.6, 7).rotateZ(Math.PI / 2).translate(-0.55, 2.2, 0), new THREE.CylinderGeometry(0.15, 0.17, 0.9, 7).translate(-0.82, 2.6, 0), new THREE.SphereGeometry(0.15, 7, 3, 0, Math.PI * 2, 0, Math.PI / 2).translate(-0.82, 3.05, 0),
+            ].map(g => { g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; })), trunkColor: 0x4e7a3a, r: 0.4,
+            crown: new THREE.BufferGeometry(),
+        },
     };
     return cache;
 }

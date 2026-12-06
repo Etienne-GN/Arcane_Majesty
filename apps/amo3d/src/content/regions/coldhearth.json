@@ -1,0 +1,451 @@
+{
+  "id": "coldhearth",
+  "name": "Coldhearth",
+  "lore": "A stone-and-timber village on the upper terrace of the Frost Highlands, north-west of Lake Aethera: hunters, furriers and a smith, a watch-house against what comes down from the peaks, a chapel whose bell is rung in blizzards so no one walks off the cliffs. Game-only (origin: game; name pending the canon check, docs/3d/LORE_REVIEW.md).",
+  "origin": "game",
+  "seed": 7307,
+  "half": 64,
+  "water": -1.6,
+  "terrain": {
+    "scale": 0.02,
+    "relief": 3,
+    "base": 0.6,
+    "rim": 0
+  },
+  "palette": {
+    "grassA": "#e2e8ee",
+    "grassB": "#eef2f6",
+    "dirt": "#8a8478",
+    "rock": "#6a6c74",
+    "shore": "#a8b0b4",
+    "road": "#7a746c",
+    "paved": "#8a8680",
+    "undergrowth": "#c8d4d0",
+    "water": "#2a3e4a"
+  },
+  "mood": {
+    "fog": "#d4dee8",
+    "fogNear": 40,
+    "fogFar": 300,
+    "fogMix": 0.6,
+    "light": 0.95,
+    "motes": "#ffffff",
+    "nightFloor": 0.5
+  },
+  "features": [
+    {
+      "type": "clearing",
+      "x": 0,
+      "z": 0,
+      "r": 44
+    }
+  ],
+  "path": [],
+  "roads": [
+    {
+      "pts": [
+        [
+          0,
+          60
+        ],
+        [
+          0,
+          30
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          -28
+        ]
+      ],
+      "w": 3.8,
+      "kind": "road"
+    },
+    {
+      "pts": [
+        [
+          -32,
+          0
+        ],
+        [
+          30,
+          0
+        ]
+      ],
+      "w": 3.2,
+      "kind": "road"
+    },
+    {
+      "pts": [
+        [
+          0,
+          30
+        ],
+        [
+          30,
+          46
+        ],
+        [
+          56,
+          58
+        ]
+      ],
+      "w": 3.6,
+      "kind": "road"
+    }
+  ],
+  "buildings": [
+    {
+      "x": -4,
+      "z": -16,
+      "w": 10,
+      "d": 7,
+      "h": 3.8,
+      "ry": 0,
+      "wall": "#8a8478",
+      "roof": "#e8ecf2",
+      "timber": "#3a2a1e",
+      "lantern": true,
+      "stone": true,
+      "sign": "The Banked Ember",
+      "signText": "THE BANKED EMBER — a fire that never goes out, a bed under furs, broth on the hob. Leave the snow at the door.",
+      "name": "The Banked Ember (inn)",
+      "interior": "inn"
+    },
+    {
+      "x": 12,
+      "z": -14,
+      "w": 7,
+      "d": 5.5,
+      "h": 3.2,
+      "ry": 0,
+      "wall": "#7a6a58",
+      "roof": "#e8ecf2",
+      "timber": "#3a2a1e",
+      "lantern": true,
+      "sign": "Smithy",
+      "signText": "SMITHY — steel for the cold: blades, mail, spikes for your boots.",
+      "name": "The smithy",
+      "interior": "shop"
+    },
+    {
+      "x": -20,
+      "z": -12,
+      "w": 6,
+      "d": 5,
+      "h": 3.0,
+      "ry": 0,
+      "wall": "#8a7a66",
+      "roof": "#e8ecf2",
+      "timber": "#3a2a1e",
+      "lantern": true,
+      "name": "The furrier (tailor)",
+      "sign": "Furs & Wool",
+      "signText": "FURS & WOOL — cloaks, hoods and mittens. The cold takes the careless.",
+      "interior": "shop"
+    },
+    {
+      "x": -22,
+      "z": 8,
+      "w": 5.5,
+      "d": 4.5,
+      "h": 3.0,
+      "ry": 3.141592653589793,
+      "wall": "#8a8070",
+      "roof": "#e8ecf2",
+      "timber": "#3a2a1e",
+      "lantern": true,
+      "interior": "house"
+    },
+    {
+      "x": -10,
+      "z": 12,
+      "w": 6,
+      "d": 4.5,
+      "h": 3.0,
+      "ry": 3.141592653589793,
+      "wall": "#7e7466",
+      "roof": "#e8ecf2",
+      "timber": "#3a2a1e",
+      "lantern": true,
+      "interior": "house"
+    },
+    {
+      "x": 6,
+      "z": 13,
+      "w": 5.5,
+      "d": 4.5,
+      "h": 3.0,
+      "ry": 3.141592653589793,
+      "wall": "#8a8070",
+      "roof": "#e8ecf2",
+      "timber": "#3a2a1e",
+      "lantern": true,
+      "interior": "house"
+    },
+    {
+      "x": 20,
+      "z": 9,
+      "w": 6,
+      "d": 5,
+      "h": 3.0,
+      "ry": 3.141592653589793,
+      "wall": "#7a6a58",
+      "roof": "#e8ecf2",
+      "timber": "#3a2a1e",
+      "lantern": true
+    },
+    {
+      "x": 24,
+      "z": -3,
+      "w": 5,
+      "d": 4.5,
+      "h": 2.9,
+      "ry": -1.5707963267948966,
+      "wall": "#8a7a66",
+      "roof": "#e8ecf2",
+      "timber": "#3a2a1e",
+      "lantern": true,
+      "interior": "house"
+    },
+    {
+      "x": -30,
+      "z": -2,
+      "w": 8,
+      "d": 5.5,
+      "h": 3.4,
+      "ry": 1.5707963267948966,
+      "wall": "#7a7470",
+      "roof": "#e8ecf2",
+      "timber": "#3a2a1e",
+      "lantern": true,
+      "stone": true,
+      "name": "The watch-house (barracks)",
+      "interior": "barracks"
+    },
+    {
+      "x": 2,
+      "z": -34,
+      "w": 7,
+      "d": 9,
+      "h": 5.2,
+      "ry": 0,
+      "wall": "#9a948a",
+      "roof": "#e8ecf2",
+      "timber": "#3a2a1e",
+      "lantern": true,
+      "stone": true,
+      "name": "The cold chapel (chapel)",
+      "interior": "chapel"
+    }
+  ],
+  "props": [
+    {
+      "type": "well",
+      "x": 0,
+      "z": 0
+    },
+    {
+      "type": "lamp",
+      "x": -6,
+      "z": 4
+    },
+    {
+      "type": "lamp",
+      "x": 6,
+      "z": 4
+    },
+    {
+      "type": "lamp",
+      "x": -6,
+      "z": -6
+    },
+    {
+      "type": "lamp",
+      "x": 6,
+      "z": -6
+    },
+    {
+      "type": "lamp",
+      "x": 0,
+      "z": 24
+    },
+    {
+      "type": "lamp",
+      "x": 0,
+      "z": 40
+    },
+    {
+      "type": "lamp",
+      "x": 14,
+      "z": 26
+    },
+    {
+      "type": "lamp",
+      "x": -16,
+      "z": 0
+    },
+    {
+      "type": "lamp",
+      "x": 16,
+      "z": 0
+    },
+    {
+      "type": "lamp",
+      "x": 0,
+      "z": -26
+    },
+    {
+      "type": "fence",
+      "x": -38,
+      "z": 0,
+      "ry": 1.5708,
+      "len": 20
+    },
+    {
+      "type": "fence",
+      "x": 36,
+      "z": -4,
+      "ry": 1.5708,
+      "len": 18
+    },
+    {
+      "type": "barrel",
+      "x": -9,
+      "z": -11
+    },
+    {
+      "type": "barrel",
+      "x": 8,
+      "z": -10.5
+    },
+    {
+      "type": "crate",
+      "x": 16,
+      "z": -10
+    },
+    {
+      "type": "crate",
+      "x": -17,
+      "z": -8
+    },
+    {
+      "type": "bench",
+      "x": 3,
+      "z": -4
+    },
+    {
+      "type": "bench",
+      "x": -3,
+      "z": 4
+    },
+    {
+      "type": "signpost",
+      "x": 4,
+      "z": 20
+    },
+    {
+      "type": "cart",
+      "x": 10,
+      "z": 24,
+      "ry": 0.4
+    }
+  ],
+  "signs": [
+    {
+      "x": 4.5,
+      "z": 22,
+      "text": "COLDHEARTH — the bell rings in a blizzard: walk toward it. South-east: the road down past the lake to the Crossroads. West: the river, and the falls. Mind the cliffs."
+    }
+  ],
+  "trees": {
+    "count": 260,
+    "gaps": 0.5,
+    "sizeVar": 0.9,
+    "kinds": {
+      "pine": 0.92,
+      "dead": 0.08
+    },
+    "colors": {
+      "pine": "#3e5c54"
+    },
+    "trunk": {
+      "dead": "#5a5450"
+    }
+  },
+  "rocks": 30,
+  "gather": {
+    "herb": 2,
+    "wood": 5
+  },
+  "gates": [],
+  "actors": [],
+  "landmarks": [
+    {
+      "name": "Coldhearth",
+      "x": 0,
+      "z": 0,
+      "icon": "stones"
+    }
+  ],
+  "links": [],
+  "start": {
+    "x": 0,
+    "z": 40,
+    "facing": 3.1416
+  },
+  "people": [
+    {
+      "name": "Old Brenna",
+      "role": "villager",
+      "archetype": "peasant",
+      "x": -3,
+      "z": 3,
+      "facing": 0.5,
+      "wander": 4,
+      "lines": [
+        "You came up the road? In this? Sit by the well, the stones keep a little warmth.",
+        "The falls freeze some winters. Then the river goes quiet and everyone sleeps badly."
+      ]
+    },
+    {
+      "name": "Hunter Joss",
+      "role": "villager",
+      "archetype": "peasant",
+      "x": 8,
+      "z": 6,
+      "facing": -1.2,
+      "wander": 6,
+      "lines": [
+        "White foxes on the lower terrace, elk by the river. Something bigger up by the peaks. I don't go up by the peaks.",
+        "Wolves? No. What walks up there walks on two legs and is taller than a door."
+      ]
+    },
+    {
+      "name": "Watch-sergeant Hale",
+      "role": "guard",
+      "x": -24,
+      "z": 2,
+      "facing": 1.57,
+      "lines": [
+        "We watch the peaks. Mostly they watch back.",
+        "If the bell rings, get inside. Don't go looking for whoever rang it."
+      ]
+    },
+    {
+      "name": "Child",
+      "role": "child",
+      "archetype": "child",
+      "x": -8,
+      "z": -2,
+      "facing": 0,
+      "wander": 5,
+      "lines": [
+        "I built a snow-knight! It has a stick sword. Want to fight it?"
+      ]
+    }
+  ]
+}
