@@ -39,11 +39,15 @@ function garmentsFor(r, h) {
         case 'beggar': W.waist = { id: 'rope_belt', colors: C('#7a6a4a') }; break;
         case 'drunk': W.torso = { id: 'vest', colors: C('#5a3a22') }; break;
     }
+    // and a finish on what they wear on top: the nobility's embroidery, the watch's studs, the poor's wear
+    const fin = r.role === 'noble' ? (by(10, 2) ? 'embroidered' : 'trimmed') : r.role === 'guard' && by(11, 2) ? 'studded' : ['beggar', 'drunk', 'labourer'].includes(r.role) ? 'worn' : r.role === 'merchant' && by(12, 3) === 0 ? 'trimmed' : null;
+    if (fin) W.finish = fin;
     return W;
 }
 
 export function lookFor(r) {   // (the Forge's cast list reads it too)
-    const l = lookOf(r); l.wear = garmentsFor(r, hash(r.id));
+    const l = lookOf(r), W = garmentsFor(r, hash(r.id)), fin = W.finish; delete W.finish; l.wear = W;
+    if (fin) l.finish = fin;
     if (r.id === 'lady') { l.body = { ...(l.body ?? {}), preset: 'adult_female' }; l.facialHair = { style: 'none', color: l.hair.color }; }
     return l;
 }

@@ -121,6 +121,7 @@ export function normalizeLook(lookIn = {}) {
     );
     applyOutfit(parts, look.outfit, look);
     for (const [slot, w] of Object.entries(look.wear ?? {})) parts[slot] = { ...w, colors: { ...(w.colors ?? {}) } };   // worn items: one part each
+    if (look.finish && parts.torso) parts.torso.finish = look.finish;   /* a finish laid on whatever is worn on top (townsfolk) */
     if (look.hands) {
         for (const h of ['left', 'right']) {
             if (look.hands[h]) parts[h] = { ...(parts[h] ?? {}), ...look.hands[h] };

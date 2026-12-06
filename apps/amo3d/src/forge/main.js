@@ -10,6 +10,7 @@ import {
 } from '../content/models/look.js';
 import { PART_CATALOG, partDef } from '../content/models/parts/index.js';
 import { HAIR_STYLES, FACIAL_STYLES } from '../content/models/parts/hair.js';
+import { FINISHES } from '../content/models/v2/wardrobe.js';
 import { ARCHETYPES, ARCHETYPE_ORDER } from '../content/models/archetypes.js';
 import { talents as talentRules } from '@rules';
 import { npcCast } from '../content/castList.js';
@@ -412,6 +413,10 @@ function slotSection() {
     frag.append(itemGrid(selectedSlot));
     const colors = colorSection(selectedSlot);
     if (colors) frag.append(colors);
+    if (selectedSlot === 'torso' && def.look.parts.torso?.id && def.look.parts.torso.id !== 'none') {   // (2026-12-06) the garment's finish (the new bodies)
+        frag.append(el('h3', {}, 'Finish'));
+        frag.append(chipRow(FINISHES.map(f => [f, title(f)]), () => def.look.parts.torso.finish ?? 'plain', v => { def.look.parts.torso.finish = v; rebuild(); }));
+    }
     if (selectedSlot === 'left' || selectedSlot === 'right') {
         frag.append(el('div', { className: 'note' }, 'Both hands use the same catalogue. A left-handed character simply holds the weapon in the left hand. A shield rides the forearm and can go in either hand.'));
     }

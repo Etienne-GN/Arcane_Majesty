@@ -518,6 +518,19 @@ function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair 
             const gm = gs.build(), unlit = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
             gm.material = Array.isArray(gm.material) ? gm.material.map(() => unlit) : unlit; gm.userData.face = true; gm.castShadow = false;
         }
+        // a garment's finish too fine for the torso's ring colours (2026-12-06: studs, embroidery): small pieces laid on the
+        // body's front and back where the rays meet it, as the face's features are
+        if (outfit?.decor) {
+            const tp = new THREE.Mesh(mesh.geometry, probe.material), ds = createSkin(root, [hips, spine, head]), tc = V(body, 0, 1.3, 0), dv = new THREE.Vector3();
+            const lay = (x, y, lift, back = false) => {
+                const a = V(body, x, y, back ? -0.5 : 0.5), b = V(body, x, y, 0);
+                dv.copy(b).sub(a).normalize(); rc.set(a, dv);
+                const hit = rc.intersectObject(tp, false)[0];
+                return { p: hit ? hit.point.clone().addScaledVector(dv, -(lift + CLOTH_OFF)) : b, w: torsoW(y) };   /* (over the garment's shell) */
+            };
+            outfit.decor({ lay, poly: (pts, col) => ds.poly(pts, col, tc), F });
+            ds.build().userData.garment = 'finish';
+        }
         // the mouth (2026-11-23: "subtle, as the reference"): a slightly darker lip line, its corners turned down a hair, a
         // faint lower lip beneath it and a soft shadow under that — laid on the face the same way; its own mesh (Show › Mouth)
         const ms = createSkin(root, [head]), tone = (k, warm = 0) => new THREE.Color(skin).multiplyScalar(k).lerp(new THREE.Color('#b0645a'), warm).getStyle();

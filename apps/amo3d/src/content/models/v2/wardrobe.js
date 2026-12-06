@@ -73,12 +73,61 @@ function skirtExtra({ len, open, col, trim }, F, layer) {
     };
 }
 
+// (2026-12-06, TODO §4 "Patterns and finishes") a torso garment's finish, laid over its own colours: trimmed (bands of the
+// trim colour at the collar, the waist and down the front), embroidered (a lattice of small diamonds across the chest),
+// studded (rows of metal studs), worn (dark patches of wear and dirt, heavier toward the hem)
+export const FINISHES = ['plain', 'trimmed', 'embroidered', 'studded', 'worn'];
+const fr = v => v - Math.floor(v), noise = (a, b) => fr(Math.sin(a * 12.9898 + b * 78.233) * 43758.5453);
+function finished(chest, finish, c) {
+    if (finish !== 'trimmed') return chest;   /* (the others are pieces: finishDecor) */
+    const trim = c.trim ?? c.collar ?? '#c8a050';
+    return (y, th) => {
+        const base = chest(y, th);
+        if (base == null) return base;
+        if (finish === 'trimmed') return (y > 1.555 || (y < 1.1 && y > 1.065) || Math.abs(Math.abs(th) - 0.04) < 0.035) ? trim : base;
+        return base;
+    };
+}
+
+// studs and embroidery: small pieces laid on the body (base.js outfit.decor: lay(x, y, lift, back) → a point on the surface)
+function finishDecor(finish, c) {
+    if (finish === 'studded') {   // rows of round metal studs, front and back
+        const col = c.steel ?? '#b8b8b0', r = 0.009;
+        return ({ lay, poly }) => {
+            for (const back of [false, true]) for (let y = 1.14; y < 1.53; y += 0.06) for (let x = -0.12; x <= 0.121; x += 0.04) {
+                const xx = x + ((Math.round((y - 1.14) / 0.06) % 2) ? 0.02 : 0); if (Math.abs(xx) > 0.13) continue;
+                poly(Array.from({ length: 6 }, (_, i) => { const a = i / 6 * Math.PI * 2; return lay(xx + Math.cos(a) * r, y + Math.sin(a) * r, 0.004, back); }), col);
+            }
+        };
+    }
+    if (finish === 'embroidered') {   // a band of diamonds across the breast and a line of them down the front, in the trim's colour
+        const col = c.trim ?? c.collar ?? '#c8a050', d = 0.011;
+        const dia = (lay, poly, x, y, s = 1) => poly([lay(x, y + d * s, 0.003), lay(x + d * 0.8 * s, y, 0.003), lay(x, y - d * s, 0.003), lay(x - d * 0.8 * s, y, 0.003)], col);
+        return ({ lay, poly }) => {
+            for (let x = -0.11; x <= 0.111; x += 0.0275) dia(lay, poly, x, 1.47);
+            for (let x = -0.0975; x <= 0.098; x += 0.0275) dia(lay, poly, x, 1.445, 0.55);
+            for (let y = 1.41; y > 1.1; y -= 0.032) dia(lay, poly, 0, y, 0.8);
+        };
+    }
+    if (finish === 'worn') {   // patches of wear and dirt: darker, ragged, more of them low on the garment; a few faded
+        const base = c.primary ?? '#6a5a4a', dirt = darker(base, 0.62), fade = new THREE.Color(base).lerp(new THREE.Color('#c8bca8'), 0.16).getStyle();
+        return ({ lay, poly }) => {
+            for (let k = 0; k < 22; k++) {
+                const back = k % 3 === 2, y = 1.1 + Math.pow(noise(k, 1), 1.6) * 0.42, x = (noise(k, 2) - 0.5) * 0.24, R = 0.014 + noise(k, 3) * 0.02, n = 7;
+                poly(Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, rr = R * (0.6 + noise(k, i + 9) * 0.6); return lay(x + Math.cos(a) * rr * 1.3, y + Math.sin(a) * rr, 0.0015, back); }), k % 5 === 4 ? fade : dirt);
+            }
+        };
+    }
+    return null;
+}
+
 // (the Sculptor's garment subjects: the torso garments drawn on the new bodies, and those that hang a skirt)
 export const GARMENT_KINDS = { torso: Object.keys(TORSO), skirted: Object.keys(TORSO).filter(k => TORSO[k]({}).skirt), arms: ['sleeves', 'bracers', 'gloves', 'gauntlets'] };
 /** A look's clothes as an outfit for buildBase (null: nothing worn on the body). */
 export function wardrobeOutfit(L, F) {
     const T = colorsOf(L, 'torso'), G = colorsOf(L, 'legs'), Ft = colorsOf(L, 'feet'), A = colorsOf(L, 'arms');
-    const tor = T && TORSO[T.id] ? TORSO[T.id](T.c) : null;
+    const tor0 = T && TORSO[T.id] ? TORSO[T.id](T.c) : null, fin = L.parts.torso?.finish;
+    const tor = tor0 && fin && fin !== 'plain' ? { ...tor0, chest: finished(tor0.chest, fin, T.c), skirt: tor0.skirt && fin === 'trimmed' ? { ...tor0.skirt, trim: tor0.skirt.trim ?? T.c.trim ?? T.c.collar } : tor0.skirt } : tor0;
     if (!tor && !G && !Ft && !A) return null;
     const legSkirt = G?.id === 'skirt' ? { len: 0.62, open: 0, col: G.c.primary, trim: G.c.trim } : G?.id === 'kilt' ? { len: 0.4, open: 0, col: G.c.primary, trim: G.c.trim } : null;
     const legCol = G && !legSkirt ? (G.id === 'greaves' ? G.c.dark : G.c.primary) : null;
@@ -107,6 +156,7 @@ export function wardrobeOutfit(L, F) {
         leg: (part, y, base) => (bootTop != null && part === 'shin' && y < bootTop ? Wc(Ft.c.primary, 3, base) : legLow && part === 'shin' && y < -0.09 ? Wc(legLow, 2, base) : legCol ? Wc(G.id === 'greaves' && part === 'thigh' && y < -0.04 ? G.c.primary : legCol, 2, base) : base),
         foot: foot ? Wc(foot, 3, skin) : foot,
         extra: skirt ? skirtExtra(skirt, F, `garment_skirt_${tor?.skirt ? T.own : G.own}`) : undefined,
+        decor: tor0 && fin ? finishDecor(fin, T.c) ?? undefined : undefined,
         garments,
     };
 }
