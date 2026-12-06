@@ -32,7 +32,7 @@ export function createTouchControls({ input, cam }) {
         #touch .wolf { display: none; right: calc(108px + env(safe-area-inset-right, 0px)); bottom: 200px; width: 58px; height: 58px; font-size: ${u(12)}; border-color: #e8a830cc; color: #ffe0a0; }
         body.wolf-on #touch .wolf { display: grid; }
         #touch .sight { display: none; right: calc(30px + env(safe-area-inset-right, 0px)); bottom: 206px; width: 58px; height: 58px; font-size: ${u(11)}; border-color: #b08affcc; color: #e8dcff; }   /* Aether Sight, once learned (body.sight-on) */
-        body.sight-on #touch .sight { display: grid; }
+        /* (2026-12-06: the SIGHT button is retired — Aether Sight is a spell now, cast from FIRE or a favourite) */
         body.sight-cd #touch .sight { opacity: .45; }
         body.touch-mode.hands-on #touch .sight { right: calc(302px + env(safe-area-inset-right, 0px)); bottom: 24px; }   /* beside HOP, under the thumb */
         body.touch-mode.hands-on #touch .wolf { right: calc(232px + env(safe-area-inset-right, 0px)); bottom: 162px; }
