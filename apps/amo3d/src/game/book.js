@@ -63,6 +63,7 @@ export function createBook({ stats, hud, save, hands = null, kind = 'spells' }) 
 #book h2 .side { margin: 0 0 0 auto; flex: none; } #book h2 .btn.side { padding: 6px 18px; }
 #book .more { flex: none; width: 34px; height: 30px; border-radius: 6px; border: 1px solid #8a6a3a77; background: #fff6; color: #4a2a10; font: bold 18px Georgia, serif; cursor: pointer; line-height: 1; }
 #book .hb { flex: none; font: bold calc(12px * var(--ui, 1)) Georgia, serif; color: #fff4dc; background: #8a3a1a; border-radius: 4px; padding: 1px 5px; }
+#book .skrow { display: flex; align-items: center; gap: 6px; } #book .skrow > .sub { flex: 1; } #book .skrow .hb { flex: none; }
 #book .favmenu { margin: 0 0 6px 50px; display: flex; flex-direction: column; gap: 4px; }
 #book .favmenu button { text-align: left; font: calc(16px * var(--ui, 1)) 'IM Fell English', Georgia, serif; padding: 6px 10px; border-radius: 6px; border: 1px solid #8a6a3a88; background: #fff8; color: #3a2010; cursor: pointer; }
 #book .favmenu.replace { margin-left: 0; padding: 8px; border: 1px dashed #8a3a1a; border-radius: 8px; background: #f3d88b33; }
@@ -293,7 +294,9 @@ export function createBook({ stats, hud, save, hands = null, kind = 'spells' }) 
             for (const id of s.skills) {
                 const k = STYLE_SKILLS[id], state = styleRules.skillState(st, id, wl, true);
                 const word = state === 'ready' ? 'ready' : state === 'mastery' ? `needs mastery ${k.unlock}` : 'style not learned';
-                body.append(el('div', 'sub', `• ${k.name} — ${k.desc ?? k.description ?? ''} (${word})`));
+                const line = el('div', 'sub', `• ${k.name} — ${k.desc ?? k.description ?? ''} (${word})`);
+                if (state === 'ready' && two()) { const sr = el('div', 'skrow'); sr.append(line); body.append(sr); favBits(sr, `skill:${id}`, body); }   // (2026-12-05) ⋯ as beside a spell: a favourite of the weapon you hold
+                else body.append(line);
             }
             row.append(body);
             P.append(row);

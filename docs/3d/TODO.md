@@ -72,7 +72,7 @@ entity, browsed by class, each opening in the Sculptor:
 - [x] Dual-wielding (0.17.0): a weapon in each hand — the strike key alternates hands, the finisher is a cross-cut with both blades.
 - [x] (0.18.0) Bow loosed from full draw, crossbow kick and crank; a dodge (hop with the stick held while something hunts you within 7 m: a low dive, untouchable all the way); hit-stop on finishers, parries and perfect blocks (engine/hitstop.js); a red tell-fan on the ground under every creature winding up a blow; the left hand keeps its own favourites when both hands hold the same kind of weapon.
 - [x] Dual-wand overpower (2026-11-25).
-- [ ] Favourites polish: skills in the Spellbook-style ⋯ menus, and style skills on the hands.
+- [x] (2026-12-05) Favourites polish: skills in the Spellbook-style ⋯ menus, and style skills on the hands — the Styles page's ready skills have the ⋯ menu and hand badges, as the spells do (style skills already went on the hands from In My Hands).
 
 ## 8. Campaign ★
 - [x] Phase 9, one chapter per pass (built 2026-11-19; played through and filled in from the book 2026-11-25 — see ROADMAP) (from the book, the beat sheet and the lore DB): 6 Treachery's Bite (the Fire Gate, Oren's betrayal), 7 The Solitary Path (the Descent), 8 Inferno's Trial (the Inferno Labyrinth), 9 Eldoria's Heartbeat (the Ruins of Eldoria), 10 Heart of War (the Heartstone Chamber, the Ancient Door), 11 The Weight of Eternity, 12 Dawn's Embrace (Eldrin's Tower).
