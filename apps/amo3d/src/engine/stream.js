@@ -649,6 +649,8 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             if (deep || own) { h.pos.x = w[0]; h.pos.y = w[1]; h.pos.z = w[2]; }
         }
     }
+    // on a place's deck over water (a bridge): no swimming nor wading there (as Port Silver's piers)
+    const onDeck = (x, z) => { for (const st of stamps) if (st.built && st.map.deckAt && inRect(st, x, z) && st.map.deckAt(x - st.ox, z - st.oz) != null) return true; return false; };
     const map = {
         id, name, scene, heightAt, terrain: true, get colliders() { return []; },   // (per point: coll(x, z))
         addWall,
@@ -663,8 +665,8 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             return g;
         },
         waterAt: (x, z) => placeWater(x, z)?.wl ?? WATER,
-        wading: (x, z) => { const pw = placeWater(x, z); return heightAt(x, z) < (pw ? pw.wl : WATER) - 0.05 || !!(pw && pw.st.map.wading?.(x - pw.st.ox, z - pw.st.oz)); },
-        swimming: (x, z) => { const pw = placeWater(x, z); return heightAt(x, z) < (pw ? pw.wl : WATER) - SWIM_DEPTH + 0.05; },
+        wading: (x, z) => { if (onDeck(x, z)) return false; const pw = placeWater(x, z); return heightAt(x, z) < (pw ? pw.wl : WATER) - 0.05 || !!(pw && pw.st.map.wading?.(x - pw.st.ox, z - pw.st.oz)); },
+        swimming: (x, z) => { if (onDeck(x, z)) return false; const pw = placeWater(x, z); return heightAt(x, z) < (pw ? pw.wl : WATER) - SWIM_DEPTH + 0.05; },
         blockedAt(x, z, r, y = heightAt(x, z)) {
             const c = colliderAt(coll(x, z), x, z, r, y); if (c) return c.kind;
             if (Math.max(Math.abs(x), Math.abs(z)) > EDGE) return 'wall';

@@ -20,6 +20,19 @@ try {
     const E = await vite.ssrLoadModule('/src/content/world/eldoria.js'), S = await vite.ssrLoadModule('/src/engine/stream.js');
     const stamps = E.makeStamps({ foliage: 0.3, shadows: false, particles: 0.5, fogFar: 0.75 }), H = E.worldHeights(stamps), { edgeDist } = S;
     const [cmd, ...args] = process.argv.slice(2);
+    if (cmd === 'wayside') {   // the roads' places (wayside.js): how many of each, and where
+        const { added } = E.roadLife(stamps, H), by = {};
+        for (const st of added) { const k = st.id.replace(/_\d.*$/, ''); (by[k] ??= []).push(`${Math.round(st.ox)},${Math.round(st.oz)}`); }
+        for (const [k, v] of Object.entries(by)) console.log(`${k.padEnd(14)} ${String(v.length).padStart(3)}  ${v.slice(0, args[0] === 'all' ? 99 : 6).join('  ')}`);
+    }
+    if (cmd === 'roadwater') {   // where the roads run into water (wet stretches: a bridge or a ford wanted)
+        E.ROAD_CURVES.forEach((c, ri) => {
+            let run = null; const runs = [];
+            for (let i = 0; i < c.length; i++) { const [x, z] = c[i], h = H(x, z), wet = h < -1.4; if (wet && !run) run = { i0: i, lo: h }; if (wet) run.lo = Math.min(run.lo, h); if (!wet && run) { runs.push({ ...run, i1: i - 1 }); run = null; } }
+            if (run) runs.push({ ...run, i1: c.length - 1 });
+            for (const r of runs) console.log(`road ${ri}: wet ${r.i0}..${r.i1} (${Math.round((r.i1 - r.i0 + 1) * 8)} m) from ${c[r.i0].map(Math.round)} to ${c[r.i1].map(Math.round)}, deepest ${r.lo.toFixed(1)}`);
+        });
+    }
     if (cmd === 'seams') for (const st of stamps) {
         let jump = { v: 0 }, step = { v: 0 };
         for (let a = 0; a < Math.PI * 2; a += 0.01) {

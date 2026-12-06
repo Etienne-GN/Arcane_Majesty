@@ -427,3 +427,6 @@ The user asked for distinct biomes: a snowy highland with a village, a desert, c
 ## ☐ Pending — Aether Drift (2026-12-06, game-only, not yet canon-checked)
 - **Aether Drift** (spell, end tier, level 45) — Eldrin becomes a small drift of pale light and smoke and flies where he looks. Check: is such a transformation fitting for Eldrin's arcane art, and does it clash with the Aether as Vorgos's domain?
 - **The Drift-Codex** (item) — a weightless grey book found in the ring of old stones at the Summit pass once Malphas retreats (Whisperer of Doubt); the only way to learn Aether Drift (a made hero finds it at level 15). Check: who left it there — Malphas, Vorgos, the pass itself?
+
+## ☐ Pending — the life of the roads (2026-12-06, game-only, not yet canon-checked)
+Unnamed, generic features only (apps/amo3d/src/content/world/wayside.js): stone bridges, milestones (giving distances to the DB places at a road's ends), signposts, wayside shrines (a prayer mends you, once a day — to which god or power?), three wayside inns, gibbets, six bandit camps (Brigand Scouts and a "Brigand Captain"), farmsteads with fields and windmills, standing-stone circles, old ruins, watchtowers, hunters' lodges, shepherds' huts. Check: who the bandits are in Eldoria's history (deserters? Ravenspire's exiles?), and whose shrines stand by the roads.

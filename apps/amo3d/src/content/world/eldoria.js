@@ -10,6 +10,7 @@
 //   · the sea beyond the east coast and the south edge; high mountains closing the north.
 // The rest of Eldoria is gentle land for now (W4 shapes each region). Markers stand where each place will be built (W2.2).
 import { summitStamps } from './summitPass.js';
+import { waysideStamps, FIELD_COLOURS } from './wayside.js';
 import LAYOUT from './eldoria_layout.json';
 import { fbm } from '../../engine/lib.js';
 import { createStreamWorld, prepStamp, stampHeights, edgeDist } from '../../engine/stream.js';
@@ -624,11 +625,27 @@ OGATE_Y = (() => { const keep = OGATE.x; OGATE.x = 1e9; let m = 0, n = 0; for (l
 // (a place's blend ring never fills a river or open water: the land keeps its own height there, fading back over the banks)
 const keepWater = (x, z, h) => Math.max(1 - smooth(8, 34, riverDist(x, z)), smooth(WATER + 0.6, WATER - 1.2, h), 1 - smooth(5, 16, nearTrail(x, z, 18)?.d ?? 99));   // (and the Summit's trail: it keeps its own grade through the Approach's ring)
 export function worldHeights(stamps) { return graded(stampHeights(eldoriaHeight, stamps, 60, keepWater, (x, z) => 1 - smooth(TRAIL_HALF + 1, TRAIL_HALF + 7, nearTrail(x, z, 12)?.d ?? 99)), stamps); }   // (the Summit's road keeps its own height right out of the Approach)
+// The roads' places (wayside.js), set on the land as it stands; pushed onto stamps (also tools/node_world.mjs wayside)
+export function roadLife(stamps, heightAt) {
+    const solid = stamps.filter(st => !st.overlay);
+    const nearTown = (x, z, m) => solid.some(st => x >= st.X0 - m && x <= st.X1 + m && z >= st.Z0 - m && z <= st.Z1 + m);
+    let fieldAt = () => null, added = [];
+    try {
+        const W = waysideStamps({ H: heightAt, prepStamp, roads: ROAD_CURVES, riverDist, roadNear, WATER,
+            places: LAYOUT.places.map(p => ({ name: p.name, x: p.world[0], z: p.world[1] })).concat([{ name: 'Coldhearth', x: VILLAGE.x, z: VILLAGE.z }]),
+            avoid: (x, z, m) => nearTown(x, z, m) || z < northFoot(x) + 60 || x < westFoot(z) + 60 || (nearTrail(x, z, m + 30)?.d ?? 999) < m + 30 || Math.hypot(x - LAB.x, z - LAB.z) < 600 + m || polyDist(RIFT, x, z) < 160 + m });
+        added = W.stamps; stamps.push(...added); fieldAt = W.fieldAt;
+    } catch (e) { console.warn('[eldoria] the roads\' places failed', e); }
+    return { nearTown, fieldAt, added };
+}
 export function createEldoriaWorld({ quality } = {}) {
     const stamps = makeStamps(quality);
     const heightAt = worldHeights(stamps);
     // the overlay places, set on the land as it now stands (engine/stream.js st.overlay): the Summit's pass and cairns
     try { stamps.push(...summitStamps({ quality, H: heightAt, prepStamp })); } catch (e) { console.warn('[eldoria] the Summit\'s places failed', e); }
+    // and the life of the roads (wayside.js): bridges, milestones, signposts, shrines, an inn, bandit camps, farmsteads…
+    const { nearTown, fieldAt } = roadLife(stamps, heightAt);
+    const cobbleAt = (() => { const C = new Map(); return (x, z) => { const k = Math.floor(x / 64) + ',' + Math.floor(z / 64); let v = C.get(k); if (v === undefined) { v = nearTown(Math.floor(x / 64) * 64 + 32, Math.floor(z / 64) * 64 + 32, 260); C.set(k, v); } return v; }; })();
     const biomeAt = makeBiomes(stamps);
     const BUILT_HERE = new Set(['The Obsidian Gate', 'The Great Rift']);   // (built as features, not stamped places: no marker)
     const BUILT_IN_FIELDS = { 'The Hidden Cabin': [-50, -28], 'The Weeping Stones': [8, 40] };   // (built inside the Emerald Fields' map: their labels on them)
@@ -665,7 +682,11 @@ export function createEldoriaWorld({ quality } = {}) {
         groundColor: (x, z, h, col) => {
             if (h < WATER + 1.6 && h > WATER - 0.6) { const L = lakeInfo(x, z); if (L.marsh > 0.1 && L.inside > -220 && L.inside < 140) { const n = fbm(x * 0.09, z * 0.09, 2); col.set(n > 0.56 ? '#3e5a2a' : n > 0.44 ? '#4a5a30' : '#4a4630'); return true; } }   // the marsh: mud, rushes, sedge
             if (h < WATER + 0.8) return false;
-            if (roadDist(x, z) < 3.2) { col.set('#8a7454'); return true; }   // the roads
+            if (roadDist(x, z) < 3.2) {   // the roads: cobbled near the towns, dirt beyond
+                if (cobbleAt(x, z)) { const n = (Math.floor(x * 1.4) + Math.floor(z * 1.4)) & 1; col.set(n ? '#8a8680' : '#7a766e'); return true; }
+                col.set('#8a7454'); return true;
+            }
+            { const f = fieldAt(x, z); if (f) { const c = FIELD_COLOURS[f.f.kind]; col.set(c[f.row & 1]); return true; } }   // the farms' fields, in rows
             { const L = lakeInfo(x, z); if (L.inside > -260) {   // round the great lake: its beach, its marsh
                 if (L.beach > 0.3 && L.inside > -40 && h < WATER + 2.5) { col.set('#d8c89a'); return true; }
                 if (L.marsh > 0.1 && L.inside > -220 && h < WATER + 1.6) { const n = fbm(x * 0.09, z * 0.09, 2); col.set(n > 0.56 ? '#3e5a2a' : n > 0.44 ? '#4a5a30' : '#4a4630'); return true; }   // mud, rushes and sedge

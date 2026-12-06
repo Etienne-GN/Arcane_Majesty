@@ -6,7 +6,7 @@ game-only lore gets `origin: "game"`.
 
 **Order (user, 2026-11-26):** canon check → controller mapping → the v2 models everywhere → multiplayer → clothing & the race body (only once every NPC and the Forge are on v2) → creatures → magic → fighting styles → the rest; races last. Music waits for the user's tracks.
 ## ★ NEXT — asked 2026-12-06 (too much for one session; take them in this order unless the user says otherwise)
-- [ ] **Roads and the life of a medieval fantasy world** ★ — real roads between the places (cobbled near towns, dirt
+- [x] (2026-12-06: content/world/wayside.js — overlay places laid out from the roads; cobbled within ~260 m of a town, field rows in groundColor; see LORE_REVIEW) **Roads and the life of a medieval fantasy world** ★ — real roads between the places (cobbled near towns, dirt
   tracks beyond, waymarks, bridges, milestones, wayside shrines, inns at crossroads), and **remote bandit camps**
   (tents, a fire, palisade, loot, bandits who ambush the roads), plus what such a world has: farms and fields,
   mills, watchtowers, ruins, shepherds' huts, hunters' lodges, gibbets at crossroads, standing stones. New named places
