@@ -193,8 +193,8 @@ export function createDeer({ home, stag = false, rng, map }) {
                 const off = gallop > 0.5 ? (L.front ? 0 : Math.PI * 0.7) + (L.upper.position.x > 0 ? 0.25 : 0)
                     : (L.front === (L.upper.position.x > 0) ? 0 : Math.PI);
                 const sw = Math.sin(s.phase + off);
-                L.upper.rotation.x = sw * (0.45 + gallop * 0.45) * amp;
-                L.lower.rotation.x = (L.front ? 1 : -1) * Math.max(0, Math.cos(s.phase + off)) * 0.8 * amp;
+                L.upper.rotation.x = (sw * (0.45 + gallop * 0.4) + (L.front ? -0.22 : 0.22) * gallop) * amp;   // (in the gallop the forelegs reach out ahead, the hind ones drive from behind — they no longer cross under the belly)
+                L.lower.rotation.x = Math.max(0, -Math.cos(s.phase + off)) * (L.front ? 0.9 : 0.65) * amp;   // (2026-12-06, the user: the walk/run "really fucked up" — the knee bent while the leg bore the weight and pushed back, the hind hoof kicked forward: now each foot lifts as its leg swings forward, folding back, as the wolf's)
             }
             d.body.rotation.x = gallop * Math.sin(s.phase) * 0.12;
             d.body.position.y = 0.95 + gallop * Math.abs(Math.sin(s.phase)) * 0.15;

@@ -150,7 +150,7 @@ function createWerewolf({ scene, map, rng, home, den, alpha, coat, pack }) {
 
         // Animate: a loping walk on wolf's legs, arms swinging, the tail; claws raised on the wind-up.
         root.position.copy(pos); root.rotation.y = ai.heading;
-        const run = Math.min(1, ai.speed / 3), ph = ai.t * (6 + run * 5);
+        const run = Math.min(1, ai.speed / 3); ai.legPh = (ai.legPh ?? 0) + dt * (6 + run * 5); const ph = ai.legPh;   // (2026-12-06: the stride's phase runs on — t × rate threw the legs about whenever the speed changed)
         parts.legs.forEach((l, i) => { const k = Math.sin(ph + i * Math.PI); l.thigh.rotation.x = k * 0.6 * run; l.shin.rotation.x = Math.max(0, -k) * 0.6 * run; });
         const tell = ai.state === 'windup', strike = ai.state === 'strike';
         parts.arms.forEach((a, i) => { a.arm.rotation.x = tell ? -2.4 : strike ? -0.3 : Math.sin(ph + i * Math.PI) * 0.5 * run - 0.2; a.fore.rotation.x = tell ? -0.6 : -0.4; });

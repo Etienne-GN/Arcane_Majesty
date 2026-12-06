@@ -275,8 +275,13 @@ function createAnimal({ scene, map, rng, type, home, layer = type }) {
         else if (K.flies) ai.fly = ai.state === 'flee' ? Math.min(1, ai.fly + dt * 2) : Math.max(0, ai.fly - dt * 0.5);
         d.root.position.set(pos.x, pos.y + ai.fly * (K.hover ? K.hover + Math.sin(ai.t * 2.3) * 0.25 : 4), pos.z);
         d.root.rotation.y = ai.heading;
-        const gait = Math.min(1, ai.speed / 1.5), ph = ai.t * (6 + ai.speed * 2.5);
-        for (const L of d.parts.legs) L.g.rotation.x = Math.sin(ph + L.ph) * 0.6 * gait;
+        // (2026-12-06, the user: "some animals… walk/run animation really fucked up") the stride's phase runs on, at a rate set by
+        // the speed and the animal's size (a big one takes slower, longer strides) — it was time × speed, so every change of
+        // speed threw the legs to another point of the stride (they flailed whenever an animal sped up or slowed down)
+        const gait = Math.min(1, ai.speed / 1.5);
+        ai.legPh = (ai.legPh ?? 0) + dt * (2 + ai.speed * 2.6 / Math.max(0.45, K.h));
+        const ph = ai.legPh, swing = 0.5 + 0.2 * Math.min(1, ai.speed / 4);
+        for (const L of d.parts.legs) L.g.rotation.x = Math.sin(ph + L.ph) * swing * gait;
         if (d.parts.spine) d.parts.spine.forEach((sg, i) => { sg.rotation.y = Math.sin(ai.t * 6 - i * 0.8) * (0.25 + 0.2 * gait); });   // (a snake: waves along its body, even at rest)
         if (K.bird) {
             const flap = ai.fly > 0.1 ? Math.sin(ai.t * (K.moth ? 30 : 22)) * 0.9 : (ai.state === 'flee' ? Math.sin(ai.t * 18) * 0.5 : 0);
