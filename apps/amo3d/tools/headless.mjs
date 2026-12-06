@@ -63,6 +63,14 @@ for (const [op, arg] of script) {
     else if (op === 'down') await send('Input.dispatchKeyEvent', { type: 'keyDown', ...keyInfo(arg) });
     else if (op === 'up') await send('Input.dispatchKeyEvent', { type: 'keyUp', ...keyInfo(arg) });
     else if (op === 'eval') console.log('[eval]', JSON.stringify((await send('Runtime.evaluate', { expression: arg, returnByValue: true, awaitPromise: true })).result?.result?.value));
+    else if (op === 'profile') {   // ["profile", ms]: a CPU profile of the page for ms → <outDir>/cpu.json; the top self-time functions printed
+        await send('Profiler.enable'); await send('Profiler.setSamplingInterval', { interval: 200 }); await send('Profiler.start'); await sleep(arg);
+        const prof = (await send('Profiler.stop')).result.profile; writeFileSync(join(outDir, 'cpu.json'), JSON.stringify(prof));
+        const dt = prof.timeDeltas, self = new Map(), byId = new Map(prof.nodes.map(n => [n.id, n]));
+        prof.samples.forEach((id, i) => { const n = byId.get(id), f = n.callFrame, k = `${f.functionName || '(anon)'} ${f.url.replace(/^.*\/(src|node_modules)\//, '')}:${f.lineNumber + 1}`; self.set(k, (self.get(k) ?? 0) + (dt[i] ?? 0)); });
+        const tot = [...self.values()].reduce((a, b) => a + b, 0);
+        for (const [k, v] of [...self].sort((a, b) => b[1] - a[1]).slice(0, 30)) console.log('[profile]', (v / tot * 100).toFixed(1).padStart(5) + '%', k);
+    }
     else if (op === 'shot') {
         const r = await send('Page.captureScreenshot', { format: 'png' });
         writeFileSync(join(outDir, `${arg}.png`), Buffer.from(r.result.data, 'base64'));

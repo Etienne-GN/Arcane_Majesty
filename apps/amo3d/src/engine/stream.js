@@ -116,6 +116,7 @@ export function stampHeights(worldH, stamps, B = 60, keepAt = null, forceAt = nu
 export function createStreamWorld({ id = 'stream_test', name = 'Open world test', size = 4096, seed = 4242, heightAt = continentHeight(size), spawn = null, clearAt = null, groundColor = null, places = [], stamps = [], chart = null, mood = null, biomeAt = null, spawnWild = null, extraGather = [], walls = [], levelAt = null, steep = Infinity, steepOff = null, quality = { foliage: 1, shadows: true, shadowMap: 2048, shadowRange: 48, fogFar: 1, particles: 1 } } = {}) {
     const scene = new THREE.Scene();
     const shell = createOutdoorShell(scene, { quality, mood: mood ?? { fog: '#c8d4d8', fogNear: 160, fogFar: 700, fogMix: 0.55 } });
+    const VIEWQ = quality.view ?? VIEW, TREES = quality.trees ?? 1, PLACE_R = quality.placeR ?? null;   /* (the quality's reach: engine/quality.js) */
     const lights = createLightPool(scene, quality.lights ?? (quality.name === 'low' ? 4 : 8));   // only the nearest lamps really light (a phone can't afford them all on every pixel)
     const half = size / 2, NT = Math.ceil(size / TILE);
     // the world's own walls (barriers along mountain crests, a lighthouse…): bucketed by tile once; add() for later ones
@@ -130,7 +131,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     const K = treeKinds();
     const terrainMat = flat(0xffffff, { vertexColors: true });
     const cGrassA = new THREE.Color('#4d7a35'), cGrassB = new THREE.Color('#7aa04a'), cRock = new THREE.Color('#77726b'), cSand = new THREE.Color('#9a8a62'), cSnow = new THREE.Color('#e8ecf0'), col = new THREE.Color();
-    const water = new THREE.Mesh(new THREE.PlaneGeometry(VIEW * TILE * 2.4, VIEW * TILE * 2.4).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2c8a98, emissive: 0x0c3a44, emissiveIntensity: 0.6, transparent: true, opacity: 0.84, roughness: 0.12, metalness: 0.15 })   /* Eldoria's rivers: turquoise, as on the cover */);
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(VIEWQ * TILE * 2.4, VIEWQ * TILE * 2.4).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2c8a98, emissive: 0x0c3a44, emissiveIntensity: 0.6, transparent: true, opacity: 0.84, roughness: 0.12, metalness: 0.15 })   /* Eldoria's rivers: turquoise, as on the cover */);
     water.position.y = WATER; water.userData.dynamic = true; scene.add(water);
     const stats = { built: 0, lastMs: 0, maxMs: 0 };
     // Place markers (W2.1): a tall pale stone with a glow where each place will be built; its name when you are near.
@@ -472,7 +473,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         const B = biomeAt ? biomeAt(x0 + TILE / 2, z0 + TILE / 2) : null;   // the tile's biome: how many trees, which kinds, their colours
         // (2026-12-06) a biome may grow denser woods (density up to 2.4, fewer clearings), trees higher up (its tree line:
         // the snowy highlands' pines) and its own kinds (palms and bananas on the isles, cacti in the desert)
-        const tries = Math.round(220 * Math.min(2.4, B ? B.density : 1)), kinds = B ? B.kinds : { pine: 0.4, broad: 0.6 };
+        const tries = Math.round(220 * Math.min(2.4, B ? B.density : 1) * TREES), kinds = B ? B.kinds : { pine: 0.4, broad: 0.6 };
         const treeLine = B?.treeLine ?? 38, clearing = B?.clearing ?? 0.5, alpine = !(kinds.palm || kinds.banana || kinds.cactus || kinds.bush);
         const pick = (h, r) => { if (alpine && h > 18 && r < 0.6) return kinds.dead > 0.3 && r < kinds.dead ? 'dead' : 'pine'; let acc = 0; for (const k of KIND_ORDER) { acc += kinds[k] ?? 0; if (r < acc) return k; } return 'broad'; };
         for (let i = 0; i < tries; i++) {
@@ -490,7 +491,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         // a place's forest carries on past its edge: within 40 m, the land's trees as dense as the place's own there, thinning out
         for (const st of stamps) {
             if (!st.edgeTrees || !inRect(st, x0 + TILE / 2, z0 + TILE / 2, TILE * 0.71 + 42)) continue;
-            const TRY = 900, aTry = TILE * TILE / TRY;
+            const TRY = Math.round(900 * TREES), aTry = TILE * TILE / 900;
             for (let i = 0; i < TRY; i++) {
                 const x = x0 + rng() * TILE, z = z0 + rng() * TILE, d = edgeDist(st, x, z), r = rng();
                 if (d < 1 || d > 40) continue;
@@ -556,9 +557,9 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         if (tx !== cx || tz !== cz) {   // the player crossed into another tile: what should exist, at what detail
             cx = tx; cz = tz;
             const want = new Map();
-            for (let dz = -VIEW; dz <= VIEW; dz++) for (let dx = -VIEW; dx <= VIEW; dx++) {
+            for (let dz = -VIEWQ; dz <= VIEWQ; dz++) for (let dx = -VIEWQ; dx <= VIEWQ; dx++) {
                 const x = tx + dx, z = tz + dz, d = Math.max(Math.abs(dx), Math.abs(dz));
-                if (x < 0 || z < 0 || x >= NT || z >= NT || Math.hypot(dx, dz) > VIEW + 0.5) continue;
+                if (x < 0 || z < 0 || x >= NT || z >= NT || Math.hypot(dx, dz) > VIEWQ + 0.5) continue;
                 want.set(`${x},${z}`, { x, z, d });
             }
             for (const [key, t] of tiles) if (!want.has(key)) drop(key, t);
@@ -706,7 +707,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             let building = false;
             for (const st of stamps) {   // a stamped place's creatures, while the player is within reach of it
                 if (!st.built) { if (!building && inRect(st, P.x, P.z, BUILD_R)) { building = true; integrate(st); } continue; }   // a lazy place: built as you come near (one a frame)
-                st.group.visible = inRect(st, P.x, P.z, 450);   // far places are hidden (they are in the fog by then; a phone draws only what is near)
+                st.group.visible = PLACE_R ? Math.hypot(Math.max(st.X0 - P.x, P.x - st.X1, 0), Math.max(st.Z0 - P.z, P.z - st.Z1, 0)) < PLACE_R : inRect(st, P.x, P.z, 450);   // far places are hidden (they are in the fog by then; a phone draws only what is near)
                 if (st.group.visible && st.small?.length && (frame + st.small.length) % 12 === 0) { const R2 = SMALL_M * SMALL_M; for (const e of st.small) e.o.visible = (e.x - P.x) ** 2 + (e.z - P.z) ** 2 < R2; }   // small things: only near
                 const inside = inRect(st, P.x, P.z, 4);
                 if (inside && !st.inside && !st.silent) map.onPlace?.(st.id, st.map.name ?? st.id, st);   // walked into a place (main.js: its story, its banner)

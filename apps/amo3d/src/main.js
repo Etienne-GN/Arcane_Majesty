@@ -558,7 +558,7 @@ function workNode(tool, type, at) {
 }
 const gathering = createGathering({ stats, hud, onGather: (id, n) => quests?.onGather(id, n), onWork: workNode });
 const chests = createChests({ stats, hud });
-const mapView = createMapView({ stats, hud });
+const mapView = createMapView({ stats, hud, quality });
 const shop = createShop({ stats, hud, save: () => save() });
 const quests = createQuests({ stats, hud });
 registerSanctuaryQuests(stats);

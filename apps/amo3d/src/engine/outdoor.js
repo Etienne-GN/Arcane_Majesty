@@ -11,7 +11,7 @@ export function createOutdoorShell(scene, { quality, mood = {} }) {
     const shellAdd = (...os) => { for (const o of os) { o.userData.shell = true; scene.add(o); } };
     const horizon = new THREE.Color(M.fog ?? '#c9d6d4');
     scene.background = horizon.clone();
-    scene.fog = new THREE.Fog(horizon.clone(), M.fogNear ?? 50, (M.fogFar ?? 200) * quality.fogFar);
+    scene.fog = new THREE.Fog(horizon.clone(), M.fogNear ?? 50, Math.min(quality.fogCap ?? Infinity, (M.fogFar ?? 200) * quality.fogFar));
     const sky = new THREE.Mesh(new THREE.SphereGeometry(450, 24, 12), new THREE.ShaderMaterial({
         side: THREE.BackSide, depthWrite: false, fog: false,
         uniforms: { top: { value: new THREE.Color() }, bottom: { value: new THREE.Color() } },
@@ -80,8 +80,8 @@ export function createOutdoorShell(scene, { quality, mood = {} }) {
             fogCol.copy(moodFog).multiplyScalar(umbral ? 0.35 + 0.75 * S.day : 0.25 + 0.75 * S.day);   // Nythoria: a grey by day, near black by night
             scene.fog.color.copy(S.bottom).lerp(fogCol, M.fogMix ?? 0.6);
             scene.background.copy(scene.fog.color);
-            scene.fog.far = (M.fogFar ?? 200) * quality.fogFar * S.fogMul;
-            scene.fog.near = (M.fogNear ?? 50) * S.fogMul;
+            scene.fog.far = Math.min(quality.fogCap ?? Infinity, (M.fogFar ?? 200) * quality.fogFar * S.fogMul);   /* (the land streams no farther: quality.view) */
+            scene.fog.near = Math.min((M.fogNear ?? 50) * S.fogMul, scene.fog.far * 0.6);
             sky.material.uniforms.top.value.copy(S.top).lerp(fogCol, (M.fogMix ?? 0.6) * 0.5);
             sky.material.uniforms.bottom.value.copy(scene.fog.color);
             sky.position.copy(ctx.camera.position);

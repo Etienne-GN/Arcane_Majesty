@@ -43,7 +43,7 @@ function icon(g, kind, x, y, s, col = INK) {
     g.restore();
 }
 
-export function createMapView({ stats, hud }) {
+export function createMapView({ stats, hud, quality = null }) {
     const css = document.createElement('style');
     css.textContent = `
 #minimap { position: fixed; right: 18px; top: 78px; width: 170px; height: 170px; border-radius: 50%; overflow: hidden; z-index: 4; pointer-events: auto;
@@ -360,7 +360,7 @@ body.title-on #minimap { display: none; }
         const ox = player.pos.x - MINI_R * 1.45, oz = player.pos.z - MINI_R * 1.45, span = MINI_R * 2 * 1.45;   // a little extra so corners stay filled when turned
         const sOff = (c - MINI_R * 1.45 * scale);
         if (art.baked) drawBaked(g, (x, z) => [sOff + (x - ox) * scale, sOff + (z - oz) * scale], scale, ox, oz, ox + span, oz + span);
-        else { g.drawImage(art.canvas, (ox + art.half) * PX_PER_M, (oz + art.half) * PX_PER_M, span * PX_PER_M, span * PX_PER_M, sOff, sOff, span * scale, span * scale); detailStep(player.pos.x, player.pos.z); }
+        else { g.drawImage(art.canvas, (ox + art.half) * PX_PER_M, (oz + art.half) * PX_PER_M, span * PX_PER_M, span * PX_PER_M, sOff, sOff, span * scale, span * scale); detailStep(player.pos.x, player.pos.z, 1, quality?.mapBudget ?? 1300); }
         drawDetail(g, (x, z) => [sOff + (x - ox) * scale, sOff + (z - oz) * scale], scale, ox, oz, ox + span, oz + span);
         drawStamps(g, (x, z) => [sOff + (x - ox) * scale, sOff + (z - oz) * scale], scale);
         g.imageSmoothingEnabled = true;

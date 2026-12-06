@@ -10,10 +10,18 @@
 //   lights      lamps that really light at once (the light pool)
 //   lite        simple materials (cheaper lighting model)
 //   antialias   smooth edges
+//   trees       the open world's woods (× their density)
+//   view        how many 128 m tiles of land stream round you (past the fog they are drawn for nothing)
+//   fogCap      the fog's far end at most (metres): the land beyond is not there
+//   placeR      places farther than this (metres, to their edge) are hidden (at the fog's end: the land is sunk under them)
+//   mapBudget   the map's detail painted per frame (height samples)
+// (2026-12-06, a Note 10+ at 22–24 fps in the glade and ~15 in Duskmeet on low, an S25 Ultra at 60 on high: low made
+// lighter — half the woods, the land to 4 tiles under a fog ending by 480 m, places hidden past it, the map painted slower —
+// and medium set between the two)
 export const PRESETS = {
-    low: { name: 'low', pixelRatio: 1, antialias: false, shadows: false, shadowMap: 512, shadowRange: 40, foliage: 0.3, decor: false, particles: 0.5, fogFar: 0.75, lights: 4, lite: true },
-    medium: { name: 'medium', pixelRatio: 1.5, antialias: true, shadows: true, shadowMap: 2048, shadowRange: 48, foliage: 0.6, decor: true, particles: 0.8, fogFar: 0.9, lights: 6, lite: false },
-    high: { name: 'high', pixelRatio: 2, antialias: true, shadows: true, shadowMap: 4096, shadowRange: 72, foliage: 1, decor: true, particles: 1, fogFar: 1, lights: 8, lite: false },
+    low: { name: 'low', pixelRatio: 1, antialias: false, shadows: false, shadowMap: 512, shadowRange: 40, foliage: 0.3, decor: false, particles: 0.4, fogFar: 0.65, lights: 3, lite: true, trees: 0.5, view: 4, fogCap: 480, placeR: 480, mapBudget: 256 },
+    medium: { name: 'medium', pixelRatio: 1.25, antialias: true, shadows: true, shadowMap: 1024, shadowRange: 30, foliage: 0.6, decor: true, particles: 0.7, fogFar: 0.85, lights: 5, lite: false, trees: 0.65, view: 5, fogCap: 620, placeR: 620, mapBudget: 768 },
+    high: { name: 'high', pixelRatio: 2, antialias: true, shadows: true, shadowMap: 4096, shadowRange: 72, foliage: 1, decor: true, particles: 1, fogFar: 1, lights: 8, lite: false, trees: 1, view: 6, fogCap: null, placeR: null, mapBudget: 1300 },
 };
 const ORDER = ['low', 'medium', 'high'];
 const KEY = 'amo3d.quality', TWEAKS = 'amo3d.gfx';
