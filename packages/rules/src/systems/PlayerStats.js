@@ -208,6 +208,16 @@ export class PlayerStats {
                 maxLevel: 3,
                 description: '+10% spell damage per level.',
                 requirements: { resonance: { arcane: 15 } }
+            },
+            'field_notes': {   // (autonomous run 2, 2026-12-05) game/codex.js: every note goes straight onto its page
+                id: 'field_notes',
+                name: 'Field Notes',
+                type: SKILL_TYPE.SUBTLE,
+                category: SKILL_CATEGORY.PASSIVE,
+                level: 0,
+                maxLevel: 1,
+                description: 'A scholar\'s habit: the Codex is written up as you go — no need to stop at a fire or a table.',
+                requirements: { level: 3, intelligence: 8 }
             }
         };
 

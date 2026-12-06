@@ -404,9 +404,17 @@ function cineCamera(dt) {
     const P = player.state.pos, N = cine.pos, dx = N.x - P.x, dz = N.z - P.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
     const want = new THREE.Vector3(P.x - ux * 2.6 + uz * 1.1, P.y + 1.9, P.z - uz * 2.6 - ux * 1.1);   // behind and beside your shoulder
     if (cine.t === 0) { cineFrom.copy(camera.position); cineLook.copy(cam.target); }
-    cine.t = Math.min(1, cine.t + dt / 0.9); const k = cine.t * cine.t * (3 - 2 * cine.t);
-    camera.position.lerpVectors(cineFrom, want, k);
     const look = new THREE.Vector3((P.x + N.x) / 2 + ux * 0.6, Math.max(P.y, N.y) + 1.5, (P.z + N.z) / 2 + uz * 0.6);
+    const ease = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+    if (cine.intro) {   // (2026-12-05, TODO ch. 3–5) the first meeting with Oren or the Hermit: a slow arc round to their face, a beat on it, then over your shoulder
+        cine.t += dt; const T = cine.t, a = Math.atan2(-ux, -uz) + 1.2 - ease(T / 2.4) * 0.3;
+        const face = new THREE.Vector3(N.x + Math.sin(a) * 2.6, N.y + 1.7, N.z + Math.cos(a) * 2.6), head = new THREE.Vector3(N.x, N.y + 1.55, N.z);
+        if (T < 2.4) { const k = ease(T / 1.6); camera.position.lerpVectors(cineFrom, face, k); camera.lookAt(cineLook.clone().lerp(head, k)); }
+        else { const k = ease((T - 2.4) / 1.1); camera.position.lerpVectors(face, want, k); camera.lookAt(head.clone().lerp(look, k)); if (k >= 1) { cine.intro = false; cine.t = 1; } }
+        player.state.facing = Math.atan2(dx, dz); return;
+    }
+    cine.t = Math.min(1, cine.t + dt / 0.9); const k = ease(cine.t);
+    camera.position.lerpVectors(cineFrom, want, k);
     camera.lookAt(cineLook.clone().lerp(look, k));
     player.state.facing = Math.atan2(dx, dz);
 }
@@ -902,7 +910,7 @@ function tick(dt) {
         }
         else if (station?.onUse) station.onUse({ hud, stats, save, quests });   // (a station with its own action: a dungeon's levers and rune stones — 2026-12-02)
         else if (station) campfire.toggle(station.mode);
-        else if (person) { cine = { pos: person.pos.clone(), t: 0 }; if (person.r.onTalk) person.r.onTalk({ start: dialogue.start, quests, stats, hud, save, talk: () => dialogue.talk(person, clock()) }); else dialogue.talk(person, clock()); }   // onTalk: a map's own conversation (the Sanctuary)
+        else if (person) { const pid = person.r?.id ?? '', met = (stats.flags.cineMet ??= {}); cine = { pos: person.pos.clone(), t: 0, intro: /oren|hermit/.test(pid) && !met[pid] }; if (cine.intro) met[pid] = true; if (person.r.onTalk) person.r.onTalk({ start: dialogue.start, quests, stats, hud, save, talk: () => dialogue.talk(person, clock()) }); else dialogue.talk(person, clock()); }   // onTalk: a map's own conversation (the Sanctuary)
         else gathering.harvest(simT * 1000);
         act.hop = false;
     }
