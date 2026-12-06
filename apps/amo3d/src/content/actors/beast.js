@@ -32,7 +32,19 @@ function body(type, layer = null) {   // (layer: a Library clone's own, where it
     const b3 = body3(type); if (b3) return b3;   // the last of amo's creatures (bodies3.js, 2026-12-05)
     const root = new THREE.Group(), parts = {};
     const add = (geo, m, x = 0, y = 0, z = 0, parent = root) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; };
-    if (type === 'grave_wraith') {   // a pale hooded ghost of the old vigil, its ragged robe trailing into mist
+    if (type === 'grave_wraith' && settings.charModels === 'new') {   // (2026-12-05, TODO §5: the human-shaped first) the v2 man as a
+        // pale ghost of the old vigil: a deep hood over a dark face with two cold lights, a ragged robe trailing into mist, hands reaching
+        const M = new THREE.MeshStandardMaterial({ color: 0xd8e0f0, emissive: 0x8a9ac8, emissiveIntensity: 0.5, transparent: true, opacity: 0.55, flatShading: true, depthWrite: false, side: THREE.DoubleSide });
+        parts.mat = M;
+        const R = humanV2({ scale: 1.1, skin: '#d8e0f0', cloth: '#a8b4d0' }); root.add(R.root);
+        R.root.traverse(o => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(() => M) : M; });
+        for (const [sd, sx] of [['L', 1], ['R', -1]]) { R.arms[sd].upper.rotation.set(-0.7, 0, sx * 0.2); R.arms[sd].fore.rotation.set(-0.35, 0, 0); }
+        const hood = add(new THREE.SphereGeometry(0.17, 9, 7, Math.PI / 2 + 0.85, Math.PI * 2 - 1.7, 0, Math.PI * 0.75), M, 0, 0.15, -0.02, R.head); hood.scale.set(1.12, 1.25, 1.25);
+        add(new THREE.BoxGeometry(0.15, 0.14, 0.02), flat(0x0a0c14), 0, 0.14, 0.1, R.head);   // the dark under the hood
+        add(new THREE.CylinderGeometry(0.22, 0.5, 1.0, 10, 1, true).translate(0, -0.5, 0), M, 0, 0, 0, R.hips);
+        for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2, len = 0.3 + (k % 3) * 0.15, rag = add(new THREE.PlaneGeometry(0.22, len).translate(0, -len / 2, 0), M, Math.sin(a) * 0.46, -0.95, Math.cos(a) * 0.46, R.hips); rag.rotation.y = a; rag.rotation.x = 0.12; }
+        parts.eyes = add(new THREE.BoxGeometry(0.1, 0.02, 0.02), new THREE.MeshBasicMaterial({ color: 0xbfe0ff, toneMapped: false, transparent: true }), 0, 0.155, 0.112, R.head);
+    } else if (type === 'grave_wraith') {   // a pale hooded ghost of the old vigil, its ragged robe trailing into mist
         const M = new THREE.MeshStandardMaterial({ color: 0xd8e0f0, emissive: 0x8a9ac8, emissiveIntensity: 0.5, transparent: true, opacity: 0.55, flatShading: true, depthWrite: false });
         parts.mat = M;
         const f = buildRobed({ robe: M, trim: 0xa8b4d0, skin: 0xd8e0f0, eyeColor: 0xbfe0ff, tattered: true, height: 1.9 });

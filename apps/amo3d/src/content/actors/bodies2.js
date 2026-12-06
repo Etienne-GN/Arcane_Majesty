@@ -94,6 +94,19 @@ export function body2(type, layer = null) {
         for (const s of [1, -1]) add(new THREE.CylinderGeometry(0.15, 0.17, 0.85, 6), fur, s * 0.32, 0.42, -0.5);
         parts.eyes = add(new THREE.BoxGeometry(0.26, 0.04, 0.02), glow(0x8ad8ff), 0, 1.33, 1.25);
         parts.kind = 'brute';
+    } else if (type === 'ice_revenant' && settings.charModels === 'new') {   // (2026-12-05, TODO §5) the v2 man in blue ice under a hood,
+        // a crown of icicles, a shard of ice for a blade; drifting
+        const M = new THREE.MeshStandardMaterial({ color: 0xb8e4ff, emissive: 0x4a8ac8, emissiveIntensity: 0.6, transparent: true, opacity: 0.7, flatShading: true, depthWrite: false, side: THREE.DoubleSide });
+        parts.mat = M;
+        const R = humanV2({ scale: 1.12, skin: '#b8e4ff', cloth: '#8ac0e8' }); root.add(R.root);
+        R.root.traverse(o => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(() => M) : M; });
+        const hood = add(new THREE.SphereGeometry(0.16, 9, 7, Math.PI / 2 + 0.85, Math.PI * 2 - 1.7, 0, Math.PI * 0.7), M, 0, 0.15, -0.02, R.head); hood.scale.set(1.1, 1.2, 1.2);
+        for (let k = 0; k < 7; k++) { const a = -1.2 + k * 0.4, c = add(new THREE.ConeGeometry(0.022, 0.16 + (k % 2) * 0.08, 4), M, Math.sin(a) * 0.15, 0.32, Math.cos(a) * 0.12 - 0.02, R.head); c.rotation.z = -Math.sin(a) * 0.4; }   // the crown of icicles
+        add(new THREE.CylinderGeometry(0.2, 0.42, 0.95, 10, 1, true).translate(0, -0.47, 0), M, 0, 0, 0, R.hips);   // the robe
+        const sh = add(new THREE.OctahedronGeometry(0.1, 0), M, 0, -0.62, 0.12, R.arms.L.fore); sh.scale.set(0.45, 3.8, 0.45);   // the shard blade
+        R.arms.L.upper.rotation.x = -0.4;
+        parts.eyes = add(new THREE.BoxGeometry(0.1, 0.02, 0.02), glow(0xe0f6ff), 0, 0.155, 0.11, R.head);
+        parts.kind = 'drift';
     } else if (type === 'ice_revenant') {   // the frozen dead: a hooded figure of blue ice and frost-mist, a crown of icicles, a shard for a blade
         const M = new THREE.MeshStandardMaterial({ color: 0xb8e4ff, emissive: 0x4a8ac8, emissiveIntensity: 0.6, transparent: true, opacity: 0.7, flatShading: true, depthWrite: false });
         parts.mat = M;
