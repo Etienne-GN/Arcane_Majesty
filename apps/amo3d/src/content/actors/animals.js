@@ -11,7 +11,16 @@ import { buildAnimalV2 } from '../models/v2/creatures.js';
 
 export const NAMES = { rabbit: 'Rabbit', forest_fox: 'Fox', crow: 'Crow', feral_boar: 'Feral Boar', black_bear: 'Black Bear', grizzly_bear: 'Grizzly Bear',
     sheep: 'Sheep', cow: 'Cow', pig: 'Pig', chicken: 'Chicken', goat: 'Goat',
-    squirrel: 'Squirrel', chipmunk: 'Chipmunk', rat: 'Rat', dog: 'Dog', snake: 'Snake', crocodile: 'Crocodile' };   // (2026-11-27, the user: squirrels, chipmunks, dogs like German shepherds, rats, snakes, crocodiles)
+    squirrel: 'Squirrel', chipmunk: 'Chipmunk', rat: 'Rat', dog: 'Dog', snake: 'Snake', crocodile: 'Crocodile',
+    // (2026-12-05, autonomous run 2: the rest of amo's animals on v2 bodies)
+    boar: 'Wild Boar', corrupted_boar: 'Corrupted Boar', giant_rat: 'Giant Rat', stray_cat: 'Stray Cat', hollow_cat: 'Hollow Cat',
+    lion: 'Lion', lioness: 'Lioness', field_mouse: 'Field Mouse', white_mouse: 'White Mouse', shiba: 'Shiba', turkey: 'Turkey',
+    llama: 'Llama', polar_bear: 'Polar Bear', arctic_fox: 'Arctic Fox', void_fox: 'Void Fox', elk: 'Elk', corrupted_elk: 'Corrupted Elk',
+    dark_deer: 'Dark Stag', dark_deer_doe: 'Dark Doe', corrupted_deer: 'Corrupted Deer', corrupted_rabbit: 'Corrupted Rabbit',
+    bird_bluejay: 'Blue Jay', bird_sparrow: 'Sparrow', bird_robin: 'Robin', bird_cardinal: 'Cardinal', bird_eagle: 'Eagle',
+    bird_brown: 'Thrush', bird_black: 'Blackbird', bird_blue: 'Bluebird', bird_white: 'Dove', carrion_crow: 'Carrion Crow',
+    heron: 'Heron', plague_heron: 'Plague Heron', vulture: 'Vulture', ash_vulture: 'Ash Vulture', giant_frog: 'Giant Frog',
+    rot_frog: 'Rot Frog', fire_lizard: 'Fire Lizard', ember_lizard: 'Ember Lizard', glow_moth: 'Glow Moth', blight_moth: 'Blight Moth' };   // (2026-11-27, the user: squirrels, chipmunks, dogs like German shepherds, rats, snakes, crocodiles)
 // size (body length), height of the back, colours, and a few features
 const KINDS = {
     rabbit:       { len: 0.32, h: 0.22, fur: 0x9a8a72, belly: 0xe0d6c4, ears: 'long', tail: 'puff', legs: 0.08 },
@@ -33,6 +42,50 @@ const KINDS = {
     snake:         { snake: true, len: 1.3, h: 0.05, fur: 0xd2662c, belly: 0xe8d0a0, pattern: 0x8a2e1a },
     chicken:       { bird: true, len: 0.24, h: 0.26, fur: 0xb8682e, comb: 0xc82a2a, beakC: 0xe0b040 },
     crow:          { bird: true, len: 0.26, h: 0.24, fur: 0x2a2e38, beakC: 0x34363e, flies: true },
+    // (2026-12-05) the rest of amo's animals. New features: neck (the head raised), antlers, mane, eyeC (glowing eyes of the
+    // corrupted), earK (bigger ears), legK (a wader's legs), frog (bulging eyes), moth/hover/wingK (flutters, always aloft),
+    // fanK (a turkey's fan), tail 'cat' and 'none'
+    boar:          { len: 0.9, h: 0.58, fur: 0x6a5240, belly: 0x5a4434, ears: 'small', tail: 'thin', legs: 0.25, snout: 0.17, tusks: true, bristle: true },
+    corrupted_boar: { len: 1.0, h: 0.64, fur: 0x3a2a40, belly: 0x2a2030, ears: 'small', tail: 'thin', legs: 0.27, snout: 0.18, tusks: true, bristle: true, eyeC: 0xb050ff },
+    giant_rat:     { len: 0.62, h: 0.3, fur: 0x5e544c, belly: 0xa89e92, ears: 'round', tail: 'long', tailC: 0x6a5a5a, legs: 0.11, snout: 0.12, underside: true, eyeC: 0xc83a2a },
+    stray_cat:     { len: 0.44, h: 0.21, fur: 0xa08a76, belly: 0xe8e0d4, ears: 'point', earK: 1.25, tail: 'cat', legs: 0.065, snout: 0.012, underside: true },
+    hollow_cat:    { len: 0.48, h: 0.23, fur: 0x2a2234, belly: 0x3a3044, ears: 'point', earK: 1.3, tail: 'cat', legs: 0.07, snout: 0.012, eyeC: 0x9a60ff },
+    lion:          { len: 1.45, h: 0.95, fur: 0xc8964e, belly: 0xe0c08a, ears: 'round', tail: 'thin', legs: 0.36, snout: 0.15, mane: 0x6a3e1e, underside: true },
+    lioness:       { len: 1.35, h: 0.86, fur: 0xc89a58, belly: 0xe4c896, ears: 'round', tail: 'thin', legs: 0.32, snout: 0.15, underside: true },
+    field_mouse:   { len: 0.1, h: 0.055, fur: 0x8a7a68, belly: 0xd8ccb8, ears: 'round', earK: 1.6, tail: 'long', tailC: 0xb89a8a, legs: 0.025, snout: 0.012, underside: true },
+    white_mouse:   { len: 0.1, h: 0.055, fur: 0xf0ece6, belly: 0xfaf6f2, ears: 'round', earK: 1.6, tail: 'long', tailC: 0xe0a8a8, legs: 0.025, snout: 0.012, eyeC: 0xc83a4a },
+    shiba:         { len: 0.62, h: 0.4, fur: 0xd0803a, belly: 0xf2e6d0, ears: 'point', tail: 'curl', tailK: 2.6, legs: 0.15, snout: 0.13, underside: true },
+    turkey:        { bird: true, len: 0.42, h: 0.42, fur: 0x4a3a2c, comb: 0xc83a2a, beakC: 0xc8a040, fanK: 1.3 },
+    llama:         { len: 1.0, h: 0.95, fur: 0xe8dcc8, belly: 0xdcd0bc, ears: 'point', earK: 1.5, tail: 'stub', legs: 0.22, snout: 0.1, neck: 0.55, wool: true, grazes: true },
+    polar_bear:    { len: 1.8, h: 1.22, fur: 0xf0f0ea, belly: 0xe4e4dc, ears: 'round', tail: 'stub', legs: 0.55, snout: 0.22 },
+    arctic_fox:    { len: 0.55, h: 0.34, fur: 0xf0f2f6, belly: 0xffffff, legC: 0xe0e4ea, ears: 'point', tail: 'brush', legs: 0.18, snout: 0.14 },
+    void_fox:      { len: 0.62, h: 0.4, fur: 0x3a2a52, belly: 0x5a4a72, legC: 0x1e1630, ears: 'point', tail: 'brush', legs: 0.2, snout: 0.16, eyeC: 0xc070ff },
+    elk:           { len: 1.5, h: 1.2, fur: 0x8a6a48, belly: 0x6a5038, head: 0x5a4430, legC: 0x4a3828, ears: 'point', tail: 'stub', legs: 0.26, snout: 0.22, antlers: 'elk', neck: 0.22 },
+    corrupted_elk: { len: 1.55, h: 1.22, fur: 0x342c40, belly: 0x24202e, head: 0x2a2434, legC: 0x1e1a26, hornC: 0x5a4a6a, ears: 'point', tail: 'stub', legs: 0.27, snout: 0.22, antlers: 'elk', neck: 0.22, eyeC: 0xb050ff },
+    dark_deer:     { len: 1.1, h: 0.95, fur: 0x4a3426, belly: 0x8a7058, ears: 'point', tail: 'stub', legs: 0.18, snout: 0.18, antlers: 'deer', neck: 0.16 },
+    dark_deer_doe: { len: 1.0, h: 0.88, fur: 0x52392a, belly: 0x8a7058, ears: 'point', tail: 'stub', legs: 0.17, snout: 0.17, neck: 0.14 },
+    corrupted_deer: { len: 1.1, h: 0.95, fur: 0x30283a, belly: 0x4a405a, hornC: 0x4a3a5a, ears: 'point', tail: 'stub', legs: 0.18, snout: 0.18, antlers: 'deer', neck: 0.16, eyeC: 0xb050ff },
+    corrupted_rabbit: { len: 0.34, h: 0.23, fur: 0x4a3458, belly: 0x6a5478, ears: 'long', tail: 'puff', legs: 0.08, eyeC: 0xd060ff },
+    bird_bluejay:  { bird: true, len: 0.2, h: 0.19, fur: 0x3a6ab8, beakC: 0x2a2a2a, flies: true },
+    bird_sparrow:  { bird: true, len: 0.15, h: 0.15, fur: 0x8a6a4a, beakC: 0x4a3a2a, flies: true },
+    bird_robin:    { bird: true, len: 0.17, h: 0.17, fur: 0x5a4a40, beakC: 0xd0a030, comb: 0xc8502a, flies: true },
+    bird_cardinal: { bird: true, len: 0.18, h: 0.18, fur: 0xc02a2a, beakC: 0xe08a2a, comb: 0xa01e1e, flies: true },
+    bird_eagle:    { bird: true, len: 0.55, h: 0.45, fur: 0x4a3424, beakC: 0xe0b040, flies: true },
+    bird_brown:    { bird: true, len: 0.18, h: 0.17, fur: 0x7a5a3a, beakC: 0x3a2a1a, flies: true },
+    bird_black:    { bird: true, len: 0.2, h: 0.19, fur: 0x1e1e24, beakC: 0xe0a030, flies: true },
+    bird_blue:     { bird: true, len: 0.16, h: 0.16, fur: 0x3a5ad0, beakC: 0x2a2a2a, flies: true },
+    bird_white:    { bird: true, len: 0.24, h: 0.22, fur: 0xeeeeea, beakC: 0xd8a0a0, flies: true },
+    carrion_crow:  { bird: true, len: 0.3, h: 0.27, fur: 0x1a1c24, beakC: 0x2a2a30, eyeC: 0xc8302a, flies: true },
+    heron:         { bird: true, len: 0.5, h: 0.95, fur: 0xb0b8c4, beakC: 0xd8b040, neck: 0.32, legK: 2.2, flies: true },
+    plague_heron:  { bird: true, len: 0.5, h: 0.95, fur: 0x3a4a34, beakC: 0x6a7a3a, neck: 0.32, legK: 2.2, eyeC: 0xc0e040, flies: true },
+    vulture:       { bird: true, len: 0.55, h: 0.5, fur: 0x3a2e28, beakC: 0xd8c8a0, comb: 0xc89a8a, flies: true },
+    ash_vulture:   { bird: true, len: 0.58, h: 0.52, fur: 0x2a2422, beakC: 0x8a8070, comb: 0x6a3a2a, eyeC: 0xe0602a, flies: true },
+    giant_frog:    { len: 0.4, h: 0.13, girth: 1.95, fur: 0x4a7a3a, belly: 0xd0d098, ears: 'none', tail: 'none', legs: 0.1, frog: true, underside: true },
+    rot_frog:      { len: 0.48, h: 0.15, girth: 1.95, fur: 0x3a4a22, belly: 0x8a8a5a, ears: 'none', tail: 'none', legs: 0.1, frog: true, underside: true, eyeC: 0xc0e040 },
+    fire_lizard:   { len: 0.6, h: 0.13, girth: 1.6, fur: 0xc8582a, belly: 0xe8b060, ears: 'none', tail: 'thick', legs: 0.06, snout: 0.1, flathead: true, underside: true },
+    ember_lizard:  { len: 0.8, h: 0.17, girth: 1.6, fur: 0x7a2a1a, belly: 0xe07030, ears: 'none', tail: 'thick', legs: 0.08, snout: 0.13, flathead: true, scutes: 0x3a1a10, underside: true, eyeC: 0xffa030 },
+    glow_moth:     { bird: true, moth: true, len: 0.12, h: 0.1, fur: 0xc8e8b0, beakC: 0xa8c890, flies: true, hover: 1.6, wingK: 1.7 },
+    blight_moth:   { bird: true, moth: true, len: 0.2, h: 0.16, fur: 0x4a5a2a, beakC: 0x3a4a1a, flies: true, hover: 1.4, wingK: 1.7, eyeC: 0xc0e040 },
 };
 const FIGHTERS = new Set(['feral_boar', 'black_bear', 'grizzly_bear', 'snake', 'crocodile']);
 
@@ -54,16 +107,16 @@ function buildClassic(kind) {
     const M = { fur: flat(K.fur), belly: flat(K.belly ?? K.fur), dark: flat(0x1a1410), head: flat(K.head ?? K.fur), horn: flat(K.hornC ?? 0xd8ccb0), leg: flat(K.legC ?? K.fur), tail: flat(K.tailC ?? K.fur) };
     const add = (geo, m, x = 0, y = 0, z = 0, parent = body) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; };
     if (K.bird) {
-        body.position.y = K.h * 0.55;
+        body.position.y = K.h * (K.legK ? 0.62 : 0.55);
         add(new THREE.SphereGeometry(K.len * 0.5, 8, 6), M.fur).scale.set(0.8, 0.8, 1.2);
-        parts.head = new THREE.Group(); parts.head.position.set(0, K.h * 0.35, K.len * 0.42); body.add(parts.head);
+        parts.headY = K.h * 0.35 + (K.neck ?? 0); parts.head = new THREE.Group(); parts.head.position.set(0, parts.headY, K.len * 0.42); body.add(parts.head);
         add(new THREE.SphereGeometry(K.len * 0.28, 8, 6), M.fur, 0, 0, 0, parts.head);
         add(new THREE.ConeGeometry(0.025, 0.08, 4).rotateX(Math.PI / 2), flat(K.beakC ?? 0xe0a030), 0, -0.01, K.len * 0.3, parts.head);
         if (K.comb) add(new THREE.BoxGeometry(0.02, 0.05, 0.07), flat(K.comb), 0, K.len * 0.25, 0, parts.head);
         for (const s of [1, -1]) {
             const w = add(new THREE.BoxGeometry(0.02, K.len * 0.45, K.len * 0.75), M.fur, s * K.len * 0.38, 0.02, -0.02); parts[s > 0 ? 'wingL' : 'wingR'] = w;
             const l = new THREE.Group(); l.position.set(s * 0.04, -K.len * 0.32, 0); body.add(l);
-            add(new THREE.CylinderGeometry(0.008, 0.008, K.h * 0.4, 4).translate(0, -K.h * 0.2, 0), flat(0xc8a040), 0, 0, 0, l); parts.legs.push({ g: l, ph: s > 0 ? 0 : Math.PI });
+            add(new THREE.CylinderGeometry(0.008, 0.008, K.h * 0.4 * (K.legK ?? 1), 4).translate(0, -K.h * 0.2 * (K.legK ?? 1), 0), flat(0xc8a040), 0, 0, 0, l); parts.legs.push({ g: l, ph: s > 0 ? 0 : Math.PI });
         }
         add(new THREE.BoxGeometry(K.len * 0.4, 0.02, K.len * 0.4), M.fur, 0, 0.02, -K.len * 0.55).rotation.x = -0.4;   // tail
         return { root, body, parts, K };
@@ -92,13 +145,13 @@ function buildClassic(kind) {
     if (K.scutes) for (const s of [-1, 1]) for (let i = 0; i < 9; i++) add(new THREE.ConeGeometry(K.h * 0.06, K.h * 0.14, 4), flat(K.scutes), s * K.h * 0.12, K.h * 0.38, -K.len * 0.42 + i * K.len * 0.1);
     if (K.bristle) for (let i = 0; i < 5; i++) add(new THREE.ConeGeometry(0.03, 0.12, 4), M.dark, 0, K.h * 0.38, -K.len * 0.3 + i * K.len * 0.15);
     // head
-    parts.head = new THREE.Group(); parts.head.position.set(0, K.h * 0.25, K.len * 0.55); body.add(parts.head);
+    parts.head = new THREE.Group(); parts.head.position.set(0, K.h * 0.25 + (K.neck ?? 0), K.len * 0.55 + (K.neck ?? 0) * 0.3); body.add(parts.head);
     const hs = K.h * 0.34 * Math.sqrt(K.girth ?? 1);
     add(new THREE.SphereGeometry(hs, 8, 6), M.head, 0, 0, 0, parts.head).scale.set(0.9, 0.9, 1.1);
     if (K.snout) add(new THREE.CylinderGeometry(hs * 0.45, hs * 0.6, K.snout + hs * 0.4, 6).rotateX(Math.PI / 2), M.head, 0, -hs * 0.2, hs * 0.85, parts.head);
     add(new THREE.SphereGeometry(hs * 0.18, 5, 4), M.dark, 0, -hs * 0.15, hs * (K.snout ? 1.4 : 0.95), parts.head);   // nose
     for (const s of [1, -1]) {
-        add(new THREE.SphereGeometry(hs * 0.13, 5, 4), M.dark, s * hs * 0.48, hs * 0.25, hs * 0.72, parts.head);       // eyes
+        add(new THREE.SphereGeometry(hs * (K.frog ? 0.3 : 0.13), 5, 4), K.eyeC ? new THREE.MeshBasicMaterial({ color: K.eyeC }) : M.dark, s * hs * 0.48, hs * (K.frog ? 0.7 : 0.25), hs * 0.72, parts.head);       // eyes
         const ear = K.ears;
         if (ear === 'long') { const e = add(new THREE.BoxGeometry(0.03, 0.16, 0.05), M.fur, s * 0.04, hs + 0.07, -0.02, parts.head); e.rotation.z = s * 0.15; }
         else if (ear === 'point') add(new THREE.ConeGeometry(hs * 0.32, hs * 0.8, 4), M.fur, s * hs * 0.5, hs * 0.9, -hs * 0.1, parts.head);
@@ -108,7 +161,9 @@ function buildClassic(kind) {
         if (K.tusks) { const t = add(new THREE.ConeGeometry(0.02, 0.12, 4), M.horn, s * hs * 0.4, -hs * 0.35, hs * 1.2, parts.head); t.rotation.x = -0.6; }
         if (K.horns === 'short') { const h = add(new THREE.ConeGeometry(0.03, 0.14, 4), M.horn, s * hs * 0.5, hs * 0.85, -hs * 0.1, parts.head); h.rotation.z = -s * 0.6; }
         if (K.horns === 'curve') { const h = add(new THREE.TorusGeometry(0.07, 0.02, 4, 8, Math.PI), M.horn, s * hs * 0.35, hs * 0.9, -hs * 0.3, parts.head); h.rotation.y = Math.PI / 2; }
+        if (K.antlers) { const k = K.antlers === 'elk' ? 1.6 : 1, a = add(new THREE.CylinderGeometry(0.012 * k, 0.02 * k, hs * 1.6 * k, 4).translate(0, hs * 0.8 * k, 0), M.horn, s * hs * 0.4, hs * 0.8, -hs * 0.1, parts.head); a.rotation.set(-0.4, 0, -s * 0.5); }
     }
+    if (K.mane) add(new THREE.SphereGeometry(hs * 1.35, 8, 6), flat(K.mane), 0, -hs * 0.1, -hs * 0.45, parts.head).scale.set(1, 1.05, 0.9);   // (a lion's mane)
     if (K.beard) add(new THREE.ConeGeometry(0.03, 0.1, 4), M.belly, 0, -hs * 0.8, hs * 0.6, parts.head).rotation.x = Math.PI;
     // legs
     for (const [x, z, ph] of [[1, 1, 0], [-1, 1, Math.PI], [1, -1, Math.PI], [-1, -1, 0]]) {
@@ -124,7 +179,9 @@ function buildClassic(kind) {
     else if (K.tail === 'long') { const t = add(new THREE.CylinderGeometry(0.01, 0.004, K.len * 1.1, 4).translate(0, -K.len * 0.55, 0), flat(K.tailC ?? 0xc89a8a), 0, 0, 0, parts.tail); t.rotation.x = 1.3; }
     else if (K.tail === 'thick') { const t = add(new THREE.ConeGeometry(K.h * 0.32, K.len * 0.75, 6).rotateX(Math.PI).translate(0, -K.len * 0.375, 0), M.tail, 0, 0, 0, parts.tail); t.rotation.x = 1.62; }
     else if (K.tail === 'puff') add(new THREE.SphereGeometry(0.05, 6, 4), M.belly, 0, 0, -0.02, parts.tail);
-    else if (K.tail === 'curl') add(new THREE.TorusGeometry(0.04, 0.012, 4, 8), M.tail, 0, 0, -0.02, parts.tail);
+    else if (K.tail === 'curl') add(new THREE.TorusGeometry(0.04 * (K.tailK ?? 1), 0.012 * (K.tailK ?? 1), 4, 8), M.tail, 0, 0, -0.02, parts.tail);
+    else if (K.tail === 'cat') { const t = add(new THREE.CylinderGeometry(0.016, 0.012, K.len * 0.75, 4).translate(0, K.len * 0.375, 0), M.tail, 0, 0, 0, parts.tail); t.rotation.x = -0.7; }
+    else if (K.tail === 'none') { /* (a frog) */ }
     else if (K.tail === 'thin') { const t = add(new THREE.CylinderGeometry(0.02, 0.012, K.len * 0.5, 4).translate(0, -K.len * 0.25, 0), M.tail, 0, 0, 0, parts.tail); t.rotation.x = 0.4; }
     else add(new THREE.SphereGeometry(0.05, 5, 4), M.tail, 0, 0, -0.02, parts.tail);
     return { root, body, parts, K };
@@ -141,7 +198,7 @@ function createAnimal({ scene, map, rng, type, home, layer = type }) {
     scene.add(d.root);
     const pos = new THREE.Vector3(home.x, map.heightAt(home.x, home.z), home.z);
     const core = createEnemyCore({ type, name: NAMES[type] ?? type, pos, rng, respawnS: 40 });
-    const DEF = core.DEF, s = core.s, fighter = FIGHTERS.has(type);
+    const DEF = core.DEF, s = core.s, fighter = FIGHTERS.has(type) || (!DEF.passive && (DEF.damage ?? 0) > 0);   // (a creature with a bite fights: the lion, the corrupted, the carrion crow)
     const SPEED = Math.min(7, (DEF.speed / PX) * 1.6), FLEE = ((DEF.fleeRadius ?? 70) / PX) * 1.5, SIGHT = ((DEF.sightRange ?? 90) / PX) * 2.2, REACH = ((DEF.attackRange ?? 30) / PX) * 2 + K.len * 0.4;
     const ai = { state: 'idle', timer: rng() * 3, heading: rng() * 6.28, speed: 0, t: rng() * 9, cd: 1, hit: false, fly: 0 };
     const turn = (want, k) => { const df = ((((want - ai.heading) + Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) - Math.PI; ai.heading += df * Math.min(1, k); };
@@ -209,21 +266,22 @@ function createAnimal({ scene, map, rng, type, home, layer = type }) {
             const px = pos.x, pz = pos.z;
             pos.x += Math.sin(ai.heading) * ai.speed * dt; pos.z += Math.cos(ai.heading) * ai.speed * dt;
             if (home.pen) { const dx = pos.x - home.pen.x, dz = pos.z - home.pen.z, dd = Math.hypot(dx, dz); if (dd > home.pen.r) { pos.x = home.pen.x + dx / dd * home.pen.r; pos.z = home.pen.z + dz / dd * home.pen.r; ai.heading = Math.atan2(-dx, -dz); if (ai.state === 'flee') { ai.state = 'idle'; ai.timer = 1 + rng() * 2; } } }   // (penned: the hens and the cow stay in their yard, even bolting from you)
-            if (!K.flies || ai.fly < 0.1) { map.resolve(pos, K.len * 0.4); if (map.blockedAt(pos.x, pos.z, 0.2) === 'wall' && !map.passable(pos.x, pos.z)) { pos.x = px; pos.z = pz; ai.heading += 2; } }
+            if (!K.flies || K.hover || ai.fly < 0.1) { map.resolve(pos, K.len * 0.4); if (map.blockedAt(pos.x, pos.z, 0.2) === 'wall' && !map.passable(pos.x, pos.z)) { pos.x = px; pos.z = pz; ai.heading += 2; } }
             pos.y = map.heightAt(pos.x, pos.z);
         }
 
         // animate
-        if (K.flies) ai.fly = ai.state === 'flee' ? Math.min(1, ai.fly + dt * 2) : Math.max(0, ai.fly - dt * 0.5);
-        d.root.position.set(pos.x, pos.y + ai.fly * 4, pos.z);
+        if (K.hover) ai.fly = 1;   // (a moth: always aloft, fluttering low)
+        else if (K.flies) ai.fly = ai.state === 'flee' ? Math.min(1, ai.fly + dt * 2) : Math.max(0, ai.fly - dt * 0.5);
+        d.root.position.set(pos.x, pos.y + ai.fly * (K.hover ? K.hover + Math.sin(ai.t * 2.3) * 0.25 : 4), pos.z);
         d.root.rotation.y = ai.heading;
         const gait = Math.min(1, ai.speed / 1.5), ph = ai.t * (6 + ai.speed * 2.5);
         for (const L of d.parts.legs) L.g.rotation.x = Math.sin(ph + L.ph) * 0.6 * gait;
         if (d.parts.spine) d.parts.spine.forEach((sg, i) => { sg.rotation.y = Math.sin(ai.t * 6 - i * 0.8) * (0.25 + 0.2 * gait); });   // (a snake: waves along its body, even at rest)
         if (K.bird) {
-            const flap = ai.fly > 0.1 ? Math.sin(ai.t * 22) * 0.9 : (ai.state === 'flee' ? Math.sin(ai.t * 18) * 0.5 : 0);
+            const flap = ai.fly > 0.1 ? Math.sin(ai.t * (K.moth ? 30 : 22)) * 0.9 : (ai.state === 'flee' ? Math.sin(ai.t * 18) * 0.5 : 0);
             d.parts.wingL.rotation.z = flap; d.parts.wingR.rotation.z = -flap;
-            d.parts.head.position.y = K.h * 0.35 + (ai.state === 'idle' ? Math.max(0, Math.sin(ai.t * 3)) * -0.08 : 0);   // pecking
+            d.parts.head.position.y = (d.parts.headY ?? K.h * 0.35) + (ai.state === 'idle' && !K.moth ? Math.max(0, Math.sin(ai.t * 3)) * -0.08 : 0);   // pecking
         } else {
             d.body.position.y = K.h + Math.abs(Math.sin(ph)) * 0.04 * gait - (ai.state === 'windup' ? 0.1 : 0);
             d.parts.head.rotation.x = ai.state === 'idle' && (DEF.grazes || type === 'rabbit') ? 0.6 + Math.sin(ai.t) * 0.1 : ai.state === 'windup' ? 0.3 : 0;

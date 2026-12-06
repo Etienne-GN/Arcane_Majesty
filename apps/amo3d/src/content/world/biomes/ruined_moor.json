@@ -1,42 +1,56 @@
 {
- "id": "ruined_moor",
- "name": "Ruined moor",
- "description": "Round the Ruins of Eldoria: a grey moor, dead and stunted trees, an old sorrow.",
- "radius": 450,
- "palette": {
-  "grassA": "#4a5040",
-  "grassB": "#5a5e48",
-  "rock": "#3a3840",
-  "dirt": "#3a3630"
- },
- "vegetation": {
-  "density": 0.6,
-  "kinds": {
-   "dead": 0.6,
-   "pine": 0.4
+  "id": "ruined_moor",
+  "name": "Ruined moor",
+  "description": "Round the Ruins of Eldoria: a grey moor, dead and stunted trees, an old sorrow.",
+  "radius": 450,
+  "palette": {
+    "grassA": "#4a5040",
+    "grassB": "#5a5e48",
+    "rock": "#3a3840",
+    "dirt": "#3a3630"
   },
-  "trunk": {
-   "dead": "#3a3632"
-  }
- },
- "creatures": [
-  "grave_wraith",
-  "cursed_knight",
-  "arcane_sentinel",
-  "blind_stalker"
- ],
- "mood": {
-  "fog": "#5e6068",
-  "fogNear": 72,
-  "fogFar": 520,
-  "fogMix": 0.55,
-  "light": 0.72,
-  "nightFloor": 0.42
- },
- "wildlife": [
-  [
-   "crow",
-   3
+  "vegetation": {
+    "density": 0.6,
+    "kinds": {
+      "dead": 0.6,
+      "pine": 0.4
+    },
+    "trunk": {
+      "dead": "#3a3632"
+    }
+  },
+  "creatures": [
+    "grave_wraith",
+    "cursed_knight",
+    "arcane_sentinel",
+    "blind_stalker",
+    "spider_white",
+    "spider_gray"
+  ],
+  "mood": {
+    "fog": "#5e6068",
+    "fogNear": 72,
+    "fogFar": 520,
+    "fogMix": 0.55,
+    "light": 0.72,
+    "nightFloor": 0.42
+  },
+  "wildlife": [
+    [
+      "crow",
+      3
+    ],
+    [
+      "carrion_crow",
+      2
+    ],
+    [
+      "giant_rat",
+      1
+    ],
+    [
+      "hollow_cat",
+      1
+    ]
   ]
- ]
 }

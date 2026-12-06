@@ -1,0 +1,29 @@
+# Autonomous run 2 — plan & log (started 2026-12-05)
+
+The user (going to a show): "Do everything you can do without me, especially model related, those missing, the maps,
+dungeons, interior, shops and all this. GO". One commit per step on main; nothing pushed; no tags; the lore DB not
+written; apps/amo never touched; the user's uncommitted Sculptor layers never touched.
+
+Legend: ✅ done · ▶ in progress · ☐ to do
+
+## 1. Missing creatures (v2 bodies, Sculptor layers, Library entries, placed in biomes)
+- ✅ 1.1 Animals as data-driven v2 kinds (animals.js KINDS + buildAnimalV2 features): lion, lioness, polar bear, arctic fox,
+  elk, corrupted elk, dark deer (+doe), corrupted deer, llama, turkey, stray/hollow cat, field/white mouse, shiba, boar,
+  giant rat, corrupted boar/rabbit, void fox, the 9 birds, heron, plague heron, vulture, ash vulture, carrion crow,
+  giant/rot frog, fire/ember lizard, glow/blight moth. (cave fish, shark: water creatures — left for later)
+- ✅ 1.2 The 10 spider colour variants (giant spider recoloured)
+- ☐ 1.3 Human-shaped monsters on v2: skeleton archer, scout, rift walker, mirror shade, soul eater
+- ☐ 1.4 Odd shapes: wisps (wisp, will-o'-wisp, resonance wisp, blizzard sprite, shadow sprite), treant, vine horror, bog
+  lurker, crystal golem, runic turret, void spawn, void crawler, mushroom & amanita walkers
+- ☐ 1.5 Into the world: biome wildlife/creature tables, dungeons, caves
+
+## 2. Bosses — one per campaign act that has none (existing lore only)
+## 3. Dungeons & caves — pressure plates, braziers, a moving-wall maze; 2–3 new caves (origin: game)
+## 4. Interiors — townsfolk in the 34 town rooms (innkeepers, shopkeepers, residents)
+## 5. Clothing (§4) — more garments per Forge slot, metal tints; wearable rules items mapped to 3D parts
+## 6. Shops, loot, crafting for the new clothes and weapons
+## 7. Library phase 2 — classes (objects, wearables, NPCs), clone, Forge → Library
+## 8. Leftovers — Field Notes skill, favourites polish, Oren/Hermit camera moves, TODO housekeeping
+
+## Log
+- 1.1+1.2: 41 animals (animals.js KINDS: neck, antlers, mane, eyeC, earK, legK, frog, moth/hover, fanK, cat/none tails — classic and v2), 10 small spiders (bodies2.js SPIDERS, the giant spider's shape at 0.62), every one a Sculptor subject with its own empty layer; placed in the biomes' wildlife/creatures. Checked: tools/models/sheet.mjs (contact sheets), tools/spawn_check.mjs (spawned in the Deep Shaft: fighters engage, the rest wander, all die, no errors).

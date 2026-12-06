@@ -26,7 +26,9 @@
     "glacier_crab",
     "gloom_beak",
     "ice_revenant",
-    "wendigo"
+    "wendigo",
+    "spider_blue",
+    "spider_white"
   ],
   "mood": {
     "fog": "#b8c4d0",
@@ -44,6 +46,22 @@
     [
       "goat",
       3
+    ],
+    [
+      "polar_bear",
+      1
+    ],
+    [
+      "arctic_fox",
+      2
+    ],
+    [
+      "bird_eagle",
+      1
+    ],
+    [
+      "elk",
+      1
     ]
   ]
 }

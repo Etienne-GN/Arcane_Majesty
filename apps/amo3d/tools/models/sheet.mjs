@@ -1,0 +1,45 @@
+// node tools/models/sheet.mjs <name> <subject> [subject…] — many Sculptor subjects in ONE headless Chrome, each shot from
+// three-quarter and side (framed to its size), then a contact sheet: tools/.out/models/sheet_<name>.png (labelled).
+// For a quick look over a batch of new creatures; the full five-side check per subject is still shots.mjs.
+import { spawnSync } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+const app = fileURLToPath(new URL('../..', import.meta.url));
+const out = `${app}/tools/.out/models`;
+mkdirSync(out, { recursive: true });
+const [name, ...subjects] = process.argv.slice(2);
+if (!subjects.length) { console.log('usage: node tools/models/sheet.mjs <name> <subject> [subject…]'); process.exit(1); }
+const frame = (yaw, pitch, k) => `(() => { const m = __lab_models[0]; if (!m) return 'none'; m.root.position.set(0, 0, 0); __lab.setYaw(${yaw});
+  m.root.updateMatrixWorld(true); const b = new __THREE.Box3(); m.root.traverse(o => { let v = o.visible, q = o; while (v && (q = q.parent)) v = q.visible; if (o.isMesh && v && !o.isSprite) b.expandByObject(o); }); if (b.isEmpty()) b.setFromObject(m.root); const c = b.getCenter(new __THREE.Vector3()), s = b.getSize(new __THREE.Vector3()), big = Math.max(s.x, s.y, s.z);
+  const d = big * ${k}, p = ${pitch}; __lab.cam([c.x, c.y + Math.sin(p) * d, c.z + Math.cos(p) * d], [c.x, c.y, c.z]); return 1; })()`;
+const steps = [];
+for (const sub of subjects) {
+    steps.push(['nav', `http://localhost:5190/sculptor.html?a=${sub}:new&b=base_male:new`], ['wait', 3500],
+        ['eval', `(() => { __lab.solo(0); __lab.setMode('idle'); for (const id of ['top', 'bar', 'labels', 'lnkGame', 'lnkForge']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; } return 1; })()`]);
+    for (const [v, yaw, pitch, k] of [['q', 0.7, 0.2, 1.9], ['s', Math.PI / 2, 0.06, 1.9]]) steps.push(['eval', frame(yaw, pitch, k)], ['wait', 400], ['shot', `sh_${sub}_${v}`]);
+}
+const r = spawnSync('node', ['tools/headless.mjs', out, JSON.stringify(steps)], { cwd: app, encoding: 'utf8', maxBuffer: 64 << 20, env: { ...process.env, HL_W: '640', HL_H: '480', HL_MAX_MS: String(60000 + subjects.length * 12000) } });
+process.stdout.write((r.stdout ?? '').split('\n').filter(l => /^\[error\]/.test(l) || /ERR|Error/.test(l)).slice(0, 30).join('\n') + '\n');
+const py = spawnSync('python3', ['-c', `
+import sys
+from PIL import Image, ImageDraw
+out, name, subs = sys.argv[1], sys.argv[2], sys.argv[3:]
+W, H = 320, 240
+cols = 4
+rows = (len(subs) * 2 + cols - 1) // cols
+img = Image.new('RGB', (cols * W, rows * H), (30, 30, 34))
+d = ImageDraw.Draw(img)
+i = 0
+for s in subs:
+    for v in 'qs':
+        try:
+            t = Image.open(f'{out}/sh_{s}_{v}.png').convert('RGB').resize((W, H))
+            img.paste(t, ((i % cols) * W, (i // cols) * H))
+        except Exception as e:
+            pass
+        d.text(((i % cols) * W + 6, (i // cols) * H + 4), s, fill=(255, 255, 0))
+        i += 1
+img.save(f'{out}/sheet_{name}.png')
+print(f'{out}/sheet_{name}.png')
+`, out, name, ...subjects], { encoding: 'utf8' });
+process.stdout.write(py.stdout + (py.stderr ?? ''));

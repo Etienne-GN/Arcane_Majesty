@@ -43,6 +43,26 @@
     [
       "rabbit",
       1
+    ],
+    [
+      "heron",
+      2
+    ],
+    [
+      "giant_frog",
+      3
+    ],
+    [
+      "rot_frog",
+      1
+    ],
+    [
+      "plague_heron",
+      1
+    ],
+    [
+      "glow_moth",
+      2
     ]
   ]
 }

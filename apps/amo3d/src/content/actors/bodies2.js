@@ -17,7 +17,11 @@ import { buildSpiderV2, buildBirdV2 } from '../models/v2/creatures.js';
 const flat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: 0.8, ...o });
 const glow = c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false });
 
-export const NAMES2 = {
+// (2026-12-05) amo's ten small spiders: the giant spider's body at two-thirds, each in its own colours [body, band]
+export const SPIDERS = { spider_green: ['#2a3a22', '#6ab040'], spider_brown: ['#3a2a1e', '#a8743a'], spider_red: ['#3a1a18', '#d03a2a'], spider_blue: ['#1e2438', '#3a7ad0'], spider_gray: ['#3a3a3e', '#9a9aa2'],
+    spider_yellow: ['#3a3418', '#e0c030'], spider_orange: ['#3a2414', '#e0782a'], spider_pink: ['#3a2430', '#e07ab0'], spider_white: ['#c8c4bc', '#f4f0e8'], spider_dark: ['#141216', '#4a3a5a'] };
+const SPIDER_NAMES = { spider_green: 'Moss Spider', spider_brown: 'Bark Spider', spider_red: 'Blood Spider', spider_blue: 'Frost Spider', spider_gray: 'Ash Spider', spider_yellow: 'Sun Spider', spider_orange: 'Ember Spider', spider_pink: 'Bloom Spider', spider_white: 'Bone Spider', spider_dark: 'Shadow Spider' };
+export const NAMES2 = { ...SPIDER_NAMES,
     giant_spider: 'Giant Spider', spider_queen: 'Spider Queen', frost_bear: 'Frost Bear', ice_revenant: 'Ice Revenant',
     glacier_crab: 'Glacier Crab', wendigo: 'Wendigo', ash_crawler: 'Ash Crawler', cinder_hawk: 'Cinder Hawk',
     forge_daemon: 'Forge Daemon', plague_rat: 'Plague Rat', rot_toad: 'Rot Toad', dark_druid: 'Dark Druid',
@@ -27,6 +31,7 @@ export const FLYERS2 = new Set(['cinder_hawk']);
 // Nameplate heights (beast.js otherwise uses 2.4).
 export const PLATE2 = { giant_spider: 1.4, spider_queen: 2.4, frost_bear: 2.3, glacier_crab: 1.7, wendigo: 3.4, ash_crawler: 1.1, plague_rat: 0.9, rot_toad: 1.3, forge_daemon: 2.8, arcane_sentinel: 3.0, mushroom_shaman: 1.9 };
 
+for (const id of Object.keys(SPIDERS)) PLATE2[id] = 1.0;
 export function body2(type, layer = null) {
     const root = new THREE.Group(), parts = {};
     const add = (geo, m, x = 0, y = 0, z = 0, parent = root) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; };
@@ -51,9 +56,9 @@ export function body2(type, layer = null) {
         }
     };
 
-    if (type === 'giant_spider' || type === 'spider_queen') {   // a black-haired body and abdomen, eight legs, a cluster of red eyes (the queen: twice the size, a crown of spines, a violet-banded abdomen)
-        const q = type === 'spider_queen', k = q ? 1.9 : 1;
-        const fur = flat(q ? 0x241a2a : 0x2a2420), band = flat(q ? 0x7a3aa8 : 0x6a4a2a);
+    if (type === 'giant_spider' || type === 'spider_queen' || SPIDERS[type]) {   // a black-haired body and abdomen, eight legs, a cluster of red eyes (the queen: twice the size, a crown of spines, a violet-banded abdomen)
+        const q = type === 'spider_queen', sp = SPIDERS[type], k = q ? 1.9 : sp ? 0.62 : 1;
+        const fur = flat(sp ? sp[0] : q ? 0x241a2a : 0x2a2420), band = flat(sp ? sp[1] : q ? 0x7a3aa8 : 0x6a4a2a);
         add(new THREE.SphereGeometry(0.28 * k, 8, 6), fur, 0, 0.5 * k, 0.2 * k).scale.set(1, 0.8, 1.1);
         const ab = add(new THREE.SphereGeometry(0.42 * k, 9, 7), fur, 0, 0.62 * k, -0.45 * k); ab.scale.set(1, 0.85, 1.2);
         for (let i = 0; i < 3; i++) add(new THREE.TorusGeometry(0.3 * k * (1 - i * 0.18), 0.03 * k, 4, 12), band, 0, 0.65 * k + i * 0.12 * k, -0.45 * k - i * 0.05 * k).rotation.x = Math.PI / 2 - 0.3;
@@ -65,7 +70,7 @@ export function body2(type, layer = null) {
         if (settings.charModels === 'new') {   // (2026-12-02, after the user's sheet) the v2 spider over the same leg joints: the classic shapes go, the eyes (and the queen's spines) stay
             const keep = new Set([parts.eyes]); if (q) root.children.forEach(o => { if (o.geometry?.type === 'ConeGeometry' && o.position.y > 1.2) keep.add(o); });
             const old = []; root.traverse(o => { if (o.isMesh && !keep.has(o)) old.push(o); }); for (const o of old) o.removeFromParent();
-            buildSpiderV2(root, parts.legs, { k, queen: q, layer: layer ?? (q ? 'spider_queen' : 'giant_spider') });
+            buildSpiderV2(root, parts.legs, { k, queen: q, colors: sp, layer: layer ?? (q ? 'spider_queen' : 'giant_spider') });   // (the small ones share the giant spider's shape layer)
             parts.eyes.position.set(0, 0.6 * k, 0.43 * k); parts.eyes.scale.set(0.45, 0.6, 1);   // (a small cluster on the cephalothorax's brow)
         }
     } else if (type === 'frost_bear' && settings.charModels === 'new') {   // (2026-11-27, TODO §5: on v2) the v2 bear, great and white

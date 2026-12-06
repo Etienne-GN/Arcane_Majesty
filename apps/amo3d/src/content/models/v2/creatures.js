@@ -228,6 +228,7 @@ function slab(sk, pts, col, thick) {
 }
 export function buildAnimalV2(d, kind, layer = kind) {
     const { root, body, parts, K } = d, head = parts.head, tail = parts.tail;
+    const eyeC = K.eyeC != null ? hex(K.eyeC) : '#1a1410';   // (2026-12-05: the corrupted's glowing eyes)
     const fur = hex(K.fur), belly = hex(K.belly ?? K.fur), headC = hex(K.head ?? K.fur), dark = '#1a1410', horn = hex(K.hornC ?? 0xd8ccb0), legC = hex(K.legC ?? K.fur), tailC = hex(K.tailC ?? K.fur);   // (2026-11-28, after the sheets: legs, tail and horns their own colours — a sheep's grey legs, a squirrel's darker tail, a goat's grey horns)
     const bones = [body, head, ...(tail ? [tail] : []), ...parts.legs.map(l => l.g), ...(parts.wingL ? [parts.wingL, parts.wingR] : []), ...(parts.spine ?? [])];
     const N = K.patches ? 16 : 10;   // (a cow: a finer body, so its patches are blobs, not bands)
@@ -262,19 +263,24 @@ export function buildAnimalV2(d, kind, layer = kind) {
                 ring(sk, head, 0, -L * 0.12, -L * 0.1, L * 0.18, L * 0.2, [[body, 0.4], [head, 0.6]], fur),   // the neck
                 ring(sk, head, 0, 0, 0.0, L * 0.25, L * 0.26, [[head, 1]], fur),
                 ring(sk, head, 0, 0, L * 0.18, L * 0.17, L * 0.18, [[head, 1]], fur),
-                ring(sk, head, 0, -0.01, L * 0.26, L * 0.07, L * 0.06, [[head, 1]], beak),   // the beak
-                ring(sk, head, 0, -0.015, L * 0.42, L * 0.01, L * 0.01, [[head, 1]], beak),
+                ring(sk, head, 0, -0.01, L * (K.moth ? 0.2 : 0.26), L * 0.07, L * 0.06, [[head, 1]], beak),   // the beak (a moth: none — a blunt face)
+                ring(sk, head, 0, -0.015, L * (K.moth ? 0.22 : 0.42), L * 0.01, L * 0.01, [[head, 1]], beak),
             ], { seg: N, mat: 'double', cap: true, capStart: true });
             sk.section('wings');
             for (const [w, s] of [[parts.wingL, 1], [parts.wingR, -1]]) {
                 const P = (y, z) => ({ p: V(w, 0, y, z), w: [[w, 1]] });
-                slab(sk, [P(L * 0.2, L * 0.3), P(L * 0.18, -L * 0.36), P(-L * 0.12, -L * 0.42), P(-L * 0.18, L * 0.2)], fur, L * 0.09);
+                const wk = K.wingK ?? 1, Pw = (y, z) => ({ p: V(w, s * (wk - 1) * L * 0.25, y * (K.moth ? 1.3 : 1), z * (K.moth ? 0.8 : 1)), w: [[w, 1]] });   // (a moth: broad wings spread wide)
+                slab(sk, wk === 1 ? [P(L * 0.2, L * 0.3), P(L * 0.18, -L * 0.36), P(-L * 0.12, -L * 0.42), P(-L * 0.18, L * 0.2)] : [Pw(L * 0.2, L * 0.3 * wk), Pw(L * 0.18, -L * 0.36 * wk), Pw(-L * 0.12, -L * 0.42 * wk), Pw(-L * 0.18, L * 0.2 * wk)], K.moth ? belly : fur, L * 0.09);
             }
             sk.section('legs');
-            for (const { g } of parts.legs) sk.tube([{ c: V(g, 0, 0.0, 0), r: 0.02, w: [[g, 1]], col: '#c8a040' }, { c: V(g, 0, -K.h * 0.4, 0.01), r: 0.015, w: [[g, 1]], col: '#c8a040' }], { seg: 4, cap: true, mat: 'double' });
+            const lgk = K.legK ?? 1, lr0 = Math.min(0.02, L * 0.08);
+            if (!K.moth) for (const { g } of parts.legs) sk.tube([{ c: V(g, 0, 0.0, 0), r: lr0, w: [[g, 1]], col: '#c8a040' }, { c: V(g, 0, -K.h * 0.4 * lgk, 0.01), r: lr0 * 0.75, w: [[g, 1]], col: '#c8a040' }], { seg: 4, cap: true, mat: 'double' });
+            sk.section('face');   // (2026-12-05: birds get their eyes)
+            for (const s of [1, -1]) { const Q = (x, y, z) => ({ p: V(head, s * x * L, y * L, z * L), w: [[head, 1]] }); sk.poly([Q(0.2, 0.08, 0.08), Q(0.19, 0.1, 0.15), Q(0.2, 0.03, 0.15), Q(0.21, 0.02, 0.09)], eyeC, V(head, 0, 0, 0)); }
             if (K.comb) { const C = hex(K.comb), P = (y, z) => ({ p: V(head, 0, y, z), w: [[head, 1]] }); slab(sk, [P(L * 0.2, -L * 0.12), P(L * 0.38, -L * 0.02), P(L * 0.36, L * 0.08), P(L * 0.2, L * 0.13)], C, L * 0.06); }
             sk.section('tail');
-            { const P = (x, y, z) => ({ p: V(body, x, y, z), w: [[body, 1]] }); slab(sk, [P(-L * 0.08, 0.02, -L * 0.42), P(L * 0.08, 0.02, -L * 0.42), P(L * 0.22, 0.09, -L * 0.88), P(-L * 0.22, 0.09, -L * 0.88)], fur, L * 0.08); }   // (a fan with thickness)
+            if (K.fanK) { const F = K.fanK, P = (x, y, z) => ({ p: V(body, x, y, z), w: [[body, 1]] }); slab(sk, [P(-L * 0.1, 0.02, -L * 0.4), P(L * 0.1, 0.02, -L * 0.4), P(L * 0.42 * F, L * 0.55 * F, -L * 0.6), P(0, L * 0.7 * F, -L * 0.62), P(-L * 0.42 * F, L * 0.55 * F, -L * 0.6)], fur, L * 0.06); }   // (a turkey's fan, raised)
+            else if (!K.moth) { const P = (x, y, z) => ({ p: V(body, x, y, z), w: [[body, 1]] }); slab(sk, [P(-L * 0.08, 0.02, -L * 0.42), P(L * 0.08, 0.02, -L * 0.42), P(L * 0.22, 0.09, -L * 0.88), P(-L * 0.22, 0.09, -L * 0.88)], fur, L * 0.08); }   // (a fan with thickness)
         } else {
             const hl = K.len * 0.5, w0 = (K.wool ? 1.25 : 1) * (K.girth ?? 1), r = K.h * 0.38, hs = K.h * 0.34 * Math.sqrt(K.girth ?? 1), B = [[body, 1]];   // (girth: a stocky body over short legs — the pig)
             const side = () => fur;   // (the cow's patches are painted after the build: irregular spots, not ring by ring — "it looks like a chess board")
@@ -306,8 +312,9 @@ export function buildAnimalV2(d, kind, layer = kind) {
             sk.section('face');
             for (const s of [1, -1]) {
                 const P = (x, y, z) => ({ p: V(head, s * x, y, z), w: [[head, 1]] }), c = V(head, 0, 0, 0);
-                sk.poly([P(0.66 * hs, 0.36 * hs, 0.4 * hs), P(0.62 * hs, 0.26 * hs, 0.56 * hs), P(0.66 * hs, 0.14 * hs, 0.42 * hs), P(0.68 * hs, 0.22 * hs, 0.3 * hs)], dark, c);   // an eye (a little larger and set out from the face: "small eyes" — the fox had none to see)
-                const ear = K.ears, E = (pts, col = fur) => slab(sk, pts.map(([x, y, z]) => P(x * hs, y * hs, z * hs)), col, hs * 0.12);   // (ears with thickness)
+                if (K.frog) sk.tube([{ c: V(head, s * 0.5 * hs, 0.55 * hs, 0.3 * hs), r: 0.32 * hs, w: [[head, 1]], col: headC }, { c: V(head, s * 0.52 * hs, 0.8 * hs, 0.32 * hs), r: 0.3 * hs, w: [[head, 1]], col: eyeC === dark ? '#c8a020' : eyeC }, { c: V(head, s * 0.52 * hs, 0.95 * hs, 0.32 * hs), r: 0.12 * hs, w: [[head, 1]], col: '#101008' }], { seg: 6, cap: true, mat: 'double' });   // (a frog's eyes bulge on top)
+                else sk.poly([P(0.66 * hs, 0.36 * hs, 0.4 * hs), P(0.62 * hs, 0.26 * hs, 0.56 * hs), P(0.66 * hs, 0.14 * hs, 0.42 * hs), P(0.68 * hs, 0.22 * hs, 0.3 * hs)], eyeC, c);   // an eye (a little larger and set out from the face: "small eyes" — the fox had none to see)
+                const ear = K.ears, ek = K.earK ?? 1, E = (pts, col = fur) => slab(sk, pts.map(([x, y, z]) => P((pts[0][0] + (x - pts[0][0]) * ek) * hs, (pts[0][1] + (y - pts[0][1]) * ek) * hs, (pts[0][2] + (z - pts[0][2]) * ek) * hs)), col, hs * 0.12);   // (ears with thickness)
                 if (ear === 'long') E([[0.24, 0.75, -0.05], [0.48, 0.75, -0.12], [0.5, 1.6, -0.22], [0.42, 2.05, -0.26], [0.32, 1.6, -0.2]]);
                 else if (ear === 'point') E([[0.3, 0.7, -0.05], [0.68, 0.64, -0.14], [0.55, 1.38, -0.17]]);
                 else if (ear === 'round' || ear === 'small') { const k = ear === 'round' ? 1 : 0.75; E([[0.45, 0.65, 0.0], [0.8, 0.62 + 0.1 * k, -0.08], [0.72, 0.62 + 0.42 * k, -0.12], [0.5, 0.62 + 0.4 * k, -0.1]]); }
@@ -320,7 +327,15 @@ export function buildAnimalV2(d, kind, layer = kind) {
                 if (K.horns === 'short') T([[0.45, 0.75, -0.1, 0.1], [0.7, 0.95, -0.15, 0.07], [0.9, 1.2, -0.1, 0.02]]);
                 if (K.horns === 'curve') T([[0.3, 0.8, -0.2, 0.1], [0.4, 1.15, -0.5, 0.08], [0.45, 1.05, -0.95, 0.06], [0.5, 0.65, -1.1, 0.02]]);
                 if (K.tusks) T([[0.38, -0.3, 1.1, 0.07], [0.48, -0.05, 1.35, 0.04], [0.42, 0.25, 1.4, 0.01]]);
+                if (K.antlers) {   // (2026-12-05) a beam up and back with tines forward; the elk's half again as big
+                    const k = K.antlers === 'elk' ? 1.6 : 1, A = (pts) => T(pts.map(([x, y, z, rr]) => [x * k, 0.7 + (y - 0.7) * k, z * k, Math.max(0.05, rr * 2.2) * Math.sqrt(k)]));   /* (thick enough to read — never needles) */
+                    A([[0.35, 0.75, -0.1, 0.09], [0.6, 1.3, -0.3, 0.07], [0.85, 1.9, -0.55, 0.055], [0.95, 2.5, -0.7, 0.04], [0.9, 2.95, -0.6, 0.015]]);
+                    A([[0.52, 1.15, -0.25, 0.05], [0.62, 1.45, 0.15, 0.03], [0.62, 1.6, 0.35, 0.01]]);   // the brow tine
+                    A([[0.8, 1.8, -0.5, 0.045], [0.95, 2.2, -0.2, 0.025], [1.0, 2.35, 0.0, 0.01]]);
+                    A([[0.93, 2.4, -0.68, 0.035], [1.15, 2.7, -0.55, 0.02], [1.25, 2.85, -0.4, 0.008]]);
+                }
             }
+            if (K.mane) { const mc = hex(K.mane); sk.section('mane'); sk.tube([{ c: V(head, 0, -0.45 * hs, -1.5 * hs), r: 0.95 * hs, rz: 1.0 * hs, w: [[body, 0.7], [head, 0.3]], col: mc }, { c: V(head, 0, -0.2 * hs, -0.95 * hs), r: 1.45 * hs, rz: 1.5 * hs, w: [[body, 0.3], [head, 0.7]], col: mc }, { c: V(head, 0, 0.12 * hs, -0.35 * hs), r: 1.6 * hs, rz: 1.65 * hs, w: [[head, 1]], col: mc }, { c: V(head, 0, 0.15 * hs, 0.12 * hs), r: 1.3 * hs, rz: 1.35 * hs, w: [[head, 1]], col: mc }], { seg: 10, cap: true, mat: 'double' }); }   // (a lion's mane: a great ruff round the head and down the neck — open in front, the face shows)
             if (K.beard) sk.tube([{ c: V(head, 0, -0.55 * hs, 0.55 * hs), r: 0.15 * hs, w: [[head, 1]], col: belly }, { c: V(head, 0, -1.0 * hs, 0.5 * hs), r: 0.04 * hs, w: [[head, 1]], col: belly }], { seg: 5, cap: true, mat: 'double' });
             if (K.scutes) { const sc = hex(K.scutes); for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const z = -hl * 0.9 + i * hl * 0.2; sk.tube([{ c: V(body, s * r * 0.3, r * 0.82, z), r: r * 0.13, w: B, col: sc }, { c: V(body, s * r * 0.3, r * 1.02, z), r: r * 0.03, w: B, col: sc }], { seg: 4, cap: true, mat: 'double' }); } }   // (a crocodile: two rows of scales down its back)
             if (K.bristle) sk.tube([-0.3, 0, 0.3, 0.55].map(f => ({ c: V(body, 0, r * 0.95 + 0.02, f * K.len), r: 0.02, rz: 0.06, w: B, col: dark })), { seg: 4, cap: true, mat: 'double' });
@@ -354,9 +369,11 @@ export function buildAnimalV2(d, kind, layer = kind) {
                 if (K.tail === 'brush') T([[0, 0, 0.02, 0.05], [0, -0.08, -0.16, 0.085], [0, -0.13, -0.27, 0.08], [0, -0.16, -0.34, 0.07, belly], [0, -0.2, -0.44, 0.02, belly]]);   // (its last third white: the user's note on the fox)
                 else if (K.tail === 'thin') T([[0, 0, 0, 0.034], [0, -K.len * 0.3, -K.len * 0.12, 0.026], [0, -K.len * 0.45, -K.len * 0.15, 0.04, dark], [0, -K.len * 0.55, -K.len * 0.17, 0.02, dark]]);   // (thick enough to see; a tuft)
                 else if (K.tail === 'bushy') { const L = K.len * (K.tailK ?? 1); T([[0, 0, 0, L * 0.08], [0, L * 0.35, -L * 0.32, L * 0.24], [0, L * 0.85, -L * 0.38, L * 0.3], [0, L * 1.25, -L * 0.15, L * 0.26], [0, L * 1.42, L * 0.12, L * 0.12], [0, L * 1.4, L * 0.24, L * 0.03]]); }   // (fuller, curling over at its end: the sheets' squirrel)   // (a squirrel's: big, curled up over its back)
-                else if (K.tail === 'long') T([[0, 0, 0, 0.011], [0, -0.02, -K.len * 0.5, 0.008], [0, -0.03, -K.len * 1.0, 0.005], [0, -0.03, -K.len * 1.2, 0.002]], K.tailC ? tailC : '#c89a8a');   // (the sheet's rat: a dark grey tail)   // (a rat's: long and bare)
+                else if (K.tail === 'long') { const q = Math.min(1, K.len / 0.22); T([[0, 0, 0, 0.011 * q], [0, -0.02, -K.len * 0.5, 0.008 * q], [0, -0.03, -K.len * 1.0, 0.005 * q], [0, -0.03, -K.len * 1.2, 0.002 * q]], K.tailC ? tailC : '#c89a8a'); }   // (the sheet's rat: a dark grey tail)   // (a rat's: long and bare)
                 else if (K.tail === 'thick') { const r0 = K.h * 0.34; T([[0, 0, 0, r0], [0, -0.04, -K.len * 0.25, r0 * 0.8], [0, -0.08, -K.len * 0.5, r0 * 0.5], [0, -0.1, -K.len * 0.72, r0 * 0.2], [0, -0.1, -K.len * 0.85, 0.01]]); }   // (a crocodile's)
-                else if (K.tail === 'curl') T([[0, 0, 0, 0.026], [0, 0.045, -0.045, 0.024], [0, 0.08, 0.0, 0.022], [0, 0.045, 0.035, 0.018]]);
+                else if (K.tail === 'curl') { const q = K.tailK ?? 1; T([[0, 0, 0, 0.026 * q], [0, 0.045 * q, -0.045 * q, 0.024 * q], [0, 0.08 * q, 0.0, 0.022 * q], [0, 0.045 * q, 0.035 * q, 0.018 * q]]); }
+                else if (K.tail === 'cat') { const L = K.len; T([[0, 0, 0, L * 0.075], [0, -L * 0.05, -L * 0.25, L * 0.065], [0, L * 0.12, -L * 0.48, L * 0.058], [0, L * 0.38, -L * 0.56, L * 0.05], [0, L * 0.55, -L * 0.48, L * 0.025]]); }   // (a cat's: long, carried up, its tip curling over)
+                else if (K.tail === 'none') { /* (a frog) */ }
                 else if (K.tail === 'puff') T([[0, 0, 0.0, 0.03, belly], [0, 0.01, -0.04, 0.055, belly], [0, 0.01, -0.07, 0.02, belly]]);
                 else T([[0, 0, 0.02, 0.05], [0, -0.02, -0.05, 0.045], [0, -0.04, -0.08, 0.015]]);   // a stub
             }
@@ -424,9 +441,11 @@ function paintPatches(mesh, root, body, K, patchC, furC, head = null, legs = [])
 // abdomen with chevrons down its back, a flatter cephalothorax rimmed in the band colour, furred fangs and palps in front,
 // eight thick legs arching high at the knee and down to the ground — dark, banded at the knee and up the shin. The legs are
 // the beast's own leg joints (it walks them as before); the body hangs on a core joint. queen: twice the size, violet bands.
-export function buildSpiderV2(root, legs, { k = 1, queen = false, layer = queen ? 'spider_queen' : 'giant_spider' } = {}) {
+export function buildSpiderV2(root, legs, { k = 1, queen = false, colors = null, layer = queen ? 'spider_queen' : 'giant_spider' } = {}) {
     const core = new THREE.Group(); root.add(core);
-    const bones = [core, ...legs], dark = queen ? '#241a2a' : '#2e2622', body = queen ? '#2a2030' : '#3a2e26', band = queen ? '#7a3aa8' : '#c8642a', fuzz = queen ? '#30243a' : '#3e2e24';
+    let dark = queen ? '#241a2a' : '#2e2622', body = queen ? '#2a2030' : '#3a2e26', band = queen ? '#7a3aa8' : '#c8642a', fuzz = queen ? '#30243a' : '#3e2e24';
+    if (colors) { const c = new THREE.Color(colors[0]); dark = '#' + c.clone().multiplyScalar(0.8).getHexString(); body = colors[0]; band = colors[1]; fuzz = '#' + c.clone().multiplyScalar(1.1).getHexString(); }   // (2026-12-05: the small spiders' colours)
+    const bones = [core, ...legs];
     const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
     const gen = ({ edits = null, dry = false, topo = null } = {}) => {
         root.updateMatrixWorld(true);
