@@ -44,6 +44,7 @@ export function createTouchControls({ input, cam }) {
         #tmenu button { padding: 18px 10px; border-radius: 14px; border: 1px solid #f3d88b88; background: linear-gradient(160deg, #1c1824f2, #0d0b12f8);
             color: #f3e2b0; font: ${u(18)} Georgia, serif; letter-spacing: .06em; }
         #tmenu button small { display: block; margin-top: 4px; font-size: ${u(13)}; color: #cfc6b0; opacity: .8; }
+        #tmenu button.resume { border-color: #8ad09a99; color: #c8f0d0; }
         #tmenu button.tear { border-color: #9abaff; color: #cfe0ff; }
 
         /* The rest of the HUD, rearranged for a phone. */
@@ -79,13 +80,14 @@ export function createTouchControls({ input, cam }) {
     const sheet = document.createElement('div');
     sheet.id = 'tmenu';
     const tiles = [['inventory', 'Satchel', 'items · equipment'], ['sheet', 'Hero', 'attributes · mastery'], ['map', 'Map', 'the world'],
-        ['journal', 'Journal', 'quests'], ['codex', 'Codex', 'creatures · places'], ['book', 'Spellbook', 'spells · favourites'], ['skillbook', 'Skills', 'skills · masteries · styles'], ['chat', 'Chat', 'talk to players online'], ['options', 'Options', 'graphics · sound · camera · online'], ['quit', 'Quit', 'save · title · leave']];
+        ['journal', 'Journal', 'quests'], ['codex', 'Codex', 'creatures · places'], ['book', 'Spellbook', 'spells · favourites'], ['skillbook', 'Skills', 'skills · masteries · styles'], ['chat', 'Chat', 'talk to players online'], ['options', 'Options', 'graphics · sound · camera · online'], ['quit', 'Quit', 'save · title · leave'], ['resume', 'Resume', 'back to the game']];
     const grid = document.createElement('div');
     grid.className = 'grid';
     for (const [action, label, sub] of tiles) {
         const b = document.createElement('button');
         b.innerHTML = `${label}<small>${sub}</small>`;
-        b.addEventListener('click', e => { e.stopPropagation(); if (performance.now() - openedAt < 300) return; sheet.classList.remove('open'); input.press(action); });
+        if (action === 'resume') b.className = 'resume';
+        b.addEventListener('click', e => { e.stopPropagation(); if (performance.now() - openedAt < 300) return; sheet.classList.remove('open'); if (action !== 'resume') input.press(action); });
         grid.append(b);
     }
     sheet.append(grid);
@@ -93,6 +95,9 @@ export function createTouchControls({ input, cam }) {
     let openedAt = 0;
     sheet.addEventListener('click', e => { if (e.target === sheet && performance.now() - openedAt > 400) sheet.classList.remove('open'); });
     document.body.append(sheet);
+    // Escape closes it too — the pad's B and Android's back send Escape (2026-12-06, the user: "in the big menu where
+    // Satchel is I can't resume": nothing closed it but a tap on the backdrop, and the MENU button hides while it is open)
+    addEventListener('keydown', e => { if (e.code === 'Escape' && sheet.classList.contains('open')) sheet.classList.remove('open'); });
 
     const sticks = new Map();   // pointerId → { kind: 'move' | 'look', x0, y0, x, y }
     root.addEventListener('pointerdown', e => {
