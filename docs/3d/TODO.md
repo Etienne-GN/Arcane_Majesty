@@ -15,10 +15,11 @@ game-only lore gets `origin: "game"`.
   waterline), not walking through water.
 - [ ] **Falling and jump physics** ★ — a falling pose and its animation, a landing (a roll / a heavy land by height),
   momentum carried into a jump and a fall, air control, falling damage that reads.
-- [ ] **A second class slot** ★ — where HOP is now; HOP moves to where the class slot is; the two class slots a bit
-  smaller than the standard buttons (touch). Two class-slot choices in the Book / book of Skills, two keys and pad
-  buttons.
-- [ ] **Controller button mappings: review together** ★ (after the second class slot) — every action, both layouts.
+- [x] ~~A second class slot~~ → **one class slot with four favourites** (2026-12-06, the user's change of plan; game/classSlot.js):
+  gamepad — D-pad ↑ → ↓ ← use the 1st…4th at once (a cross by the hands shows them), the hotbar moved to HOLDING the
+  D-pad; touch — the class button + an arch (tap: next, hold: all four); the books "Add to class slot" / "Remove".
+  - [ ] **Keyboard for the class slot's four** (the user: "we'll deal with keyboard controls later") — H uses the one shown.
+- [ ] **Controller button mappings: review together** ★ — every action, both layouts (the D-pad is now the class slot).
 - [ ] **Aether Drift, what is left** — the story gate (Whisperer of Doubt done) and the restriction at the story
   places (the drift sets you down, no invisible wall) are in; NOT yet tested in play: flying to a closed story place
   (Fire Gate, Inferno Labyrinth) sets you down outside. A place built as you fly near it still costs one hitch

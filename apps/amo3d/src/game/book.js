@@ -23,7 +23,7 @@ const SIGN = { fire: 'fireball', water: 'water_conjure', ice: 'frostbite', earth
 const LEARN = { scroll: 'a scroll', npc: 'a teacher', chest: 'a chest', quest: 'a quest', drop: 'an enemy\'s drop', codex: 'the Drift-Codex — left at the Summit pass when Malphas retreats (a made hero: found at level 15)', innate: 'known from the start (a rift gate attuned to tear toward)', hermit: 'the Hermit\'s teaching, or the Aetheric Sight skill', skill: 'the Blink-Step skill (the book of Skills)' };
 const STAR = '<svg viewBox="0 0 24 24" class="sicon"><circle cx="12" cy="12" r="11" fill="#3a0e08" stroke="#e8c878"/><path d="M12 4 L14 10 L20 10 L15 14 L17 20 L12 16.5 L7 20 L9 14 L4 10 L10 10Z" fill="#ffd76a"/></svg>';
 
-export function createBook({ stats, hud, save, hands = null, kind = 'spells' }) {
+export function createBook({ stats, hud, save, hands = null, classSlot = null, kind = 'spells' }) {
     // Two books share this code: the Spellbook (B) and the book of Skills (N) — skills, masteries, fighting styles.
     const ID = kind === 'skills' ? 'skillbook' : 'book';
     const css = document.createElement('style');
@@ -101,9 +101,9 @@ export function createBook({ stats, hud, save, hands = null, kind = 'spells' }) 
     const two = () => !!hands?.enabled;
     const SIDE = { R: 'Right hand', L: 'Left hand' };
     const wlabel = t => weaponRules.WEAPON_TYPES[hands?.base?.(t) ?? t]?.label ?? t;
-    const isActive = s => s.utility ? (stats.flags?.utilSpell ?? null) === s.id : two() ? ['R', 'L'].some(sd => hands.current(sd) === `spell:${s.id}`) : active() === s.id;
+    const isActive = s => s.utility ? !!classSlot?.isFav(s.id) : two() ? ['R', 'L'].some(sd => hands.current(sd) === `spell:${s.id}`) : active() === s.id;
     function equipSpell(s) {
-        if (s.utility) { (stats.flags ??= {}).utilSpell = s.id; hud.banner(`${s.name} — on the class slot`); save?.(); render(); return; }
+        if (s.utility) { classSlot?.add(s.id); hud.banner(`${s.name} — on the class slot (${classSlot?.dirOf(s.id) ?? ''})`); save?.(); render(); return; }
         if (two()) {
             const sd = hands.magicHand(); if (!sd) return hud.message('Hold a staff or wand to cast spells');
             if (hands.equip(sd, `spell:${s.id}`) === 'full') { replacing = { type: hands.slotKey(sd), action: `spell:${s.id}`, equip: true }; sel = s.id; render(); return; }
@@ -175,8 +175,9 @@ export function createBook({ stats, hud, save, hands = null, kind = 'spells' }) 
         const side = t => { const x = el('span', 'tag side', t); h.append(x); };
         if (k && s.passive) side('Always on');
         else if (k && !CASTABLE.has(s.id)) side('Not castable yet');
+        else if (k && s.utility && isActive(s)) { side(`★ Class slot ${classSlot.dirOf(s.id)}`); const b = el('button', 'btn side', 'Remove'); b.onclick = () => { classSlot.remove(s.id); save?.(); render(); }; h.append(b); }
         else if (k && isActive(s)) side('★ Equipped');
-        else if (k) { const b = el('button', 'btn side', s.utility ? 'Equip (class slot)' : 'Equip'); b.onclick = () => equipSpell(s); h.append(b); }
+        else if (k) { const b = el('button', 'btn side', s.utility ? 'Add to class slot' : 'Equip'); b.onclick = () => equipSpell(s); h.append(b); }
         if (replacing?.equip && replacing.action === `spell:${s.id}`) replaceBox(p);
         const mana = s.manaCost?.[lvl - 1] || null;
         p.append(el('div', 'stats', `${mana != null ? `Mana ${mana} · ` : ''}${spellTooltip(s, lvl, stats.attributes.intelligence)}`));
@@ -247,16 +248,16 @@ export function createBook({ stats, hud, save, hands = null, kind = 'spells' }) 
         const cls = abilityData.heroClass(stats), mine = abilityData.abilitiesOf(cls);
         if (mine.length) {
             const head = el('div', 'e'), hb = el('div', 'body');
-            hb.append(el('div', 't', `Class abilities — ${talentRules.CLASSES[cls]?.name ?? cls}`), el('div', 'sub', 'On the class slot (H · touch · pad), whatever is in your hands.'));
+            hb.append(el('div', 't', `Class abilities — ${talentRules.CLASSES[cls]?.name ?? cls}`), el('div', 'sub', 'Up to four on the class slot, whatever is in your hands — on a gamepad the D-pad ↑ → ↓ ← uses each at once; on touch the class button and its arch; H uses the one shown.'));
             head.append(hb); rows.push(head);
             for (const a of mine) {
-                const open = stats.level >= a.level || settings.god, on = (stats.flags?.utilSpell ?? null) === a.id;
+                const open = stats.level >= a.level || settings.god, on = !!classSlot?.isFav(a.id);
                 const row = el('div', 'e'), body = el('div', 'body');
                 const t = el('div', 't', a.name); t.append(el('small', null, open ? `cooldown ${Math.round(a.cd / 1000)} s` : `opens at level ${a.level}`));
                 body.append(t, el('div', 'hand', a.description)); row.append(body);
                 if (!open) row.append(el('span', 'tag', `Level ${a.level}`));
-                else if (on) row.append(el('span', 'tag', '★ On the class slot'));
-                else { const b = el('button', 'btn', 'Equip (class slot)'); b.onclick = () => { (stats.flags ??= {}).utilSpell = a.id; hud.banner(`${a.name} — on the class slot`); save?.(); render(); }; row.append(b); }
+                else if (on) { row.append(el('span', 'tag', `★ Class slot ${classSlot.dirOf(a.id)}`)); const b = el('button', 'btn', 'Remove'); b.onclick = () => { classSlot.remove(a.id); save?.(); render(); }; row.append(b); }
+                else { const b = el('button', 'btn', 'Add to class slot'); b.onclick = () => { classSlot?.add(a.id); hud.banner(`${a.name} — on the class slot (${classSlot?.dirOf(a.id) ?? ''})`); save?.(); render(); }; row.append(b); }
                 rows.push(row);
             }
         }

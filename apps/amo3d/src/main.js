@@ -30,6 +30,7 @@ import { createLoot } from './game/loot.js';
 import { createInventory } from './game/inventory.js';
 import { createSheet } from './game/sheet.js';
 import { createHotbar } from './game/hotbar.js';
+import { createClassSlot } from './game/classSlot.js';
 import { createSkills } from './game/skills.js';
 import { createArchery } from './game/archery.js';
 import { createGathering } from './game/gathering.js';
@@ -532,12 +533,10 @@ function thirdChoices() {
     const ab = abilityData.abilitiesOf(abilityData.heroClass(stats)).filter(a => settings.god || stats.level >= a.level).map(a => a.id);
     return [...ab, ...sp];
 }
-function thirdCurrent() { const c = thirdChoices(), id = stats.flags?.utilSpell; return c.includes(id) ? id : c[0] ?? null; }
-function thirdUse() {
-    const id = thirdCurrent();
-    if (!id) return hud.message('Nothing on the class slot yet — a spell like Blink-Step, or your class\'s abilities (book of Skills)');
-    return abilityData.ABILITIES[id] ? skills.useAbility(id) : player.castUtil(id);
-}
+// One class slot, four favourites (game/classSlot.js — the D-pad's directions on a gamepad, an arch on touch).
+const classSlot = createClassSlot({ stats, hud, input, choices: thirdChoices, use: id => abilityData.ABILITIES[id] ? skills.useAbility(id) : player.castUtil(id) });
+function thirdCurrent() { return classSlot.current(); }
+function thirdUse() { return classSlot.useCurrent(); }
 const skills = createSkills({ stats, player, hud, cam, world, archery: () => archery });
 const archery = createArchery({ stats, player, hud, cam, world, loot });
 // Working a node: the tool it needs comes out in the right hand (a pickaxe at the ore, the axe at the deadwood, the
@@ -605,8 +604,8 @@ function handAction(side, act) {
     else if (a.startsWith('skill:')) skills.useId(a.slice(6), t, side);
 }
 let handsTick = 0, lavaTick = 0, shifting = false;
-const book = createBook({ stats, hud, save: () => save(), hands });
-const skillBook = createBook({ stats, hud, save: () => save(), hands, kind: 'skills' });
+const book = createBook({ stats, hud, save: () => save(), hands, classSlot });
+const skillBook = createBook({ stats, hud, save: () => save(), hands, classSlot, kind: 'skills' });
 const pause = createPause({ hud, save: () => save(), onOptions: () => options.toggle(true) });   // (Options from the pause menu: on a PC, Esc is the way in)
 const codex = createCodex({ stats, hud, getPlace: () => world.current?.name ?? null });
 // Writing up the codex: at a campfire or a table — it takes a while (a quarter hour a page, an hour at most).
@@ -875,8 +874,9 @@ function tick(dt) {
     net.update(dt, camera);
     for (const h of world.current.hittables ?? []) if (h.engaged) codex.seen(h.kind === 'shadow' ? 'mirror_shade' : h.kind);
     const menuOpen = inventory.open || sheet.open || campfire.open || chests.open || mapView.open || travel.open || dialogue.open || shop.open || quests.open || codex.open || bountyBoard.open || options.open || book.open || skillBook.open || pause.open;
-    if (menuOpen) { act.hotbar = -1; act.skill = -1; act.tear = false; act.sight = false; act.strike = false; }   // the D-pad and buttons drive the menu, not the hotbar
+    if (menuOpen) { act.hotbar = -1; act.classFav = -1; act.skill = -1; act.tear = false; act.sight = false; act.strike = false; }   // the D-pad and buttons drive the menu, not the hotbar
     if (act.tear) travel.tear();
+    if (act.classFav >= 0 && !player.state.dead) classSlot.useAt(act.classFav);   /* the D-pad: the class slot's four favourites */
     if (act.sight) sight.use();
     if (settings.hands && !menuOpen && !player.state.dead) {
         act.skill = -1;
@@ -893,7 +893,7 @@ function tick(dt) {
         { const m = world.current; if (m?.heightAt) drapeAll((x, z) => Math.max(m.groundAt ? m.groundAt(x, z) : m.heightAt(x, z), m.waterAt ? m.waterAt(x, z) : (m.mapInfo?.water ?? -Infinity))); }   // spell rings and marks on the relief
     }
     hands.update();
-    if ((handsTick -= dt) <= 0) { handsTick = 0.1; hands.render(); const util = thirdCurrent(), def = util && (abilityData.ABILITIES[util] ?? spellsAll.SPELLS[util]); document.body.classList.toggle('blink-on', !!util); if (def && utilBtn && utilBtn.textContent !== (def.short ?? 'SPELL')) utilBtn.textContent = def.short ?? 'SPELL'; document.body.classList.toggle('wolf-on', WEREWOLF); player.setWolf(WEREWOLF && !!stats.flags?.wolfForm); }
+    if ((handsTick -= dt) <= 0) { handsTick = 0.1; hands.render(); classSlot.render(); const util = thirdCurrent(), def = util && (abilityData.ABILITIES[util] ?? spellsAll.SPELLS[util]); document.body.classList.toggle('blink-on', !!util); if (def && utilBtn && utilBtn.textContent !== (def.short ?? 'SPELL')) utilBtn.textContent = def.short ?? 'SPELL'; document.body.classList.toggle('wolf-on', WEREWOLF); player.setWolf(WEREWOLF && !!stats.flags?.wolfForm); }
     mapView.update(player.state, cam.yaw);
     if (world.current.lava != null && !player.state.dead && !settings.god && player.state.pos.y < world.current.lava + 0.35) {   // magma: it burns
         lavaTick -= dt; if (lavaTick <= 0) { lavaTick = 0.5; player.hurt(9, player.state.pos.clone()); hud.message('The magma burns!'); }
