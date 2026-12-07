@@ -8,8 +8,10 @@
   `adb install -r`, phone found with `adb mdns services`). A tag is for a finished milestone or a fix worth sharing
   (Thomas, the in-app update).
 - **Free slots** are the user's: whatever they want then (an idea, a detour, a place), numbered when it happens.
-- **Models are good enough for 1.0** (2026-12-06): no model milestone before 1.0; a model that needs fixing gets a
-  patch (x.y.z).
+- **Models are good enough to build the game on** (2026-12-06): no model work until 0.71; before it, a model that
+  needs fixing gets a patch (x.y.z).
+- **1.0 holds all of it** (the user, 2026-12-06): the v2 models everywhere, multiplayer, mounts and boats, and races
+  are in 1.0, from 0.71 on.
 
 ## To 1.0
 
@@ -26,17 +28,18 @@
 | **0.68** | **Canon check** | Phase 10 with the user: the new names, places, creatures approved or renamed; the game's text fixed; DB sync (`origin: "game"`) |
 | 0.69 | *Free slot* | |
 | **0.70** | **Ready to share** | Save export/import (needed before any signing-key change); save slots; options complete; credits and the manual updated; the repo cleaned (§12); repo visibility decided |
-| **0.71** | **Release candidate** | Feature freeze: only fixes (0.71.1, 0.71.2…) until a whole playthrough on two phones has nothing to fix |
-| **1.0.0** | **Eldoria's Prophecy** | The complete game |
+| **0.71** | **The v2 models everywhere** | Every NPC and creature on the v2 bodies; clothing; the Forge on v2 (§2, §4, §5) |
+| **0.72** | **Multiplayer** | From 6.1's presence and chat to playing together: shared creatures, loot, quests, parties (§3) |
+| **0.73** | **Mounts and boats** | Horses; sailing; swimming and diving with something to find under water (Phase 13) |
+| **0.74** | **Races** | Playable races in New Game, race traits in the rules, dwarves decided, werewolves (§14) |
+| 0.75 | *Free slot* | |
+| **0.76** | **Release candidate** | Feature freeze: only fixes (0.76.1, 0.76.2…) until a whole playthrough on two phones (and together online) has nothing to fix |
+| **1.0.0** | **Eldoria's Prophecy** | The complete game: the campaign, the world, its trades, the v2 models, multiplayer, mounts, races |
 
 Music per region (the user's tracks) goes in whichever version it is ready for.
 
 ## After 1.0 (order to decide then)
-- **1.1 The v2 models everywhere** — every NPC and creature on v2, clothing, the Forge (§2, §4, §5).
-- **1.2 Multiplayer** — from 6.1's presence and chat to playing together (§3).
-- **1.3 Mounts and boats** — horses, sailing, diving (Phase 13).
-- **1.4 Races** — playable races, dwarves decided, werewolves (§14).
-- **1.5 Prophecy of Darkness** — Eldrin and Seraphina in Nythoria (the next album's story).
+- **1.1 Prophecy of Darkness** — Eldrin and Seraphina in Nythoria (the next album's story).
 - The unified library and the region editor (§2b, §10) — tools, whenever they help.
 
 A move to Godot, if 0.63 calls for it, would be its own major version (or happen before 1.0 if the phone demands it).
