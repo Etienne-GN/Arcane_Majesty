@@ -107,7 +107,10 @@ export function regionHeight(def) {
 }
 
 // shape (optional): (heightAt) => heightAt — the open world reshapes a region's own ground (a pass cut through its rim).
-export function buildRegion(def, { quality = { foliage: 1, shadows: true, shadowMap: 2048, shadowRange: 48, fogFar: 1, particles: 1 }, shape = null } = {}) {
+export function buildRegion(def, opts) { const it = buildRegionSteps(def, opts); let r; while (!(r = it.next()).done); return r.value; }
+// The same, a step at a time (each yield a few ms of work): a place built as you come near is spread over frames
+// (engine/stream.js runs it within a budget per frame) — old Ravenspire built in one frame stalled a phone for seconds.
+export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, shadowMap: 2048, shadowRange: 48, fogFar: 1, particles: 1 }, shape = null } = {}) {
     const scene = new THREE.Scene();
     const rng = mulberry32(def.seed ?? 7);
     const half = def.half ?? 90, WATER = def.water ?? -1.2, EDGE = half - 6;
@@ -149,6 +152,7 @@ export function buildRegion(def, { quality = { foliage: 1, shadows: true, shadow
     const terrain = new THREE.Mesh(tGeo, terrainMat);
     terrain.receiveShadow = true; terrain.userData.ground = true;
     scene.add(terrain);
+    yield;
     }
     if ((def.features ?? []).some(f => f.type === 'lake')) {
         const water = new THREE.Mesh(new THREE.PlaneGeometry(SIZE, SIZE).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: P.water ?? 0x24485a, transparent: true, opacity: def.waterLook?.opacity ?? 0.85, roughness: def.waterLook?.roughness ?? 0.1, metalness: def.waterLook?.metalness ?? 0.2, emissive: def.waterLook?.emissive ?? 0x000000, emissiveIntensity: def.waterLook?.glow ?? 0 }));   // emissive: lava   // waterLook: a still, mirror-like lake
@@ -172,6 +176,7 @@ export function buildRegion(def, { quality = { foliage: 1, shadows: true, shadow
         }
     }
 
+    yield;
     // ---------- mist lying on the water and the low ground (mood.mist) ----------
     let mist = null;
     if ((def.mood ?? {}).mist) {
@@ -230,8 +235,10 @@ export function buildRegion(def, { quality = { foliage: 1, shadows: true, shadow
             addCollider({ x: t.x, z: t.z, r: Kd.r * t.s, kind: 'wall' }, 5 * t.s);
         });
         for (const im of [trunks, crowns]) if (im) { im.castShadow = im.receiveShadow = true; scene.add(im); }
+        yield;
     }
 
+    yield;
     // ---------- rocks and undergrowth ----------
     const rockList = [];
     for (let i = 0; i < 600 && rockList.length < (def.rocks ?? 60); i++) {
@@ -248,6 +255,7 @@ export function buildRegion(def, { quality = { foliage: 1, shadows: true, shadow
     });
     rocks.castShadow = rocks.receiveShadow = true;
     scene.add(rocks);
+    yield;
     const ferns = [];
     for (let i = 0; i < (NO_DECOR ? 0 : 6000) && ferns.length < 2500 * DECOR * (def.undergrowth ?? 1); i++) {   // (low graphics: no undergrowth)   // undergrowth: 0 for barren places
         const x = (rng() - 0.5) * SIZE * 0.9, z = (rng() - 0.5) * SIZE * 0.9, h = heightAt(x, z);
@@ -264,6 +272,7 @@ export function buildRegion(def, { quality = { foliage: 1, shadows: true, shadow
     fern.receiveShadow = true;
     scene.add(fern);
 
+    yield;
     // Glowing motes where the veil is thin (mood.motes).
     let motes = null;
     if (M.motes) {
@@ -326,7 +335,9 @@ export function buildRegion(def, { quality = { foliage: 1, shadows: true, shadow
     for (const [k, sp] of Object.entries(def.spawns ?? {})) map.spawns[k] = { ...sp };   // named arrival points (a starter village…)
     for (const d of def.doors ?? []) { map.triggers.push({ x: d.x, z: d.z, r: d.r ?? 1.4, label: d.label, to: d.to, spawn: d.toSpawn, requires: d.requires, lockedLabel: d.lockedLabel }); if (d.spawn) map.spawns[d.spawn] = { x: d.x, z: d.z + (d.out ?? 3), facing: d.facing ?? 0 }; }
     // Settlement buildings and street props.
-    (def.buildings ?? []).forEach((b, bi) => {
+    yield;
+    for (const [bi, b] of (def.buildings ?? []).entries()) {
+        if (bi % 4 === 3) yield;
         const g = buildHouse(b), y = heightAt(b.x, b.z);
         g.position.set(b.x, y, b.z); g.rotation.y = b.ry ?? 0; scene.add(g);
         const c = Math.cos(b.ry ?? 0), sn = Math.sin(b.ry ?? 0), hw = (b.w ?? 6) / 2, hd = (b.d ?? 5) / 2;
@@ -339,9 +350,11 @@ export function buildRegion(def, { quality = { foliage: 1, shadows: true, shadow
             map.triggers.push({ x: dx, z: dz, r: 1.0, label: `Enter — ${b.name ? b.name.replace(/\s*\(.*\)$/, '') : 'the house'}`, to: iid, spawn: 'enter' });
             map.spawns[`door:${iid}`] = { x: ox, z: oz, facing: b.ry ?? 0 };
         }
-    });
-    let propLights = 0;
+    }
+    let propLights = 0, nProp = 0;
+    yield;
     for (const pr of props) {
+        if (++nProp % 8 === 0) yield;
         const g = buildProp(pr.type, pr), y = pr.float ? Math.max(heightAt(pr.x, pr.z), WATER - 0.3) : heightAt(pr.x, pr.z);   // float: boats ride the water
         g.position.set(pr.x, y, pr.z); g.rotation.y = pr.ry ?? 0; if (pr.scale) g.scale.setScalar(pr.scale); scene.add(g);   // scale: a prop made grand (the palace spires)
         if (g.userData.light && propLights < 10) {   // lamps, lava stairs, braziers light their surroundings (a few per map)
@@ -362,6 +375,7 @@ export function buildRegion(def, { quality = { foliage: 1, shadows: true, shadow
         else if (PROP_R[pr.type]) addCollider({ x: pr.x, z: pr.z, r: PROP_R[pr.type], kind: 'wall' }, 2.5);
     }
 
+    yield;
     // Signs to read (amo spawns.signs).
     for (const sg of def.signs ?? []) {
         const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.35, 0.08), flat(0x8a7a5a)); post.position.set(sg.x, heightAt(sg.x, sg.z) + 0.5, sg.z); post.castShadow = true; scene.add(post);
@@ -379,6 +393,7 @@ export function buildRegion(def, { quality = { foliage: 1, shadows: true, shadow
         return { g, m: buildMonolith(scene, g, heightAt(g.x, g.z)) };
     });
 
+    yield;
     // Actors.
     for (const a of def.actors ?? []) {
         if (a.type === 'wolves') map.hittables.push(...createWolves({ scene, map, rng, den: a.den, count: a.count ?? 3 }));
@@ -388,8 +403,11 @@ export function buildRegion(def, { quality = { foliage: 1, shadows: true, shadow
         else if (a.type === 'beasts') map.hittables.push(...createBeasts({ scene, map, rng, type: a.kind, posts: a.posts }));
     }
     for (const h of map.hittables) if (h.root) h.root.userData.dynamic = true;
+    yield;
     map.batch = bakeStatic(scene);
+    yield;
     map.nav = createNav({ colliders, passable: map.passable, half });
+    yield;
     map.mapInfo = {
         half, water: WATER, ground: [1, 3, 5].map(i => parseInt((P.grassA ?? '#4d7a35').slice(i, i + 2), 16)), trees: trees.map(t => [t.x, t.z, t.kind === 'pine' || t.kind === 'dead' ? 1 : 0]),
         groundAt: (x, z) => roadInfo(def, x, z)?.kind ?? null,
@@ -397,6 +415,7 @@ export function buildRegion(def, { quality = { foliage: 1, shadows: true, shadow
         landmarks: [...(def.landmarks ?? []), ...(def.buildings ?? []).filter(b => b.name).map(b => ({ name: b.name, x: b.x, z: b.z, icon: 'house' })), ...links.map(l => ({ name: l.label.replace(/^To /, '→ '), x: l.x, z: l.z, icon: 'gate' })), ...map.gates.map(g => ({ name: g.label, x: g.x, z: g.z, icon: 'stones' }))],
     };
 
+    yield;
     if (def.people?.length) map.town = createVillagers({ scene, map, people: def.people, rng });   // townsfolk: merchants, innkeepers, villagers
     map.update = (t, dt, ctx) => {
         map.town?.update?.(dt, ctx);

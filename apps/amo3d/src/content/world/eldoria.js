@@ -26,7 +26,7 @@ import { STAIR_BASE, ELDRIN } from '../eldrinVale.js';
 import { levelAtEldoria } from './bands.js';
 import { flat } from '../../engine/lib.js';
 import { createBeasts, NAMES as BEAST_NAMES } from '../actors/beast.js';
-import { buildRegion, regionHeight, buildArch } from '../../engine/region.js';
+import { buildRegion, buildRegionSteps, regionHeight, buildArch } from '../../engine/region.js';
 import { settings } from '../../engine/settings.js';
 import * as THREE from 'three';
 import { summitLand, summitColor, nearTrail, setNaturalLand, TRAIL_HALF, PASS as SUMMIT_PASS } from './summit.js';
@@ -475,7 +475,7 @@ export function makeStamps(quality) {
     const out = [prepStamp({ id: 'thaloria', map: createThaloriaCity({ quality }), ox: CITY.x, oy: 2, oz: CITY.z, rect: [-188, -126, 188, 262], drop: new Set(IN_WORLD), round: 3.2, wobble: 0.04 })];   // (a walled city: a squarer outline, still no sharp corner)
     // The Lower Town, out of the South Gate; the Citadel's plateau, at the top of the cliff stair (their own region maps).
     try {
-        const lazy = id => ({ make: () => buildRegion(noRim(REGION_DEFS[id]), { quality }), heightAt: regionHeight(noRim(REGION_DEFS[id])) });   // built when you come near
+        const lazy = id => ({ steps: () => buildRegionSteps(noRim(REGION_DEFS[id]), { quality }), make: () => buildRegion(noRim(REGION_DEFS[id]), { quality }), heightAt: regionHeight(noRim(REGION_DEFS[id])) });   // built when you come near
         out.push(prepStamp({ id: 'thaloria_lower', ...lazy('thaloria_lower'), ox: CITY.x, oy: 2, oz: CITY.z + 262 + 56, rect: [-52, -52, 52, 52], drop: new Set(IN_WORLD), round: 4, blend: 120 }));   // (cropped inside its old rim; level with the city)
         out.push(prepStamp({ id: 'citadel_plateau', ...lazy('citadel_plateau'), ox: CITY.x, oy: 36, oz: CITY.z - 122 - 71, rect: [-52, -52, 52, 70], drop: new Set(IN_WORLD) , round: 4 }));   // (level with the cliff top; its south edge meets it)
     } catch (e) { console.warn('[eldoria] stamp failed (Thaloria\'s neighbours)', e); }
@@ -542,13 +542,13 @@ export function makeStamps(quality) {
             const lake = (REGION_DEFS[id].features ?? []).some(f => f.type === 'lake');
             // a region with a lake sits with its water at the world's sea level (the world's water fills it; its own sheet goes)
             const oy = lake ? WATER - (REGION_DEFS[id].water ?? -1.2) : Math.max(WATER + 3 - H0, eldoriaHeight(at.x, at.z) - H0);
-            out.push(prepStamp({ id, make: () => buildRegion(DEF, { quality }), heightAt: H, ox: at.x, oy, oz: at.z, rect, drop: new Set(IN_WORLD), blend: 100, ...(id === 'summit_of_despair' ? { ringMax: 90 } : {}) }));   // (the Approach: at the Summit's foot, the massif stands close)   // (a wider ring: its banks gentle where it meets the land)
+            out.push(prepStamp({ id, steps: () => buildRegionSteps(DEF, { quality }), make: () => buildRegion(DEF, { quality }), heightAt: H, ox: at.x, oy, oz: at.z, rect, drop: new Set(IN_WORLD), blend: 100, ...(id === 'summit_of_despair' ? { ringMax: 90 } : {}) }));   // (the Approach: at the Summit's foot, the massif stands close)   // (a wider ring: its banks gentle where it meets the land)
         } catch (e) { console.warn('[eldoria] stamp failed', id, e); }
     }
     // Coldhearth (2026-12-06): the Frost Highlands' village, on the upper terrace (landforms.js) — game-only
     try {
         const DEF = noRim(REGION_DEFS.coldhearth), H = regionHeight(DEF), H0 = H(0, 0), half = (REGION_DEFS.coldhearth.half ?? 64) - 6;
-        out.push(prepStamp({ id: 'coldhearth', make: () => buildRegion(DEF, { quality }), heightAt: H, ox: VILLAGE.x, oy: eldoriaHeight(VILLAGE.x, VILLAGE.z) - H0, oz: VILLAGE.z, rect: [-half, -half, half, half], drop: new Set(IN_WORLD), blend: 100 }));
+        out.push(prepStamp({ id: 'coldhearth', steps: () => buildRegionSteps(DEF, { quality }), make: () => buildRegion(DEF, { quality }), heightAt: H, ox: VILLAGE.x, oy: eldoriaHeight(VILLAGE.x, VILLAGE.z) - H0, oz: VILLAGE.z, rect: [-half, -half, half, half], drop: new Set(IN_WORLD), blend: 100 }));
     } catch (e) { console.warn('[eldoria] stamp failed', 'coldhearth', e); }
     const more = [
         // [id, build, where, rect (cropped inside the old map's border walls), dropped exits, anchor: the local point set

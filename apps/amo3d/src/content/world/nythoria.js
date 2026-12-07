@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import LAYOUT from './eldoria_layout.json';
 import NYTHORIA_MAP from './biome_maps/nythoria.json';
 import { createStreamWorld, prepStamp, stampHeights } from '../../engine/stream.js';
-import { buildRegion, regionHeight } from '../../engine/region.js';
+import { buildRegion, buildRegionSteps, regionHeight } from '../../engine/region.js';
 import { umbralTwin } from '../../engine/umbralTwin.js';
 import { eldoriaHeight, makeBiomes, divideWalls } from './eldoria.js';
 import { createBeasts, NAMES as BEAST_NAMES } from '../actors/beast.js';
@@ -56,7 +56,7 @@ export function createNythoriaWorld({ quality } = {}) {
     DEF.props = (CR.props ?? []).filter(p => ['lamp', 'stall', 'well', 'bench', 'barrel', 'crate', 'cart', 'fence', 'signpost'].includes(p.type)).map(p => ({ ...p }));
     DEF.signs = [{ x: 4, z: 10, text: 'THE SHADOW-VALE — a free town of those who stayed. The inn takes any coin; the warden keeps the peace. North-east, on the cliff: old Ravenspire, in ruins. East: the Obsidian Gate.' }];
     const H = regionHeight(DEF), H0 = H(0, 0);
-    const stamps = [prepStamp({ id: 'shadow_vale', make: () => buildRegion(DEF, { quality }), heightAt: H, ox: vale.x, oy: Math.max(WATER + 3 - H0, eldoriaHeight(vale.x, vale.z) - H0), oz: vale.z, rect: [-60, -60, 60, 60], blend: 110 })];
+    const stamps = [prepStamp({ id: 'shadow_vale', steps: () => buildRegionSteps(DEF, { quality }), make: () => buildRegion(DEF, { quality }), heightAt: H, ox: vale.x, oy: Math.max(WATER + 3 - H0, eldoriaHeight(vale.x, vale.z) - H0), oz: vale.z, rect: [-60, -60, 60, 60], blend: 110 })];
     // Nythoria's own free towns (WORLD_PLAN: a port in the same spot, villages wherever they suit): an old map's houses in
     // umbral colours, their own people. Labels are descriptive until the canon check names them.
     function freeTown(srcId, id, name, place, people, sign) {
@@ -67,7 +67,7 @@ export function createNythoriaWorld({ quality } = {}) {
         D.people = people; D.signs = [{ x: 4, z: 10, text: sign }];
         const Hh = regionHeight(D), h0 = Hh(0, 0), lake = (src.features ?? []).some(f2 => f2.type === 'lake'), half = src.half ?? 80;
         const oy = lake ? WATER - (src.water ?? -1.2) : Math.max(WATER + 3 - h0, eldoriaHeight(at2.x, at2.z) - h0);
-        return prepStamp({ id, make: () => buildRegion(D, { quality }), heightAt: Hh, ox: at2.x, oy, oz: at2.z, rect: [-half * 0.75, -half * 0.75, half * 0.75, half * 0.75], blend: 110 });
+        return prepStamp({ id, steps: () => buildRegionSteps(D, { quality }), make: () => buildRegion(D, { quality }), heightAt: Hh, ox: at2.x, oy, oz: at2.z, rect: [-half * 0.75, -half * 0.75, half * 0.75, half * 0.75], blend: 110 });
     }
     for (const t of [
         freeTown('port_silver', 'shadow_harbour', 'The shadow harbour', 'Port Silver', [
@@ -83,7 +83,7 @@ export function createNythoriaWorld({ quality } = {}) {
     ]) if (t) stamps.push(t);
     // old Ravenspire: a fallen city of Thaloria's scale on the twin of the Citadel's cliff (N-2; data/scripts/ravenspire_plan.py)
     { const OR = REGION_DEFS.old_ravenspire, C = at('The Citadel of Thaloria');
-      if (OR && C) { const Hh = regionHeight(OR); stamps.push(prepStamp({ id: 'old_ravenspire', make: () => buildRegion(OR, { quality }), heightAt: Hh, ox: C.x, oy: eldoriaHeight(C.x, C.z) - Hh(0, 0), oz: C.z, rect: [-186, -186, 186, 186], blend: 160, round: 2.4 })); } }
+      if (OR && C) { const Hh = regionHeight(OR); stamps.push(prepStamp({ id: 'old_ravenspire', steps: () => buildRegionSteps(OR, { quality }), make: () => buildRegion(OR, { quality }), heightAt: Hh, ox: C.x, oy: eldoriaHeight(C.x, C.z) - Hh(0, 0), oz: C.z, rect: [-186, -186, 186, 186], blend: 160, round: 2.4 })); } }
     PLACES.push(...[['The shadow harbour', 'Port Silver'], ["The deep-miners' village", 'Iron Hollow']].map(([n, p]) => ({ name: n, ...at(p) })).filter(p => p.x != null));
     const heightAt = stampHeights(eldoriaHeight, stamps, 60);   // the twin's relief with its places' own ground set in (you walked on Eldoria's raw relief over them)
     const biomes = makeBiomes(stamps, NYTHORIA_MAP), biomeAt = (x, z) => biomes(x, z);
