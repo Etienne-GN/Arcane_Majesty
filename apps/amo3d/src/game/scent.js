@@ -10,6 +10,7 @@ export function createScent({ stats, getMap, getPlayer }) {
     const bar = document.createElement('div'); bar.className = 'bar'; bar.style.height = '4px';
     const fill = document.createElement('div'); fill.style.cssText = 'height:100%;width:0;background:linear-gradient(90deg,#5a2a8a,#c06aff)'; bar.append(fill);
     const speed = document.getElementById('speed');
+    label.style.display = bar.style.display = 'none';   /* (hidden until it lingers: it showed while a game loaded) */
     if (status) { status.insertBefore(label, speed); status.insertBefore(bar, speed); }
     const radius = () => 4 + (stats.manaScent ?? 0) * 0.36;
     function update(dt) {

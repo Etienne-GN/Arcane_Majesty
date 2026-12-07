@@ -25,7 +25,7 @@ export function createHotbar({ stats, hud }) {
 
     const slots = [...Array(H.HOTBAR_SIZE)].map((_, i) => {
         const s = document.createElement('div');
-        s.className = 'hs';
+        s.className = 'hs empty';   /* (empty until the first update: the touch layout hides empty slots — they showed while a game loaded) */
         s.innerHTML = '<span class="k"></span><span class="g"></span><span class="n"></span><span class="cd"></span>';
         s.querySelector('.k').textContent = String(i + 1);
         s.addEventListener('pointerdown', e => { e.stopPropagation(); use(i); });

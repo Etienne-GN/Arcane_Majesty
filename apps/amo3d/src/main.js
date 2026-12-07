@@ -568,6 +568,7 @@ registerChapterQuests(stats);   // Eldoria's Prophecy, chapters 6–12   // game
 const bountyBoard = createBountyBoard({ stats, hud, save: () => save() });
 // Two-hand actions (Options): each hand's action button and the arch that cycles its favourites.
 const hands = createHands({ stats, hud, input, isTouch: document.body.classList.contains('touch-mode') });
+hands.render();   /* (2026-12-06, the user: the old controls showed while a game loaded — the two-hand layout's class is set now, not on the first tick of play) */
 // Spell targeting (aiming.js): hold a hand's button with a spell on it, a ring on the ground follows the finger /
 // mouse / right stick; let go to cast there. A tap casts at once as before.
 const aiming = createAiming({ camera, cam, input, getPlayer: () => player.state, getMap: () => world.current, PX, tuning: SPELL_TUNING });
@@ -995,7 +996,10 @@ function tick(dt) {
         const lv = map.levelName(p.pos.y);
         if (lv !== lastLevel) { hud.banner(`${map.name} — ${lv}`); lastLevel = lv; }
     }
-    map.update(simT, dt, ctx);
+    /* (2026-12-06, the user: mobs come at you while "Loading the world…" still shows) behind the loading sigil the world
+       lives on, but nothing sees you: its creatures get a ghost of you, as on the title screen */
+    const booting = !document.body.classList.contains('booted');
+    map.update(simT, dt, booting ? { ...ctx, player: { pos: p.pos, dead: true, speed: 0 }, hurtPlayer: () => false } : ctx);
     chapters?.update(dt, { ...ctx, t: simT });
     if (!CUSTOM) prologue?.update(dt, { ...ctx, t: simT });
     updateEnemyMagic(dt, ctx);
