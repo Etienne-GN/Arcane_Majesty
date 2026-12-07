@@ -6,9 +6,9 @@ import '@fontsource/im-fell-english/400.css';
 import '@fontsource/im-fell-english/400-italic.css';
 
 const FRAMES = ['#inv .bag', '#shop .counter', '#sheet .frame', '#journal .nb', '#codex .tome', '#book .tome', '#worldmap .frame',
-    '#travel .panel', '#camp .panel', '#chest .panel', '#bounty .panel', '#options .panel', '#pause .panel', '#slots .panel', '#upd .p'];
-const ROOTS = ['#inv', '#shop', '#sheet', '#journal', '#codex', '#book', '#worldmap', '#travel', '#camp', '#chest', '#bounty', '#options', '#pause', '#slots', '#upd'];
-const DARK = ['#travel', '#camp', '#chest', '#bounty', '#options', '#pause', '#slots', '#upd'];   // the menus (dark pages); the others are parchment books
+    '#travel .panel', '#camp .panel', '#chest .panel', '#bounty .panel', '#options .panel', '#pause .panel', '#slots .panel', '#upd .p', '#tmenu .panel'];
+const ROOTS = ['#inv', '#shop', '#sheet', '#journal', '#codex', '#book', '#worldmap', '#travel', '#camp', '#chest', '#bounty', '#options', '#pause', '#slots', '#upd', '#tmenu'];
+const DARK = ['#travel', '#camp', '#chest', '#bounty', '#options', '#pause', '#slots', '#upd', '#tmenu'];   // the menus (dark pages); the others are parchment books
 const css = `
 :root { --th-gold: #c8963a; --th-gold-hi: #f3d88b; --th-wood: #2a1c10; --th-wood-2: #3e2a18; --th-ink: #3a2410; --th-text: #f1e4c4; --th-red: #8e2a1c; }
 ${ROOTS.map(r => `html body ${r}`).join(',')} { background: radial-gradient(ellipse at center, #0a0806aa, #050403dd) !important; backdrop-filter: blur(2px); }

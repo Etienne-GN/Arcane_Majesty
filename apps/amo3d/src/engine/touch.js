@@ -156,32 +156,64 @@ export function createGameMenu({ input }) {
     if (gameMenu) return gameMenu;
     const u = v => `calc(${v}px * var(--ui, 1))`;
     const css = document.createElement('style');
+    // (2026-12-06, the user: "big rectangles, not styled like any other menu — make it nice, reorder it the logical way") —
+    // a themed panel (game/theme.js: wood, the gold ring, IM Fell): the hero's things, the world's, then a row of small ones
     css.textContent = `
-        #tmenu { position: fixed; inset: 0; z-index: 9; display: none; place-items: center; background: #05060acc; font-family: Georgia, serif; }
+        #tmenu { position: fixed; inset: 0; z-index: 9; display: none; place-items: center; }
         #tmenu.open { display: grid; }
-        #tmenu .grid { display: grid; grid-template-columns: repeat(4, minmax(110px, 170px)); gap: 12px; padding: 16px; }
-        #tmenu button { padding: 18px 10px; border-radius: 14px; border: 1px solid #f3d88b88; background: linear-gradient(160deg, #1c1824f2, #0d0b12f8);
-            color: #f3e2b0; font: ${u(18)} Georgia, serif; letter-spacing: .06em; }
-        #tmenu button small { display: block; margin-top: 4px; font-size: ${u(13)}; color: #cfc6b0; opacity: .8; }
-        #tmenu button.resume { border-color: #8ad09a99; color: #c8f0d0; }
-        #tmenu button.tear { border-color: #9abaff; color: #cfe0ff; }
-
+        #tmenu .panel { width: min(760px, 94vw); padding: 14px 18px 14px !important; }
+        #tmenu .head { font-family: 'IM Fell English', Georgia, serif; font-size: ${u(24)}; letter-spacing: .22em; color: var(--th-gold-hi, #f3d88b); text-align: center; margin: -40px 50px 4px; }
+        #tmenu .groups { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
+        #tmenu .group { flex: 1 1 auto; min-width: 0; }
+        #tmenu .pg { font-family: 'IM Fell English', Georgia, serif; font-size: ${u(13)}; letter-spacing: .3em; color: #c8a870; margin: 8px 0 6px; display: flex; align-items: center; gap: 10px; text-transform: uppercase; }
+        #tmenu .pg::before, #tmenu .pg::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, #c8963a99, transparent); }
+        #tmenu .tiles { display: flex; gap: 8px; justify-content: center; }
+        #tmenu button.tile { width: ${u(92)}; padding: 10px 4px 8px !important; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
+        #tmenu button.tile svg { width: ${u(30)}; height: ${u(30)}; fill: none; stroke: #e8c878; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+        #tmenu button.tile .l { font-size: ${u(16)}; }
+        #tmenu button.tile small { font-family: Georgia, serif; font-style: italic; font-size: ${u(11)}; color: #d8c8a4; opacity: .85; line-height: 1.15; }
+        #tmenu .foot { display: flex; gap: 8px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+        #tmenu .foot button { padding: 6px 18px !important; letter-spacing: .12em; cursor: pointer; }
+        #tmenu .foot button.resume { padding: 6px 30px !important; border-color: var(--th-gold-hi, #f3d88b) !important; color: #fff4d8 !important; background: linear-gradient(180deg, #6a4a22, #3e2a14) !important; }
+        @media (max-height: 480px) { #tmenu .panel { padding: 10px 14px 10px !important; } #tmenu .pg { margin: 4px 0 4px; } #tmenu button.tile { padding: 7px 4px 6px !important; } #tmenu .foot { margin-top: 8px; } }
 `;
     document.head.append(css);
     const sheet = document.createElement('div');
     sheet.id = 'tmenu';
-    const tiles = [['inventory', 'Satchel', 'items · equipment'], ['sheet', 'Hero', 'attributes · mastery'], ['map', 'Map', 'the world'],
-        ['journal', 'Journal', 'quests'], ['codex', 'Codex', 'creatures · places'], ['book', 'Spellbook', 'spells · favourites'], ['skillbook', 'Skills', 'skills · masteries · styles'], ['chat', 'Chat', 'talk to players online'], ['options', 'Options', 'graphics · sound · camera · online'], ['quit', 'Quit', 'save · title · leave'], ['resume', 'Resume', 'back to the game']];
-    const grid = document.createElement('div');
-    grid.className = 'grid';
-    for (const [action, label, sub] of tiles) {
-        const b = document.createElement('button');
-        b.innerHTML = `${label}<small>${sub}</small>`;
-        if (action === 'resume') b.className = 'resume';
-        b.addEventListener('click', e => { e.stopPropagation(); if (performance.now() - openedAt < 300) return; sheet.classList.remove('open'); if (action !== 'resume') input.press(action); });
-        grid.append(b);
+    const I = {   // small gold line icons, one look
+        inventory: '<path d="M7 9h10l1.2 11H5.8z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/><path d="M9.5 13h5"/>',
+        sheet: '<circle cx="12" cy="7.5" r="3.5"/><path d="M5 20c.8-4 3.6-6 7-6s6.2 2 7 6"/>',
+        book: '<path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z"/><path d="M12 6v13.5"/><path d="M8 9.5l.6 1.2 1.3.2-1 .9.3 1.3L8 12.5l-1.2.6.3-1.3-1-.9 1.3-.2z"/>',
+        skillbook: '<path d="M5 19L17 7"/><path d="M15 5l4 4"/><path d="M19 19L7 7"/><path d="M9 5L5 9"/><path d="M4 18l2 2"/><path d="M20 18l-2 2"/>',
+        map: '<path d="M3.5 6.5l5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2z"/><path d="M9 4.5v13"/><path d="M15 6.5v13"/>',
+        journal: '<path d="M7 4h10v16H7z"/><path d="M7 4c-1.5 0-2 1-2 2s.5 2 2 2"/><path d="M10 9h5M10 12h5M10 15h3"/>',
+        codex: '<path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h12"/><path d="M9 10c1-1.5 2-2 3-2s2 .5 3 2c-1 1.5-2 2-3 2s-2-.5-3-2z"/><circle cx="12" cy="10" r=".8"/>',
+    };
+    const groups = [['The Hero', [['inventory', 'Satchel', 'items · gear'], ['sheet', 'Hero', 'attributes'], ['book', 'Spellbook', 'spells'], ['skillbook', 'Skills', 'masteries · styles']]],
+        ['The World', [['map', 'Map', 'the lands'], ['journal', 'Journal', 'quests'], ['codex', 'Codex', 'creatures · places']]]];
+    const go = action => e => { e.stopPropagation(); if (performance.now() - openedAt < 300) return; sheet.classList.remove('open'); if (action !== 'resume') input.press(action); };
+    const panel = document.createElement('div'); panel.className = 'panel';
+    const close = document.createElement('button'); close.className = 'close'; close.setAttribute('aria-label', 'Close'); close.addEventListener('click', go('resume'));
+    const head = document.createElement('div'); head.className = 'head'; head.textContent = 'MENU';
+    const wrap = document.createElement('div'); wrap.className = 'groups';
+    for (const [title, tiles] of groups) {
+        const g = document.createElement('div'); g.className = 'group';
+        const pg = document.createElement('div'); pg.className = 'pg'; pg.textContent = title;
+        const row = document.createElement('div'); row.className = 'tiles';
+        for (const [action, label, sub] of tiles) {
+            const b = document.createElement('button'); b.className = 'tile';
+            b.innerHTML = `<svg viewBox="0 0 24 24">${I[action]}</svg><span class="l">${label}</span><small>${sub}</small>`;
+            b.addEventListener('click', go(action)); row.append(b);
+        }
+        g.append(pg, row); wrap.append(g);
     }
-    sheet.append(grid);
+    const foot = document.createElement('div'); foot.className = 'foot';
+    for (const [action, label] of [['resume', 'Resume'], ['options', 'Options'], ['chat', 'Chat'], ['quit', 'Quit']]) {
+        const b = document.createElement('button'); b.textContent = label; if (action === 'resume') b.className = 'resume';
+        b.addEventListener('click', go(action)); foot.append(b);
+    }
+    panel.append(close, head, wrap, foot);
+    sheet.append(panel);
     // Close on a tap of the backdrop — but not the click that follows the very tap that opened it.
     let openedAt = 0;
     sheet.addEventListener('click', e => { if (e.target === sheet && performance.now() - openedAt > 400) sheet.classList.remove('open'); });
