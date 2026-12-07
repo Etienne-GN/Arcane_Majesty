@@ -130,7 +130,7 @@ function body(type, layer = null) {   // (layer: a Library clone's own, where it
     } else if ((type === 'void_stalker' || type === 'blind_stalker') && settings.charModels === 'new') {   // (2026-11-27, TODO §5: on v2)
         // the stalkers on the v2 wolf (its skeleton and body, shaped in the Sculptor's Wolf layer), a quarter bigger: the Void-Stalker
         // near-black with glowing violet spines and eyes; the Blind Stalker pale and eyeless, a bony ridge, its maw glowing
-        const blind = type === 'blind_stalker', w = buildWolf(blind ? 0xb8b0a4 : 0x1e1828, { layer: layer ?? 'wolf' }); w.root.scale.setScalar(1.25); root.add(w.root);
+        const blind = type === 'blind_stalker', w = buildWolf(blind ? 0xb8b0a4 : 0x1e1828, { layer: layer ?? 'jackal' }); w.root.scale.setScalar(1.25); root.add(w.root);
         parts.legs = w.legs.map(l => l.upper); parts.lowers = w.legs.map(l => l.lower);
         const eyeMeshes = []; w.root.traverse(o => { if (o.isMesh && o.material === w.M.eye) eyeMeshes.push(o); });
         if (blind) {

@@ -69,7 +69,7 @@ for (const [id, c] of Object.entries(CREATURES)) SUBJECTS[id] = { name: c.name, 
 // The Library's clones (2026-11-27, the user: "I made a clone of the fox, named car — can I edit it in the Sculptor?"): each
 // creature clone a subject of its own, shaped in its own layer (its id) — made, if it has none yet, as a copy of its base's,
 // and put into the page before it is built, so a save can never land in the base's layer
-const CLONE_LAYER_OF = { wolf: 'wolf', void_stalker: 'wolf', blind_stalker: 'wolf', horse: 'horse', frost_bear: 'frost_bear', plague_rat: 'plague_rat', rabbit: 'rabbit', forest_fox: 'forest_fox', feral_boar: 'feral_boar', black_bear: 'black_bear', grizzly_bear: 'grizzly_bear', sheep: 'sheep', cow: 'cow', pig: 'pig', goat: 'goat', chicken: 'chicken', crow: 'crow', squirrel: 'squirrel', chipmunk: 'chipmunk', rat: 'rat', dog: 'dog', snake: 'snake', crocodile: 'crocodile' };
+const CLONE_LAYER_OF = { wolf: 'wolf', void_stalker: 'jackal', blind_stalker: 'jackal', horse: 'horse', frost_bear: 'frost_bear', plague_rat: 'plague_rat', rabbit: 'rabbit', forest_fox: 'forest_fox', feral_boar: 'feral_boar', black_bear: 'black_bear', grizzly_bear: 'grizzly_bear', sheep: 'sheep', cow: 'cow', pig: 'pig', goat: 'goat', chicken: 'chicken', crow: 'crow', squirrel: 'squirrel', chipmunk: 'chipmunk', rat: 'rat', dog: 'dog', snake: 'snake', crocodile: 'crocodile' };
 async function cloneLayer(c) {
     let L = await fetch(`/api/v2layer?layer=${c.id}`).then(r => (r.ok ? r.json() : null)).catch(() => null);
     if (!L || !Object.keys(L).length) {

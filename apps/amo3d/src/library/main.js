@@ -271,7 +271,7 @@ async function saveCloneColors(e, colors) {
 // where it reads its base kind (content/clones.js: a cloned monster is a beast kind of its own). A person's clone is a new
 // cast member instead (a cast file: the Forge's cast list, the game).
 // a creature whose body has shape layers: the layer its clones start from (copied into the clone's own on its first edit)
-const LAYER_OF = { wolf: 'wolf', void_stalker: 'wolf', blind_stalker: 'wolf', horse: 'horse', frost_bear: 'frost_bear', plague_rat: 'plague_rat', ...Object.fromEntries([...SCULPT_ANIMALS].map(k => [k, k])) };
+const LAYER_OF = { wolf: 'wolf', void_stalker: 'jackal', blind_stalker: 'jackal', horse: 'horse', frost_bear: 'frost_bear', plague_rat: 'plague_rat', ...Object.fromEntries([...SCULPT_ANIMALS].map(k => [k, k])) };
 async function ensureCloneLayer(c) {   // the clone's own layer: made once, a copy of its base's (so its shape starts as the base's)
     const has = await fetch(`api/v2layer?layer=${c.id}`).then(r => (r.ok ? r.json() : null)).catch(() => null);
     if (has && Object.keys(has).length) return true;

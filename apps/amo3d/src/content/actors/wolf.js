@@ -19,6 +19,9 @@ function limb(len, r0, r1, m) {
 }
 const part = (g, geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; };
 
+// the eyes' spot on the head, per shape layer (head-local: x out to the side, y up, z forward)
+const EYE_AT = { wolf: [0.088, 0.085, 0.11], jackal: [0.07, 0.035, 0.095] };
+
 export function buildWolf(tint, { layer = 'wolf' } = {}) {   // (layer: a Library clone's own)
     const M = { fur: flat(tint), belly: flat(0xe0dcd4), dark: flat(0x1c1a18),
         eye: new THREE.MeshBasicMaterial({ color: 0xffd060, toneMapped: false }) };
@@ -64,7 +67,10 @@ export function buildWolf(tint, { layer = 'wolf' } = {}) {   // (layer: a Librar
         const keep = new Set(eyes.map(([e]) => e));
         const old = []; root.traverse(o => { if (o.isMesh && !keep.has(o)) old.push(o); });
         for (const o of old) { o.parent.remove(o); o.geometry.dispose(); }
-        for (const [e, sgn] of eyes) { e.position.set(sgn * 0.07, 0.035, 0.095); e.rotation.set(0, sgn * 0.5, sgn * 0.3); }
+        /* the eyes on the layer's head: the wolf's (reshaped 2026-12-06) at the brow, where the muzzle meets the forehead;
+           the jackal's (the first shape, the stalkers too) lower, as before */
+        const [ex, ey, ez] = EYE_AT[layer] ?? EYE_AT.jackal;
+        for (const [e, sgn] of eyes) { e.position.set(sgn * ex, ey, ez); e.rotation.set(0, sgn * 0.5, sgn * 0.3); }
         const tc = '#' + new THREE.Color(tint).getHexString();
         buildWolfV2({ root, body, head, tail, legs }, { fur: tc, layer });
     }

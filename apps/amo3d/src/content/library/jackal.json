@@ -1,0 +1,12 @@
+{
+  "id": "jackal",
+  "name": "Jackal",
+  "base": "wolf",
+  "cls": [
+    "Creatures",
+    "Animals"
+  ],
+  "scale": 1,
+  "created": "2026-12-06T23:00:00.000Z",
+  "note": "The wolf's first v2 shape (2026-11-26), kept when the reshaped wolf (wolf2, after the user's sheet) became the wolf"
+}
