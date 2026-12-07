@@ -117,7 +117,7 @@ export function stampHeights(worldH, stamps, B = 60, keepAt = null, forceAt = nu
 // Hooks for a real world (content/world/eldoria.js): spawn {x,z,facing}; clearAt(x,z) — no trees here (roads, a town's
 // plateau); groundColor(x,z,h,col) — paint a road or a place (return true when painted); places [{name,x,z}] — markers
 // standing where a place will be built (W2.1), named when you come near.
-export function createStreamWorld({ id = 'stream_test', name = 'Open world test', size = 4096, seed = 4242, heightAt = continentHeight(size), spawn = null, clearAt = null, groundColor = null, places = [], stamps = [], chart = null, mood = null, biomeAt = null, spawnWild = null, extraGather = [], walls = [], levelAt = null, steep = Infinity, steepOff = null, quality = { foliage: 1, shadows: true, shadowMap: 2048, shadowRange: 48, fogFar: 1, particles: 1 } } = {}) {
+export function createStreamWorld({ id = 'stream_test', name = 'Open world test', size = 4096, seed = 4242, heightAt = continentHeight(size), spawn = null, clearAt = null, groundColor = null, places = [], stamps = [], chart = null, mood = null, biomeAt = null, spawnWild = null, extraGather = [], haunts = [], walls = [], levelAt = null, steep = Infinity, steepOff = null, quality = { foliage: 1, shadows: true, shadowMap: 2048, shadowRange: 48, fogFar: 1, particles: 1 } } = {}) {
     const scene = new THREE.Scene();
     const shell = createOutdoorShell(scene, { quality, mood: mood ?? { fog: '#c8d4d8', fogNear: 160, fogFar: 700, fogMix: 0.55 } });
     const VIEWQ = quality.view ?? VIEW, TREE_DETAIL = quality.treeDetail ?? 2, PLACE_R = quality.placeR ?? null;   /* (the quality's reach: engine/quality.js) */
@@ -431,9 +431,18 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         for (let i = wild.length - 1; i >= 0; i--) {
             const w = wild[i], d = Math.hypot(w.h.pos.x - P.x, w.h.pos.z - P.z);
             w.deadT = w.h.alive === false ? (w.deadT ?? 0) + 1.5 : 0;
+            if (w.haunt) continue;   /* (a haunt's creature comes back to its post itself; it goes with its haunt, below) */
             if (d > 260 || w.deadT > 20) { w.h.root?.parent?.remove(w.h.root); disposeGeometries(w.h.root); wild.splice(i, 1); changed = true; }
         }
-        const nA = wild.filter(w => w.kind === 'animal').length, nB = wild.filter(w => w.kind === 'beast').length;
+        // haunts: fixed creature posts in the open land (the East Road's crowd spread round it): there as you come near
+        for (const hn of haunts) {
+            if (hn.alive) { if (Math.hypot(hn.x - P.x, hn.z - P.z) > 260) { for (const w of wild.filter(w2 => w2.haunt === hn)) { w.h.root?.parent?.remove(w.h.root); disposeGeometries(w.h.root); wild.splice(wild.indexOf(w), 1); } hn.alive = false; changed = true; } continue; }
+            if (Math.hypot(hn.x - P.x, hn.z - P.z) > 200) continue;
+            setLevelContext(levelAt); const made = (() => { try { return spawnWild('beast', hn.type, [{ x: hn.x, z: hn.z }], wildRng) ?? []; } finally { setLevelContext(null); } })();
+            for (const hh of made) { if (hh.root) hh.root.userData.dynamic = true; wild.push({ h: hh, kind: 'beast', haunt: hn }); changed = true; }
+            hn.alive = true;
+        }
+        const nA = wild.filter(w => w.kind === 'animal').length, nB = wild.filter(w => w.kind === 'beast' && !w.haunt).length;
         if (nA < 9 || nB < 3) {
             const a = wildRng() * Math.PI * 2, r = 90 + wildRng() * 80, x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r, h = heightAt(x, z);
             if (h > WATER + 0.8 && !stamps.some(st => inShape(st, x, z, 30))) {
@@ -713,7 +722,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     const onDeck = (x, z) => { for (const st of stamps) if (st.built && st.map.deckAt && inRect(st, x, z) && st.map.deckAt(x - st.ox, z - st.oz) != null) return true; return false; };
     const map = {
         id, name, scene, heightAt, terrain: true, get colliders() { return []; },   // (per point: coll(x, z))
-        addWall,
+        addWall, haunts,
         camera: { maxDist: 30, pitch: 0.38, dist: 9 },
         // Swimming (Phase 13, first pass): deep water no longer stops you — you float, head and shoulders above it.
         groundAt: (x, z, y) => {   // the land, or a place's own deck above it (the bridge by Eldrin's Tower…), or the water's surface to swim at

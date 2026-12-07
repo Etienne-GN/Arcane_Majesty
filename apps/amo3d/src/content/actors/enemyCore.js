@@ -178,7 +178,7 @@ export function createEnemyCore({ type, name, pos, rng = Math.random, respawnS =
     function updatePlate(camera, height, hide = false) {
         plate._f = plateFrame;
         const near = s.byMe || camera.position.distanceToSquared(pos) < PLATE_R * PLATE_R;   /* (2026-12-06: a Mana-Scented East Road had 23 plates up at once, 5 fps on a phone) */
-        const show = !hide && !s.dead && near && (s.engaged || (s.seen && s.hp < DEF.health));
+        const show = !hide && !s.dead && near && settings.healthBars !== false && (s.engaged || (s.seen && s.hp < DEF.health));
         if (!show) { if (plate.style.opacity !== '0') plate.style.opacity = 0; return; }   /* (nothing written while hidden: every write is a style pass) */
         tmp.set(pos.x, pos.y + height, pos.z).project(camera);
         const on = tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1;

@@ -25,6 +25,17 @@ import DOORS from '../../../../packages/rules/src/data/maps/interiors/doors.json
 const HOLLOW_DOORS = DOORS.east_road ?? [];
 export const EAST_ROAD_GATES = (D.spawns.riftGates ?? []).map(g => ({ id: g.id, label: g.label, x: g.x - W / 2 + 0.5, z: g.y - H / 2 + 0.5 }));
 
+// Spread out (2026-12-06): amo's 43 creatures in 190 × 160 m was a 2D map's crowd — 23 within 60 m of the middle, 5 fps on
+// a phone. A post stays in the place when no kept one lies within 18 m (22 with the Pack-Leader; the Sentinel and the
+// copse's pack always stay); the others (outer, in the place's local metres) haunt the forest round it (eldoria.js).
+function splitPosts() {
+    const all = D.spawns.enemies ?? [], must = e => e.type === 'corrupted_sentinel' || (e.type === 'void_stalker' && Math.hypot(e.x - 36, e.y - 111) < 16);
+    const kept = all.filter(must), outer = [];
+    for (const e of all) if (!must(e)) (kept.every(k => Math.hypot(e.x - k.x, e.y - k.y) >= 18) ? kept : outer).push(e);
+    return { kept, outer: outer.map(e => ({ type: e.type, x: e.x - W / 2 + 0.5, z: e.y - H / 2 + 0.5 })) };
+}
+export const EAST_ROAD_OUTER = splitPosts().outer;
+
 export function createEastRoad({ quality }) {
     const scene = new THREE.Scene();
     const rng = mulberry32(77);
@@ -210,11 +221,7 @@ export function createEastRoad({ quality }) {
     // ---------- void-stalkers ----------
     // ---------- creatures: amo's whole East Road roster — void-stalkers, root-wraiths, blight-ents, the sentinel ----------
     map.batch = bakeStatic(scene);
-    // thinned (2026-12-06): amo's 43 creatures in 190 × 160 m was a 2D map's crowd — 23 within 60 m of the middle, 5 fps on a
-    // phone. A post is kept when no kept one lies within 18 m (21 left); the Sentinel and the copse's pack always stay.
-    const must = e => e.type === 'corrupted_sentinel' || (e.type === 'void_stalker' && Math.hypot(e.x - 36, e.y - 111) < 16);
-    const kept = (D.spawns.enemies ?? []).filter(must);
-    for (const e of D.spawns.enemies ?? []) if (!must(e) && kept.every(k => Math.hypot(e.x - k.x, e.y - k.y) >= 18)) kept.push(e);
+    const { kept } = splitPosts();
     for (const type of [...new Set(kept.map(e => e.type))]) {
         const posts = kept.filter(e => e.type === type).map(e => ({ x: wx(e.x), z: wz(e.y) }));
         map.hittables.push(...createBeasts({ scene, map, rng: dailyRng(`east_road:${type}`), type, posts, rareFrom: D }));   // elites: a new roll every day, the same for every player online

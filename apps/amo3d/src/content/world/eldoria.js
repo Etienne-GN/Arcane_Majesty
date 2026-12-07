@@ -16,7 +16,7 @@ import { fbm } from '../../engine/lib.js';
 import { createStreamWorld, prepStamp, stampHeights, edgeDist } from '../../engine/stream.js';
 import { createThaloriaCity, cityGround } from '../thaloriaCity.js';
 import { createOutdoor } from '../glade.js';
-import { createEastRoad } from '../eastRoad.js';
+import { createEastRoad, EAST_ROAD_OUTER } from '../eastRoad.js';
 import { createMountain } from '../mountain.js';
 import { createSanctuary } from '../sanctuary.js';
 import { createAnimals, NAMES as ANIMAL_NAMES } from '../actors/animals.js';
@@ -657,6 +657,18 @@ export function createEldoriaWorld({ quality } = {}) {
     const gl = stamps.find(st => st.id === 'outdoor'), gs = gl?.map.spawns?.start;
     const gladeStart = gs ? { ...gs, x: gs.x + gl.ox, z: gs.z + gl.oz } : null;   // the glade's own arrival point
     let world = null;
+    // the East Road's crowd spread round it (2026-12-06, the user: "make the spot bigger, spread them"): each post it no
+    // longer holds moves out along its own bearing (nudged if need be) to 110–280 m from the middle, 25 m apart, onto dry land in no place, off the roads
+    const haunts = [];
+    if (EAST_ROAD) for (const e of EAST_ROAD_OUTER) {
+        const d = Math.hypot(e.x, e.z) || 1, a0 = Math.atan2(e.z, e.x);
+        find: for (const da of [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9]) for (let r = 110 + d * 0.8; r < 280; r += 20) {
+            const x = EAST_ROAD.x + Math.cos(a0 + da) * r, z = EAST_ROAD.z + Math.sin(a0 + da) * r, h = heightAt(x, z);
+            if (h < WATER + 0.8 || h > 38 || roadDist(x, z) < 6 || stamps.some(st => x > st.X0 - 10 && x < st.X1 + 10 && z > st.Z0 - 10 && z < st.Z1 + 10)
+                || haunts.some(o => Math.hypot(o.x - x, o.z - z) < 25)) continue;
+            haunts.push({ type: e.type, x, z }); break find;
+        }
+    }
     world = createStreamWorld({ steep: 1.1, steepOff: (x, z) => (nearTrail(x, z, 8)?.d ?? 99) < TRAIL_HALF + 0.6,   // (~48°: the horns of the Divide can't be climbed — you slide; the Summit's road always walks; 2026-12-06)
         walls: divideWalls(), levelAt: levelAtEldoria,
         id: 'eldoria', name: 'Eldoria — the open world', seed: 501, size: 11200, heightAt, quality, stamps,
@@ -668,6 +680,7 @@ export function createEldoriaWorld({ quality } = {}) {
             for (let k = 0; k < 110; k++) { const th = MARSH.th + (k / 110 - 0.5) * MARSH.w * 1.7, r = lakeShoreR(th) - 80 + (k * 37 % 170); const x = LAKE.x + Math.cos(th) * r, z = LAKE.z + Math.sin(th) * r; const hh = eldoriaHeight(x, z); if (hh > WATER - 0.8 && hh < WATER + 1) out.push({ type: k % 7 === 0 ? 'shallows' : 'reeds', x, z }); }
             /* (above: the marsh's reeds, and fish in its pools) */ let acc = 0; for (let i = 1; i < RIVER.length; i++) { const [ax, az] = RIVER[i - 1], [bx, bz] = RIVER[i]; acc += Math.hypot(bx - ax, bz - az); if (acc < 220) continue; acc = 0; const L = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / L, nz = (bx - ax) / L; for (const side of [1, -1]) { const x = bx + nx * side * 10, z = bz + nz * side * 10; if (heightAt(x, z) > WATER - 0.9 && heightAt(x, z) < WATER + 1.5) { out.push({ type: 'shallows', x, z }); break; } } } return out; })(),
         // the open land's wildlife (engine/stream.js wildStep): animals and creatures the game knows, into the world's scene
+        haunts,
         spawnWild: (kind, type, posts, rng) => {
             const sc = world?.scene; if (!sc) return [];
             try {
