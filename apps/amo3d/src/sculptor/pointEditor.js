@@ -37,12 +37,38 @@ import REF_SQUIRREL from './ref_squirrel.jpg';
 import REF_CHIPMUNK from './ref_chipmunk.jpg';
 import REF_SNAKE from './ref_snake.jpg';
 import REF_CROCODILE from './ref_crocodile.jpg';   // (2026-11-27, the user's animal sheets: docs/3d/creatures/<kind>_reference.jpg — front and three-quarter sitting, side and back standing)
+// body-variant reference sheets (assets/references/*.jpeg → copied here), one per variant
+import REF_MALE_ELDER from './ref_male_elder.jpg';
+import REF_MALE_ELDER_FAT from './ref_male_elder_fat.jpg';
+import REF_MALE_ELDER_SKINNY from './ref_male_elder_skinny.jpg';
+import REF_MALE_FAT from './ref_male_fat.jpg';
+import REF_MALE_KID from './ref_male_kid.jpg';
+import REF_MALE_SKINNY from './ref_male_skinny.jpg';
+import REF_FEMALE_ELDER from './ref_female_elder.jpg';
+import REF_FEMALE_ELDER_FAT from './ref_female_elder_fat.jpg';
+import REF_FEMALE_ELDER_SKINNY from './ref_female_elder_skinny.jpg';
+import REF_FEMALE_FAT from './ref_female_fat.jpg';
+import REF_FEMALE_KID from './ref_female_kid.jpg';
+import REF_FEMALE_SKINNY from './ref_female_skinny.jpg';
 import { layerFromPositions, faceKey } from '../content/models/v2/skin.js';
 // Where each view sits on the sheet: [x0, y0, x1, y1] — the whole figure, and its head
 const REF = {
     // (2026-12-07: each sex its own sheet — the whole figure, hair and ponytail included, +12 px; noarms: the side without arms)
     male: { front: [[18, 80, 359, 608], [113, 75, 263, 230]], side: [[377, 79, 542, 608], [384, 74, 534, 229]], back: [[549, 80, 890, 607], [644, 75, 794, 230]], noarms: [[635, 666, 800, 1157], [642, 661, 792, 816]] },
     female: { front: [[10, 98, 361, 611], [110, 93, 260, 248]], side: [[376, 99, 541, 608], [383, 94, 533, 249]], back: [[543, 94, 894, 608], [643, 89, 793, 244]], noarms: [[376, 660, 541, 1147], [383, 655, 533, 810]] },
+    // body-variant sheets (same 896x1200 layout as the base sheets; boxes start at base values — tune with Fit)
+    male_elder: { front: [[18, 80, 359, 608], [113, 75, 263, 230]], side: [[377, 79, 542, 608], [384, 74, 534, 229]], back: [[549, 80, 890, 607], [644, 75, 794, 230]], noarms: [[635, 666, 800, 1157], [642, 661, 792, 816]] },
+    male_elder_fat: { front: [[18, 80, 359, 608], [113, 75, 263, 230]], side: [[377, 79, 542, 608], [384, 74, 534, 229]], back: [[549, 80, 890, 607], [644, 75, 794, 230]], noarms: [[635, 666, 800, 1157], [642, 661, 792, 816]] },
+    male_elder_skinny: { front: [[18, 80, 359, 608], [113, 75, 263, 230]], side: [[377, 79, 542, 608], [384, 74, 534, 229]], back: [[549, 80, 890, 607], [644, 75, 794, 230]], noarms: [[635, 666, 800, 1157], [642, 661, 792, 816]] },
+    male_fat: { front: [[18, 80, 359, 608], [113, 75, 263, 230]], side: [[377, 79, 542, 608], [384, 74, 534, 229]], back: [[549, 80, 890, 607], [644, 75, 794, 230]], noarms: [[635, 666, 800, 1157], [642, 661, 792, 816]] },
+    male_kid: { front: [[18, 80, 359, 608], [113, 75, 263, 230]], side: [[377, 79, 542, 608], [384, 74, 534, 229]], back: [[549, 80, 890, 607], [644, 75, 794, 230]], noarms: [[635, 666, 800, 1157], [642, 661, 792, 816]] },
+    male_skinny: { front: [[18, 80, 359, 608], [113, 75, 263, 230]], side: [[377, 79, 542, 608], [384, 74, 534, 229]], back: [[549, 80, 890, 607], [644, 75, 794, 230]], noarms: [[635, 666, 800, 1157], [642, 661, 792, 816]] },
+    female_elder: { front: [[10, 98, 361, 611], [110, 93, 260, 248]], side: [[376, 99, 541, 608], [383, 94, 533, 249]], back: [[543, 94, 894, 608], [643, 89, 793, 244]], noarms: [[376, 660, 541, 1147], [383, 655, 533, 810]] },
+    female_elder_fat: { front: [[10, 98, 361, 611], [110, 93, 260, 248]], side: [[376, 99, 541, 608], [383, 94, 533, 249]], back: [[543, 94, 894, 608], [643, 89, 793, 244]], noarms: [[376, 660, 541, 1147], [383, 655, 533, 810]] },
+    female_elder_skinny: { front: [[10, 98, 361, 611], [110, 93, 260, 248]], side: [[376, 99, 541, 608], [383, 94, 533, 249]], back: [[543, 94, 894, 608], [643, 89, 793, 244]], noarms: [[376, 660, 541, 1147], [383, 655, 533, 810]] },
+    female_fat: { front: [[10, 98, 361, 611], [110, 93, 260, 248]], side: [[376, 99, 541, 608], [383, 94, 533, 249]], back: [[543, 94, 894, 608], [643, 89, 793, 244]], noarms: [[376, 660, 541, 1147], [383, 655, 533, 810]] },
+    female_kid: { front: [[10, 98, 361, 611], [110, 93, 260, 248]], side: [[376, 99, 541, 608], [383, 94, 533, 249]], back: [[543, 94, 894, 608], [643, 89, 793, 244]], noarms: [[376, 660, 541, 1147], [383, 655, 533, 810]] },
+    female_skinny: { front: [[10, 98, 361, 611], [110, 93, 260, 248]], side: [[376, 99, 541, 608], [383, 94, 533, 249]], back: [[543, 94, 894, 608], [643, 89, 793, 244]], noarms: [[376, 660, 541, 1147], [383, 655, 533, 810]] },
     horse: { front: [[220, 130, 720, 600], [560, 140, 720, 310]], side: [[220, 130, 720, 600], [560, 140, 720, 310]], back: [[350, 660, 550, 1050], [400, 660, 500, 780]] },
     // the animal sheets (measured, +12 px): front (sitting), side (standing), back; the head boxes round each view's head
     cow: { front: [[154, 144, 350, 500], [170, 140, 340, 320]], side: [[46, 656, 462, 980], [40, 640, 210, 800]], back: [[596, 640, 788, 1094], [590, 630, 800, 760]] },
@@ -68,8 +94,11 @@ const REF = {
     deer: { front: [[146, 122, 340, 522], [146, 122, 340, 314]], side: [[62, 642, 444, 990], [62, 642, 222, 816]], back: [[614, 632, 762, 1086], [614, 632, 762, 795]] },
     crow: { front: [[150, 152, 350, 522], [150, 152, 350, 329]], side: [[60, 650, 492, 996], [60, 650, 241, 823]], back: [[592, 656, 790, 1064], [592, 656, 790, 802]] },
 };
-const REF_IMG = { horse: REF_HORSE, cow: REF_COW, pig: REF_PIG, wolf: REF_WOLF, forest_fox: REF_FOX, chicken: REF_CHICKEN, rat: REF_RAT, cat: REF_CAT, deer: REF_DEER, crow: REF_CROW, hawk: REF_HAWK, spider: REF_SPIDER, grizzly_bear: REF_GRIZZLY_BEAR, black_bear: REF_BLACK_BEAR, goat: REF_GOAT, sheep: REF_SHEEP, squirrel: REF_SQUIRREL, chipmunk: REF_CHIPMUNK, snake: REF_SNAKE, crocodile: REF_CROCODILE };   // ('cat': the Library's Cat clone — its own id finds it)
-const HUMAN = s => s === 'male' || s === 'female';   // (the characters' bodies; anything else is a creature, framed by its own size)   // (a kind's own sheet; the characters share the base sheet)
+const REF_IMG = { horse: REF_HORSE, cow: REF_COW, pig: REF_PIG, wolf: REF_WOLF, forest_fox: REF_FOX, chicken: REF_CHICKEN, rat: REF_RAT, cat: REF_CAT, deer: REF_DEER, crow: REF_CROW, hawk: REF_HAWK, spider: REF_SPIDER, grizzly_bear: REF_GRIZZLY_BEAR, black_bear: REF_BLACK_BEAR, goat: REF_GOAT, sheep: REF_SHEEP, squirrel: REF_SQUIRREL, chipmunk: REF_CHIPMUNK, snake: REF_SNAKE, crocodile: REF_CROCODILE,
+    male_elder: REF_MALE_ELDER, male_elder_fat: REF_MALE_ELDER_FAT, male_elder_skinny: REF_MALE_ELDER_SKINNY, male_fat: REF_MALE_FAT, male_kid: REF_MALE_KID, male_skinny: REF_MALE_SKINNY,
+    female_elder: REF_FEMALE_ELDER, female_elder_fat: REF_FEMALE_ELDER_FAT, female_elder_skinny: REF_FEMALE_ELDER_SKINNY, female_fat: REF_FEMALE_FAT, female_kid: REF_FEMALE_KID, female_skinny: REF_FEMALE_SKINNY };   // ('cat': the Library's Cat clone — its own id finds it)
+
+const HUMAN = s => s === 'male' || s === 'female' || /^(male|female)_/.test(s);   // (the characters' bodies, including the body variants; anything else is a creature, framed by its own size)   // (a kind's own sheet; the characters share the base sheet)
 // The palette's icons (2026-11-26: "a small stickman to preview the view"): a stick figure seen from each view, and one
 // lit where each region is (the rest dim) — inline SVG, in the button's own colour
 const svg = body => `<svg viewBox="0 0 24 32" width="22" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
@@ -122,16 +151,23 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     // (2026-11-27, the user: "I can't dezoom more on the model, nor expand the ref further, so I can superpose them")
     const MAX_DIST = 12, MAX_REF = 4000;
     const SHEET_OF = { mob_cinder_hawk: 'hawk', mob_giant_spider: 'spider', mob_spider_queen: 'spider', mob_gloom_beak: 'hawk', cinder_hawk: 'hawk', gloom_beak: 'hawk', giant_spider: 'spider', spider_queen: 'spider', mob_deer: 'deer', mob_doe: 'deer' };   /* (2026-12-02: their v2 bodies' layers too) */   // (a mob drawn after an animal's sheet)
-    const rk = () => (REF[sex] ? sex : refAlias[sex] ?? SHEET_OF[sex] ?? sex);   // (whose sheet: a clone shows its base's — refAlias, from the page)
+    const rk = () => { const k = refKey ?? sex; if (REF_IMG[k] || REF[k]) return k; return (REF[sex] ? sex : refAlias[sex] ?? SHEET_OF[sex] ?? sex); };   // (whose sheet: a body variant uses its own; else base/alias)
+    const refBoxKey = () => { const k = rk(); if (REF[k]) return k; if (/^male_/.test(k)) return 'male'; if (/^female_/.test(k)) return 'female'; if (REF[sex]) return sex; return k; };
     // which figure of the sheet: front, back or side by the view's turn — the side seen from the other side mirrored (the
     // sheet's side faces left: seen from +x); with the arms hidden, the side without arms (2026-12-07, the user)
     const refView = () => {
         const a = ((yaw % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), v = a < 0.9 || a > 5.4 ? 'front' : a > 2.3 && a < 4.0 ? 'back' : 'side';
-        const noArms = v === 'side' && showPart.arms === false && !!REF[rk()]?.noarms;
+        const noArms = v === 'side' && showPart.arms === false && !!REF[refBoxKey()]?.noarms;
         return { view: noArms ? 'noarms' : v, mirror: v === 'side' && a > Math.PI };
     };
     const bald = () => hairless || !hairOn;
-    const refUrl = () => (rk() === 'male' ? (bald() ? REF_M_BALD : REF_M_HAIR) : rk() === 'female' ? (bald() ? REF_F_BALD : REF_F_HAIR) : REF_IMG[rk()] ?? (hairless ? REF_BALD : REF_HAIR));
+    const refUrl = () => {
+        const k = rk();
+        if (REF_IMG[k]) return REF_IMG[k];   // (a variant / creature with its own sheet image)
+        if (k === 'male') return bald() ? REF_M_BALD : REF_M_HAIR;
+        if (k === 'female') return bald() ? REF_F_BALD : REF_F_HAIR;
+        return REF_IMG[k] ?? (hairless ? REF_BALD : REF_HAIR);
+    };
     let lens = null;   // (Fit's lens shift, screen px: the picture moved, not the camera)
     const redo = [];   // (2026-11-27, the user: "we have undo, we'd need redo")
     const undo = [], group = new THREE.Group(); scene.add(group); group.visible = false;
@@ -151,7 +187,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     const keep = () => savePrefs(prefs);
     renderer.domElement.style.touchAction = 'none';
     let B = null;   // (what getBody gave: the alternate this body shows, and how to reload the page)
-    const LAYER_LABEL = { boar: 'Wild Boar', corrupted_boar: 'Corrupted Boar', giant_rat: 'Giant Rat', stray_cat: 'Stray Cat', hollow_cat: 'Hollow Cat', lion: 'Lion', lioness: 'Lioness', field_mouse: 'Field Mouse', white_mouse: 'White Mouse', shiba: 'Shiba', turkey: 'Turkey', llama: 'Llama', polar_bear: 'Polar Bear', arctic_fox: 'Arctic Fox', void_fox: 'Void Fox', elk: 'Elk', corrupted_elk: 'Corrupted Elk', dark_deer: 'Dark Stag', dark_deer_doe: 'Dark Doe', corrupted_deer: 'Corrupted Deer', corrupted_rabbit: 'Corrupted Rabbit', bird_bluejay: 'Blue Jay', bird_sparrow: 'Sparrow', bird_robin: 'Robin', bird_cardinal: 'Cardinal', bird_eagle: 'Eagle', bird_brown: 'Thrush', bird_black: 'Blackbird', bird_blue: 'Bluebird', bird_white: 'Dove', carrion_crow: 'Carrion Crow', heron: 'Heron', plague_heron: 'Plague Heron', vulture: 'Vulture', ash_vulture: 'Ash Vulture', giant_frog: 'Giant Frog', rot_frog: 'Rot Frog', fire_lizard: 'Fire Lizard', ember_lizard: 'Ember Lizard', glow_moth: 'Glow Moth', blight_moth: 'Blight Moth', giant_spider: 'Giant Spider', spider_queen: 'Spider Queen', cinder_hawk: 'Cinder Hawk', gloom_beak: 'Gloom-Beak', deer: 'Deer', squirrel: 'Squirrel', chipmunk: 'Chipmunk', rat: 'Rat', dog: 'Dog', snake: 'Snake', crocodile: 'Crocodile', plague_rat: 'Plague Rat', frost_bear: 'Frost Bear', v3_male: 'Male v3', v3_female: 'Female v3', wolf: 'Wolf', horse: 'Horse', forest_fox: 'Fox', feral_boar: 'Feral boar', black_bear: 'Black bear', grizzly_bear: 'Grizzly bear', rabbit: 'Rabbit', sheep: 'Sheep', cow: 'Cow', pig: 'Pig', goat: 'Goat', chicken: 'Chicken', crow: 'Crow', override: 'This character', common: 'Common', male: 'Male', female: 'Female', boy: 'Boy', girl: 'Girl', old_man: 'Old man', old_woman: 'Old woman' };
+    const LAYER_LABEL = { boar: 'Wild Boar', corrupted_boar: 'Corrupted Boar', giant_rat: 'Giant Rat', stray_cat: 'Stray Cat', hollow_cat: 'Hollow Cat', lion: 'Lion', lioness: 'Lioness', field_mouse: 'Field Mouse', white_mouse: 'White Mouse', shiba: 'Shiba', turkey: 'Turkey', llama: 'Llama', polar_bear: 'Polar Bear', arctic_fox: 'Arctic Fox', void_fox: 'Void Fox', elk: 'Elk', corrupted_elk: 'Corrupted Elk', dark_deer: 'Dark Stag', dark_deer_doe: 'Dark Doe', corrupted_deer: 'Corrupted Deer', corrupted_rabbit: 'Corrupted Rabbit', bird_bluejay: 'Blue Jay', bird_sparrow: 'Sparrow', bird_robin: 'Robin', bird_cardinal: 'Cardinal', bird_eagle: 'Eagle', bird_brown: 'Thrush', bird_black: 'Blackbird', bird_blue: 'Bluebird', bird_white: 'Dove', carrion_crow: 'Carrion Crow', heron: 'Heron', plague_heron: 'Plague Heron', vulture: 'Vulture', ash_vulture: 'Ash Vulture', giant_frog: 'Giant Frog', rot_frog: 'Rot Frog', fire_lizard: 'Fire Lizard', ember_lizard: 'Ember Lizard', glow_moth: 'Glow Moth', blight_moth: 'Blight Moth', giant_spider: 'Giant Spider', spider_queen: 'Spider Queen', cinder_hawk: 'Cinder Hawk', gloom_beak: 'Gloom-Beak', deer: 'Deer', squirrel: 'Squirrel', chipmunk: 'Chipmunk', rat: 'Rat', dog: 'Dog', snake: 'Snake', crocodile: 'Crocodile', plague_rat: 'Plague Rat', frost_bear: 'Frost Bear', v3_male: 'Male v3', v3_female: 'Female v3', wolf: 'Wolf', horse: 'Horse', forest_fox: 'Fox', feral_boar: 'Feral boar', black_bear: 'Black bear', grizzly_bear: 'Grizzly bear', rabbit: 'Rabbit', sheep: 'Sheep', cow: 'Cow', pig: 'Pig', goat: 'Goat', chicken: 'Chicken', crow: 'Crow', override: 'This character', common: 'Common', male: 'Male', female: 'Female', boy: 'Boy', girl: 'Girl', old_man: 'Old man', old_woman: 'Old woman', male_elder: 'Male elder', male_elder_fat: 'Male elder fat', male_elder_skinny: 'Male elder skinny', male_fat: 'Male fat', male_kid: 'Male kid', male_skinny: 'Male skinny', female_elder: 'Female elder', female_elder_fat: 'Female elder fat', female_elder_skinny: 'Female elder skinny', female_fat: 'Female fat', female_kid: 'Female kid', female_skinny: 'Female skinny' };
     const stackOf = () => [...(bodyMesh?.userData.layers ?? [sex]), ...(B?.io ? ['override'] : [])];   // (a cast character: its own override on top)
 
     // ---- the look of the tool ----
@@ -539,16 +575,17 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         hair: { male: { front: [92, 596, 188.5], side: [91, 596, 459.5], back: [92, 595, 719.5], noarms: [679, 1147, 717.5] }, female: { front: [110, 599, 185.5], side: [111, 596, 458], back: [106, 595, 718.5], noarms: [672, 1134, 458.6] } },
         bald: { male: { front: [95, 596, 188.5], side: [95, 596, 459.5], back: [96, 595, 719.5], noarms: [682, 1147, 717.5] }, female: { front: [122, 599, 185.5], side: [123, 596, 458], back: [122, 595, 718.5], noarms: [684, 1134, 458.6] } },
     };
+    const figKey = () => { const k = rk(); if (FIG.hair[k]) return k; if (/^male_/.test(k)) return 'male'; if (/^female_/.test(k)) return 'female'; if (FIG.hair[sex]) return sex; return k; };
     function fitToRef() {
-        if (!T || !REF[rk()] || refMode === 'sheet') { info.textContent = 'Fit works on a body with its reference figure shown (not the whole sheet).'; return; }
+        if (!T || !REF[refBoxKey()] || refMode === 'sheet') { info.textContent = 'Fit works on a body with its reference figure shown (not the whole sheet).'; return; }
         const { view, mirror } = refView();
-        const fig = FIG[bald() ? 'bald' : 'hair'][rk()]?.[view]; if (!fig) return;
+        const fig = FIG[bald() ? 'bald' : 'hair'][figKey()]?.[view]; if (!fig) return;
         if (!prefs.refOn) { prefs.refOn = true; layoutRef(); }
         if (!seeThrough()) { prefs.refOpacity = 0.5; keep(); layoutRef(); }
         yaw = view === 'front' ? 0 : view === 'back' ? Math.PI : mirror ? 1.5 * Math.PI : Math.PI / 2; pitch = 0;   // (the sheet's side view faces left: seen from +x)
         const pos = geo.attributes.position; let top = 0;
         for (let i = 0; i < pos.count; i++) if ((hairOn || !T.hair?.[i]) && pos.getY(i) > top) top = pos.getY(i);
-        const box = REF[rk()][view][region === 'head' ? 1 : 0], pr = refPic.getBoundingClientRect(), k = pr.width / (box[2] - box[0]);
+        const box = REF[refBoxKey()][view][region === 'head' ? 1 : 0], pr = refPic.getBoundingClientRect(), k = pr.width / (box[2] - box[0]);
         const figTop = pr.top + (fig[0] - box[1]) * k, figSole = pr.top + (fig[1] - box[1]) * k, figCx = pr.left + (mirror ? box[2] - fig[2] : fig[2] - box[0]) * k;   /* (mirrored: from the other edge) */
         const r = area(), tanH = Math.tan(camera.fov * Math.PI / 360), pxPerM = (figSole - figTop) / top;
         const dk = r.height / (2 * tanH * pxPerM), stretch = Math.max(1, 0.8 / camera.aspect);
@@ -576,9 +613,9 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         const key = `${sex}|${view}|${mirror}|${url}|${region}|${refMode}|${prefs.refSize}`; if (key === lastRef && !force) return; lastRef = key;
         const flip = mirror && refMode !== 'sheet' ? 'scaleX(-1)' : ''; refPic.style.transform = refLine.style.transform = flip;
         refBox.style.width = `${prefs.refSize + 2}px`; refBox.classList.toggle('narrow', prefs.refSize < 330);   // (the window as wide as its picture: a narrow one puts its slider on a row of its own)
-        if (!REF[rk()] && refMode !== 'sheet') { refPic.style.width = `${prefs.refSize}px`; refPic.style.height = '60px'; refPic.style.backgroundImage = 'none'; refLabel.textContent = `No reference sheet for the ${sex} yet`; return; }   // (a creature: none yet)
+        if (!REF[refBoxKey()] && refMode !== 'sheet') { refPic.style.width = `${prefs.refSize}px`; refPic.style.height = '60px'; refPic.style.backgroundImage = 'none'; refLabel.textContent = `No reference sheet for the ${sex} yet`; return; }   // (a creature: none yet)
         refPic.style.backgroundImage = `url(${url})`;
-        const box = refMode === 'sheet' ? [0, 0, 896, 1200]  : REF[rk()][view][region === 'head' ? 1 : 0], [x0, y0, x1, y1] = box, k = prefs.refSize / (x1 - x0);
+        const box = refMode === 'sheet' ? [0, 0, 896, 1200]  : REF[refBoxKey()][view][region === 'head' ? 1 : 0], [x0, y0, x1, y1] = box, k = prefs.refSize / (x1 - x0);
         Object.assign(refPic.style, { width: `${prefs.refSize}px`, height: `${Math.round((y1 - y0) * k)}px`, backgroundSize: `${Math.round(896 * k)}px ${Math.round(1200 * k)}px`, backgroundPosition: `${-Math.round(x0 * k)}px ${-Math.round(y0 * k)}px` });
         refLabel.textContent = (refMode === 'sheet' ? 'The sheet' : `${sex}, ${view === 'noarms' ? 'side, no arms' : view}${mirror ? ' (mirrored)' : ''}`) + (bald() ? ' (no hair)' : '');
         drawLine(box);
@@ -622,7 +659,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     let lineBox = null;
     function drawLine(box = lineBox) {
         lineBox = box; lineBtn.classList.toggle('on', prefs.refLine);
-        const show = prefs.refLine && prefs.refOn && refMode !== 'sheet' && box && REF[rk()];
+        const show = prefs.refLine && prefs.refOn && refMode !== 'sheet' && box && REF[refBoxKey()];
         refLine.style.display = show ? '' : 'none'; if (!show) return;
         const E = figureEdge(refUrl(), box); if (!E) return;
         const W = refPic.offsetWidth, H = refPic.offsetHeight, dpr = Math.min(2, devicePixelRatio || 1);
@@ -641,10 +678,10 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     let liveVer = 0, liveKey = '', liveAt = 0;
     function showLive() { for (const b of [liveBtn, liveBtn2]) b.classList.toggle('on', prefs.liveOn); liveKey = ''; drawLive(); }
     function drawLive() {
-        const { view, mirror } = refView(), fig = FIG[bald() ? 'bald' : 'hair'][rk()]?.[view];
-        const show = on && prefs.liveOn && prefs.refOn && refMode !== 'sheet' && !!REF[rk()] && !!fig && !!geo?.attributes.position;
+        const { view, mirror } = refView(), fig = FIG[bald() ? 'bald' : 'hair'][figKey()]?.[view];
+        const show = on && prefs.liveOn && prefs.refOn && refMode !== 'sheet' && !!REF[refBoxKey()] && !!fig && !!geo?.attributes.position;
         refLive.style.display = show ? '' : 'none'; if (!show) return;
-        const box = REF[rk()][view][region === 'head' ? 1 : 0], W = refPic.offsetWidth, H = refPic.offsetHeight;
+        const box = REF[refBoxKey()][view][region === 'head' ? 1 : 0], W = refPic.offsetWidth, H = refPic.offsetHeight;
         const key = [liveVer, view, mirror, region, W, H, refPic.offsetLeft, refPic.offsetTop, prefs.liveColor, geo.index?.count, hairOn, bald()].join('|');
         if (key === liveKey) return; const now = performance.now(); if (now - liveAt < 66) return; liveKey = key; liveAt = now;
         const dpr = Math.min(2, devicePixelRatio || 1);
@@ -805,9 +842,10 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     function takeView(s) {
         try { const v = JSON.parse(sessionStorage.getItem('sculptor.view') ?? 'null'); sessionStorage.removeItem('sculptor.view'); return v && v.who === s && Date.now() - v.t < 600000 ? v : null; } catch { return null; }
     }
+    let refKey = null;   // subject id for reference selection (body variants have their own ref sheets)
     function load(s, keepView = false) {   // (keepView: a live rebuild — the view, the region and the layer stay as they were)
         who = s; B = getBody(s); T = B.table;
-        { const go0 = B.go; B.go = ch => { stashView(); go0(ch); }; }   /* (every reload keeps the view and the settings: restored below) */ bodyMesh = B.mesh; sex = bodyMesh.userData.editSex ?? 'male'; sel = -1; hover = -1; undo.length = 0; redo.length = 0; paintEdits = {};
+        { const go0 = B.go; B.go = ch => { stashView(); go0(ch); }; }   /* (every reload keeps the view and the settings: restored below) */ bodyMesh = B.mesh; sex = bodyMesh.userData.editSex ?? 'male'; refKey = B.refKey ?? sex; sel = -1; hover = -1; undo.length = 0; redo.length = 0; paintEdits = {};
         bodySel.value = String(s); showDress();
         const Ls = stackOf(); if (!Ls.includes(layer)) layer = Ls.at(-1); showLayers(); showSize(); showFace();   // (by default the body's own: its age layer, else its sex)
         group.clear();

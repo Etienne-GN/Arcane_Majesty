@@ -44,19 +44,31 @@ const DRESS = Object.hasOwn(DRESSES, Q.get('dress') ?? '') ? Q.get('dress') : nu
 const dressOf = i => { const v = Q.get(`dress${i}`) ?? Q.get('dress') ?? ''; return Object.hasOwn(DRESSES, v) ? v : null; };   // ?dress=commoner|traveller|robe|dress: the base bodies in a basic outfit (dress.js)
 const baseLook = (preset, v2) => ({ v2, body: { preset, race: 'human', skin: '#e2b590' }, hair: { style: HAIRLESS ? 'bald' : 'short' }, parts: { right: { id: 'none' }, left: { id: 'none' } }, ...(DRESS ? { sculpt: { dress: DRESS } } : {}) });
 // what can stand on either side: the base bodies (v2 only: no clothes, empty hands) and the cast (classic, and v2 when it has one)
-const SUBJECTS = { base_male: { name: 'Male base', look: () => baseLook('adult_male', 'base_male'), sex: 'male', vers: ['new'] },   /* (v3's since 2026-12-07) */
-    base_male_v2: { name: 'Male base v2 (old)', look: () => baseLook('adult_male', 'base_male_v2'), sex: 'male', vers: ['new'] },
+// a body variant: the base's shape, plus its own shape layer (look.body.shape = id) on top — cloned from the male/female base
+const bodyVariant = (id, name, sex, preset, baseV2) => ({ name, look: () => { const lk = baseLook(preset, baseV2); lk.body.shape = id; return lk; }, sex, vers: ['new'], cloneAs: { base: baseV2, cls: ['People', 'Bodies'], body: { preset, v2: baseV2, sex } } });
+const SUBJECTS = {
+    // base bodies + variants (alphabetical by name), kept at the top of the list
     base_female: { name: 'Female base', look: () => baseLook('adult_female', 'base_female'), sex: 'female', vers: ['new'] },   /* (v3's since 2026-12-07) */
     base_female_v2: { name: 'Female base v2 (old)', look: () => baseLook('adult_female', 'base_female_v2'), sex: 'female', vers: ['new'] },
-    // the four other bodies (LAYERS_PLAN step 3): the male or female shape, with the age's proportions and age layer
-    base_boy: { name: 'Boy base', look: () => baseLook('child_male', 'base_male'), sex: 'male', vers: ['new'] },
-    base_girl: { name: 'Girl base', look: () => baseLook('child_female', 'base_female'), sex: 'female', vers: ['new'] },
-    base_old_man: { name: 'Old man base', look: () => baseLook('elder_male', 'base_male'), sex: 'male', vers: ['new'] },
-    base_old_woman: { name: 'Old woman base', look: () => baseLook('elder_female', 'base_female'), sex: 'female', vers: ['new'] } };
+    female_elder: bodyVariant('female_elder', 'Female elder', 'female', 'adult_female', 'base_female'),
+    female_elder_fat: bodyVariant('female_elder_fat', 'Female elder fat', 'female', 'adult_female', 'base_female'),
+    female_elder_skinny: bodyVariant('female_elder_skinny', 'Female elder skinny', 'female', 'adult_female', 'base_female'),
+    female_fat: bodyVariant('female_fat', 'Female fat', 'female', 'adult_female', 'base_female'),
+    female_kid: bodyVariant('female_kid', 'Female kid', 'female', 'adult_female', 'base_female'),
+    female_skinny: bodyVariant('female_skinny', 'Female skinny', 'female', 'adult_female', 'base_female'),
+    base_male: { name: 'Male base', look: () => baseLook('adult_male', 'base_male'), sex: 'male', vers: ['new'] },   /* (v3's since 2026-12-07) */
+    base_male_v2: { name: 'Male base v2 (old)', look: () => baseLook('adult_male', 'base_male_v2'), sex: 'male', vers: ['new'] },
+    male_elder: bodyVariant('male_elder', 'Male elder', 'male', 'adult_male', 'base_male'),
+    male_elder_fat: bodyVariant('male_elder_fat', 'Male elder fat', 'male', 'adult_male', 'base_male'),
+    male_elder_skinny: bodyVariant('male_elder_skinny', 'Male elder skinny', 'male', 'adult_male', 'base_male'),
+    male_fat: bodyVariant('male_fat', 'Male fat', 'male', 'adult_male', 'base_male'),
+    male_kid: bodyVariant('male_kid', 'Male kid', 'male', 'adult_male', 'base_male'),
+    male_skinny: bodyVariant('male_skinny', 'Male skinny', 'male', 'adult_male', 'base_male'),
+};
 // Body clones (2026-12-02, the user: "I'll create fat male, skinny male and so on — I need to clone the human bodies"): a
 // base body cloned is a body shape of its own — a Library entry { id, name, body: { preset, v2, sex } } whose layer (its
 // id) stacks on top of the base's layers (look.body.shape: v2/base.js layerNames), so the base's own changes still reach it
-for (const [id, S] of Object.entries(SUBJECTS)) { const lk = S.look(); S.cloneAs = { base: id, cls: ['People', 'Bodies'], body: { preset: lk.body.preset, v2: lk.v2, sex: S.sex } }; }
+for (const [id, S] of Object.entries(SUBJECTS)) { if (S.cloneAs) continue; const lk = S.look(); S.cloneAs = { base: id, cls: ['People', 'Bodies'], body: { preset: lk.body.preset, v2: lk.v2, sex: S.sex } }; }
 // the creatures (LAYERS_PLAN step 6): each kind's v2 body, shaped in its own layer — the wolf first
 const CREATURES = { wolf: { name: 'Wolf', build: () => import('../content/actors/wolf.js').then(m => m.buildWolf(0x4c505a)) },
     horse: { name: 'Horse', build: () => import('../content/models/horse.js').then(m => m.buildHorse()) } };
@@ -215,7 +227,7 @@ for (const c of LIBRARY) {
 if (CAST.nychtoros) SUBJECTS.nychtoros_rags = { name: 'Nychtoros · rags', sex: 'nychtoros', layer: 'nychtoros', vers: ['new'], creature: { name: 'Nychtoros · rags', build: async () => { const was = settings.charModels; settings.charModels = 'new'; try { return { root: createCharacter(JSON.parse(JSON.stringify(CAST.nychtoros.look))).root }; } finally { settings.charModels = was; } } } };
 SUBJECTS.shadow_soldier = { name: 'Shadow soldier', sex: 'male', creature: { name: 'Shadow soldier', build: () => import('../content/actors/shadowSoldier.js').then(m => m.buildSoldier()) }, vers: ['new'] };
 // ?lineup=1: the six bodies side by side (man, woman, boy, girl, old man, old woman), A-pose, to judge them together
-const LINEUP = Q.get('lineup') === '1' ? ['base_male', 'base_female', 'base_boy', 'base_girl', 'base_old_man', 'base_old_woman'] : null;
+const LINEUP = Q.get('lineup') === '1' ? ['base_male', 'base_female', 'male_kid', 'female_kid', 'male_elder', 'female_elder'] : null;
 for (const [id, c] of Object.entries(CAST)) SUBJECTS[id] = { name: c.name, vers: Object.hasOwn(V2_MODELS, c.look.v2 ?? '') || !c.look.v2 ? ['classic', 'new'] : ['classic'],   /* (no model of its own: the new body, dressed by the wardrobe) */
     look: () => { const lk = JSON.parse(JSON.stringify(c.look)); if (id === 'seraphina') lk.parts.right = { id: 'spear' }; return lk; } };   // (the Queen of Carnage's glaive; the Rebel holds her daggers)
 const VER = { new: '', classic: 'classic' };   // (2026-11-27, the user: no 'v2' in the models' names — only the classic ones say so)
@@ -429,10 +441,11 @@ const castIO = id => ({
 });
 let cmpIdx = 1;
 const split = () => !!(editor?.on && editor.showCompare);
-const editor = EDITABLE.length && !LINEUP ? createPointEditor({ refAlias: Object.fromEntries(LIBRARY.filter(c => c.base && CLONE_LAYER_OF[c.base]).map(c => [c.id, CLONE_LAYER_OF[c.base]])), THREE, scene, hairless: HAIRLESS, camera, renderer, bodies: EDITABLE, alts: ALTS,
+const BODY_REF_ALIAS = { male_elder: 'male', male_elder_fat: 'male', male_elder_skinny: 'male', male_fat: 'male', male_kid: 'male', male_skinny: 'male', female_elder: 'female', female_elder_fat: 'female', female_elder_skinny: 'female', female_fat: 'female', female_kid: 'female', female_skinny: 'female' };
+const editor = EDITABLE.length && !LINEUP ? createPointEditor({ refAlias: { ...Object.fromEntries(LIBRARY.filter(c => c.base && CLONE_LAYER_OF[c.base]).map(c => [c.id, CLONE_LAYER_OF[c.base]])), ...BODY_REF_ALIAS }, THREE, scene, hairless: HAIRLESS, camera, renderer, bodies: EDITABLE, alts: ALTS,
     dresses: Object.entries(DRESSES).map(([id, d]) => [id, d.label]), dressOf, slotOf: i => `${slots[i].id}:${slots[i].ver}`,
     subjects: Object.entries(SUBJECTS).flatMap(([id, S]) => S.vers.map(ver => [`${id}:${ver}`, `${S.name}${verTag(ver)}`])),
-    getBody: i => { cmpIdx = 1 - i; const cast = EDITABLE.find(b => b.id === i)?.cast, S = SUBJECTS[slots[i].id]; return { table: posedTable(i), mesh: bodyMesh(i), alt: altOf[i], io: cast ? castIO(cast) : null, slotKey: i ? 'b' : 'a',
+    getBody: i => { cmpIdx = 1 - i; const cast = EDITABLE.find(b => b.id === i)?.cast, S = SUBJECTS[slots[i].id]; return { table: posedTable(i), mesh: bodyMesh(i), alt: altOf[i], io: cast ? castIO(cast) : null, slotKey: i ? 'b' : 'a', refKey: slots[i].id,
         clone: S.cloneAs && (S.cloneAs.body || bodyMesh(i)?.userData.layers?.length === 1) ? { ...S.cloneAs, sculpt: S.cloneSrc ?? slots[i].id, name: S.creature?.name ?? S.name.replace(/ \(body\)$/, '') } : null,   /* (Save as a clone: a one-layer body — a creature, a mob, an object, a piece — or a base body: a new body shape) */ live: async layer => (altOf[i]?.layer === layer ? false : (await liveLayer(layer)) && (editor.enter(i, layer, true), true)), go: ({ alt, ...ch }) => go({ ...ch, [`alt${i}`]: alt ?? null }) }; },
     viewRect: () => ({ left: 0, top: 0, width: split() ? Math.floor(innerWidth / 2) : innerWidth, height: innerHeight }),
     onEnter: () => { models.forEach(m => { m.root.visible = false; }); floor.visible = false; for (const id of ['bar', 'labels', 'blender', 'top', 'lnkGame', 'lnkForge']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; } },

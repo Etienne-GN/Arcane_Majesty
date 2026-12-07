@@ -90,14 +90,18 @@ function v2EditsApi() {
             const LAYER_NAMES = { includes: l => typeof l === 'string' && /^[a-z0-9_]{2,40}$/.test(l) && (existsSync(join(v2Dir, 'layers', `${l}.json`)) || existsSync(join(libraryDir, `${l}.json`)) || /^(prop|weapon|tree|house|mob|piece|hair|beard|ears|garment)_[a-z0-9_]+$/.test(l)),   /* (2026-12-02: a wrapped mob's, a character piece's — SCULPTOR_EVERYTHING_PLAN) */   /* (a prop's or weapon's own layer: made on its first save — LIBRARY_PLAN phase 3) */   /* (or a Library clone's own layer — created on its first save) */ map: f => readdirSync(join(v2Dir, 'layers')).filter(n => n.endsWith('.json')).map(n => n.slice(0, -5)).map(f) },
                 ALT_RE = /^[a-z0-9_-]{1,40}$/;
             const layerFile = (layer, alt) => alt ? join(v2Dir, 'layers', 'alt', layer, `${alt}.json`) : join(v2Dir, 'layers', `${layer}.json`);
-            // Each save keeps the version it replaces (layers/history/<layer>[~alt]/<time>.json, the last 50; not in git), so the
+            // Each save keeps the version it replaces (layers/history/<layer>[~alt]/<time>.json, the last 15; not in git), so the
             // Sculptor can take saves back one by one — /api/v2undo: GET ?layer=&alt= → { count }, POST { layer, alt } restores the last
+            const HIST_KEEP = 15;
             const histDir = (layer, alt) => join(v2Dir, 'layers', 'history', alt ? `${layer}~${alt}` : layer);
             const keepHistory = (layer, alt) => {
-                const f = layerFile(layer, alt); if (!existsSync(f)) return;
-                const d = histDir(layer, alt); mkdirSync(d, { recursive: true });
-                writeFileSync(join(d, `${Date.now()}.json`), readFileSync(f, 'utf8'));
-                const all = readdirSync(d).filter(n => n.endsWith('.json')).sort(); for (const n of all.slice(0, Math.max(0, all.length - 50))) unlinkSync(join(d, n));
+                try {
+                    const f = layerFile(layer, alt); if (!existsSync(f)) return;
+                    const d = histDir(layer, alt); mkdirSync(d, { recursive: true });
+                    writeFileSync(join(d, `${Date.now()}-${Math.random().toString(36).slice(2, 6)}.json`), readFileSync(f, 'utf8'));
+                    const all = readdirSync(d).filter(n => n.endsWith('.json')).sort();
+                    for (const n of all.slice(0, Math.max(0, all.length - HIST_KEEP))) { try { unlinkSync(join(d, n)); } catch {} }
+                } catch { /* history is best-effort: never block a save */ }
             };
             const history = (layer, alt) => { const d = histDir(layer, alt); return existsSync(d) ? readdirSync(d).filter(n => n.endsWith('.json')).sort() : []; };
             server.middlewares.use('/api/v2undo', (req, res) => {
@@ -172,7 +176,8 @@ function v2EditsApi() {
                         }
                         if (alt) mkdirSync(join(v2Dir, 'layers', 'alt', layer), { recursive: true });
                         keepHistory(layer, alt);
-                        writeFileSync(layerFile(layer, alt), JSON.stringify(out) + '\n');
+                        try { writeFileSync(layerFile(layer, alt), JSON.stringify(out) + '\n'); }
+                        catch (e) { return send(500, { error: `save failed: ${e.message ?? e}` }); }
                         send(200, { ok: true, points: entries.length });
                     } catch { send(400, { error: 'bad JSON' }); }
                 });
