@@ -340,7 +340,7 @@ function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair 
     ], { seg: 4, cap: true });
     // ears (flat, against the head); the eyes and brows follow below
     for (const s of [-1, 1]) {
-        if (!F || BALD) {   // the ear (2026-11-23: "improve the ears"): a C-shaped shell behind the jaw, from the brow's height to the
+        {   /* (2026-12-07, the user: the female's ears with her hair on too — they were left to the hair) */   // the ear (2026-11-23: "improve the ears"): a C-shaped shell behind the jaw, from the brow's height to the
             // nose's bottom, standing out more at the back — a rim (the helix) round a darker hollow (the concha), the lobe
             // below, and a wall behind joining it to the head. Points (y, z, x) head-local, from the front-top round the back.
             const O = [[0.196, 0.002, 0.091], [0.205, -0.014, 0.102], [0.198, -0.031, 0.113], [0.177, -0.039, 0.117], [0.153, -0.034, 0.112], [0.135, -0.021, 0.103], [0.13, -0.011, 0.097], [0.137, -0.003, 0.092], [0.158, 0.004, 0.089]];
@@ -397,10 +397,10 @@ function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair 
             { c: V(head, x * 1.3 * hk, 0.325 * hk, (0.07 - len) * hk), rx: 0.004, rz: 0.004, w: [[head, 1]], col: HAIR },
         ], { seg: 4, axis: 'z', cap: true });
     }
-    if (F && !BALD) for (const s of [-1, 1]) {   // a centre parting; strands down each side of the face to the jaw, over the ears
+    if (F && !BALD) for (const s of [-1, 1]) {   // a centre parting; strands down each side of the face to the jaw, before the ears
         sk.loft([
             { c: V(head, s * 0.07 * hk, 0.25 * hk, 0.055 * hk), rx: 0.03 * hk, rz: 0.018, w: [[head, 1]], col: HAIR },
-            { c: V(head, s * 0.09 * hk, 0.17 * hk, 0.03 * hk), rx: 0.022 * hk, rz: 0.03, w: [[head, 1]], col: HAIR },
+            { c: V(head, s * 0.09 * hk, 0.17 * hk, 0.05 * hk), rx: 0.022 * hk, rz: 0.02, w: [[head, 1]], col: HAIR },   /* (2026-12-07: in front of the ear, which shows now) */
             { c: V(head, s * 0.085 * hk, 0.08 * hk, 0.02 * hk), rx: 0.016 * hk, rz: 0.022, w: [[head, 1]], col: HAIR },
             { c: V(head, s * 0.078 * hk, 0.04 * hk, 0.02 * hk), rx: 0.004, rz: 0.006, w: [[head, 1]], col: HAIR },
         ], { seg: 5, cap: true });
