@@ -1,0 +1,42 @@
+# Arcane Majesty 3D — release plan to 1.0 (DRAFT for the user's review, 2026-12-06)
+
+## The rules (agreed 2026-12-06)
+- **x.y.z**: **z** = fixes only (bugs, perf, a model that needs a patch) · **y** = a milestone of new features ·
+  **x** = 0 until the game is complete; **1.0 = Eldoria's Prophecy playable start to finish, on a phone**.
+- One minor version = one named milestone with a fixed list (below). Done when its list is done → tag `x.y.0`.
+- **Fewer tags**: between tags, builds go straight onto the user's phone over wireless adb (`npm run android`, then
+  `adb install -r`, phone found with `adb mdns services`). A tag is for a finished milestone or a fix worth sharing
+  (Thomas, the in-app update).
+- **Free slots** are the user's: whatever they want then (an idea, a detour, a place), numbered when it happens.
+- **Models are good enough for 1.0** (2026-12-06): no model milestone before 1.0; a model that needs fixing gets a
+  patch (x.y.z).
+
+## To 1.0
+
+| Version | Milestone | What is in it (from TODO.md / ROADMAP.md) |
+|---|---|---|
+| **0.60** | **The land** | Roads that wind through valleys with relief along them (TODO ★NEXT); every place's chart baked into the map, nothing painted in-game; the East Road made bigger (its whole roster inside); Duskmeet's arrival camera; the map rebaked |
+| **0.61** | **Trades** | Gathering, cooking, crafting, fishing, chests reviewed as a loop a player lives in (what you gather → what you make → what it is worth); shop prices and the economy balanced; item icons fixed (the fishing rod) |
+| **0.62** | **Controls** | The controller mapping screen (§1); the button mappings reviewed together; keyboard for the class slot; every menu with gamepad and touch; the Tear map with the D-pad |
+| **0.63** | **Phone performance** | The high preset within budget (the East Road's ~690 calls); the last place-build hitch; tick spots (Summit approach, Sanctuary); memory after a long flight; Thomas's Note 10+ and a mid-range phone measured. **Decides Godot**: if the phone is JS-bound below ~30 fps with the budget met → the 2–3 day Godot spike |
+| 0.64 | *Free slot* | |
+| **0.65** | **Act I as a player** | Played through on the phone, not headless: pacing, quests, dialogue, the journal's clarity, the Pack-Leader; the first ten minutes for someone new (what to do, where to go) |
+| **0.66** | **Acts II–III as a player** | The same for the rest of the campaign, to the end of Eldoria's Prophecy |
+| **0.67** | **Nythoria, enough of it** | The Surface's places the story reaches (the Black Well, the Obsidian Citadel), its people and creatures |
+| **0.68** | **Canon check** | Phase 10 with the user: the new names, places, creatures approved or renamed; the game's text fixed; DB sync (`origin: "game"`) |
+| 0.69 | *Free slot* | |
+| **0.70** | **Ready to share** | Save export/import (needed before any signing-key change); save slots; options complete; credits and the manual updated; the repo cleaned (§12); repo visibility decided |
+| **0.71** | **Release candidate** | Feature freeze: only fixes (0.71.1, 0.71.2…) until a whole playthrough on two phones has nothing to fix |
+| **1.0.0** | **Eldoria's Prophecy** | The complete game |
+
+Music per region (the user's tracks) goes in whichever version it is ready for.
+
+## After 1.0 (order to decide then)
+- **1.1 The v2 models everywhere** — every NPC and creature on v2, clothing, the Forge (§2, §4, §5).
+- **1.2 Multiplayer** — from 6.1's presence and chat to playing together (§3).
+- **1.3 Mounts and boats** — horses, sailing, diving (Phase 13).
+- **1.4 Races** — playable races, dwarves decided, werewolves (§14).
+- **1.5 Prophecy of Darkness** — Eldrin and Seraphina in Nythoria (the next album's story).
+- The unified library and the region editor (§2b, §10) — tools, whenever they help.
+
+A move to Godot, if 0.63 calls for it, would be its own major version (or happen before 1.0 if the phone demands it).

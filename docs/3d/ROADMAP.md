@@ -1,5 +1,7 @@
 # Arcane Majesty 3D — full roadmap
 
+**Versions to 1.0 → `docs/3d/RELEASES.md`** (2026-12-06: one minor version per milestone, fixes in patches, fewer tags).
+
 Everything amo (the 2D game) has, and where it lands in the 3D game. Nothing on this list is
 dropped: each amo screen and system has a phase. Rules come over through `packages/rules`
 (`@rules`) unchanged; what gets rebuilt is presentation — 3D scenes, models, HTML overlay screens.
