@@ -152,7 +152,7 @@ entity, browsed by class, each opening in the Sculptor:
   - A new cave, **the Undercroft beneath Graywatch** (theme 'cave': boulders, glowing mushrooms; levers + runes; the Cistern Mother — a spider queen), its mouth at the edge of Graywatch's clearing. Game-only (origin: game).
   - **34 town rooms** (content/townInteriors.js — inns, houses, barracks, shops, chapels, sized from each building, seeded): a building with "interior" in its region file gets a door on its front wall — Duskmeet, Graywatch, Iron Hollow, Port Silver, the Crossroads, the Emerald Fields, Lake Aethera, New Ravenspire, Thaloria's lower town.
 - [x] (2026-12-05 autonomous run 2 steps 3–4; 2026-12-06: an innkeeper and a traveller at the wayside inns) More: townsfolk inside the new rooms; more puzzle kinds (pressure plates, light the braziers, a moving-wall maze); more caves.
-- [ ] Region editor: painting tools, place props, test spawns.
+- [x] ~~Region editor: painting tools, place props, test spawns.~~ Dropped (the user, 2026-12-06): the land is shaped by Claude from screenshots and descriptions.
 
 ## 11. Release, platform & housekeeping
 - [ ] Repo visibility: stay public, or go private plus a public releases-only repo (the app needs no key that way).
