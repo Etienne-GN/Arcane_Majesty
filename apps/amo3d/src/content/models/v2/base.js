@@ -89,7 +89,7 @@ export function buildBase(ctx, opts = {}) {
     // sculpt part, nor an outfit that reshapes the cloth.)
     const O = opts.outfit, reshapes = !!(O && (O.armTube || O.legTube || O.armLoose || O.legLoose));
     const P = ctx.preset ?? {}, B = ctx.look?.body ?? {};
-    const ckey = !ctx.look?.sculpt && !reshapes ? [opts.sex, opts.v3 ? 'v3' : 'v2', ctx.look?.body?.preset, B.height, B.width, P.height, P.width, opts.headK ?? 1, opts.footK ?? 1, ctx.look?.hair?.style === 'bald' || opts.bald ? 1 : 0, shapeOf(ctx) ?? '', RACES[ctx.look?.body?.race]?.ears ?? ''].join('|') : null;
+    const ckey = !ctx.look?.sculpt && !reshapes ? [opts.sex, opts.v3 ? 'v3' : 'v2', ctx.look?.body?.preset, B.height, B.width, P.height, P.width, opts.headK ?? 1, opts.footK ?? 1, ctx.look?.hair?.style === 'bald' || opts.bald ? 1 : 0, ctx.look?.hair?.style ?? 'short', shapeOf(ctx) ?? '', RACES[ctx.look?.body?.race]?.ears ?? ''].join('|') : null;
     if (ckey && EDIT_CACHE.has(ckey)) { const out = genBase(ctx, opts, { edits: EDIT_CACHE.get(ckey), topo }); if (out?.mesh) { out.mesh.userData.layers = layerNames(ctx, opts.sex); out.shells = garmentShells(ctx, opts, out.mesh); if (out.pieces?.length && !keepGarments) { mergeShells(out.mesh, out.pieces); out.pieces = []; } applyPaint(out.mesh, paintOf(ctx, opts.sex)); } return out; }
     const plain = genBase(ctx, { ...opts, outfit: null }, { dry: true, topo });
     const dressed = opts.outfit && reshapes ? genBase(ctx, opts, { dry: true, topo }) : plain;
@@ -450,6 +450,16 @@ function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair 
             sk.poly([Ep(A(a)), Ep(tip), Ep(A(c))], back, ec); sk.poly([Ep(a), Ep(tip), Ep(A(a))], back, ec); sk.poly([Ep(c), Ep(A(c)), Ep(tip)], back, ec);
         }
     }
+    // ---- the ponytail (2026-12-07, the user: "edit the ponytail on the model — tied to the hair, not a separate thing"): part
+    // of the body's own mesh, its points shaped in the layers as the hair's are; its own section, made before the hair's so
+    // no saved hair point changes key (the Sculptor counts it as the hair) ----
+    const TAIL = !BALD && ((ctx.look?.hair?.style ?? 'short') === 'ponytail' || (F && !['long', 'braids', 'bun', 'topknot'].includes(ctx.look?.hair?.style ?? 'short')));
+    if (TAIL) {
+        sk.section('ponytail');
+        // one cohesive ponytail (a tube along a curve): up and back from the tie, arcing over, hanging down behind the shoulders
+        const PT = [[0, 0.3, -0.045, 0.03], [0, 0.335, -0.088, 0.042], [0, 0.318, -0.14, 0.05], [0, 0.24, -0.172, 0.054], [0, 0.12, -0.178, 0.05], [0, -0.01, -0.165, 0.044], [0, -0.13, -0.14, 0.032], [0, -0.22, -0.118, 0.012]];
+        sk.tube(PT.map(([x, y, z, r]) => ({ c: sk.at(head, x, y * hk * (y > 0.1 ? HV : 1), z * hk), r: r * hk * 1.4, rz: r * hk * 1.15, w: [[head, 1]], col: HAIR })), { seg: 7, mat: 'double' });   // (thick and full)
+    }
     // ---- hair: a cap over the skull, its hairline higher in front; short and tufted (male) or drawn back (female) ----
     sk.section('hair');
     // hair: big swept chunks, as the reference — the hairline high in front, lower at the nape
@@ -664,15 +674,9 @@ function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair 
     }
     // the ponytail (female): a rigid chain from the crown, swinging
     const tail = [];
-    if (!BALD && (STYLE === 'ponytail' || (F && !['long', 'braids', 'bun', 'topknot'].includes(STYLE)))) {   // (a ponytail for him too; long hair and braids instead of it)
-        const hm = new THREE.MeshStandardMaterial({ color: HAIR, flatShading: true, roughness: 0.7 });
+    if (TAIL) {   // (a ponytail for him too; long hair and braids instead of it) — its tie; the tail itself is in the body's mesh (above)
         let tp = new THREE.Group(); tp.position.set(0, 0.315 * hk * HV, -0.035); head.add(tp);   // (high on the crown)
         const band = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.024, 0.03, 6), new THREE.MeshStandardMaterial({ color: '#2a2a30', flatShading: true })); band.userData.keep = band.userData.v2 = true; tp.add(band);
-        // one cohesive ponytail (a tube along a curve): up and back from the tie, arcing over, hanging down behind the shoulders
-        const P = [[0, 0.3, -0.045, 0.03], [0, 0.335, -0.088, 0.042], [0, 0.318, -0.14, 0.05], [0, 0.24, -0.172, 0.054], [0, 0.12, -0.178, 0.05], [0, -0.01, -0.165, 0.044], [0, -0.13, -0.14, 0.032], [0, -0.22, -0.118, 0.012]];
-        const ph = createSkin(root, [head]);
-        ph.tube(P.map(([x, y, z, r]) => ({ c: ph.at(head, x, y * hk * (y > 0.1 ? HV : 1), z * hk), r: r * hk * 1.4, rz: r * hk * 1.15, w: [[head, 1]], col: HAIR })), { seg: 7, mat: 'double' });   // (thick and full)
-        const pt = ph.build(); if (pt) pt.userData.ponytail = true;   /* (the Sculptor shows it with the hair) */
     }
     // long hair (a fall down the back, locks over the shoulders) and braids (two plaits over the shoulders), on the head and
     // then the spine — pieces of their own (hair_v2_<style>)

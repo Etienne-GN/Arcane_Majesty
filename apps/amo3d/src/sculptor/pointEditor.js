@@ -333,7 +333,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     const showRow = make('div', 'pe-row', panel);
     const toggles = {};
     const toggle = (id, label, get, set, title = '') => { const b = button(showRow, label, () => { set(!get()); b.classList.toggle('on', get()); }, title); b.classList.add('pe-sw'); toggles[id] = () => b.classList.toggle('on', get()); return b; };
-    let cmpOn = false,   /* (off by default — the user, 2026-11-27) */ hairOn = true, eyesOn = true, mouthOn = true, faceMesh = null, mouthMesh = null, tailMesh = null;
+    let cmpOn = false,   /* (off by default — the user, 2026-11-27) */ hairOn = true, eyesOn = true, mouthOn = true, faceMesh = null, mouthMesh = null;
     toggle('ref', 'Reference', () => prefs.refOn, v => { prefs.refOn = v; keep(); layoutRef(); }, 'The reference window');
     toggle('cmp', 'Compare', () => cmpOn, v => { cmpOn = v; showDress?.(); }, 'The other body beside it, from the same angle (pick it under Dress & compare)');
     toggle('hair', 'Hair', () => hairOn, v => { hairOn = v; applyHair(); hairBtn.classList.toggle('on', hairOn); });
@@ -698,7 +698,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     const PART_LABEL = { torso: 'Torso', body: 'Body', legs: 'Legs', feet: 'Feet', arms: 'Arms', head: 'Head', face: 'Face', ears: 'Ears', hair: 'Hair', nose: 'Nose', mouth: 'Mouth', eyes: 'Eyes', brows: 'Brows', tail: 'Tail', wings: 'Wings', mane: 'Mane', horns: 'Horns', neck: 'Neck' };
     const showPart = {};   // part id → false when hidden (missing: shown)
     let partOf = [], partList = [];
-    const partId = t => { const s2 = (t ?? '').split('.'); return s2[0] === 'prop' ? `prop.${s2[1]}` : s2[0] || null; };
+    const partId = t => { const s2 = (t ?? '').split('.'); return s2[0] === 'prop' ? `prop.${s2[1]}` : s2[0] === 'ponytail' ? 'hair' : s2[0] || null; };   /* (the ponytail is the hair's) */
     const hiddenPt = i => (!hairOn && T.hair?.[i]) || (partOf[i] && showPart[partOf[i]] === false);
     const headShown = () => showPart.head !== false && showPart.face !== false;
     function fillParts() {   // the switches for the parts of the body now loaded
@@ -723,7 +723,6 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         const idx = !any ? T.idx : T.idx.filter((_, n, a) => { const b = n - (n % 3); return !(hiddenPt(a[b]) && hiddenPt(a[b + 1]) && hiddenPt(a[b + 2])); });
         geo.setIndex(idx); if (sel >= 0 && hiddenPt(sel)) sel = -1;
         if (faceMesh) faceMesh.visible = eyesOn && headShown(); if (mouthMesh) mouthMesh.visible = mouthOn && headShown();
-        if (tailMesh) tailMesh.visible = hairOn && showPart.hair !== false && showPart.head !== false;   /* (the ponytail: with the hair, not editable yet) */
         if (wire) { const wg = new THREE.BufferGeometry(); wg.setAttribute('position', geo.attributes.position); wg.setIndex(idx); wire.geometry = wg; }   // (the wireframe keeps its own copy of the faces: a new one, without the hair's)
         buildDots(); describe();
     }
@@ -771,7 +770,6 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         faceMesh = feature(T.faceGeo); mouthMesh = feature(T.mouthGeo);
         if (faceMesh) { faceMesh.visible = eyesOn; group.add(faceMesh); }
         if (mouthMesh) { mouthMesh.visible = mouthOn; group.add(mouthMesh); }
-        tailMesh = feature(T.tailGeo); if (tailMesh) { tailMesh.visible = hairOn; group.add(tailMesh); }   /* (2026-12-07, the user: the female's ponytail shown, as on the sheet) */
         // mirrors: the point at (−x, y, z)
         const by = new Map(); T.keys.forEach((k, i) => by.set(k, i));
         mirrorOf = T.keys.map(k => { const [x, y, z] = keyPos(k); if (Math.abs(x) < 1e-4) return -2; const m = by.get(`${(-x).toFixed(4)},${y.toFixed(4)},${z.toFixed(4)}`); return m ?? -1; });

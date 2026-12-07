@@ -350,9 +350,9 @@ function posedTable(i) {
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(out, 3)); g.setAttribute('color', f.geometry.attributes.color.clone()); g.computeVertexNormals();
         return g;
     };
-    const faceGeo = posed('face'), mouthGeo = posed('mouth'), tailGeo = posed('ponytail');   /* (the ponytail: its own mesh, shown with the hair) */
+    const faceGeo = posed('face'), mouthGeo = posed('mouth');
     m.root.position.copy(keepP); m.root.rotation.y = keepR; m.root.updateMatrixWorld(true);
-    return { ...T, L, t, hair, faceGeo, mouthGeo, tailGeo };
+    return { ...T, L, t, hair, faceGeo, mouthGeo };
 }
 const say = t => { const e = document.getElementById('labmsg'); if (e) e.textContent = t; };
 async function exportBody(i) {
