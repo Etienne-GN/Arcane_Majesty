@@ -79,7 +79,7 @@ const CSS = `
 body.title-on .hud, body.title-on #hotbar, body.title-on #skills, body.title-on #touch, body.title-on #floaters { display: none !important; }`;
 
 // coverShot(time, outPos, outLook) → true: the open world's shot (the Eldoria's Prophecy cover — the Citadel over the gorge).
-export function createTitle({ camera, hasSave, quality, onStart, onNewGame, onQuality, onOptions, onSlots, continueLabel = 'CONTINUE', coverShot = null }) {
+export function createTitle({ camera, hasSave, quality, onStart, onNewGame, onQuality, onOptions, onSlots, continueLabel = 'CONTINUE', coverShot = null, ready = null }) {
     const style = document.createElement('style');
     style.textContent = CSS;
     document.head.append(style);
@@ -245,9 +245,13 @@ export function createTitle({ camera, hasSave, quality, onStart, onNewGame, onQu
         if (stage === 'flying') return;
         stage = 'flying';
         root.classList.add('gone');
-        flight = { t: 0 };
+        flight = { t: 0, ok: 0, after: 0 };
         fade ??= Object.assign(document.createElement('div'), { id: 'titlefade' });
-        fade.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:40';
+        fade.style.cssText = 'position:fixed;inset:0;background:#07060b;opacity:0;pointer-events:none;z-index:40;display:grid;place-items:center';
+        /* (2026-12-06, the user: Continue before the world was loaded showed an empty world, the old buttons, no logo) — at
+           black, the loading sigil until the world round you is ready; the HUD hidden and the creatures blind till then */
+        fade.innerHTML = '<div style="text-align:center"><img src="./media/title_sigil.webp" alt="" style="width:min(52vh,70vw);opacity:.9;filter:drop-shadow(0 0 18px #c9a2ff55)"><div style="margin-top:3vh;font:16px Georgia,serif;letter-spacing:.2em;color:#cdb98a;opacity:.75">Loading the world…</div></div>';
+        document.body.classList.remove('booted');
         document.body.append(fade);
     }
 
@@ -274,14 +278,20 @@ export function createTitle({ camera, hasSave, quality, onStart, onNewGame, onQu
         }
         // A fade to black and back on Eldrin (asked 2026-11-21: in the open world the camera's flight from the tower
         // swept across the land) — the title's shot drifts on while it darkens; at black the game camera takes over.
-        flight.t += dt / 1.5;
-        const k = Math.min(1, flight.t), OUT = 0.4, HOLD = 0.53;
+        const OUT = 0.4, HOLD = 0.53;
+        // at black: hold (the sigil) until the world is ready ten frames running, then Eldrin, ten frames of play, the fade-in
+        const holding = flight.t >= OUT && !document.body.classList.contains('booted');
+        if (holding) {
+            flight.t = OUT;
+            flight.ok = !ready || ready() ? flight.ok + 1 : 0;
+            if (flight.ok >= 10 && !flight.started) { flight.started = true; document.body.classList.remove('title-on'); onStart(); gameCamera.update(dt); }   // Eldrin appears (still behind the black)
+            if (flight.started && ++flight.after >= 10) document.body.classList.add('booted');   // the HUD, then the fade-in
+        } else flight.t += dt / 1.5;
+        const k = Math.min(1, flight.t);
+        const img = fade.firstChild; if (img) img.style.opacity = holding ? '1' : '0';
         gameCamera.update(dt);   // keeps the game camera's target fresh
         if (k < OUT) { shot(t, camera.position); camera.lookAt(look); }
-        else {
-            if (!flight.started) { flight.started = true; document.body.classList.remove('title-on'); onStart(); gameCamera.update(dt); }   // at black: Eldrin and the HUD appear (the fade-in shows them)
-            camera.position.copy(gameCamera.position); camera.lookAt(gameCamera.target);
-        }
+        else if (flight.started) { camera.position.copy(gameCamera.position); camera.lookAt(gameCamera.target); }
         fade.style.opacity = String(k < OUT ? k / OUT : k < HOLD ? 1 : 1 - (k - HOLD) / (1 - HOLD));
         music.volume = Math.max(PLAY_VOLUME, VOLUME * (1 - k)) * settings.music;
         if (k >= 1) {

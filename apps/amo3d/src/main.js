@@ -733,6 +733,14 @@ function startNewJourney(kind) {
     setActiveSlot(addSave()); beginNew();             // otherwise a new save at the end of the list — never overwrite
 }
 const activeInfo = slotInfo(activeSlot());
+// Is the world round you ready to be shown? (its places streamed in, its shaders compiled) — the boot and the title's Continue
+let warmFor = null, warmedFor = null;
+function worldReady() {
+    const m = world.current; if (!m) return false;
+    if (warmFor !== m) { warmFor = m; Promise.resolve(renderer.compileAsync?.(m.scene, camera)).finally(() => { warmedFor = m; }); }
+    const s = m.streamStats?.();
+    return warmedFor === m && (!s || (s.queue === 0 && !s.placesPending));
+}
 if (!SHOW_TITLE) {   // (2026-11-27, the user: "an animation that plays when we start the game and acts as a loading screen, then a fade to the game when it is ready") — the glowing sigil stays until the world round you is built, its shaders compiled and the frames steady
     const boot = document.getElementById('boot'), cap = document.createElement('div');
     cap.textContent = 'Loading the world…'; cap.style.cssText = 'position:absolute;bottom:14%;left:0;right:0;text-align:center;font:16px Georgia,serif;letter-spacing:.2em;color:#cdb98a;opacity:.75';
@@ -783,6 +791,7 @@ const title = SHOW_TITLE ? createTitle({
     continueLabel: activeInfo && !activeInfo.empty ? `CONTINUE — ${activeInfo.hero.toUpperCase()}, LV ${activeInfo.level}` : 'CONTINUE',
     onNewGame: kind => startNewJourney(kind),
     onStart: () => { player.state.dead = null; hero.root.visible = true; },
+    ready: () => worldReady(),
 }) : null;
 let titleSpot = null;
 if (title) {
