@@ -672,7 +672,7 @@ function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair 
         const P = [[0, 0.3, -0.045, 0.03], [0, 0.335, -0.088, 0.042], [0, 0.318, -0.14, 0.05], [0, 0.24, -0.172, 0.054], [0, 0.12, -0.178, 0.05], [0, -0.01, -0.165, 0.044], [0, -0.13, -0.14, 0.032], [0, -0.22, -0.118, 0.012]];
         const ph = createSkin(root, [head]);
         ph.tube(P.map(([x, y, z, r]) => ({ c: ph.at(head, x, y * hk * (y > 0.1 ? HV : 1), z * hk), r: r * hk * 1.4, rz: r * hk * 1.15, w: [[head, 1]], col: HAIR })), { seg: 7, mat: 'double' });   // (thick and full)
-        ph.build();
+        const pt = ph.build(); if (pt) pt.userData.ponytail = true;   /* (the Sculptor shows it with the hair) */
     }
     // long hair (a fall down the back, locks over the shoulders) and braids (two plaits over the shoulders), on the head and
     // then the spine — pieces of their own (hair_v2_<style>)

@@ -5,7 +5,9 @@ Every sheet is 896×1200. The Sculptor shows a body's sheet in its reference win
 ## Characters — `docs/3d/characters/`
 | Sheet | What it shows |
 |---|---|
-| base_mesh_reference.jpg / _bald | the male and female base bodies, front, side, back (A-pose) |
+| base_mesh_reference.jpg / _bald | the male and female base bodies, front, side, back (A-pose) — the first sheet |
+| base_male_reference_bald.jpg, base_female_reference_bald.jpg | (2026-12-07) one sheet per sex, no hair: front, side, back and a side without arms — the Sculptor's references |
+| base_male_reference.jpg, base_female_reference.jpg | the same sheets with the first sheet's hair laid on each figure (the female's ponytail) — shown when the hair is on |
 | reference_v2.jpg | Eldrin, Seraphina, Anya — "this is what I want" |
 | seraphina_rebel_reference.jpg | Seraphina Rebel (a variant of Seraphina) |
 | anya_battle_reference.jpg | Anya in battle: tattered dark cloak and purple lining, leather straps, thigh boots, white hair, pointed ears, void fire in one hand and light in the other (front three-quarter, back) |

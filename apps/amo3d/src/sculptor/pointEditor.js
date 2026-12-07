@@ -11,6 +11,12 @@
 // view; once a pen has been used, fingers only navigate (one turns, two zoom and pan) so a resting palm moves nothing.
 import REF_HAIR from './base_mesh_reference.jpg';
 import REF_BALD from './base_mesh_reference_bald.jpg';
+// (2026-12-07, the user's sheets, one per sex, with a side view without arms: docs/3d/characters/base_<sex>_reference_bald.jpg;
+// the "hair" ones are the same sheets with the old sheet's hair laid on each figure — the female's ponytail too)
+import REF_M_BALD from './ref_male_bald.jpg';
+import REF_M_HAIR from './ref_male_hair.jpg';
+import REF_F_BALD from './ref_female_bald.jpg';
+import REF_F_HAIR from './ref_female_hair.jpg';
 import REF_HORSE from './ref_horse.jpg';   // (the user's horse sheet, docs/3d/creatures/horse_reference.jpg: front three-quarter above, back below)   // (the hairless sheet: same layout)   // the reference sheet (docs/3d/characters/base_mesh_reference.jpg), 896 × 1200
 import REF_COW from './ref_cow.jpg';
 import REF_PIG from './ref_pig.jpg';
@@ -34,8 +40,9 @@ import REF_CROCODILE from './ref_crocodile.jpg';   // (2026-11-27, the user's an
 import { layerFromPositions, faceKey } from '../content/models/v2/skin.js';
 // Where each view sits on the sheet: [x0, y0, x1, y1] — the whole figure, and its head
 const REF = {
-    male: { front: [[17, 75, 359, 615], [130, 70, 250, 215]], side: [[380, 75, 545, 615], [395, 70, 520, 215]], back: [[548, 75, 891, 615], [650, 70, 770, 215]] },   // (2026-11-27: the body boxes hold the whole figure, hands included — measured on the sheet, +12 px)
-    female: { front: [[6, 655, 356, 1195], [130, 650, 250, 800]], side: [[385, 655, 544, 1195], [385, 650, 530, 800]], back: [[544, 655, 894, 1195], [640, 650, 780, 800]] },
+    // (2026-12-07: each sex its own sheet — the whole figure, hair and ponytail included, +12 px; noarms: the side without arms)
+    male: { front: [[18, 80, 359, 608], [113, 75, 263, 230]], side: [[377, 79, 542, 608], [384, 74, 534, 229]], back: [[549, 80, 890, 607], [644, 75, 794, 230]], noarms: [[635, 666, 800, 1157], [642, 661, 792, 816]] },
+    female: { front: [[10, 98, 361, 611], [110, 93, 260, 248]], side: [[376, 99, 541, 608], [383, 94, 533, 249]], back: [[543, 94, 894, 608], [643, 89, 793, 244]], noarms: [[376, 660, 541, 1147], [383, 655, 533, 810]] },
     horse: { front: [[220, 130, 720, 600], [560, 140, 720, 310]], side: [[220, 130, 720, 600], [560, 140, 720, 310]], back: [[350, 660, 550, 1050], [400, 660, 500, 780]] },
     // the animal sheets (measured, +12 px): front (sitting), side (standing), back; the head boxes round each view's head
     cow: { front: [[154, 144, 350, 500], [170, 140, 340, 320]], side: [[46, 656, 462, 980], [40, 640, 210, 800]], back: [[596, 640, 788, 1094], [590, 630, 800, 760]] },
@@ -116,6 +123,15 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     const MAX_DIST = 12, MAX_REF = 4000;
     const SHEET_OF = { mob_cinder_hawk: 'hawk', mob_giant_spider: 'spider', mob_spider_queen: 'spider', mob_gloom_beak: 'hawk', cinder_hawk: 'hawk', gloom_beak: 'hawk', giant_spider: 'spider', spider_queen: 'spider', mob_deer: 'deer', mob_doe: 'deer' };   /* (2026-12-02: their v2 bodies' layers too) */   // (a mob drawn after an animal's sheet)
     const rk = () => (REF[sex] ? sex : refAlias[sex] ?? SHEET_OF[sex] ?? sex);   // (whose sheet: a clone shows its base's — refAlias, from the page)
+    // which figure of the sheet: front, back or side by the view's turn — the side seen from the other side mirrored (the
+    // sheet's side faces left: seen from +x); with the arms hidden, the side without arms (2026-12-07, the user)
+    const refView = () => {
+        const a = ((yaw % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), v = a < 0.9 || a > 5.4 ? 'front' : a > 2.3 && a < 4.0 ? 'back' : 'side';
+        const noArms = v === 'side' && showPart.arms === false && !!REF[rk()]?.noarms;
+        return { view: noArms ? 'noarms' : v, mirror: v === 'side' && a > Math.PI };
+    };
+    const bald = () => hairless || !hairOn;
+    const refUrl = () => (rk() === 'male' ? (bald() ? REF_M_BALD : REF_M_HAIR) : rk() === 'female' ? (bald() ? REF_F_BALD : REF_F_HAIR) : REF_IMG[rk()] ?? (hairless ? REF_BALD : REF_HAIR));
     let lens = null;   // (Fit's lens shift, screen px: the picture moved, not the camera)
     const redo = [];   // (2026-11-27, the user: "we have undo, we'd need redo")
     const undo = [], group = new THREE.Group(); scene.add(group); group.visible = false;
@@ -248,7 +264,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     .pe-opw { flex: 1 1 90px; display: flex; align-items: center; gap: 4px; min-width: 80px; color: var(--dim); }
     .pe-ref.narrow .pe-opw { order: 9; flex-basis: 100%; padding: 0 4px; }
     .pe-ref .pe-op { flex: 1; min-width: 0; height: 24px; margin: 0; accent-color: var(--gold); touch-action: none; }
-    .pe-ref .pe-pic { background-repeat: no-repeat; background-color: #3b3b3b; }
+    .pe-ref .pe-pic { background-repeat: no-repeat; background-color: #3b3b3b; touch-action: none; cursor: move; }
     .pe-ref .pe-grip { position: absolute; right: 0; bottom: 0; width: 28px; height: 28px; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 55%, #c8963acc 55%, #c8963acc 62%, transparent 62%, transparent 72%, #c8963acc 72%, #c8963acc 79%, transparent 79%); }
     .pe-ref .pe-line { position: absolute; pointer-events: none; }
     .pe-ref.trace { background: transparent; border-style: dashed; box-shadow: none; }
@@ -317,7 +333,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     const showRow = make('div', 'pe-row', panel);
     const toggles = {};
     const toggle = (id, label, get, set, title = '') => { const b = button(showRow, label, () => { set(!get()); b.classList.toggle('on', get()); }, title); b.classList.add('pe-sw'); toggles[id] = () => b.classList.toggle('on', get()); return b; };
-    let cmpOn = false,   /* (off by default — the user, 2026-11-27) */ hairOn = true, eyesOn = true, mouthOn = true, faceMesh = null, mouthMesh = null;
+    let cmpOn = false,   /* (off by default — the user, 2026-11-27) */ hairOn = true, eyesOn = true, mouthOn = true, faceMesh = null, mouthMesh = null, tailMesh = null;
     toggle('ref', 'Reference', () => prefs.refOn, v => { prefs.refOn = v; keep(); layoutRef(); }, 'The reference window');
     toggle('cmp', 'Compare', () => cmpOn, v => { cmpOn = v; showDress?.(); }, 'The other body beside it, from the same angle (pick it under Dress & compare)');
     toggle('hair', 'Hair', () => hairOn, v => { hairOn = v; applyHair(); hairBtn.classList.toggle('on', hairOn); });
@@ -496,29 +512,34 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
             handle.addEventListener('pointermove', move); handle.addEventListener('pointerup', up); handle.addEventListener('pointercancel', up);
         });
     };
-    dragWin(refHead, (dx, dy) => { prefs.refX = Math.max(-(refBox.offsetWidth - 120), Math.min(innerWidth - 60, (prefs.refX ?? refBox.offsetLeft) + dx)); prefs.refY = Math.max(48, Math.min(innerHeight - 40, (prefs.refY ?? refBox.offsetTop) + dy)); placeRef(); });
+    // moved by its title or by the picture itself (2026-12-07, the user: "movable by clicking the image, so it can move out of
+    // the view" — laid over the model at will); a corner of it always stays on screen, and showing it again brings it back
+    const moveRef = (dx, dy) => { prefs.refX = Math.max(-(refBox.offsetWidth - 60), Math.min(innerWidth - 60, (prefs.refX ?? refBox.offsetLeft) + dx)); prefs.refY = Math.max(-(refBox.offsetHeight - 60), Math.min(innerHeight - 40, (prefs.refY ?? refBox.offsetTop) + dy)); placeRef(true); };
+    dragWin(refHead, moveRef); dragWin(refPic, moveRef);
     dragWin(grip, dx => { prefs.refSize = Math.max(140, Math.min(MAX_REF, prefs.refSize + dx)); drawRef(true); });
-    const placeRef = () => {   // (never under the top bar: its title must stay in reach; by default just right of the palette)
+    const placeRef = (free = false) => {   // (by default just right of the palette, under the top bar; dragged: anywhere)
         const minY = (on ? bar.offsetHeight : 48) + 6, x0 = on && tools.offsetWidth ? tools.offsetLeft + tools.offsetWidth + 8 : 70;
-        refBox.style.left = `${prefs.refX ?? x0}px`; refBox.style.top = `${Math.max(minY, prefs.refY ?? minY + 2)}px`;
+        if (!free && prefs.refY != null && prefs.refY < minY) prefs.refY = null;   /* (shown again: its title back in reach) */
+        if (!free && prefs.refX != null && (prefs.refX < 0 || prefs.refX > innerWidth - 120)) prefs.refX = null;
+        refBox.style.left = `${prefs.refX ?? x0}px`; refBox.style.top = `${free && prefs.refY != null ? prefs.refY : Math.max(minY, prefs.refY ?? minY + 2)}px`;
     };
     // Fit (2026-11-27): each sheet figure's head top, sole and centre line (sheet px; with and without hair) — the view is
     // turned square to the reference's view and moved so the model's top, feet and middle land on the figure's
     const FIG = {
-        hair: { male: { front: [89, 596, 188], side: [89, 596, 464], back: [89, 595, 719.5] }, female: { front: [670, 1175, 181.5], side: [670, 1174, 465], back: [666, 1171, 719] } },
-        bald: { male: { front: [92, 596, 188], side: [93, 596, 463], back: [92, 595, 719] }, female: { front: [683, 1175, 181.5], side: [683, 1175, 457], back: [683, 1171, 719] } },
+        hair: { male: { front: [92, 596, 188.5], side: [91, 596, 459.5], back: [92, 595, 719.5], noarms: [679, 1147, 717.5] }, female: { front: [110, 599, 185.5], side: [111, 596, 458], back: [106, 595, 718.5], noarms: [672, 1134, 458.6] } },
+        bald: { male: { front: [95, 596, 188.5], side: [95, 596, 459.5], back: [96, 595, 719.5], noarms: [682, 1147, 717.5] }, female: { front: [122, 599, 185.5], side: [123, 596, 458], back: [122, 595, 718.5], noarms: [684, 1134, 458.6] } },
     };
     function fitToRef() {
         if (!T || !REF[rk()] || refMode === 'sheet') { info.textContent = 'Fit works on a body with its reference figure shown (not the whole sheet).'; return; }
-        const a = ((yaw % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), view = a < 0.9 || a > 5.4 ? 'front' : a > 2.3 && a < 4.0 ? 'back' : 'side';
-        const fig = FIG[hairless || !hairOn ? 'bald' : 'hair'][sex]?.[view]; if (!fig) return;
+        const { view, mirror } = refView();
+        const fig = FIG[bald() ? 'bald' : 'hair'][rk()]?.[view]; if (!fig) return;
         if (!prefs.refOn) { prefs.refOn = true; layoutRef(); }
         if (!seeThrough()) { prefs.refOpacity = 0.5; keep(); layoutRef(); }
-        yaw = view === 'front' ? 0 : view === 'back' ? Math.PI : Math.PI / 2; pitch = 0;   // (the sheet's side view faces left: seen from +x)
+        yaw = view === 'front' ? 0 : view === 'back' ? Math.PI : mirror ? 1.5 * Math.PI : Math.PI / 2; pitch = 0;   // (the sheet's side view faces left: seen from +x)
         const pos = geo.attributes.position; let top = 0;
         for (let i = 0; i < pos.count; i++) if ((hairOn || !T.hair?.[i]) && pos.getY(i) > top) top = pos.getY(i);
         const box = REF[rk()][view][region === 'head' ? 1 : 0], pr = refPic.getBoundingClientRect(), k = pr.width / (box[2] - box[0]);
-        const figTop = pr.top + (fig[0] - box[1]) * k, figSole = pr.top + (fig[1] - box[1]) * k, figCx = pr.left + (fig[2] - box[0]) * k;
+        const figTop = pr.top + (fig[0] - box[1]) * k, figSole = pr.top + (fig[1] - box[1]) * k, figCx = pr.left + (mirror ? box[2] - fig[2] : fig[2] - box[0]) * k;   /* (mirrored: from the other edge) */
         const r = area(), tanH = Math.tan(camera.fov * Math.PI / 360), pxPerM = (figSole - figTop) / top;
         const dk = r.height / (2 * tanH * pxPerM), stretch = Math.max(1, 0.8 / camera.aspect);
         dist = Math.min(MAX_DIST, dk / stretch);
@@ -532,22 +553,24 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         info.textContent = `Fitted to the ${sex}'s ${view} figure: the model's ${top.toFixed(2)} m over its height on the sheet. Drag or size the reference and Fit again.`;
     }
     function layoutRef() {
+        const showing = on && prefs.refOn && refBox.style.display === 'none';   /* (shown again: brought back in reach if it was dragged away) */
         refBox.style.display = on && prefs.refOn ? 'flex' : 'none';
         refBox.classList.toggle('trace', seeThrough());
         refPic.style.opacity = String(prefs.refOpacity);
         refOp.value = opacity.value = prefs.refOpacity; opVal.textContent = `${Math.round(prefs.refOpacity * 100)}%`;
-        toggles.ref?.(); refBtn.classList.toggle('on', prefs.refOn); placeRef(); if (prefs.refOn) drawRef(true);
+        toggles.ref?.(); refBtn.classList.toggle('on', prefs.refOn); placeRef(!showing); if (prefs.refOn) drawRef(true);
     }
     let lastRef = '';
     function drawRef(force = false) {
-        const a = ((yaw % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), view = a < 0.9 || a > 5.4 ? 'front' : a > 2.3 && a < 4.0 ? 'back' : 'side';
-        const key = `${sex}|${view}|${region}|${refMode}|${prefs.refSize}`; if (key === lastRef && !force) return; lastRef = key;
+        const { view, mirror } = refView(), url = refUrl();
+        const key = `${sex}|${view}|${mirror}|${url}|${region}|${refMode}|${prefs.refSize}`; if (key === lastRef && !force) return; lastRef = key;
+        const flip = mirror && refMode !== 'sheet' ? 'scaleX(-1)' : ''; refPic.style.transform = refLine.style.transform = flip;
         refBox.style.width = `${prefs.refSize + 2}px`; refBox.classList.toggle('narrow', prefs.refSize < 330);   // (the window as wide as its picture: a narrow one puts its slider on a row of its own)
         if (!REF[rk()] && refMode !== 'sheet') { refPic.style.width = `${prefs.refSize}px`; refPic.style.height = '60px'; refPic.style.backgroundImage = 'none'; refLabel.textContent = `No reference sheet for the ${sex} yet`; return; }   // (a creature: none yet)
-        refPic.style.backgroundImage = `url(${REF_IMG[rk()] ?? REF_URL})`;
+        refPic.style.backgroundImage = `url(${url})`;
         const box = refMode === 'sheet' ? [0, 0, 896, 1200]  : REF[rk()][view][region === 'head' ? 1 : 0], [x0, y0, x1, y1] = box, k = prefs.refSize / (x1 - x0);
         Object.assign(refPic.style, { width: `${prefs.refSize}px`, height: `${Math.round((y1 - y0) * k)}px`, backgroundSize: `${Math.round(896 * k)}px ${Math.round(1200 * k)}px`, backgroundPosition: `${-Math.round(x0 * k)}px ${-Math.round(y0 * k)}px` });
-        refLabel.textContent = (refMode === 'sheet' ? 'The sheet' : `${sex}, ${view}`) + (hairless ? ' (no hair)' : '');
+        refLabel.textContent = (refMode === 'sheet' ? 'The sheet' : `${sex}, ${view === 'noarms' ? 'side, no arms' : view}${mirror ? ' (mirrored)' : ''}`) + (bald() ? ' (no hair)' : '');
         drawLine(box);
     }
     // The reference figure's outline (2026-11-27, the user: "can I have this red outline in the sculptor?"): the figure found
@@ -566,7 +589,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
             // the backdrop's colour: on the characters' sheet a known spot of it (a box's corner can be the figure — the head
             // box's lower corner is the shoulder's skin, and only the skin was outlined); elsewhere the box's lower corner
             const s1 = document.createElement('canvas'); s1.width = s1.height = 1; const g1 = s1.getContext('2d', { willReadFrequently: true });
-            g1.drawImage(img, -(HUMAN(sex) ? 40 : x0 + 2), -(HUMAN(sex) ? 300 : y1 - 3)); const bgc = g1.getImageData(0, 0, 1, 1).data;
+            g1.drawImage(img, -(HUMAN(sex) ? 8 : x0 + 2), -(HUMAN(sex) ? 300 : y1 - 3));   /* (the sheets' left edge: backdrop) */ const bgc = g1.getImageData(0, 0, 1, 1).data;
             const corner = w * h * 4; const D = new Uint8ClampedArray(d.length + 4); D.set(d); D.set([bgc[0], bgc[1], bgc[2], 255], d.length);
             const diff = (a, b) => Math.abs(D[a] - D[b]) + Math.abs(D[a + 1] - D[b + 1]) + Math.abs(D[a + 2] - D[b + 2]);
             const seed = i => { if (!bg[i] && diff(i * 4, corner) <= 40) { bg[i] = 1; q.push(i); } };
@@ -591,7 +614,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         lineBox = box; lineBtn.classList.toggle('on', prefs.refLine);
         const show = prefs.refLine && prefs.refOn && refMode !== 'sheet' && box && REF[rk()];
         refLine.style.display = show ? '' : 'none'; if (!show) return;
-        const E = figureEdge(REF_IMG[rk()] ?? REF_URL, box); if (!E) return;
+        const E = figureEdge(refUrl(), box); if (!E) return;
         const W = refPic.offsetWidth, H = refPic.offsetHeight, dpr = Math.min(2, devicePixelRatio || 1);
         Object.assign(refLine.style, { left: `${refPic.offsetLeft}px`, top: `${refPic.offsetTop}px`, width: `${W}px`, height: `${H}px` });
         refLine.width = Math.round(W * dpr); refLine.height = Math.round(H * dpr);
@@ -700,6 +723,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         const idx = !any ? T.idx : T.idx.filter((_, n, a) => { const b = n - (n % 3); return !(hiddenPt(a[b]) && hiddenPt(a[b + 1]) && hiddenPt(a[b + 2])); });
         geo.setIndex(idx); if (sel >= 0 && hiddenPt(sel)) sel = -1;
         if (faceMesh) faceMesh.visible = eyesOn && headShown(); if (mouthMesh) mouthMesh.visible = mouthOn && headShown();
+        if (tailMesh) tailMesh.visible = hairOn && showPart.hair !== false && showPart.head !== false;   /* (the ponytail: with the hair, not editable yet) */
         if (wire) { const wg = new THREE.BufferGeometry(); wg.setAttribute('position', geo.attributes.position); wg.setIndex(idx); wire.geometry = wg; }   // (the wireframe keeps its own copy of the faces: a new one, without the hair's)
         buildDots(); describe();
     }
@@ -747,6 +771,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         faceMesh = feature(T.faceGeo); mouthMesh = feature(T.mouthGeo);
         if (faceMesh) { faceMesh.visible = eyesOn; group.add(faceMesh); }
         if (mouthMesh) { mouthMesh.visible = mouthOn; group.add(mouthMesh); }
+        tailMesh = feature(T.tailGeo); if (tailMesh) { tailMesh.visible = hairOn; group.add(tailMesh); }   /* (2026-12-07, the user: the female's ponytail shown, as on the sheet) */
         // mirrors: the point at (−x, y, z)
         const by = new Map(); T.keys.forEach((k, i) => by.set(k, i));
         mirrorOf = T.keys.map(k => { const [x, y, z] = keyPos(k); if (Math.abs(x) < 1e-4) return -2; const m = by.get(`${(-x).toFixed(4)},${y.toFixed(4)},${z.toFixed(4)}`); return m ?? -1; });
