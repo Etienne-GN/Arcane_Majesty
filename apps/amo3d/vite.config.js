@@ -154,6 +154,11 @@ function v2EditsApi() {
                                 if (!Array.isArray(v) || v.length !== 3 || !v.every(n => typeof n === 'number' && n > 0.05 && n < 20)) return send(400, { error: 'bad @size' });
                                 out[k] = v; continue;
                             }
+                            if (k === '@face') {   // the eyes, brows and mouth moved and sized (2026-12-07): { eyeX…: metres, eyeS…: sizes }
+                                const OFF = ['eyeX', 'eyeY', 'browX', 'browY', 'mouthY'], K = ['eyeS', 'browS', 'mouthW', 'mouthH'];
+                                if (!v || typeof v !== 'object' || Array.isArray(v) || !Object.entries(v).every(([fk, n]) => typeof n === 'number' && ((OFF.includes(fk) && Math.abs(n) < 0.04) || (K.includes(fk) && n > 0.3 && n < 3)))) return send(400, { error: 'bad @face' });
+                                out[k] = v; continue;
+                            }
                             if (k === '@paint') {   // painted faces: { 'key|key|key': '#rrggbb' | null } (2026-11-27)
                                 if (!v || typeof v !== 'object' || Array.isArray(v) || Object.keys(v).length > 20000 || !Object.entries(v).every(([fk, c]) => fk.split('|').length === 3 && fk.split('|').every(t => keyRe.test(t)) && (c === null || /^#[0-9a-f]{6}$/i.test(c)))) return send(400, { error: 'bad @paint' });
                                 out[k] = v; continue;

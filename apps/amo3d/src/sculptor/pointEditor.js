@@ -265,7 +265,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     for (const b of bodies) { const o = make('option', '', bodySel, b.name); o.value = String(b.id); }
     bodySel.onchange = () => load(bodies.find(b => String(b.id) === bodySel.value)?.id ?? who);
     const layerSel = make('select', '', bar); layerSel.title = 'Save into this layer (only the difference from the others is written)';
-    layerSel.onchange = () => { layer = layerSel.value; showLayers(); describe(); };
+    layerSel.onchange = () => { layer = layerSel.value; showLayers(); describe(); showFace(); };
     const verSel = make('select', '', bar); verSel.title = 'The version of the layer: the active one, or an alternate';
     verSel.onchange = () => B.go({ alt: verSel.value ? `${layer}:${verSel.value}` : null, edit: who, layer });
     const verMenu = button(bar, UI.more, () => versionMenu(), 'Versions: save as new, make active, delete');
@@ -389,6 +389,29 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         sizeH4.style.display = sizeBox.style.display = hasSize() ? '' : 'none'; if (!hasSize() || !B) return;
         const L = await readL(layer).catch(() => ({})), v = Array.isArray(L?.['@size']) ? L['@size'] : [1, 1, 1];
         ['w', 'h', 'd'].forEach((k, i) => { sizeIn[k].inp.value = v[i]; sizeIn[k].inp.oninput(); });
+    }
+    // ---- Face (2026-12-07, the user: "move and resize eyes, eyebrows and mouth on human models"): the eyes, brows and mouth
+    // are laid on the face by the builder (v2/base.js), not points — moved and sized here, saved as the layer's "@face" ----
+    const faceH4 = make('h4', '', panel, 'Face'), faceBox = make('div', 'pe-dc', panel), faceIn = {};
+    const FACE_SL = [['eyeY', 'Eyes: up / down', -0.02, 0.02, 0.0005, 0], ['eyeX', 'Eyes: apart', -0.012, 0.012, 0.0005, 0], ['eyeS', 'Eyes: size', 0.5, 2, 0.05, 1],
+        ['browY', 'Brows: up / down', -0.02, 0.02, 0.0005, 0], ['browX', 'Brows: apart', -0.012, 0.012, 0.0005, 0], ['browS', 'Brows: size', 0.5, 2, 0.05, 1],
+        ['mouthY', 'Mouth: up / down', -0.02, 0.02, 0.0005, 0], ['mouthW', 'Mouth: width', 0.5, 2, 0.05, 1], ['mouthH', 'Mouth: lips', 0.5, 2.5, 0.05, 1]];
+    for (const [k, label, min, max, step, def] of FACE_SL) {
+        const lab = make('div', 'pe-slider', faceBox); make('span', '', lab, label); const val = make('b', '', lab);
+        const inp = make('input', '', faceBox); Object.assign(inp, { type: 'range', min, max, step, value: def });
+        inp.oninput = () => { const v = +inp.value; val.textContent = def ? `×${v.toFixed(2)}` : `${v > 0 ? '+' : ''}${(v * 1000).toFixed(1)} mm`; }; faceIn[k] = { inp, val, def };
+    }
+    const faceRow = make('div', 'pe-row', faceBox);
+    button(faceRow, 'Apply face', async () => {
+        const v = {}; for (const [k, { inp, def }] of Object.entries(faceIn)) if (Math.abs(+inp.value - def) > 1e-6) v[k] = +(+inp.value).toFixed(4);
+        info.textContent = 'Saving the face…'; await saveTo(B?.alt?.layer === layer ? B.alt.name : null, null, { '@face': Object.keys(v).length ? v : null });
+    }, 'Save the eyes, brows and mouth into this layer (every body that stacks it; Undo last save takes it back)');
+    button(faceRow, 'Reset', () => { for (const f of Object.values(faceIn)) { f.inp.value = f.def; f.inp.oninput(); } }, "Back to the builder's places and sizes (then Apply)");
+    const hasFace = () => layer !== 'override' && ['common', 'v3_male'].includes(stackOf()[0]);   // (the human bodies' stacks)
+    async function showFace() {
+        faceH4.style.display = faceBox.style.display = hasFace() ? '' : 'none'; if (!hasFace() || !B) return;
+        const F = (await readL(layer).catch(() => ({})))?.['@face'] ?? {};
+        for (const [k, f] of Object.entries(faceIn)) { f.inp.value = Number.isFinite(F[k]) ? F[k] : f.def; f.inp.oninput(); }
     }
     make('h4', '', panel, 'Point');
     const ptRow = make('div', 'pe-row', panel);
@@ -709,7 +732,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         who = s; B = getBody(s); T = B.table;
         { const go0 = B.go; B.go = ch => { stashView(); go0(ch); }; }   /* (every reload keeps the view and the settings: restored below) */ bodyMesh = B.mesh; sex = bodyMesh.userData.editSex ?? 'male'; sel = -1; hover = -1; undo.length = 0; redo.length = 0; paintEdits = {};
         bodySel.value = String(s); showDress();
-        const Ls = stackOf(); if (!Ls.includes(layer)) layer = Ls.at(-1); showLayers(); showSize();   // (by default the body's own: its age layer, else its sex)
+        const Ls = stackOf(); if (!Ls.includes(layer)) layer = Ls.at(-1); showLayers(); showSize(); showFace();   // (by default the body's own: its age layer, else its sex)
         group.clear();
         geo = new THREE.BufferGeometry();
         bind = Float32Array.from(T.P); loaded = Float32Array.from(T.P);   // (loaded: as it came — what was moved here, at saving)   // the rest shape (what is saved); the view shows it posed (T.L, T.t: the A-pose)
@@ -923,7 +946,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         }
         if (Object.keys(paintEdits).length) { const P = { ...(points['@paint'] ?? {}) }; for (const [k, v] of Object.entries(paintEdits)) { if (v === null && !Object.values(others).some(L => L?.['@paint']?.[k])) delete P[k]; else P[k] = v; } if (Object.keys(P).length) points['@paint'] = P; else delete points['@paint']; changed += Object.keys(paintEdits).length; paintEdits = {}; }   // (painted faces: into this layer; erasing a face another layer paints keeps a null that clears it)
         if (topoAdd) points['@topo'] = [...(points['@topo'] ?? []), ...topoAdd];
-        if (replace) Object.assign(points, replace);
+        if (replace) { Object.assign(points, replace); for (const [k, v] of Object.entries(replace)) if (v === null) delete points[k]; }   /* (null: the entry goes) */
         if (Array.isArray(points['@topo']) && !points['@topo'].length) delete points['@topo'];
         const r = await writeL(into ?? layer, points, into ? null : alt);
         if (into) { if (!r.ok) info.textContent = `Save refused: ${(await r.json().catch(() => ({}))).error ?? r.status}`; return r.ok; }

@@ -54,6 +54,18 @@ export function stackTopo(ctx, sex) {
 const EDIT_CACHE = new Map();
 // the painted faces of a body's layer stack (as stackTopo: the raw layers, an alternate swapped in, the character's own last)
 function paintOf(ctx, sex) { const sc = ctx.look?.sculpt, swap = sc?.swap ?? {}; return stackPaint([...layerNames(ctx, sex).map(n => (Object.hasOwn(swap, n) && swap[n] && typeof swap[n] === 'object' ? swap[n] : LAYERS[n])), sc?.points]); }
+// the face's features (2026-12-07, the user: "move and resize eyes, eyebrows and mouth" in the Sculptor): each layer's
+// "@face" — offsets head-local in metres (eyeX/eyeY, browX/browY, mouthY: added up the stack) and sizes (eyeS, browS,
+// mouthW, mouthH: multiplied); the stack as paintOf's, the character's own last
+const FACE_OFF = ['eyeX', 'eyeY', 'browX', 'browY', 'mouthY'], FACE_K = ['eyeS', 'browS', 'mouthW', 'mouthH'];
+export function stackFace(layers) {
+    const f = { eyeX: 0, eyeY: 0, browX: 0, browY: 0, mouthY: 0, eyeS: 1, browS: 1, mouthW: 1, mouthH: 1 };
+    for (const L of layers) { const F = L?.['@face']; if (!F || typeof F !== 'object') continue;
+        for (const k of FACE_OFF) if (Number.isFinite(F[k]) && Math.abs(F[k]) < 0.04) f[k] += F[k];
+        for (const k of FACE_K) if (Number.isFinite(F[k]) && F[k] > 0.3 && F[k] < 3) f[k] *= F[k]; }
+    return f;
+}
+function faceOf(ctx, sex) { const sc = ctx.look?.sculpt, swap = sc?.swap ?? {}; return stackFace([...layerNames(ctx, sex).map(n => (Object.hasOwn(swap, n) && swap[n] && typeof swap[n] === 'object' ? swap[n] : LAYERS[n])), sc?.points]); }
 // ---- v3's shape (models/v3/body.js, 2026-11-27) ----
 const SHOULDER_DROP = 0.035;
 // The face (2026-11-27, the user, the sheet laid over the head: "our face is too big, but the outline of the head is fine"):
@@ -508,24 +520,26 @@ function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair 
         };
         const FACE = ctx.look?.face ?? {};
         const iris = ctx.look?.face?.eyes ?? '#5a3b22', lash = new THREE.Color(HAIR).multiplyScalar(0.55).getStyle(), browCol = new THREE.Color(HAIR).getStyle();
-        const EX = 0.036, EY = 0.182;
+        const FL = faceOf(ctx, sex), ES = FL.eyeS, BS = FL.browS;   /* (the layers' "@face") */
+        const EX = 0.036 + FL.eyeX, EY = 0.182 + FL.eyeY;
         for (const s of [-1, 1]) {
             const ring = (cx, cy, rx, ry, n, lift, almond = false) => Array.from({ length: n }, (_, i) => {
                 const a = (i / n) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
                 return P(s * (cx + c * rx), cy + sn * ry * (almond && sn < 0 ? 0.8 : 1) + (almond ? 0.0008 * c : 0), lift);   // (almond: the lower lid flatter, the outer corner a touch higher)
             });
-            fs.poly(ring(EX, EY, 0.0162, 0.0066, 12, 0.0012, true), '#efe9df', centre);              // the white
-            fs.poly(ring(EX - 0.0008, EY - 0.0003, 0.006, 0.006, 10, 0.002), iris, centre);          // the iris
-            fs.poly(ring(EX - 0.0008, EY - 0.0003, 0.0027, 0.0027, 8, 0.0027), '#0c0a0a', centre);   // the pupil
-            fs.poly(ring(EX + 0.0012, EY + 0.002, 0.0011, 0.0011, 5, 0.0032), '#ffffff', centre);    // a highlight
+            fs.poly(ring(EX, EY, 0.0162 * ES, 0.0066 * ES, 12, 0.0012, true), '#efe9df', centre);              // the white
+            fs.poly(ring(EX - 0.0008 * ES, EY - 0.0003 * ES, 0.006 * ES, 0.006 * ES, 10, 0.002), iris, centre);          // the iris
+            fs.poly(ring(EX - 0.0008 * ES, EY - 0.0003 * ES, 0.0027 * ES, 0.0027 * ES, 8, 0.0027), '#0c0a0a', centre);   // the pupil
+            fs.poly(ring(EX + 0.0012 * ES, EY + 0.002 * ES, 0.0011 * ES, 0.0011 * ES, 5, 0.0032), '#ffffff', centre);    // a highlight
             // the upper lash line: a thin dark band along the white's top edge
-            const arc = Array.from({ length: 7 }, (_, i) => { const a = Math.PI * (0.04 + 0.92 * (i / 6)); return [EX + Math.cos(a) * 0.0172, EY + Math.sin(a) * 0.007 + 0.0008 * Math.cos(a)]; });
+            const arc = Array.from({ length: 7 }, (_, i) => { const a = Math.PI * (0.04 + 0.92 * (i / 6)); return [EX + Math.cos(a) * 0.0172 * ES, EY + (Math.sin(a) * 0.007 + 0.0008 * Math.cos(a)) * ES]; });
             for (let i = 0; i < arc.length - 1; i++) {
-                const [x0, y0] = arc[i], [x1, y1] = arc[i + 1], t = 0.0016;
+                const [x0, y0] = arc[i], [x1, y1] = arc[i + 1], t = 0.0016 * Math.sqrt(ES);
                 fs.poly([P(s * x0, y0, 0.0024), P(s * x1, y1, 0.0024), P(s * x1, y1 + t, 0.0024), P(s * x0, y0 + t, 0.0024)], lash, centre);
             }
             // the brow: inner end low and thick, a gentle arch, the outer end thin — on the ridge, well above the eye
-            const B = [[0.011, 0.2, 0.0075], [0.022, 0.2035, 0.0074], [0.034, 0.2065, 0.0068], [0.046, 0.2075, 0.0056], [0.056, 0.2055, 0.004], [0.065, 0.201, 0.0018]];
+            const B = [[0.011, 0.2, 0.0075], [0.022, 0.2035, 0.0074], [0.034, 0.2065, 0.0068], [0.046, 0.2075, 0.0056], [0.056, 0.2055, 0.004], [0.065, 0.201, 0.0018]]
+                .map(([x, y, t]) => [0.038 + (x - 0.038) * BS + FL.browX, 0.204 + (y - 0.204) * BS + FL.browY, t * BS]);   /* (sized round its middle, then moved) */
             const BK = { thick: 1.6, thin: 0.55, none: 0 }[FACE.brows] ?? 1;   // (2026-12-06: the Forge's brows)
             for (let i = 0; i < B.length - 1 && BK > 0; i++) {
                 const [x0, y0, t0b] = B[i], [x1, y1, t1b] = B[i + 1], t0 = t0b * BK, t1 = t1b * BK;
@@ -534,7 +548,7 @@ function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair 
         }
         // face paint and tattoos (2026-11-26, Seraphina Rebel): an outfit's own marks laid on the face as the eyes are — P(x, y,
         // lift) head-local (before the head's scale); a lift under the eyes' (0.0012) puts paint behind them
-        outfit?.facePaint?.({ P, poly: (pts, col) => fs.poly(pts, col, centre), EX, EY, MY: 0.098, MW: F ? 0.019 : 0.022 });
+        outfit?.facePaint?.({ P, poly: (pts, col) => fs.poly(pts, col, centre), EX, EY, MY: 0.098 + FL.mouthY, MW: (F ? 0.019 : 0.022) * FL.mouthW });
         // (2026-12-06, TODO §4 "brows, scars, eye glow, age lines") the Forge's face: lines of age, a scar — bands laid on the face
         const line = (pts, w, col, lift) => { for (let i = 0; i < pts.length - 1; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L * w / 2, ny = dx / L * w / 2; fs.poly([P(x0 - nx, y0 - ny, lift), P(x1 - nx, y1 - ny, lift), P(x1 + nx, y1 + ny, lift), P(x0 + nx, y0 + ny, lift)], col, centre); } };
         const AGE = { lines: 1, deep: 2 }[FACE.age] ?? 0;
@@ -560,7 +574,7 @@ function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair 
         const VEINS = RACES[ctx.look?.body?.race]?.veins;
         if (FACE.eyeGlow || VEINS) {
             const gs = createSkin(root, [head]);
-            if (FACE.eyeGlow) for (const s of [-1, 1]) gs.poly(Array.from({ length: 10 }, (_, i) => { const a = i / 10 * Math.PI * 2; return P(s * (EX - 0.0008 + Math.cos(a) * 0.0066), EY - 0.0003 + Math.sin(a) * 0.0062, 0.0034); }), iris, centre);
+            if (FACE.eyeGlow) for (const s of [-1, 1]) gs.poly(Array.from({ length: 10 }, (_, i) => { const a = i / 10 * Math.PI * 2; return P(s * (EX + (-0.0008 + Math.cos(a) * 0.0066) * ES), EY + (-0.0003 + Math.sin(a) * 0.0062) * ES, 0.0034); }), iris, centre);
             if (VEINS) for (const s of [-1, 1]) {
                 const vl = (pts, w) => { for (let i = 0; i < pts.length - 1; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L * w / 2, ny = dx / L * w / 2; gs.poly([P(s * (x0 - nx), y0 - ny, 0.001), P(s * (x1 - nx), y1 - ny, 0.001), P(s * (x1 + nx), y1 + ny, 0.001), P(s * (x0 + nx), y0 + ny, 0.001)], VEINS, centre); } };
                 vl([[0.05, 0.165], [0.058, 0.145], [0.052, 0.125], [0.06, 0.105]], 0.0018); vl([[0.058, 0.145], [0.072, 0.135]], 0.0013);   // down the cheek from the eye
@@ -585,8 +599,8 @@ function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair 
         // the mouth (2026-11-23: "subtle, as the reference"): a slightly darker lip line, its corners turned down a hair, a
         // faint lower lip beneath it and a soft shadow under that — laid on the face the same way; its own mesh (Show › Mouth)
         const ms = createSkin(root, [head]), tone = (k, warm = 0) => new THREE.Color(skin).multiplyScalar(k).lerp(new THREE.Color('#b0645a'), warm).getStyle();
-        const MY = 0.098, MW = F ? 0.019 : 0.022;
-        const band = (pts, col, lift) => { for (let i = 0; i < pts.length - 1; i++) { const [x0, y0, t0] = pts[i], [x1, y1, t1] = pts[i + 1]; ms.poly([P(x0, y0, lift), P(x1, y1, lift), P(x1, y1 + t1, lift), P(x0, y0 + t0, lift)], col, centre); } };
+        const FM = faceOf(ctx, sex), MY = 0.098 + FM.mouthY, MW = (F ? 0.019 : 0.022) * FM.mouthW, MH = FM.mouthH;   /* (the layers' "@face") */
+        const band = (pts, col, lift) => { for (let i = 0; i < pts.length - 1; i++) { const [x0, y0a, t0a] = pts[i], [x1, y1a, t1a] = pts[i + 1], y0 = MY + (y0a - MY) * MH, y1 = MY + (y1a - MY) * MH, t0 = t0a * MH, t1 = t1a * MH; ms.poly([P(x0, y0, lift), P(x1, y1, lift), P(x1, y1 + t1, lift), P(x0, y0 + t0, lift)], col, centre); } };
         const across = (w, f) => Array.from({ length: 7 }, (_, i) => { const u = (i / 6) * 2 - 1; return f(u * w, u); });
         band(across(MW * 0.72, (x, u) => [x, MY - 0.0075 + 0.0012 * u * u, 0.0055 * (1 - 0.5 * u * u)]), tone(0.9), 0.0008);                 // the shadow under the lower lip
         band(across(MW * 0.75, (x, u) => [x, MY - 0.0052 - 0.0006 * u * u, 0.005 * (1 - 0.6 * u * u)]), tone(F ? 0.9 : 0.92, F ? 0.22 : 0.1), 0.0011);   // the lower lip
@@ -603,7 +617,7 @@ function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair 
                 if (BEARD === 'muttonchops') return (ax > 0.046 && ax < 0.088 && y > 0.07 && y < Math.min(0.17, 0.12 + (ax - 0.045) * 1.1)) || (y > 0.101 && y < 0.117 && ax < 0.05);   // (2026-12-06) the cheeks and a moustache joining them, the chin bare
                 if (BEARD === 'chinstrap') return (ax > 0.07 && ax < 0.088 && y > 0.05 && y < 0.17) || (y > 0.03 && y < 0.05 && ax < 0.088);   // a thin line along the jaw
                 const top = ax < 0.045 ? 0.12 : Math.min(0.17, 0.12 + (ax - 0.045) * 1.1);   // (the sideburns rising to the ears)
-                return y > 0.03 && y < top && ax < 0.088 && !(y > 0.086 && y < 0.103 && ax < 0.027);   // (the mouth bare)
+                return y > 0.03 && y < top && ax < 0.088 && !(y > MY - 0.012 * MH && y < MY + 0.005 * MH && ax < 0.027 * FM.mouthW);   // (the mouth bare)
             };
             const lift = (x, y) => (BEARD === 'stubble' ? 0.0016 : BEARD === 'chinstrap' ? 0.0035 : BEARD === 'muttonchops' ? 0.005 : BEARD === 'moustache' ? 0.004 + 0.003 * Math.max(0, 1 - Math.abs(x) / 0.042) : 0.0035 + Math.max(0, 0.1 - y) * (BEARD === 'beard' ? 0.24 : 0.16));
             const N = 0.0065, I0 = -14, I1 = 14, J0 = 4, J1 = 27, stubbleC = new THREE.Color(skin).lerp(new THREE.Color(BEARD_C), 0.42).getStyle();   // (stubble: a shadow — the skin darkened toward the hair's colour)   // (cells by index: neighbours share their corners exactly)
