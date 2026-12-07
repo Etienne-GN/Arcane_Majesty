@@ -138,7 +138,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), tmpM = new THREE.Matrix4(), col = new THREE.Color();
     const keyPos = k => k.split(',').map(Number);
     const COARSE = matchMedia('(pointer: coarse)').matches, NARROW = innerWidth < 760;
-    const prefs = { tool: 'move', panel: !NARROW && innerHeight >= 560, padMin: false, refOn: true, refOpacity: 1, refLine: false, refSize: NARROW ? 220 : 300, refX: null, refY: null, padMode: 'view', wireOn: true, ...loadPrefs() };
+    const prefs = { tool: 'move', panel: !NARROW && innerHeight >= 560, padMin: false, refOn: true, refOpacity: 1, refLine: false, liveOn: false, liveColor: '#36c8ff', liveAlpha: 0.6, refSize: NARROW ? 220 : 300, refX: null, refY: null, padMode: 'view', wireOn: true, ...loadPrefs() };
     // (2026-11-27, the user: "add a transparency slider to replace the Trace button" — one value now: the reference's
     // opacity; below 1 it lies over the model, see-through, touches passing through it. An old 'trace: off' is opacity 1.)
     if ('trace' in prefs) { if (!prefs.trace) prefs.refOpacity = 1; delete prefs.trace; }
@@ -267,6 +267,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     .pe-ref .pe-pic { background-repeat: no-repeat; background-color: #3b3b3b; touch-action: none; cursor: move; }
     .pe-ref .pe-grip { position: absolute; right: 0; bottom: 0; width: 28px; height: 28px; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 55%, #c8963acc 55%, #c8963acc 62%, transparent 62%, transparent 72%, #c8963acc 72%, #c8963acc 79%, transparent 79%); }
     .pe-ref .pe-line { position: absolute; pointer-events: none; }
+    .pe-ref .pe-swatch { width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: none; cursor: pointer; }
     .pe-ref.trace { background: transparent; border-style: dashed; box-shadow: none; }
     .pe-ref.trace .pe-pic { pointer-events: none; background-color: transparent; }
     `;
@@ -372,6 +373,11 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     const opLab = make('div', 'pe-slider', panel); make('span', '', opLab, 'Opacity'); const opVal = make('b', '', opLab);
     const opacity = make('input', '', panel); Object.assign(opacity, { type: 'range', min: 0, max: 1, step: 0.05, value: prefs.refOpacity, title: 'The reference: solid (right) to see-through over the model (left); at 0 only its outline, if on' });
     opacity.oninput = () => { prefs.refOpacity = +opacity.value; if (seeThrough()) prefs.refOn = true; keep(); layoutRef(); };
+    const liveRow = make('div', 'pe-row', panel);
+    const liveBtn2 = button(liveRow, 'Model in the reference', () => { prefs.liveOn = !prefs.liveOn; keep(); showLive(); }, 'Draw the model you are editing in the reference window, in its colour, fitted to the figure — live as you move points'); liveBtn2.classList.add('pe-sw', 'wide');
+    const lvLab = make('div', 'pe-slider', panel); make('span', '', lvLab, 'Model opacity'); const lvVal = make('b', '', lvLab);
+    const lvOp = make('input', '', panel); Object.assign(lvOp, { type: 'range', min: 0.1, max: 1, step: 0.05, value: prefs.liveAlpha, title: 'How solid the model is drawn over the reference' });
+    lvOp.oninput = () => { prefs.liveAlpha = +lvOp.value; lvVal.textContent = `${Math.round(prefs.liveAlpha * 100)}%`; keep(); refLive.style.opacity = String(prefs.liveAlpha); }; lvVal.textContent = `${Math.round(prefs.liveAlpha * 100)}%`;
     const fitRow = make('div', 'pe-row', panel);
     button(fitRow, 'Fit the view to the reference', () => fitToRef(), 'Move the view so the model stands exactly on the reference figure (its height, its feet, its middle)').classList.add('wide');
     // ---- Paint (2026-11-27, the user: "a way for me to paint the models, like the fox's tail tips") ----
@@ -495,11 +501,15 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     refOp.oninput = () => { prefs.refOpacity = +refOp.value; keep(); layoutRef(); };
     button(refHead, '−', () => { prefs.refSize = Math.max(140, prefs.refSize - 50); keep(); drawRef(true); }, 'Smaller');
     button(refHead, '+', () => { prefs.refSize = Math.min(MAX_REF, prefs.refSize + 50); keep(); drawRef(true); }, 'Larger');
+    const liveBtn = button(refHead, 'Model', () => { prefs.liveOn = !prefs.liveOn; keep(); showLive(); }, 'Draw the model you are editing in the reference, in its colour, fitted to the figure — live as you move points');
+    const liveCol = make('input', 'pe-swatch', refHead); Object.assign(liveCol, { type: 'color', value: prefs.liveColor, title: "The model's colour in the reference" });
+    liveCol.oninput = () => { prefs.liveColor = liveCol.value; keep(); liveKey = ''; };
     button(refHead, 'Fit', () => fitToRef(), 'Move the view so the model stands exactly on the reference figure (its height, its feet, its middle)');
     button(refHead, UI.close, () => { prefs.refOn = false; keep(); layoutRef(); }, 'Hide the reference');
     const REF_URL = hairless ? REF_BALD : REF_HAIR;
     const refPic = make('div', 'pe-pic', refBox); refPic.style.backgroundImage = `url(${REF_URL})`;
     const refLine = make('canvas', 'pe-line', refBox);
+    const refLive = make('canvas', 'pe-line', refBox);   // (the model drawn in the reference: drawLive)
     const grip = make('div', 'pe-grip', refBox);
     let refMode = 'auto';
     const dragWin = (handle, onMove) => {
@@ -621,6 +631,50 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         const g = refLine.getContext('2d'), kx = refLine.width / E.w, ky = refLine.height / E.h, r = Math.max(1.2 * dpr, kx * 0.9);
         g.clearRect(0, 0, refLine.width, refLine.height); g.fillStyle = '#ff2a2a';
         for (let n = 0; n < E.edge.length; n += 2) g.fillRect(E.edge[n] * kx, E.edge[n + 1] * ky, r, r);
+    }
+
+    // ---- the model in the reference (2026-12-07, the user: "a layer in the reference that is the model I'm editing, live,
+    // in a distinct colour — only in the reference window, fitted to the figure"): the edited body's faces projected
+    // flat onto the view's plane (front, side — mirrored with the picture — back), scaled so its top, feet and middle land
+    // on the figure's (as Fit does, the other way round), painted far to near with a little shading; redrawn when a point
+    // moves, the view turns or the window changes (at most ~15 times a second) ----
+    let liveVer = 0, liveKey = '', liveAt = 0;
+    function showLive() { for (const b of [liveBtn, liveBtn2]) b.classList.toggle('on', prefs.liveOn); liveKey = ''; drawLive(); }
+    function drawLive() {
+        const { view, mirror } = refView(), fig = FIG[bald() ? 'bald' : 'hair'][rk()]?.[view];
+        const show = on && prefs.liveOn && prefs.refOn && refMode !== 'sheet' && !!REF[rk()] && !!fig && !!geo?.attributes.position;
+        refLive.style.display = show ? '' : 'none'; if (!show) return;
+        const box = REF[rk()][view][region === 'head' ? 1 : 0], W = refPic.offsetWidth, H = refPic.offsetHeight;
+        const key = [liveVer, view, mirror, region, W, H, refPic.offsetLeft, refPic.offsetTop, prefs.liveColor, geo.index?.count, hairOn, bald()].join('|');
+        if (key === liveKey) return; const now = performance.now(); if (now - liveAt < 66) return; liveKey = key; liveAt = now;
+        const dpr = Math.min(2, devicePixelRatio || 1);
+        Object.assign(refLive.style, { left: `${refPic.offsetLeft}px`, top: `${refPic.offsetTop}px`, width: `${W}px`, height: `${H}px`, opacity: String(prefs.liveAlpha) });
+        refLive.width = Math.round(W * dpr); refLive.height = Math.round(H * dpr);
+        const g = refLive.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+        const pos = geo.attributes.position, n = pos.count; let top = 0;
+        for (let i = 0; i < n; i++) if ((hairOn || !T.hair?.[i]) && pos.getY(i) > top) top = pos.getY(i);
+        if (!(top > 0)) return;
+        const k = W / (box[2] - box[0]), pxPerM = (fig[1] - fig[0]) * k / top;
+        const sx = (mirror ? box[2] - fig[2] : fig[2] - box[0]) * k, sy = (fig[1] - box[1]) * k;
+        const yw = view === 'front' ? 0 : view === 'back' ? Math.PI : mirror ? 1.5 * Math.PI : Math.PI / 2;
+        const rx = Math.cos(yw), rz = -Math.sin(yw), dx = Math.sin(yw), dz = Math.cos(yw);   // (the screen's right; toward the eye)
+        const X = new Float32Array(n), Y = new Float32Array(n), D = new Float32Array(n);
+        for (let i = 0; i < n; i++) { const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i); X[i] = sx + (x * rx + z * rz) * pxPerM; Y[i] = sy - y * pxPerM; D[i] = x * dx + z * dz; }
+        const idx = geo.index ? geo.index.array : null, nt = (idx ? idx.length : n) / 3, order = new Uint32Array(nt), dep = new Float32Array(nt), lit = new Float32Array(nt);
+        const vtx = j => (idx ? idx[j] : j);
+        for (let t = 0; t < nt; t++) {
+            const a = vtx(t * 3), b = vtx(t * 3 + 1), c = vtx(t * 3 + 2); order[t] = t; dep[t] = D[a] + D[b] + D[c];
+            const ux = pos.getX(b) - pos.getX(a), uy = pos.getY(b) - pos.getY(a), uz = pos.getZ(b) - pos.getZ(a), vx = pos.getX(c) - pos.getX(a), vy = pos.getY(c) - pos.getY(a), vz = pos.getZ(c) - pos.getZ(a);
+            const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, L = Math.hypot(nx, ny, nz) || 1;
+            lit[t] = 0.5 + 0.5 * Math.abs(nx * dx + nz * dz) / L + 0.12 * ny / L;   // (facing the eye: light; a touch from above)
+        }
+        order.sort((p, q) => dep[p] - dep[q]);
+        const base = new THREE.Color(prefs.liveColor), cc = new THREE.Color(); g.lineJoin = 'round'; g.lineWidth = 0.6;
+        for (const t of order) {
+            const a = vtx(t * 3), b = vtx(t * 3 + 1), c = vtx(t * 3 + 2);
+            cc.copy(base).multiplyScalar(Math.max(0.35, Math.min(1.15, lit[t]))); const st = `#${cc.getHexString()}`;
+            g.fillStyle = g.strokeStyle = st; g.beginPath(); g.moveTo(X[a], Y[a]); g.lineTo(X[b], Y[b]); g.lineTo(X[c], Y[c]); g.closePath(); g.fill(); g.stroke();
+        }
     }
 
     function layout() {
@@ -859,7 +913,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     }
     let bind = null, Linv = [];
     const view = (i, x, y, z) => { const L = T.L, o = i * 9; return [L[o] * x + L[o + 3] * y + L[o + 6] * z + T.t[i * 3], L[o + 1] * x + L[o + 4] * y + L[o + 7] * z + T.t[i * 3 + 1], L[o + 2] * x + L[o + 5] * y + L[o + 8] * z + T.t[i * 3 + 2]]; };
-    function refresh(i) { geo.attributes.position.setXYZ(i, ...view(i, bind[i * 3], bind[i * 3 + 1], bind[i * 3 + 2])); }
+    function refresh(i) { geo.attributes.position.setXYZ(i, ...view(i, bind[i * 3], bind[i * 3 + 1], bind[i * 3 + 2])); liveVer++; }   /* (liveVer: the model in the reference redraws) */
     const moved = i => { const [x, y, z] = keyPos(T.keys[i]); return Math.hypot(bind[i * 3] - x, bind[i * 3 + 1] - y, bind[i * 3 + 2] - z) > 1e-4; };   // (keys hold 4 decimals: under 0.1 mm is 'not moved')
     function setPoint(i, x, y, z) { bind[i * 3] = x; bind[i * 3 + 1] = y; bind[i * 3 + 2] = z; refresh(i); }   // (rest-shape coordinates)
     function movePoint(i, dx, dy, dz, quiet = false) {
@@ -1139,12 +1193,12 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         snapshot(); movePoint(sel, d.x, d.y, d.z);
     }
 
-    function show() { on = true; group.visible = true; setTool(prefs.tool); labelPad(); for (const f of Object.values(toggles)) f(); hairBtn.classList.toggle('on', hairOn); sheetBtn.classList.toggle('on', refMode === 'sheet'); layout(); onEnter?.(); describe(); }
+    function show() { on = true; group.visible = true; setTool(prefs.tool); showLive(); labelPad(); for (const f of Object.values(toggles)) f(); hairBtn.classList.toggle('on', hairOn); sheetBtn.classList.toggle('on', refMode === 'sheet'); layout(); onEnter?.(); describe(); }
     function exit() { on = false; lens = null; if (camera.view?.enabled) camera.clearViewOffset(); group.visible = false; layout(); onExit?.(); }
     return {
         enter: (s, l, keepView = false) => { if (l) layer = l; load(s ?? who, keepView); }, exit, get on() { return on; }, get showCompare() { return cmpOn; }, group,
         frame() {
-            if (!on) return; drawRef(); const dk = dist * Math.max(1, 0.8 / camera.aspect);   // (a tall narrow screen: further back, so the region fits across)
+            if (!on) return; drawRef(); drawLive(); const dk = dist * Math.max(1, 0.8 / camera.aspect);   // (a tall narrow screen: further back, so the region fits across)
             camera.position.set(target.x + Math.sin(yaw) * Math.cos(pitch) * dk, target.y + Math.sin(pitch) * dk, target.z + Math.cos(yaw) * Math.cos(pitch) * dk); camera.lookAt(target);
             if (lens) { const r = area(); camera.setViewOffset(r.width, r.height, -lens.x, -lens.y, r.width, r.height); } else if (camera.view?.enabled) camera.clearViewOffset();
         },
