@@ -368,14 +368,16 @@ export function createCharacter(lookIn = DEFAULT_LOOK) {
         // In the saddle: thighs forward and apart round the horse, shins hanging bent at the stirrups.
         for (const [k, sd] of [['L', 1], ['R', -1]]) { legs[k].thigh.rotation.z = seated ? sd * 0.42 : 0; if (seated) { legs[k].thigh.rotation.x = -1.3; legs[k].shin.rotation.x = 1.35; } }
 
-        // Arms counter-swing; the staff arm moves less.
+        // Arms counter-swing, both of them, wider at a run; an arm holding something swings less (2026-12-07, the user: the
+        // right arm hardly moved at a run — a fixed small swing for the staff, even with empty hands).
         const breathe = Math.sin(t * 2.1) * (1 - amp);
-        arms.L.upper.rotation.x = g * -s * (0.45 + 0.4 * run) * amp + air * -1.2 + breathe * 0.03;
-        arms.R.upper.rotation.x = g * s * 0.28 * amp + air * -0.5 + breathe * 0.02;
+        const SW = (0.45 + 0.4 * run) * amp, rArmed = mainType !== 'fists', lArmed = !!offType && offType !== 'fists';
+        arms.L.upper.rotation.x = g * -s * SW * (lArmed ? 0.6 : 1) + air * -1.2 + breathe * 0.03;
+        arms.R.upper.rotation.x = g * s * SW * (rArmed ? 0.6 : 1) + air * -0.5 + breathe * 0.02;
         arms.L.upper.rotation.z = 0.12 + air * 0.5;
         arms.R.upper.rotation.z = -0.12 - air * 0.3;
         arms.L.fore.rotation.x = -(0.2 + 0.5 * amp + 0.5 * run);
-        arms.R.fore.rotation.x = -0.75;
+        arms.R.fore.rotation.x = rArmed ? -(0.75 + 0.2 * run) : -(0.2 + 0.5 * amp + 0.5 * run);   /* (holding: the forearm up; empty: as the left) */
 
         body.position.y = g * (Math.abs(c) * 0.06 - 0.03) * amp - air * 0.06;
         spine.rotation.x = 0.06 * amp + 0.16 * run + air * 0.15 + breathe * 0.015 + P.stoop;
