@@ -44,9 +44,9 @@ const DRESS = Object.hasOwn(DRESSES, Q.get('dress') ?? '') ? Q.get('dress') : nu
 const dressOf = i => { const v = Q.get(`dress${i}`) ?? Q.get('dress') ?? ''; return Object.hasOwn(DRESSES, v) ? v : null; };   // ?dress=commoner|traveller|robe|dress: the base bodies in a basic outfit (dress.js)
 const baseLook = (preset, v2) => ({ v2, body: { preset, race: 'human', skin: '#e2b590' }, hair: { style: HAIRLESS ? 'bald' : 'short' }, parts: { right: { id: 'none' }, left: { id: 'none' } }, ...(DRESS ? { sculpt: { dress: DRESS } } : {}) });
 // what can stand on either side: the base bodies (v2 only: no clothes, empty hands) and the cast (classic, and v2 when it has one)
-const SUBJECTS = { base_male: { name: 'Male base', look: () => baseLook('adult_male', 'base_male'), sex: 'male', vers: ['new'] },
+const SUBJECTS = { base_male: { name: 'Male base', look: () => baseLook('adult_male', 'base_male'), sex: 'male', vers: ['new'] },   /* (v3's since 2026-12-07) */
+    base_male_v2: { name: 'Male base v2 (old)', look: () => baseLook('adult_male', 'base_male_v2'), sex: 'male', vers: ['new'] },
     base_female: { name: 'Female base', look: () => baseLook('adult_female', 'base_female'), sex: 'female', vers: ['new'] },
-    base_male_v3: { name: 'Male base v3', look: () => baseLook('adult_male', 'base_male_v3'), sex: 'male', vers: ['new'] },
     base_female_v3: { name: 'Female base v3', look: () => baseLook('adult_female', 'base_female_v3'), sex: 'female', vers: ['new'] },
     // the four other bodies (LAYERS_PLAN step 3): the male or female shape, with the age's proportions and age layer
     base_boy: { name: 'Boy base', look: () => baseLook('child_male', 'base_male'), sex: 'male', vers: ['new'] },

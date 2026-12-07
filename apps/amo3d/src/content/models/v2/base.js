@@ -25,7 +25,13 @@ const sym = (th, amp, wd) => [{ th, amp, wd }, { th: -th, amp, wd }];
 // own surface, and extra pieces (coat tails, a collar…) added before the mesh is built. Used by the dressed cast (eldrin.js).
 // The layers a body takes: its sex, its age (from the look's body preset), and the character's override
 const shapeOf = ctx => { const s2 = ctx.look?.body?.shape; return typeof s2 === 'string' && /^[a-z][a-z0-9_]{1,39}$/.test(s2) ? s2 : null; };   // (a body clone — a fat man, a skinny man… — its own layer on top: 2026-12-02)
+// The male base is v3's since 2026-12-07 (the user: "the male base v3 becomes the real male base model; keep the current
+// one as v2"): an adult man takes v3's shape (models/v3/body.js's changes, carried here — head, face, shoulders, forearms,
+// torso, legs, the short cut) and v3's layer (v3_male: seeded from common + male, then sculpted). The old male stays as
+// 'base_male_v2' (ctx.maleV2); boys and old men keep v2's body (their layers were sculpted on it).
+export const isV3 = (ctx, sex) => sex !== 'female' && !ctx.maleV2 && !/child|elder/.test(ctx.look?.body?.preset ?? '');
 export function layerNames(ctx, sex) {   // the stack by name: ['common', 'male' | 'female', the age layer if any, the body clone's shape if any]
+    if (isV3(ctx, sex)) return ['v3_male', shapeOf(ctx)].filter(Boolean);
     const preset = ctx.look?.body?.preset ?? '', F = sex === 'female';
     const age = /child/.test(preset) ? (F ? 'girl' : 'boy') : /elder/.test(preset) ? (F ? 'old_woman' : 'old_man') : null;
     return ['common', F ? 'female' : 'male', age, shapeOf(ctx)].filter(Boolean);
@@ -48,16 +54,30 @@ export function stackTopo(ctx, sex) {
 const EDIT_CACHE = new Map();
 // the painted faces of a body's layer stack (as stackTopo: the raw layers, an alternate swapped in, the character's own last)
 function paintOf(ctx, sex) { const sc = ctx.look?.sculpt, swap = sc?.swap ?? {}; return stackPaint([...layerNames(ctx, sex).map(n => (Object.hasOwn(swap, n) && swap[n] && typeof swap[n] === 'object' ? swap[n] : LAYERS[n])), sc?.points]); }
+// ---- v3's shape (models/v3/body.js, 2026-11-27) ----
+const SHOULDER_DROP = 0.035;
+// The face (2026-11-27, the user, the sheet laid over the head: "our face is too big, but the outline of the head is fine"):
+// the head's outline kept, the face reworked inside it — the brows (−3.5 cm), the eyes (−2 cm), the nose (−1 cm) lowered to
+// the sheet's, the chin and crown kept; the front of the face narrowed toward the bottom (the jaw tapering to a narrower
+// chin, the cheeks a little in), the back of the head untouched. Head-local, before the head's scale (y up from the neck,
+// z forward): a point's height mapped by FACE_Y, its width by FACE_W, the more it faces forward.
+const tab = (T, v) => { if (v <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (v <= T[i][0]) { const [a, A] = T[i - 1], [b, B] = T[i]; return A + (B - A) * (v - a) / (b - a); } return T.at(-1)[1]; };
+const FACE_Y = [[0.058, 0.058], [0.098, 0.094], [0.118, 0.107], [0.155, 0.14], [0.182, 0.165], [0.205, 0.178], [0.318, 0.318]];
+const FACE_W = [[0.058, 0.7], [0.098, 0.78], [0.118, 0.8], [0.155, 0.8], [0.182, 0.8], [0.205, 0.84], [0.25, 0.93], [0.3, 1]];   // (and narrower at the eyes: 'the face widens too much at the eyes')
+function faceWarp(x, y, z) { const front = Math.max(0, Math.min(1, (z + 0.03) / 0.05)); return [x * (1 + (tab(FACE_W, y) - 1) * front), tab(FACE_Y, y)]; }
 export function buildBase(ctx, opts = {}) {
     const { root, head } = ctx;
     if (!ctx._v2Head) { ctx._v2Head = true; head.position.z += 0.024; head.position.y += 0.005; }   // (2026-11-23: lowered 2.5 cm — it sat too high on the neck; carried a little forward of the shoulders, the neck leaning to it, as the reference)
+    opts = { ...opts, v3: isV3(ctx, opts.sex) };
+    // v3 (2026-11-27, overlaid on the sheet): the head a third taller with its top kept, so the joint lower; the shoulders narrower and lower
+    if (opts.v3 && !ctx._v3Rig) { ctx._v3Rig = true; head.position.y -= 0.085; for (const [sd, sx] of [['L', 1], ['R', -1]]) { ctx.arms[sd].upper.position.x = sx * 0.2; ctx.arms[sd].upper.position.y -= SHOULDER_DROP; } }
     const topo = stackTopo(ctx, opts.sex);
     // (2026-11-26, the NPCs on v2: the layers turned into positions depend on the body's shape only — its sex, proportions,
     // head and feet — not on painted clothes: cached, so a town of NPCs builds each body once. Not for a look with its own
     // sculpt part, nor an outfit that reshapes the cloth.)
     const O = opts.outfit, reshapes = !!(O && (O.armTube || O.legTube || O.armLoose || O.legLoose));
     const P = ctx.preset ?? {}, B = ctx.look?.body ?? {};
-    const ckey = !ctx.look?.sculpt && !reshapes ? [opts.sex, ctx.look?.body?.preset, B.height, B.width, P.height, P.width, opts.headK ?? 1, opts.footK ?? 1, ctx.look?.hair?.style === 'bald' || opts.bald ? 1 : 0, shapeOf(ctx) ?? '', RACES[ctx.look?.body?.race]?.ears ?? ''].join('|') : null;
+    const ckey = !ctx.look?.sculpt && !reshapes ? [opts.sex, opts.v3 ? 'v3' : 'v2', ctx.look?.body?.preset, B.height, B.width, P.height, P.width, opts.headK ?? 1, opts.footK ?? 1, ctx.look?.hair?.style === 'bald' || opts.bald ? 1 : 0, shapeOf(ctx) ?? '', RACES[ctx.look?.body?.race]?.ears ?? ''].join('|') : null;
     if (ckey && EDIT_CACHE.has(ckey)) { const out = genBase(ctx, opts, { edits: EDIT_CACHE.get(ckey), topo }); if (out?.mesh) { out.mesh.userData.layers = layerNames(ctx, opts.sex); out.shells = garmentShells(ctx, opts, out.mesh); if (out.pieces?.length && !keepGarments) { mergeShells(out.mesh, out.pieces); out.pieces = []; } applyPaint(out.mesh, paintOf(ctx, opts.sex)); } return out; }
     const plain = genBase(ctx, { ...opts, outfit: null }, { dry: true, topo });
     const dressed = opts.outfit && reshapes ? genBase(ctx, opts, { dry: true, topo }) : plain;
@@ -147,21 +167,23 @@ function garmentShells(ctx, opts, mesh) {
     if (!keepGarments) { mergeShells(mesh, shells); return []; }
     return shells;
 }
-function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair = null, bald = null, outfit = null, headK = 1, footK = 1 } = {}, { edits = null, dry = false, topo = null } = {}) {   // headK: the head's size; footK: the feet (boots are bigger)
+function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair = null, bald = null, outfit = null, headK = 1, footK = 1, v3 = false } = {}, { edits = null, dry = false, topo = null } = {}) {   // headK: the head's size; footK: the feet (boots are bigger)
     const F = sex === 'female';
     const { root, body, hips, spine, head, arms, legs } = ctx;
     const HAIR = hair ?? (F ? '#151922' : '#2a1d16');
     const BALD = bald ?? ctx.look?.hair?.style === 'bald';   // (bald: true under a covering hat — the wardrobe)
     //   // no hair (2026-11-23: hair will be interchangeable; the hairless reference sheet)
     const bones = [hips, spine, head, arms.L.upper, arms.L.fore, arms.R.upper, arms.R.fore, legs.L.thigh, legs.L.shin, legs.R.thigh, legs.R.shin];
-    const HV = 0.82;   // the head's height (2026-11-23: it was ~25% too long for its width against the reference; the female's the same since — "almost the same head as the male")
+    const HV = 0.82 * (v3 ? 1.23 : 1);   // (v3: ×1.23 — with hk ×1.08, the head a third taller, as the sheet's)   // the head's height (2026-11-23: it was ~25% too long for its width against the reference; the female's the same since — "almost the same head as the male")
     // (2026-11-26: the female head's "share" of the male face's edits is gone — the layers carry it now: Common for both
     // sexes, Female for hers; docs/3d/characters/LAYERS_PLAN.md)
     let hk = 1;   // (set with the head, below; the share reads it when the head's points are made)
-    const sk = createSkin(root, bones, { edits, dry, topo }), V = (g, x, y, z) => sk.at(g, x, g === head ? y * HV : y, z);
+    const foreY = y => (y >= 0 ? y : y > -0.265 ? y * 1.27 : y - 0.0715);   // (v3: the forearm ~7 cm longer, as the sheet's — the hand moved down with the wrist)
+    const sk = createSkin(root, bones, { edits, dry, topo }), V = !v3 ? (g, x, y, z) => sk.at(g, x, g === head ? y * HV : y, z)
+        : (g, x, y, z) => { if (g === head) { const [wx, wy] = faceWarp(x / hk, y / hk, z / hk); return sk.at(g, wx * hk, wy * hk * HV, z); } return sk.at(g, x, g === arms.L.fore || g === arms.R.fore ? foreY(y) : y, z); };
 
     // ---- the torso, from the neck down to the crotch (body coordinates: the rig's own scale applies) ----
-    const torsoW = y => (y > 1.655 ? [[head, 1]] : y > 1.6 ? [[spine, 0.4], [head, 0.6]] : y > 1.57 ? [[spine, 0.75], [head, 0.25]] : y > 1.1 ? [[spine, 1]] : y > 1.0 ? blend(hips, spine, (y - 1.0) / 0.1) : [[hips, 1]]);
+    const torsoW = y => (y > 1.655 ? [[head, 1]] : y > (v3 ? 1.61 : 1.6) ? [[spine, 0.4], [head, 0.6]] : y > 1.57 ? [[spine, 0.75], [head, 0.25]] : y > 1.1 ? [[spine, 1]] : y > 1.0 ? blend(hips, spine, (y - 1.0) / 0.1) : [[hips, 1]]);
     // Hand-placed rings (2026-11-22, "far fewer shapes, flat planes at the right angles"): half of each outline on the +x
     // side, from the front centre round to the back centre — front centre, pectoral middle, pectoral outer edge, side front,
     // side back, shoulder blade, spine. Big flat planes: the pectorals are two faces with a small step beneath them.
@@ -207,7 +229,21 @@ function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair 
         return f <= 0 ? base : [...base.map(([b, v]) => [b, v * (1 - f)]), [x > 0 ? arms.L.upper : arms.R.upper, f]];
     };
     sk.section('torso');
-    sk.loft((F ? TF : TM).map(([y, half, col]) => ({ c: V(body, 0, y, 0), pts: ringPts(half), w: shoulderW(y), col: outfit?.torso ? (th => outfit.torso(y, th, col)) : col })), { cap: true });
+    // v3 (2026-11-27, overlaid on the sheet): the neck lower and thicker under the bigger head; the shoulders narrower; the back deeper; the hips wider
+    const v3Ring = ([y, half, col]) => {
+        const ny = y === 1.675 ? 1.625 : y === 1.6 ? 1.59 : y >= 1.44 && y <= 1.56 ? y - SHOULDER_DROP : y;   // (the collarbones and the shoulders lowered with the arms)
+        const h = half.map(([x, z, d]) => {
+            if (y === 1.675) x *= 1.35, z *= 1.2; else if (y === 1.6) x *= 1.15, z *= 1.1;
+            if (y >= 1.44 && y <= 1.52 && x > 0.12) x = 0.12 + (x - 0.12) * 0.7;
+            if (y >= 1.2 && y <= 1.47 && z < 0) z *= 1.18;
+            if (y >= 0.9 && y <= 1.0 && z < 0) z *= 1.1;
+            if (y >= 0.87 && y <= 1.045) x *= 1.08;
+            return d === undefined ? [x, z] : [x, z, d];
+        });
+        return [ny, h, col];
+    };
+    // the shoulder dome: its outer part follows the arm (so the deltoid is one surface with the torso and still moves)
+    sk.loft((F ? TF : TM).map(v3 ? v3Ring : r => r).map(([y, half, col]) => ({ c: V(body, 0, y, 0), pts: ringPts(half), w: shoulderW(y), col: outfit?.torso ? (th => outfit.torso(y, th, col)) : col })), { cap: true });
 
     // ---- arms: the deltoid cap, biceps, the elbow, the forearm, the wrist, a hand with a thumb ----
     sk.section('arms');
@@ -251,7 +287,7 @@ function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair 
 
     // ---- legs: the thigh, the kneecap, the calf, the ankle; bare feet ----
     sk.section('legs');
-    const kl = F ? 1.4 : 1.38;   // (the reference's legs are heavy: thick thighs, full calves)
+    const kl = v3 ? 1.5 : F ? 1.4 : 1.38;   // (v3: thicker, as the sheet's)   // (the reference's legs are heavy: thick thighs, full calves)
     for (const side of ['L', 'R']) {
         const { thigh, shin } = legs[side], s = side === 'L' ? 1 : -1;
         // outfit.legLoose(part, y): the same for the legs (trousers hanging loose, boot tops)
@@ -271,8 +307,8 @@ function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair 
             R(thigh, 0.0, -0.4, 0.054, 0.06, 0.054, [[thigh, 1]]),
             R(shin, 0.0, 0.0, 0.052, 0.06, 0.052, blend(thigh, shin, 0.5), skin, [{ th: 0, amp: 0.008, wd: 0.4 }]),   // the kneecap
             R(shin, 0.0, -0.06, 0.05, 0.052, 0.054, [[shin, 1]]),
-            R(shin, 0.0, -0.14, 0.053, 0.05, 0.066, [[shin, 1]], skin, [{ th: Math.PI - s * 0.4, amp: 0.008, wd: 0.5 }]),   // the calf
-            R(shin, 0.0, -0.25, 0.042, 0.043, 0.05, [[shin, 1]]),
+            R(shin, 0.0, -0.14, 0.053, 0.05, v3 ? 0.082 : 0.066,   /* (v3: the calf deeper behind) */ [[shin, 1]], skin, [{ th: Math.PI - s * 0.4, amp: 0.008, wd: 0.5 }]),   // the calf
+            R(shin, 0.0, -0.25, 0.042, 0.043, v3 ? 0.058 : 0.05, [[shin, 1]]),
             R(shin, 0.0, fl + 0.13, 0.031, 0.032, 0.034, [[shin, 1]]),
             R(shin, 0.0, fl + 0.09, 0.03, 0.034, 0.032, [[shin, 1]]),   // the ankle
             R(shin, 0.0, fl + 0.05, 0.034, 0.04, 0.034, [[shin, 1]]),   // (down into the foot: no gap)
@@ -289,7 +325,7 @@ function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair 
 
     // ---- the head: chin, jaw angle, cheekbones, eye sockets, the brow ridge, forehead, crown ----
     sk.section('head');
-    hk = (F ? 0.97 : 1.03) * headK;   // (smaller: 2026-11-23, "the head is too big")   // (the reference's head is ~40% of the shoulders' width)
+    hk = (F ? 0.97 : 1.03) * headK * (v3 ? 1.08 : 1);   // (v3: ×1.08 — the sheet's head is bigger)   // (smaller: 2026-11-23, "the head is too big")   // (the reference's head is ~40% of the shoulders' width)
     // the head, hand-placed: the face's centre line, the cheek's front, the cheekbone, the side (the ear), the back's side,
     // the back — big planes: the brow overhanging the eyes, the cheekbones, the jaw's angle, the chin
     // The head (2026-11-23): each ring's points placed by hand at their own heights — the jawline slants from the chin up to
@@ -407,11 +443,26 @@ function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair 
     // hair: big swept chunks, as the reference — the hairline high in front, lower at the nape
     const hl = th => (Math.cos(th) > 0 ? Math.pow(Math.cos(th), 0.7) * (F ? 0.11 : 0.11) : Math.cos(th) * (F ? 0.0 : 0.05));   // up to the hairline in front; down to the nape behind
     const HR = F ? [[0.322, 0.02, 0.02, 0.03], [0.305, 0.064, 0.06, 0.085], [0.27, 0.09, 0.092, 0.108], [0.225, 0.096, 0.1, 0.112], [0.13, 0.094, 0.098, 0.108]]
+        : v3 ? [[0.338, 0.014, 0.03, 0.03, []], [0.324, 0.05, 0.075, 0.07, []], [0.298, 0.084, 0.1, 0.104, [...sym(0.75, 0.014, 0.25), ...sym(1.9, 0.01, 0.3)]],
+            [0.262, 0.1, 0.112, 0.126, [...sym(1.25, 0.016, 0.25), ...sym(2.3, 0.012, 0.3)]], [0.21, 0.106, 0.104, 0.126, []], [0.135, 0.1, 0.1, 0.096, []]]   // (v3, 2026-11-27, "the same kind of hair as the reference": fuller behind; no quiff — 'he looks like Elvis')   // (v3, 2026-11-27, after the sheet's outline: a peaked crown, the widest at the temples, tufts breaking the silhouette)   // (low on top; full at the sides and back, round the skull)   // (swept back: volume over the brow, hugging the sides and the back)   // (to the nape, round the back and sides)   // (male: volume on top, swept up at the front)
         : [[0.322, 0.03, 0.045, 0.035], [0.31, 0.082, 0.094, 0.088], [0.282, 0.104, 0.108, 0.112], [0.24, 0.108, 0.108, 0.12], [0.19, 0.106, 0.104, 0.118], [0.135, 0.1, 0.1, 0.09]];   // (low on top; full at the sides and back, round the skull)   // (swept back: volume over the brow, hugging the sides and the back)   // (to the nape, round the back and sides)   // (male: volume on top, swept up at the front)
-    const HL = F ? 0.25 : 0.262;   // the hairline's height in front: every hair ring's front rises to it (the forehead and brows show)
-    const front = (y, last) => th => { const c = Math.cos(th); return c > 0 ? Math.pow(c, 0.8) * Math.max(0, HL - y) : last ? c * (F ? 0 : 0.05) : 0; };
-    const earLift = (y, last) => th => (!F && last ? Math.pow(Math.abs(Math.sin(th)), 6) * 0.055 : 0);   // the male's cut clears the ears
-    if (!BALD) sk.loft(HR.map(([y, w, df, db], i) => ({ c: V(head, 0, y * hk, 0.0), shape: profile((w + 0.01) * hk, (df + 0.006) * hk, (db + 0.012) * hk), w: [[head, 1]], col: HAIR, dy: (th => (front(y, i === HR.length - 1)(th) + earLift(y, i === HR.length - 1)(th)) * hk) })), { seg: 12, mat: 'double', capStart: true });   // (a touch bigger than the skull all round: it never pokes through)   // (capped at the crown: 2026-11-26, "an empty spot on top")
+    const HL = F ? 0.25 : v3 ? 0.248 : 0.262;   // the hairline's height in front: every hair ring's front rises to it (the forehead and brows show)
+    const front = (y, last) => th => { const c = Math.cos(th); return c > 0 ? Math.pow(c, 0.8) * Math.max(0, HL - y) * (F || !v3 ? 1 : 1 - 0.3 * Math.exp(-((th / 0.22) ** 2))) : last ? c * (F ? 0 : 0.05) : 0; };
+    const earLift = (y, last) => th => (!F && last ? (v3 ? Math.pow(Math.abs(Math.sin(th)), 2) * 0.06 : Math.pow(Math.abs(Math.sin(th)), 6) * 0.055) : 0);   // the male's cut clears the ears
+    if (!BALD) sk.loft(HR.map(([y, w, df, db, tufts = []], i) => ({ c: V(head, 0, y * hk, 0.0), shape: profile((w + 0.01) * hk, (df + 0.006) * hk, (db + 0.012) * hk, tufts.map(t => ({ ...t, amp: t.amp * hk }))), w: [[head, 1]], col: HAIR, dy: (th => (front(y, i === HR.length - 1)(th) + earLift(y, i === HR.length - 1)(th)) * hk) })), { seg: v3 ? 9 : 12, mat: 'double', capStart: true });   /* (v3 male: tufts, 9 sides — bigger facets, as the reference's) */
+    if (v3 && !BALD) {   // (v3, after the reference) sideburns before the ears; the nape cut in points
+        const P = (x, y, z) => ({ p: V(head, x * hk, y * hk, z * hk), w: [[head, 1]] });
+        for (const s of [1, -1]) {
+            const c = V(head, 0, 0.18 * hk, 0.0);
+            sk.poly([P(s * 0.1, 0.226, 0.03), P(s * 0.102, 0.226, 0.004), P(s * 0.098, 0.176, 0.006), P(s * 0.097, 0.172, 0.022)], HAIR, c);   // (a thin strip before the ear)
+        }
+        const rx = 0.112, rz = 0.11, c = V(head, 0, 0.12 * hk, 0);
+        for (let k = -2; k <= 2; k++) {   // five points round the back, the middle ones longest
+            const a0 = Math.PI + (k - 0.5) * 0.3, a1 = a0 + 0.3, am = (a0 + a1) / 2, ring = a => [Math.sin(a) * rx, 0.135 + Math.cos(a) * 0.05 + (Math.abs(Math.sin(a)) > 0.5 ? 0.03 : 0), Math.cos(a) * rz];
+            const [x0, y0, z0] = ring(a0), [x1, y1, z1] = ring(a1), [xm, ym, zm] = ring(am), len = 0.04 - Math.abs(k) * 0.007;
+            sk.poly([P(x0, y0, z0), P(x1, y1, z1), P(xm * 1.04, ym - len, zm * 1.04)], HAIR, c);
+        }
+    }   // (a touch bigger than the skull all round: it never pokes through)   // (capped at the crown: 2026-11-26, "an empty spot on top")
     if (false) for (const [x, len] of [[-0.055, 0.1], [0, 0.11], [0.055, 0.1]]) {   // (the tufts read as horns: gone)   // three big locks swept back over the crown
         sk.loft([
             { c: V(head, x * hk, 0.328 * hk, 0.075 * hk), rx: 0.035 * hk, rz: 0.012, w: [[head, 1]], col: HAIR },

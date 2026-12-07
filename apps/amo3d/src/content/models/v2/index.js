@@ -13,9 +13,11 @@ export const V2_MODELS = {
     eldrin: buildEldrin,
     nychtoros: buildNychtoros,   // (2026-12-02: the tattered wraith, after the user's sheet)
     // (the base bodies, undressed — or in one of the Sculptor's basic outfits: look.sculpt.dress, dress.js)
+    // (2026-12-07, the user: the male base is v3's — base.js isV3 — and the old male kept as v2)
     base_male: ctx => buildBase(ctx, { sex: 'male', outfit: DRESSES[ctx.look?.sculpt?.dress] ?? null }),
-    // model v3 (2026-11-27): v2 copied, to the sheet's proportions (models/v3/body.js)
-    base_male_v3: ctx => buildBodyV3(ctx, { sex: 'male', outfit: DRESSES[ctx.look?.sculpt?.dress] ?? null }),
+    base_male_v2: ctx => { ctx.maleV2 = true; return buildBase(ctx, { sex: 'male', outfit: DRESSES[ctx.look?.sculpt?.dress] ?? null }); },
+    base_male_v3: ctx => buildBase(ctx, { sex: 'male', outfit: DRESSES[ctx.look?.sculpt?.dress] ?? null }),   /* (the male base now: kept for looks saved with it) */
+    // model v3's female (2026-11-27): v2 copied, to the sheet's proportions (models/v3/body.js)
     base_female_v3: ctx => buildBodyV3(ctx, { sex: 'female', outfit: DRESSES[ctx.look?.sculpt?.dress] ?? null }),
     base_female: ctx => buildBase(ctx, { sex: 'female', outfit: DRESSES[ctx.look?.sculpt?.dress] ?? null }),
 };

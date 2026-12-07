@@ -52,6 +52,7 @@ export function buildNychtoros(ctx) {
             if (made?.mesh) { made.mesh.userData.garment = 'robe'; made.mesh.name = 'nychtoros_rags'; }   // (garment: the Sculptor edits the body as the body, the rags as 'Nychtoros · rags')
         },
     };
+    ctx.maleV2 = true;   /* (on the v2 male he was made on, after the user's sheet — the male base is v3's since 2026-12-07) */
     const out = buildBase(ctx, { sex: 'male', skin: VOID, bald: true, outfit });
     // the void in the hood: no face to see — only two violet eyes
     ctx.root.traverse(o => { if (o.userData?.face || o.userData?.mouth) o.visible = false; });
