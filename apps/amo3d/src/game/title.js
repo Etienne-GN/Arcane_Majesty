@@ -307,5 +307,5 @@ export function createTitle({ camera, hasSave, quality, onStart, onNewGame, onQu
     // Where the world's mood and shadows centre while the title shows: the foot of the tower.
     const fp = toWorld(0, -9);
     const focus = new THREE.Vector3(fp.x, ELDRIN.TY, fp.z);
-    return { update, get active() { return active; }, start, wake, music, focus, showNewGame };
+    return { update, get active() { return active; }, get holding() { return stage === 'flying' && !!flight && flight.t >= 0.4; }, start, wake, music, focus, showNewGame };   /* (holding: at black, the world loads round the hero) */
 }

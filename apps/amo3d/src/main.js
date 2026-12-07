@@ -762,6 +762,7 @@ if (!SHOW_TITLE) {   // (2026-11-27, the user: "an animation that plays when we 
 const COVER = { from: [250, 14, 112], to: [-30, 12, 60], drift: 6 };
 const coverFocus = new THREE.Vector3();
 function titleFocus() {   // where the world streams and builds round while the title shows: the cover's foreground (or the old tower)
+    if (title.holding) return player.state.pos;   /* (Continue, at black: round the hero — 2026-12-06, the world was ready round the tower, empty where you stood) */
     if (world.id !== 'eldoria') return title.focus;
     if (!TITLE_COVER) { const gl = world.current.stamps?.find(s2 => s2.id === 'outdoor'); if (gl) return coverFocus.copy(title.focus).add(gl.off); }
     const c = world.current.spawns?.['place:The Citadel of Thaloria'] ?? world.current.spawns?.['thaloria:north_gate'];
