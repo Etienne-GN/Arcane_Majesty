@@ -30,7 +30,7 @@
 | **0.70** | **Ready to share** | Save export/import (needed before any signing-key change); save slots; options complete; credits and the manual updated; the repo cleaned (§12); repo visibility decided |
 | **0.71** | **The v2 models everywhere** | Every NPC and creature on the v2 bodies; clothing; the Forge on v2 (§2, §4, §5) |
 | **0.72** | **Multiplayer** | From 6.1's presence and chat to playing together: shared creatures, loot, quests, parties (§3) |
-| **0.73** | **Mounts and boats** | Horses; sailing; swimming and diving with something to find under water (Phase 13) |
+| **0.73** | **Mounts, carts and boats** | Horses; carts (charrettes) to drive; rowing boats and sailboats; carts and boats several players ride together (online, after 0.72); swimming and diving with something to find under water (Phase 13) |
 | **0.74** | **Races** | Playable races in New Game, race traits in the rules, dwarves decided, werewolves (§14) |
 | 0.75 | *Free slot* | |
 | **0.76** | **Release candidate** | Feature freeze: only fixes (0.76.1, 0.76.2…) until a whole playthrough on two phones (and together online) has nothing to fix |
