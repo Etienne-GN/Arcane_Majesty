@@ -8,10 +8,12 @@
   `adb install -r`, phone found with `adb mdns services`). A tag is for a finished milestone or a fix worth sharing
   (Thomas, the in-app update).
 - **Free slots** are the user's: whatever they want then (an idea, a detour, a place), numbered when it happens.
-- **Models are good enough to build the game on** (2026-12-06): no model work until 0.71; before it, a model that
+- **Models are good enough to build the game on** (2026-12-06): no model work until 0.72; before it, a model that
   needs fixing gets a patch (x.y.z).
 - **1.0 holds all of it** (the user, 2026-12-06): the v2 models everywhere, multiplayer, mounts and boats, and races
-  are in 1.0, from 0.71 on.
+  are in 1.0, from 0.72 on.
+- **Added 2026-12-07** (the user): a living world (0.65), models, animations, clothes/hair/garments and the Sculptor
+  sculpting anything (0.72–0.75); everything after moved down (RC at 0.80).
 - **No land editor** (the user, 2026-12-06: dropped — "it feels complicated"): the land is shaped by Claude from the
   user's screenshots and descriptions. The Sculptor stays: it lets the user fine-tune details that are hard to describe.
 
@@ -19,7 +21,7 @@
 Done after the plan was written, outside its milestones (added 2026-12-07, the user):
 - **Run animation** — both arms swing at a walk and a run, wider at a run; an arm holding something swings less
   (the right arm used to barely move, even with empty hands).
-- **The male base is v3** — adult men take v3's shape; the old male kept as `base_male_v2` (a model exception before 0.71).
+- **The male base is v3** — adult men take v3's shape; the old male kept as `base_male_v2` (a model exception before 0.72).
 - **Keyboard and mouse** — the MENU button, the class slot's strip, Left Alt to use it, T to cycle or choose
   (from 0.62's list, done early).
 
@@ -32,19 +34,23 @@ Done after the plan was written, outside its milestones (added 2026-12-07, the u
 | **0.62** | **Controls** | The controller mapping screen (§1); the button mappings reviewed together; ~~keyboard for the class slot~~ (done, since 0.59.4); every menu with gamepad and touch; the Tear map with the D-pad |
 | **0.63** | **Phone performance** | The high preset within budget (the East Road's ~690 calls); the last place-build hitch; tick spots (Summit approach, Sanctuary); memory after a long flight; Thomas's Note 10+ and a mid-range phone measured. **Decides Godot**: if the phone is JS-bound below ~30 fps with the budget met → the 2–3 day Godot spike |
 | 0.64 | *Free slot* | |
-| **0.65** | **Act I as a player** | Played through on the phone, not headless: pacing, quests, dialogue, the journal's clarity, the Pack-Leader; the first ten minutes for someone new (what to do, where to go) |
-| **0.66** | **Acts II–III as a player** | The same for the rest of the campaign, to the end of Eldoria's Prophecy |
-| **0.67** | **Nythoria, enough of it** | The Surface's places the story reaches (the Black Well, the Obsidian Citadel), its people and creatures |
-| **0.68** | **Canon check** | Phase 10 with the user: the new names, places, creatures approved or renamed; the game's text fixed; DB sync (`origin: "game"`) |
-| 0.69 | *Free slot* | |
-| **0.70** | **Ready to share** | Save export/import (needed before any signing-key change); save slots; options complete; credits and the manual updated; the repo cleaned (§12); repo visibility decided |
-| **0.71** | **The v2 models everywhere** | Every NPC and creature on the v2 bodies; clothing; the Forge on v2 (§2, §4, §5); **the unified library** — one codex of every entity, the Sculptor as its editor, the Forge's characters in it, clone-and-edit (§2b) |
-| **0.72** | **Multiplayer** | From 6.1's presence and chat to playing together: shared creatures, loot, quests, parties (§3) |
-| **0.73** | **Mounts, carts and boats** | Horses; carts (charrettes) to drive; rowing boats and sailboats; carts and boats several players ride together (online, after 0.72); swimming and diving with something to find under water (Phase 13) |
-| **0.74** | **Races** | Playable races in New Game, race traits in the rules, dwarves decided, werewolves (§14) |
-| 0.75 | *Free slot* | |
-| **0.76** | **Release candidate** | Feature freeze: only fixes (0.76.1, 0.76.2…) until a whole playthrough on two phones (and together online) has nothing to fix |
-| **1.0.0** | **Eldoria's Prophecy** | The complete game: the campaign, the world, its trades, the v2 models, multiplayer, mounts, races |
+| **0.65** | **A living world** *(new, 2026-12-07)* | The world feels alive: townsfolk with daily routines (work, market, tavern, home at night), people on the roads (travellers, carts, patrols), animals and birds about, life in the villages and the wild, sounds of places; to detail with the user |
+| **0.66** | **Act I as a player** | Played through on the phone, not headless: pacing, quests, dialogue, the journal's clarity, the Pack-Leader; the first ten minutes for someone new (what to do, where to go) |
+| **0.67** | **Acts II–III as a player** | The same for the rest of the campaign, to the end of Eldoria's Prophecy |
+| **0.68** | **Nythoria, enough of it** | The Surface's places the story reaches (the Black Well, the Obsidian Citadel), its people and creatures |
+| **0.69** | **Canon check** | Phase 10 with the user: the new names, places, creatures approved or renamed; the game's text fixed; DB sync (`origin: "game"`) |
+| 0.70 | *Free slot* | |
+| **0.71** | **Ready to share** | Save export/import (needed before any signing-key change); save slots; options complete; credits and the manual updated; the repo cleaned (§12); repo visibility decided |
+| **0.72** | **Models** | Work on the models: every NPC and creature on the v2 bodies (§2, §4, §5), the bodies, faces and creatures refined; the Forge on v2 |
+| **0.73** | **Animations** *(new, 2026-12-07)* | Work on the animations: walk, run, idle, jump, combat, casting, carrying; the creatures' gaits; transitions between them |
+| **0.74** | **Clothes, hair and garments** *(new, 2026-12-07)* | Clothes, hair and garments added and worked on: more of each, fitted to every body, moving with it |
+| **0.75** | **The Sculptor sculpts anything** *(new, 2026-12-07)* | Create a character in the Forge, send it to the Sculptor, pick the part to edit from a menu (body, head, hair, a garment, a weapon…), and do with that part everything the Sculptor does with a model now: clone it, make a variant, edit it, undo; **the unified library** — one codex of every entity, the Sculptor as its editor, the Forge's characters in it (§2b) |
+| **0.76** | **Multiplayer** | From 6.1's presence and chat to playing together: shared creatures, loot, quests, parties (§3) |
+| **0.77** | **Mounts, carts and boats** | Horses; carts (charrettes) to drive; rowing boats and sailboats; carts and boats several players ride together (online, after 0.76); swimming and diving with something to find under water (Phase 13) |
+| **0.78** | **Races** | Playable races in New Game, race traits in the rules, dwarves decided, werewolves (§14) |
+| 0.79 | *Free slot* | |
+| **0.80** | **Release candidate** | Feature freeze: only fixes (0.80.1, 0.80.2…) until a whole playthrough on two phones (and together online) has nothing to fix |
+| **1.0.0** | **Eldoria's Prophecy** | The complete game: the campaign, a living world, its trades, the models, animations and clothes, the Sculptor, multiplayer, mounts, races |
 
 Music per region (the user's tracks) goes in whichever version it is ready for.
 
