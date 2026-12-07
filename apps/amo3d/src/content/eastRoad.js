@@ -210,8 +210,13 @@ export function createEastRoad({ quality }) {
     // ---------- void-stalkers ----------
     // ---------- creatures: amo's whole East Road roster — void-stalkers, root-wraiths, blight-ents, the sentinel ----------
     map.batch = bakeStatic(scene);
-    for (const type of [...new Set((D.spawns.enemies ?? []).map(e => e.type))]) {
-        const posts = D.spawns.enemies.filter(e => e.type === type).map(e => ({ x: wx(e.x), z: wz(e.y) }));
+    // thinned (2026-12-06): amo's 43 creatures in 190 × 160 m was a 2D map's crowd — 23 within 60 m of the middle, 5 fps on a
+    // phone. A post is kept when no kept one lies within 18 m (21 left); the Sentinel and the copse's pack always stay.
+    const must = e => e.type === 'corrupted_sentinel' || (e.type === 'void_stalker' && Math.hypot(e.x - 36, e.y - 111) < 16);
+    const kept = (D.spawns.enemies ?? []).filter(must);
+    for (const e of D.spawns.enemies ?? []) if (!must(e) && kept.every(k => Math.hypot(e.x - k.x, e.y - k.y) >= 18)) kept.push(e);
+    for (const type of [...new Set(kept.map(e => e.type))]) {
+        const posts = kept.filter(e => e.type === type).map(e => ({ x: wx(e.x), z: wz(e.y) }));
         map.hittables.push(...createBeasts({ scene, map, rng: dailyRng(`east_road:${type}`), type, posts, rareFrom: D }));   // elites: a new roll every day, the same for every player online
     }
     // Act I's boss (autonomous run 2, 2026-12-05): the book's ch. 4 — the shadow-touched pack that rings Eldrin's fire in the

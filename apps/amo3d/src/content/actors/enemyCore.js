@@ -17,6 +17,7 @@ const { STATUS_DEFS } = statuses;
 export const PX = 32;
 
 let plateLayer = null;
+const PLATE_R = 30;   // a creature's name and health show within this of the camera (or once you have hit it)
 const allPlates = [];
 // On a map change: blank every plate (only the current map's actors update theirs).
 export function hideAllPlates() { for (const p of allPlates) p.style.opacity = 0; }
@@ -176,10 +177,12 @@ export function createEnemyCore({ type, name, pos, rng = Math.random, respawnS =
     const tmp = new THREE.Vector3();
     function updatePlate(camera, height, hide = false) {
         plate._f = plateFrame;
-        const show = !hide && !s.dead && (s.engaged || (s.seen && s.hp < DEF.health));
+        const near = s.byMe || camera.position.distanceToSquared(pos) < PLATE_R * PLATE_R;   /* (2026-12-06: a Mana-Scented East Road had 23 plates up at once, 5 fps on a phone) */
+        const show = !hide && !s.dead && near && (s.engaged || (s.seen && s.hp < DEF.health));
+        if (!show) { if (plate.style.opacity !== '0') plate.style.opacity = 0; return; }   /* (nothing written while hidden: every write is a style pass) */
         tmp.set(pos.x, pos.y + height, pos.z).project(camera);
         const on = tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1;
-        plate.style.opacity = show && on ? 1 : 0;
+        plate.style.opacity = on ? 1 : 0;
         plate.style.transform = `translate(${(tmp.x * 0.5 + 0.5) * innerWidth}px, ${(-tmp.y * 0.5 + 0.5) * innerHeight}px) translate(-50%, -100%)`;
         bar.style.width = `${Math.max(0, s.hp / DEF.health) * 100}%`;
     }
