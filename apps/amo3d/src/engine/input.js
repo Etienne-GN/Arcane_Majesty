@@ -26,7 +26,7 @@ export function createInput({ canvas, cam }) {
     });
     addEventListener('keydown', e => {
         if (/^(INPUT|TEXTAREA)$/.test(e.target?.tagName) && e.target.type !== 'range') return;   // typing (chat, names) is not playing
-        if (e.code === 'Space') e.preventDefault();
+        if (e.code === 'Space' || e.code === 'AltLeft') e.preventDefault();   /* (Alt: not the browser's menu bar) */
         if (!e.repeat) {
             if (e.code === 'Space') pressed.add('hop');
             const two = settings.hands;   // two-hand actions: F right hand, R left hand, Z / C cycle left / right
@@ -40,7 +40,8 @@ export function createInput({ canvas, cam }) {
             const sk = ['KeyZ', 'KeyX', 'KeyV'].indexOf(e.code);
             if (sk >= 0 && !two) pressed.add(`skill:${sk}`);
             if (e.code === 'KeyR' && !two) pressed.add('strike');
-            if (e.code === 'KeyH') pressed.add('blink');   // Blink-Step (amo: H)
+            if (e.code === 'KeyH' || e.code === 'AltLeft') pressed.add('blink');   // the class slot: the one shown (Left Alt, or H — 2026-12-07)
+            if (e.code === 'KeyT') pressed.add('cycleCk:down');   // the class slot: T tap — the next; held — choose (classSlot.js)
             if (e.code === 'KeyL') pressed.add('sight');   // Aether Sight (game/sight.js)
             if (e.code === 'KeyV') pressed.add('shift');   // a werewolf's change
             if (e.code === 'KeyG' || e.code === 'Enter') pressed.add('gather');
@@ -49,7 +50,7 @@ export function createInput({ canvas, cam }) {
         keys.add(e.code);
         lastDevice = 'keyboard';
     });
-    addEventListener('keyup', e => { keys.delete(e.code); if (settings.hands && e.code === 'KeyZ') pressed.add('cycleL:up'); if (settings.hands && e.code === 'KeyF') pressed.add('handR:up'); if (settings.hands && e.code === 'KeyR') pressed.add('handL:up'); if (settings.hands && e.code === 'KeyC') pressed.add('cycleR:up'); });
+    addEventListener('keyup', e => { keys.delete(e.code); if (e.code === 'AltLeft') e.preventDefault(); if (e.code === 'KeyT') pressed.add('cycleCk:up'); if (settings.hands && e.code === 'KeyZ') pressed.add('cycleL:up'); if (settings.hands && e.code === 'KeyF') pressed.add('handR:up'); if (settings.hands && e.code === 'KeyR') pressed.add('handL:up'); if (settings.hands && e.code === 'KeyC') pressed.add('cycleR:up'); });
     addEventListener('blur', () => { keys.clear(); Object.assign(touch, { x: 0, y: 0, sprint: false }); });
     const held = (...codes) => codes.some(c => keys.has(c));
 

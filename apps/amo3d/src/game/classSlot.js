@@ -6,7 +6,8 @@
 //     picks, let go); a strip by the hands shows the one on B and the next ones. (padmap.js; the D-pad's other directions: pins.)
 //   Touch: the class button uses the one shown; the arch above it — tap: the next favourite; hold: all four, slide onto
 //     one and let go (as a hand's arch).
-//   Keys: H uses the one shown (the rest of the keyboard comes later).
+//   Keys (2026-12-07, the user): Left Alt (or H) uses the one shown; T — tap: the next; hold: all four, pick with the
+//     mouse (hover / click), the wheel or ← →, let go of T. The strip shows as with a gamepad (Alt on the one shown, T on the next).
 // Favourites: stats.flags.classFavs (ids), the one shown: stats.flags.classSel; stats.flags.utilSpell follows the one
 // shown (player.js castUtil and old saves read it). Set them in the Book (spells) and the book of Skills (abilities).
 import { spells as SP, abilityData as AB } from '@rules';
@@ -89,7 +90,8 @@ body.touch-mode.hands-on #cslot .fan { right: calc(200px + env(safe-area-inset-r
 #cslot .fan .fi.hl { transform: scale(1.2); border-color: #cfe0ff; box-shadow: 0 0 14px #9abaffaa; } #cslot .fan .fi.cur { border-color: #f3d88b; }
 /* the gamepad's strip (2026-12-06, the new layout): the one on B, then the next ones — D-pad → steps, held: all four */
 #cslot .cross { position: fixed; display: none; right: calc(236px + env(safe-area-inset-right, 0px)); bottom: 22px; align-items: center; gap: 6px; }
-body.pad-on #cslot .cross { display: flex; } body.pad-on.touch-mode #cslot .cross { display: none; }
+body.pad-on #cslot .cross, body.kb-on #cslot .cross { display: flex; } body.touch-mode #cslot .cross { display: none; }
+body.kb-on #cslot .fan { right: 236px; bottom: 96px; } body.kb-on #cslot .fan .fi { pointer-events: auto; cursor: pointer; }
 #cslot .cross .d { position: relative; width: 30px; height: 30px; border-radius: 50%; border: 2px solid #9abaff66; background: #0b0a10b0; box-sizing: border-box; display: grid; place-items: center; opacity: .75; }
 #cslot .cross .d.cur { width: 46px; height: 46px; border-color: #f3d88b; box-shadow: 0 0 10px #f3d88b66; opacity: 1; }
 #cslot .cross .d .k { position: absolute; bottom: -14px; font: bold 12px Georgia, serif; color: #f3d88b; text-shadow: 0 1px 2px #000, 0 0 3px #000; white-space: nowrap; }
@@ -119,8 +121,16 @@ body.pad-on #cslot .cross { display: flex; } body.pad-on.touch-mode #cslot .cros
     function closeFan() { fan = null; fanEl.classList.remove('open'); fanEl.textContent = ''; }
     // the gamepad (D-pad → by default, engine/padmap.js cycleC): tap — the next; hold — all four, the right stick picks, let go
     function padDown() { press = { at: performance.now(), how: 'pad' }; }
+    // the keyboard (T): tap — the next; hold — all four; pick with the mouse, the wheel or ← →; let go of T
+    function keyDown() { press = { at: performance.now(), how: 'key' }; }
+    function hl(k) { if (!fan) return; const n = fan.items.length; fan.pick = ((k % n) + n) % n; fan.items.forEach((e, j) => e.classList.toggle('hl', j === fan.pick)); }
+    addEventListener('wheel', e => { if (press?.how !== 'key' || !fan) return; e.preventDefault(); e.stopImmediatePropagation(); hl(fan.pick + (e.deltaY > 0 ? 1 : -1)); }, { capture: true, passive: false });
+    addEventListener('keydown', e => { if (press?.how !== 'key' || !fan || !/^Arrow(Left|Right)$/.test(e.code)) return; e.preventDefault(); e.stopImmediatePropagation(); hl(fan.pick + (e.code === 'ArrowRight' ? 1 : -1)); }, { capture: true });
+    fanEl.addEventListener('pointerover', e => { const k = fan?.items.indexOf(e.target.closest('.fi')); if (k >= 0) hl(k); });
+    fanEl.addEventListener('click', e => { const k = fan?.items.indexOf(e.target.closest('.fi')); if (k >= 0) { press = null; closeFan(); select(k); } });
     function padUp() { const wasFan = !!fan; up(); if (wasFan && input) { input.fan.open = false; input.fan.x = input.fan.y = 0; } }
     function padTick() {
+        if (press?.how === 'key') { if (!fan && performance.now() - press.at > HOLD_MS) { openFan(); if (fan) hl(selOf()); } return; }
         if (press?.how !== 'pad') return;
         if (!fan && performance.now() - press.at > HOLD_MS) { openFan(); if (fan && input) { input.fan.open = true; input.fan.x = input.fan.y = 0; } }
         if (fan && input && Math.hypot(input.fan.x, input.fan.y) > 0.4) { const n = fan.items.length, k = Math.max(0, Math.min(n - 1, Math.round((input.fan.x + 1) / 2 * (n - 1)))); fan.pick = k; fan.items.forEach((e, j) => e.classList.toggle('hl', j === k)); }
@@ -129,17 +139,18 @@ body.pad-on #cslot .cross { display: flex; } body.pad-on.touch-mode #cslot .cros
     let last = '', flashT = 0;
     function render(flash = false) {
         if (press && !fan && performance.now() - press.at > HOLD_MS) openFan();
-        document.body.classList.toggle('pad-on', input?.device === 'gamepad');
-        const l = favs(), i = selOf(), state = l.join(',') + '|' + i;
+        document.body.classList.toggle('pad-on', input?.device === 'gamepad'); document.body.classList.toggle('kb-on', input?.device !== 'gamepad' && !document.body.classList.contains('touch-mode'));
+        const kb = document.body.classList.contains('kb-on');
+        const l = favs(), i = selOf(), state = l.join(',') + '|' + i + (kb ? 'k' : 'p');
         if (state === last && !flash) return;
         last = state;
         const n1 = l.length > 1 ? l[(i + 1) % l.length] : null, n2 = l.length > 2 ? l[(i + 2) % l.length] : null;
         arch.innerHTML = `<div class="row">${n1 ? `<span class="n1">${glyph(n1)}</span>` : ''}${n2 ? `<span class="n2">${glyph(n2, true)}</span>` : ''}${!n1 ? '<span style="color:#9abaff88;font-size:12px">—</span>' : ''}</div>`;
         arch.title = n1 ? `Next: ${defOf(n1)?.name} — tap: next · hold: all` : 'Add favourites in the books (Skills, Spells)';
-        cross.innerHTML = l.length ? l.map((_, k) => l[(i + k) % l.length]).map((id, k) => `<div class="d${k === 0 ? ' cur' : ''}" title="${k === 0 ? `B: ${defOf(id)?.name}` : `Next: ${defOf(id)?.name} (D-pad →)`}">${glyph(id)}${k === 0 ? '<span class="k">B</span>' : k === 1 ? '<span class="k">→</span>' : ''}</div>`).join('') : '';
+        cross.innerHTML = l.length ? l.map((_, k) => l[(i + k) % l.length]).map((id, k) => `<div class="d${k === 0 ? ' cur' : ''}" title="${k === 0 ? `${kb ? 'Left Alt' : 'B'}: ${defOf(id)?.name}` : `Next: ${defOf(id)?.name} (${kb ? 'T' : 'D-pad →'})`}">${glyph(id)}${k === 0 ? `<span class="k">${kb ? 'Alt' : 'B'}</span>` : k === 1 ? `<span class="k">${kb ? 'T' : '→'}</span>` : ''}</div>`).join('') : '';
         if (flash) { arch.classList.remove('flash'); void arch.offsetWidth; arch.classList.add('flash'); clearTimeout(flashT); }
     }
     function pulse(k) { const d = cross.children[0]; if (!d) return; d.classList.add('on'); setTimeout(() => d.classList.remove('on'), 140); }
 
-    return { favs, current, useCurrent, padDown, padUp, padTick, useAt: k => { pulse(k); return useAt(k); }, step, isFav, dirOf, add, remove, render, glyph, get count() { return favs().length; } };
+    return { favs, current, useCurrent, padDown, padUp, keyDown, padTick, useAt: k => { pulse(k); return useAt(k); }, step, isFav, dirOf, add, remove, render, glyph, get count() { return favs().length; } };
 }

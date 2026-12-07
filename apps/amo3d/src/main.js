@@ -200,6 +200,17 @@ const cam = createOrbitCamera(camera);
 const input = createInput({ canvas: renderer.domElement, cam });
 createTouchControls({ input, cam });
 const gameMenu = createGameMenu({ input });   /* (the MENU sheet: touch MENU, the gamepad's Start) */
+{   /* the MENU button with a mouse too (2026-12-07, the user): left of the minimap, the same sheet as the phone's */
+    const st = document.createElement('style');
+    st.textContent = `#pcmenu { position: fixed; right: 200px; top: 84px; width: 58px; height: 58px; border-radius: 14px; z-index: 6; display: grid; place-items: center; cursor: pointer; user-select: none;
+  font: 15px 'IM Fell English', Georgia, serif; letter-spacing: .06em; color: #f3e2b8; background: radial-gradient(circle at 40% 30%, #3a2a1a, #1a120c 75%); border: 2px solid #c9a45a; box-shadow: 0 0 0 2px #2a1a0c, 0 3px 10px #000a; }
+#pcmenu:hover { border-color: #f3d88b; color: #fff4d0; }
+body.touch-mode #pcmenu, body.title-on #pcmenu, body:not(.booted) #pcmenu, body.modal-open #pcmenu { display: none; }`;
+    document.head.append(st);
+    const b = document.createElement('div'); b.id = 'pcmenu'; b.textContent = 'MENU'; b.title = 'Menu';
+    b.addEventListener('click', e => { e.stopPropagation(); gameMenu.toggle(); });
+    document.body.append(b);
+}
 utilBtn = document.querySelector('#touch .blink');
 const perf = createPerf(renderer, quality);
 perf.extra = () => { const s = world.current?.streamStats?.(); return s ? `tiles ${s.tiles}${s.queue ? ' (+' + s.queue + ')' : ''} · build ${s.lastMs} ms` : ''; };
@@ -907,7 +918,7 @@ function tick(dt) {
     if (act.tear) travel.tear();
     if (act.classFav >= 0 && !player.state.dead) classSlot.useAt(act.classFav);   /* the D-pad: the class slot's four favourites */
     if (act.sight) sight.use();
-    for (const c of act.cycle) if (c.startsWith('cycleC')) { if (c.endsWith(':up')) classSlot.padUp(); else if (!menuOpen && !player.state.dead) classSlot.padDown(); }   /* the class slot's favourites on the pad (D-pad →) */
+    for (const c of act.cycle) if (c.startsWith('cycleC')) { if (c.endsWith(':up')) classSlot.padUp(); else if (!menuOpen && !player.state.dead) { if (c.startsWith('cycleCk')) classSlot.keyDown(); else classSlot.padDown(); } }   /* the class slot's favourites on the pad (D-pad →) */
     act.cycle = act.cycle.filter(c => !c.startsWith('cycleC'));
     classSlot.padTick();
     if (settings.hands && !menuOpen && !player.state.dead) {

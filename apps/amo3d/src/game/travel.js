@@ -19,7 +19,7 @@ function godSections(interiors) {
     return [['Eldoria — the open world', world], ['Nythoria — the shadow world', nyth], ['Beyond the open world (their own maps)', beyond], ['Interiors', inside]];
 }
 // Fast travel — amo's rules: rift-gate monoliths are attuned by touching them (stats.attunedGates);
-// at an attuned gate you can travel to any other attuned gate. The Aetheric Tear (T / gamepad R3-hold…
+// at an attuned gate you can travel to any other attuned gate. The Aetheric Tear (Y / gamepad R3-hold…
 // / touch TEAR) opens the same travel from anywhere: 85% of max mana (75% with Aetheric Comprehension),
 // a 60 s cooldown (45 s with it), and it needs at least one attuned gate. Arriving sets the respawn
 // point there (amo setRespawnPoint idea) and saves.
@@ -192,7 +192,7 @@ export function createTravel({ stats, hud, world, player, allGates, onAttune, in
     }
 
     addEventListener('keydown', e => {
-        if (e.code === 'KeyT') tear();
+        if (e.code === 'KeyY' && !/^(INPUT|TEXTAREA)$/.test(e.target?.tagName)) tear();   /* (2026-12-07: T is the class slot's now) */
         else if (open && e.code === 'Escape') close();
     });
     const api = { useGate, arrive, tear, update, close, beforeTear: null, get open() { return open; }, get channelling() { return !!channel; }, get gates() { return gates(); } };

@@ -1,5 +1,5 @@
 // The crossing Tear (docs/3d/AUTONOMOUS_RUN.md 4b): inside a thin place (content/world/veil.js), the Aetheric Tear
-// (T / MENU → Aetheric Tear) offers to tear across the veil — to the same spot on the other side. Like Malakar striking
+// (Y / MENU → Aetheric Tear) offers to tear across the veil — to the same spot on the other side. Like Malakar striking
 // Acheron across dimensions, it can be done; it is not cheap:
 //   — it takes Aether Sight (to find the thin place) and level 30 (god mode excepted);
 //   — it costs ALL your mana (come to it full: at least 90%);
