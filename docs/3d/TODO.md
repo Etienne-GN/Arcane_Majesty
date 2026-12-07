@@ -32,7 +32,9 @@ game-only lore gets `origin: "game"`.
     zoom levels. Thomas: fps on the Note 10+ (New Ravenspire, Duskmeet, the East Road, rain).
   - The Tear on the map with a gamepad: the D-pad's ◀ ▶ and A while the Tear map is open (keys and touch work).
   - The map: each place's own chart (stamps — the pale disc of trees and red creature dots round the East Road) is still
-    painted in-game over the baked land — bake it into the tiles (mapbake.js) or drop it; then nothing is painted in-game.
+    painted in-game over the baked land — **the user (2026-12-06): every place's chart goes INTO the bake, for the next
+    version** (mapbake.js paints the stamps' land, trees, landmarks into the tiles; the map view stops drawing them —
+    creature dots stay live). Then nothing is painted in-game.
   - Duskmeet's monolith: tree crowns between the camera and you on arrival (the Tear's camera-line check sees trunks only).
   - Game-tick spots near the 12 ms budget (headless, noisy): the Summit approach (~14 ms), the Sylvan Sanctuary (~12).
   - Rebake the map after any change to the land (`npm run bake-map`, world-geography step 5).
