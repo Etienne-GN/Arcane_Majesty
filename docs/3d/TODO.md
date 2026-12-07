@@ -47,9 +47,14 @@ game-only lore gets `origin: "game"`.
   code. What the perf work taught (docs/3d/PERF_BUDGET.md) applies in any engine.
 - [ ] **Aether Drift, what is left** — the story gate (Whisperer of Doubt done) and the restriction at the story
   places (the drift sets you down, no invisible wall) are in; NOT yet tested in play: flying to a closed story place
-  (Fire Gate, Inferno Labyrinth) sets you down outside. A place built as you fly near it still costs one hitch
-  (~145 ms headless; slice integrate() like the tiles). Places built stay built: a flight across the whole world
-  builds them all (watch memory on the phone).
+  (Fire Gate, Inferno Labyrinth) sets you down outside. A place built as you fly near it is now built in steps and
+  hidden until its shaders compile (0.59.4: old Ravenspire 2 s in one frame → ~65 frames); one ~0.3 s step is left
+  to split (stream.js st.stepMax names it). Places built stay built: a flight across the whole world builds them all
+  (watch memory on the phone).
+- [ ] **The East Road, bigger** (the user, 2026-12-06: "we'll probably make the zone bigger later"): 0.59.4 kept 22
+  creatures in the place and spread the other 22 round it as haunts (eldoria.js, 110–280 m out); later the place itself
+  grows so the whole roster fits inside. On high it still draws ~690 calls / ~1M triangles where it is thickest (mostly
+  shadows and full trees) — and 24 animals live in it (thin them?).
 - [ ] **Look**: the drift's light vs shadow look (Eldrin bright, brighter in Nythoria; a Nythorian shade, subtle in
   Nythoria, plain in daylight) — check in game.
 
