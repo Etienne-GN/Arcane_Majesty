@@ -423,7 +423,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         info.textContent = 'Saving the face…'; await saveTo(B?.alt?.layer === layer ? B.alt.name : null, null, { '@face': Object.keys(v).length ? v : null });
     }, 'Save the eyes, brows and mouth into this layer (every body that stacks it; Undo last save takes it back)');
     button(faceRow, 'Reset', () => { for (const f of Object.values(faceIn)) { f.inp.value = f.def; f.inp.oninput(); } }, "Back to the builder's places and sizes (then Apply)");
-    const hasFace = () => layer !== 'override' && ['common', 'v3_male'].includes(stackOf()[0]);   // (the human bodies' stacks)
+    const hasFace = () => layer !== 'override' && ['common', 'v3_male', 'v3_female'].includes(stackOf()[0]);   // (the human bodies' stacks)
     async function showFace() {
         faceH4.style.display = faceBox.style.display = hasFace() ? '' : 'none'; if (!hasFace() || !B) return;
         const F = (await readL(layer).catch(() => ({})))?.['@face'] ?? {};
