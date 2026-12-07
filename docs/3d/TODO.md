@@ -26,6 +26,23 @@ game-only lore gets `origin: "game"`.
   follow valleys, ≤ ~10–15% grade; data/scripts/world_layout.py + content/world/eldoria.js).
 - [ ] **Review item icons** (game/itemIcons.js) — every item's icon matches the item:
   - the fishing rod shows what looks like a wand (the user, 2026-12-06).
+- [ ] **After 0.59.0 (2026-12-06), still open:**
+  - The user tests 0.59.0 on the phone: the loading screen (no HUD / old buttons / plates, no creature attacking before
+    the world shows — checked headless on a reloaded save among the East Road's creatures), the Tear on the map, the
+    zoom levels. Thomas: fps on the Note 10+ (New Ravenspire, Duskmeet, the East Road, rain).
+  - The Tear on the map with a gamepad: the D-pad's ◀ ▶ and A while the Tear map is open (keys and touch work).
+  - The map: each place's own chart (stamps — the pale disc of trees and red creature dots round the East Road) is still
+    painted in-game over the baked land — bake it into the tiles (mapbake.js) or drop it; then nothing is painted in-game.
+  - Duskmeet's monolith: tree crowns between the camera and you on arrival (the Tear's camera-line check sees trunks only).
+  - Game-tick spots near the 12 ms budget (headless, noisy): the Summit approach (~14 ms), the Sylvan Sanctuary (~12).
+  - Rebake the map after any change to the land (`npm run bake-map`, world-geography step 5).
+- [ ] **Godot — later (the user, 2026-12-06: "godot project will be later")**: evaluate moving from Three.js +
+  Capacitor (WebView) to Godot 4. First measure on the phone (Chrome remote debugging over USB): CPU (JS) or GPU bound?
+  If the frame budget holds and the phone still drops under ~30 fps because of JS, a 2–3 day spike: the East Road built
+  in Godot from our data (regions JSON, packages/rules), fps compared on the Note 10+. Cost of a move: every code-built
+  model (v2 bodies, skin.js), the Sculptor / Library / Forge (web tools the user sculpts with on the phone), the shared
+  rules and server, the headless tools, CI. Godot gives for free: mesh LOD, visibility ranges, occlusion culling, native
+  code. What the perf work taught (docs/3d/PERF_BUDGET.md) applies in any engine.
 - [ ] **Aether Drift, what is left** — the story gate (Whisperer of Doubt done) and the restriction at the story
   places (the drift sets you down, no invisible wall) are in; NOT yet tested in play: flying to a closed story place
   (Fire Gate, Inferno Labyrinth) sets you down outside. A place built as you fly near it still costs one hitch
