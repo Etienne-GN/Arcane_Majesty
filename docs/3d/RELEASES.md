@@ -15,13 +15,21 @@
 - **No land editor** (the user, 2026-12-06: dropped — "it feels complicated"): the land is shaped by Claude from the
   user's screenshots and descriptions. The Sculptor stays: it lets the user fine-tune details that are hard to describe.
 
+## Since 0.59.4 — not in the plan, goes into the next tag
+Done after the plan was written, outside its milestones (added 2026-12-07, the user):
+- **Run animation** — both arms swing at a walk and a run, wider at a run; an arm holding something swings less
+  (the right arm used to barely move, even with empty hands).
+- **The male base is v3** — adult men take v3's shape; the old male kept as `base_male_v2` (a model exception before 0.71).
+- **Keyboard and mouse** — the MENU button, the class slot's strip, Left Alt to use it, T to cycle or choose
+  (from 0.62's list, done early).
+
 ## To 1.0
 
 | Version | Milestone | What is in it (from TODO.md / ROADMAP.md) |
 |---|---|---|
 | **0.60** | **The land** | Roads that wind through valleys with relief along them (TODO ★NEXT); every place's chart baked into the map, nothing painted in-game; the East Road made bigger (its whole roster inside); Duskmeet's arrival camera; the map rebaked |
 | **0.61** | **Trades** | Gathering, cooking, crafting, fishing, chests reviewed as a loop a player lives in (what you gather → what you make → what it is worth); shop prices and the economy balanced; item icons fixed (the fishing rod) |
-| **0.62** | **Controls** | The controller mapping screen (§1); the button mappings reviewed together; keyboard for the class slot; every menu with gamepad and touch; the Tear map with the D-pad |
+| **0.62** | **Controls** | The controller mapping screen (§1); the button mappings reviewed together; ~~keyboard for the class slot~~ (done, since 0.59.4); every menu with gamepad and touch; the Tear map with the D-pad |
 | **0.63** | **Phone performance** | The high preset within budget (the East Road's ~690 calls); the last place-build hitch; tick spots (Summit approach, Sanctuary); memory after a long flight; Thomas's Note 10+ and a mid-range phone measured. **Decides Godot**: if the phone is JS-bound below ~30 fps with the budget met → the 2–3 day Godot spike |
 | 0.64 | *Free slot* | |
 | **0.65** | **Act I as a player** | Played through on the phone, not headless: pacing, quests, dialogue, the journal's clarity, the Pack-Leader; the first ten minutes for someone new (what to do, where to go) |
