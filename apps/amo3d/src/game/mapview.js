@@ -62,6 +62,12 @@ export function createMapView({ stats, hud, quality = null }) {
 #worldmap .close { position: absolute; right: 8px; top: 6px; width: 40px; height: 40px; border-radius: 50%; border: 0; cursor: pointer; color: #f4d8b0; font: bold 16px Georgia, serif;
     background: radial-gradient(circle at 40% 35%, #b8342a, #6a1410); box-shadow: 0 2px 6px #000a; z-index: 2; }
 #worldmap .hint { flex: none; font-family: 'IM Fell English', Georgia, serif; font-style: italic; font-size: calc(14px * var(--ui, 1)); color: #d8c09a; padding: 6px 6px 0; }
+#worldmap .tear { display: none; align-items: center; gap: 8px; flex: 2; min-width: 0; }
+#worldmap.tearing .tear { display: flex; }
+#worldmap.tearing .bar > .norm { display: none; }
+#worldmap .tear .sel { flex: 1; min-width: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: 'IM Fell English', Georgia, serif; font-size: calc(16px * var(--ui, 1)); color: #cfe0ff; }
+#worldmap .tear button { min-width: calc(40px * var(--ui, 1)); border-color: #6a9aff88 !important; color: #dbe6ff !important; }
+#worldmap .tear button.go { background: #2a3a7a !important; padding-left: 16px; padding-right: 16px; }
 body.title-on #minimap { display: none; }
 @media (max-height: 480px) { #worldmap .frame { padding: 6px 8px; } #worldmap .bar { padding-bottom: 4px; } #worldmap h2 { font-size: calc(19px * var(--ui, 1)); } #worldmap .hint { display: none; } #worldmap .bar button { padding: 3px 9px; } }`;
     document.head.append(css);
@@ -77,10 +83,19 @@ body.title-on #minimap { display: none; }
     const title = document.createElement('h2');
     const wpLabel = document.createElement('span'); wpLabel.className = 'wp';
     const btn = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = e => { e.stopPropagation(); fn(); }; return b; };
-    const centreBtn = btn('Centre on me', () => { view.follow = true; view.zoom = Math.max(view.zoom, fitZoom() * 2.2); draw(); });
+    const centreBtn = btn('Centre on me', () => { view.follow = true; view.zoom = levelAt(Math.max(view.zoom, fitZoom() * 2.2)); draw(); });
     const fitBtn = btn('Whole map', () => { view.follow = false; view.zoom = fitZoom(); view.cx = view.cz = 0; draw(); });
+    const outBtn = btn('−', () => { zoomStep(-1); draw(); }), inBtn = btn('+', () => { zoomStep(1); draw(); });
     const clearBtn = btn('Clear waypoint', () => { setWaypoint(null); draw(); });
-    bar.append(title, wpLabel, clearBtn, centreBtn, fitBtn);
+    for (const b of [wpLabel, clearBtn, centreBtn, fitBtn]) b.classList.add('norm');   /* (− + stay: the Tear zooms too) */
+    // the Aetheric Tear on the map (2026-12-06, the user): ◀ ▶ through your attuned gates, Tear to go; at its higher tier
+    // (Spatial Attunement, or god mode) tap anywhere you have seen to set the target
+    const tearBar = document.createElement('div'); tearBar.className = 'tear';
+    const selLabel = document.createElement('span'); selLabel.className = 'sel';
+    const prevBtn = btn('◀', () => tearStep(-1)), nextBtn = btn('▶', () => tearStep(1)), goBtn = btn('Tear ✦', () => tearGo()), listBtn = btn('List', () => { const T = tearMode; closeTear(); T?.onList?.(); });
+    goBtn.className = 'go';
+    tearBar.append(prevBtn, selLabel, nextBtn, goBtn, listBtn);
+    bar.append(title, tearBar, wpLabel, clearBtn, centreBtn, fitBtn, outBtn, inBtn);
     const stage = document.createElement('div'); stage.className = 'stage';
     const big = document.createElement('canvas'); stage.append(big);
     const close = document.createElement('button'); close.className = 'close'; close.textContent = '✕'; close.onclick = () => toggle();
@@ -90,7 +105,7 @@ body.title-on #minimap { display: none; }
     overlay.addEventListener('pointerdown', e => { if (e.target === overlay) toggle(); });
     document.body.append(overlay);
 
-    let drawRaf = 0, art = null, fog = null, mapRef = null, mapId = null, open = false, lastPlayer = null;
+    let drawRaf = 0, art = null, fog = null, mapRef = null, mapId = null, open = false, lastPlayer = null, tearMode = null;
     const view = { cx: 0, cz: 0, zoom: 1, follow: false };
 
     // ---- the baked chart (public/map/<id>/, made by tools/bake_map.mjs): image tiles, only drawn — never painted here ----
@@ -404,6 +419,17 @@ body.title-on #minimap { display: none; }
 
     // ---- the world map ----
     const maxZoom = () => Math.max(fitZoom() * 12, 8);   // down to street level (8 px a metre)
+    // A baked world's map has fixed zoom levels (2026-11-21, the user: "static zoom levels, pre-generated — it does not have
+    // to render in-game"): the whole map, then ¼ ½ 1 2 px a metre, drawn from the baked ⅛ ½ 1 px/m images; wheel, pinch
+    // and − + step between them. A map without baked tiles (a region, an interior) zooms freely.
+    const levels = () => art?.baked ? [fitZoom(), ...[0.25, 0.5, 1, 2].filter(v => v > fitZoom() * 1.3)] : null;
+    function zoomStep(d) {
+        const L = levels(); view.zoom ||= fitZoom();
+        if (!L) { view.zoom = Math.max(fitZoom() * 0.8, Math.min(maxZoom(), view.zoom * (d > 0 ? 1.6 : 1 / 1.6))); return; }
+        let i = L.reduce((b, v, k) => Math.abs(Math.log(v / view.zoom)) < Math.abs(Math.log(L[b] / view.zoom)) ? k : b, 0);
+        i = Math.max(0, Math.min(L.length - 1, i + d)); view.zoom = L[i];
+    }
+    const levelAt = want => { const L = levels(); return L ? L.reduce((b, v) => Math.abs(Math.log(v / want)) < Math.abs(Math.log(b / want)) ? v : b, L[0]) : want; };
     const fitZoom = () => { const r = stage.getBoundingClientRect(); return Math.min(r.width, r.height) / (art.half * 2) * 0.96; };
     function draw() {
         if (!art || !open) return;
@@ -417,7 +443,7 @@ body.title-on #minimap { display: none; }
         const scr = (x, zz) => [W / 2 + (x - view.cx) * z, Hh / 2 + (zz - view.cz) * z];
         g.fillStyle = `rgb(${PARCH.join(',')})`; g.fillRect(0, 0, W, Hh);
         const [x0, y0] = scr(-half, -half);
-        if (art.baked) { g.imageSmoothingEnabled = z < 1.5; const [wx0, wz0] = [view.cx - W / 2 / z, view.cz - Hh / 2 / z]; drawBaked(g, scr, z, wx0, wz0, wx0 + W / z, wz0 + Hh / z); if (z > 0.6) drawDetail(g, scr, z, wx0, wz0, wx0 + W / z, wz0 + Hh / z); }
+        if (art.baked) { g.imageSmoothingEnabled = z < 1.5; const [wx0, wz0] = [view.cx - W / 2 / z, view.cz - Hh / 2 / z]; drawBaked(g, scr, z, wx0, wz0, wx0 + W / z, wz0 + Hh / z); }   /* (only the baked images: nothing painted in-game) */
         else { g.imageSmoothingEnabled = z < PX_PER_M * 1.5; g.drawImage(art.canvas, x0, y0, half * 2 * z, half * 2 * z); }
         if (art.baked) { /* (the baked tiles carry the detail) */ }
         else if (z > 0.35 && art.half > 400) {   // zoomed in on a world: the land in detail where you look (painted a few cells a frame)
@@ -455,6 +481,15 @@ body.title-on #minimap { display: none; }
         }
         const w = waypoint();
         if (w) { const [sx, sy] = scr(w.x, w.z); icon(g, 'pin', sx, sy - 6, 12); }
+        if (tearMode) {   // the Tear's choices: every attuned gate on this map a blue ring, the chosen one bright; a free target a cross
+            const T = tearMode, pulse = 0.6 + Math.sin(performance.now() / 260) * 0.25;
+            T.points.forEach((p, i) => { if (!p.here) return; const [sx, sy] = scr(p.x, p.z), on = !T.target && i === T.idx;
+                g.strokeStyle = on ? `rgba(120,170,255,${pulse})` : 'rgba(90,130,230,0.55)'; g.lineWidth = on ? 3 : 2;
+                g.beginPath(); g.arc(sx, sy, on ? 13 : 8, 0, Math.PI * 2); g.stroke(); if (on) { g.beginPath(); g.arc(sx, sy, 20, 0, Math.PI * 2); g.stroke(); } });
+            if (T.target) { const [sx, sy] = scr(T.target.x, T.target.z); g.strokeStyle = `rgba(140,180,255,${pulse + 0.2})`; g.lineWidth = 2.5;
+                g.beginPath(); g.arc(sx, sy, 12, 0, Math.PI * 2); g.moveTo(sx - 20, sy); g.lineTo(sx - 6, sy); g.moveTo(sx + 6, sy); g.lineTo(sx + 20, sy); g.moveTo(sx, sy - 20); g.lineTo(sx, sy - 6); g.moveTo(sx, sy + 6); g.lineTo(sx, sy + 20); g.stroke(); }
+            cancelAnimationFrame(drawRaf); drawRaf = requestAnimationFrame(draw);   /* (the ring pulses) */
+        }
         if (lastPlayer) { const [px, py] = scr(lastPlayer.pos.x, lastPlayer.pos.z); arrow(g, px, py, facingAngle(lastPlayer.facing), 12); }
         compass(g, W - 52, Hh - 56, 34);
         scaleBar(g, 18, Hh - 22, z);
@@ -486,8 +521,9 @@ body.title-on #minimap { display: none; }
             const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
             p.x = e.clientX; p.y = e.clientY;
             const d2 = Math.hypot(...(([q, w]) => [q.x - w.x, q.y - w.y])([...ptrs.values()]));
-            if (pinch) { view.zoom = Math.max(fitZoom() * 0.8, Math.min(maxZoom(), view.zoom * d2 / pinch)); draw(); }
-            pinch = d2; void d; moved += 10; return;
+            if (levels()) { if (!pinch) pinch = d2; else if (d2 / pinch > 1.35 || d2 / pinch < 0.74) { zoomStep(d2 > pinch ? 1 : -1); pinch = d2; draw(); } }   /* (fixed levels: a pinch steps) */
+            else { if (pinch) { view.zoom = Math.max(fitZoom() * 0.8, Math.min(maxZoom(), view.zoom * d2 / pinch)); draw(); } pinch = d2; }
+            void d; moved += 10; return;
         }
         const dx = e.clientX - p.x, dy = e.clientY - p.y; moved += Math.abs(dx) + Math.abs(dy);
         p.x = e.clientX; p.y = e.clientY;
@@ -499,6 +535,14 @@ body.title-on #minimap { display: none; }
         // A tap: the nearest mark within reach becomes the waypoint (tap the waypoint again to clear it).
         const r = stage.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
         const wx = view.cx + (mx - r.width / 2) / view.zoom, wz = view.cz + (my - r.height / 2) / view.zoom;
+        if (tearMode) {   // the Tear: a gate's ring picks it; at the higher tier, anywhere you have seen is the target
+            const T = tearMode, i = T.points.findIndex(p => p.here && Math.hypot((p.x - wx) * view.zoom, (p.z - wz) * view.zoom) < 26);
+            if (i >= 0) tearSelect(i);
+            else if (!T.free) hud.message('Choose an attuned gate — ◀ ▶ or tap its ring');
+            else if (!seenAt(wx, wz)) hud.message('The Tear needs ground you have seen');
+            else { T.target = { x: wx, z: wz }; selLabel.textContent = '✛ A spot of your choosing'; draw(); }
+            return;
+        }
         const w = waypoint();
         if (w && Math.hypot((w.x - wx) * view.zoom, (w.z - wz) * view.zoom) < 22) { setWaypoint(null); draw(); return; }
         let best = null, bd = 26;
@@ -508,18 +552,48 @@ body.title-on #minimap { display: none; }
         draw();
     });
     stage.addEventListener('pointercancel', e => { ptrs.delete(e.pointerId); pinch = null; });
-    stage.addEventListener('wheel', e => { e.preventDefault(); view.zoom = Math.max(fitZoom() * 0.8, Math.min(maxZoom(), view.zoom * (e.deltaY > 0 ? 0.88 : 1.14))); draw(); }, { passive: false });
+    let wheelT = 0;
+    stage.addEventListener('wheel', e => { e.preventDefault(); if (levels()) { const now = performance.now(); if (now - wheelT < 180) return; wheelT = now; zoomStep(e.deltaY > 0 ? -1 : 1); } else view.zoom = Math.max(fitZoom() * 0.8, Math.min(maxZoom(), view.zoom * (e.deltaY > 0 ? 0.88 : 1.14))); draw(); }, { passive: false });
 
+    function tearSelect(i) {
+        const T = tearMode; if (!T?.points.length) return;
+        T.idx = (i + T.points.length) % T.points.length; T.target = null;
+        const p = T.points[T.idx];
+        selLabel.textContent = `✦ ${p.label}${p.here || p.label.includes(p.where ?? '(') ? '' : ` (${p.where ?? 'elsewhere'})`}`;
+        if (p.here) { view.follow = false; view.cx = p.x; view.cz = p.z; view.zoom = levelAt(Math.max(view.zoom || 0, fitZoom() * 2.2)); }
+        draw();
+    }
+    const tearStep = d => { if (tearMode?.points.length) tearSelect(tearMode.target ? tearMode.idx : tearMode.idx + d); };
+    function tearGo() {
+        const T = tearMode; if (!T) return;
+        const pick = T.target ? { free: true, x: T.target.x, z: T.target.z, label: 'A spot of your choosing' } : T.points[T.idx];
+        if (!pick) return hud.message(T.free ? 'Tap the map where to tear' : 'No attuned gate yet');
+        closeTear(); T.onPick(pick);
+    }
+    function closeTear() { tearMode = null; overlay.classList.remove('tearing'); title.textContent = mapRef?.name ?? title.textContent; if (open) toggle(); }
+    // openTear({ title, points: [{ label, x, z, here, where }…], free, onPick(pick), onList }) → false when there is no map here
+    function openTear(o) {
+        if (!art) return false;
+        tearMode = { ...o, idx: 0, target: null };
+        overlay.classList.add('tearing'); title.textContent = o.title;
+        if (!open) toggle();
+        const here = o.points.findIndex(p => p.here);
+        if (o.points.length) tearSelect(Math.max(0, here)); else { selLabel.textContent = o.free ? 'Tap the map where to tear' : 'No attuned gate yet'; view.follow = true; draw(); }
+        return true;
+    }
     function toggle() {
         if (!art) return hud.message('No map indoors');
+        if (open && tearMode) { tearMode = null; overlay.classList.remove('tearing'); title.textContent = mapRef?.name ?? title.textContent; }   /* (closing: the Tear is called off) */
         open = !open;
         overlay.classList.toggle('open', open);
-        if (open) { if (!view.zoom && art) { view.follow = true; requestAnimationFrame(() => { view.zoom = fitZoom() * 2.6; draw(); }); } else requestAnimationFrame(draw); }
+        if (open) { if (!view.zoom && art) { view.follow = true; requestAnimationFrame(() => { view.zoom = levelAt(fitZoom() * 2.6); draw(); }); } else requestAnimationFrame(draw); }
     }
     addEventListener('keydown', e => {
-        if (e.code === 'KeyM') toggle();
+        if (open && tearMode && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) { e.preventDefault(); tearStep(e.code === 'ArrowLeft' ? -1 : 1); }
+        else if (open && tearMode && e.code === 'Enter') tearGo();
+        else if (e.code === 'KeyM') toggle();
         else if (open && e.code === 'Escape') toggle();
     });
     addEventListener('resize', () => { if (open) draw(); });
-    return { setMap, update, toggle, get open() { return open; }, get waypoint() { return waypoint(); } };
+    return { setMap, update, toggle, openTear, tearStep, tearGo, get tearing() { return !!tearMode; }, get open() { return open; }, get waypoint() { return waypoint(); } };
 }

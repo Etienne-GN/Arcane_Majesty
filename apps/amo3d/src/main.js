@@ -650,7 +650,7 @@ const scent = createScent({ stats, getMap: () => world.current, getPlayer: () =>
 questHooks.power = id => id === 'aetheric_tear' ? travel?.tear() : sight.use();   /* the Tear and the Sight, cast as spells (player.js tryCast) */
 const sight = createSight({ stats, hud, getMap: () => world.current, getPlayer: () => player.state });   // Aether Sight, the active use (L)
 travel = createTravel({
-    stats, hud, world, player,
+    stats, hud, world, player, mapView,
     warpOut: go => teleport.out(world.current.scene, go), warpIn: () => teleport.arrive(world.current.scene),   // (the teleport's light: content/game/teleport.js) onAttune: id => quests.onAttune(id), interiors: Object.keys(interiorBuilders),
     allGates: () => [
         ...(world.maps.eldoria?.stamps?.find(st => st.id === 'outdoor')?.map.gates ?? world.maps.outdoor?.gates ?? []).map(g => ({ ...g, map: 'outdoor' })),

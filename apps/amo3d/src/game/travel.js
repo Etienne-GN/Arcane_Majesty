@@ -61,7 +61,7 @@ export function buildMonolith(scene, gate, y) {
     };
 }
 
-export function createTravel({ stats, hud, world, player, allGates, onAttune, interiors = [], warpOut = null, warpIn = null }) {
+export function createTravel({ stats, hud, world, player, allGates, onAttune, interiors = [], warpOut = null, warpIn = null, mapView = null }) {
     const css = document.createElement('style');
     css.textContent = `
 #travel { position: fixed; inset: 0; z-index: 9; display: none; place-items: center; background: #04060ccc; font-family: Georgia, serif; color: #e6ecff; }
@@ -123,6 +123,11 @@ export function createTravel({ stats, hud, world, player, allGates, onAttune, in
     // (2026-11-27) a teleport: the light takes you (warpOut, ~1.3 s), the black holds while the gate's land is built,
     // and the light brings you back out (warpIn) once it is ready
     function arrive(g) {
+        if (g.free) {   // the Tear's higher tier: a spot on this map, not a gate (no respawn point set there)
+            const id = world.id, go = () => world.go(id, null, null, { x: g.x, z: g.z, facing: player.state.facing ?? 0 }, () => { warpIn?.(); hud.banner('The rift lets you go'); });
+            if (warpOut && !world.busy) warpOut(go); else go();
+            return;
+        }
         const go = () => world.go(g.map ?? 'outdoor', `gate:${g.id}`, () => {
             stats.respawnPoint = { map: g.map ?? 'outdoor', spawn: `gate:${g.id}`, label: g.label };
         }, null, () => { warpIn?.(); hud.banner(`Arrived: ${g.label}`); });
@@ -148,13 +153,21 @@ export function createTravel({ stats, hud, world, player, allGates, onAttune, in
         if (!force && api.beforeTear?.()) return;   // inside a thin place: the crossing Tear's offer first (game/crossing.js)
         if (tearCd > 0 && !settings.god) return hud.message(`Aetheric Tear on cooldown (${Math.ceil(tearCd)}s)`);
         const { pct, cd } = tearRules();
-        const cost = Math.floor(stats.maxMana * pct);
-        if (stats.manaExhausted || stats.mana < cost) return hud.message(`Not enough mana for the Aetheric Tear (${Math.round(pct * 100)}% needed)`);
+        const cost = settings.god ? 0 : Math.floor(stats.maxMana * pct);   /* (god mode: free) */
+        if (!settings.god && (stats.manaExhausted || stats.mana < cost)) return hud.message(`Not enough mana for the Aetheric Tear (${Math.round(pct * 100)}% needed)`);
         if (!stats.attunedGates.length && !settings.god) return hud.message('No attuned rift gates — touch a monolith first');
-        show('AETHERIC TEAR', `Tear the world open to an attuned gate — ${cost} mana.`, null, g => {
-            channel = { t: 0, g, cost, cd };
-            hud.message('The air splits…');
-        });
+        const pick = g => { channel = { t: 0, g, cost, cd }; hud.message('The air splits…'); };
+        const list = () => show('AETHERIC TEAR', `Tear the world open to an attuned gate — ${cost} mana.`, null, pick);
+        // (2026-12-06, the user) on the map: ◀ ▶ through the attuned gates; the higher tier (the Spatial Attunement mastery —
+        // "freely target any explored location on the world map" — or god mode) taps anywhere seen. Indoors, the list.
+        const cur = world.current, free = !!stats.masteries?.spatial_attunement || !!settings.god;
+        const WHERE = { nythoria: 'Nythoria' };
+        const points = gates().filter(g => stats.attunedGates.includes(g.id) || settings.god).map(g => {
+            const st = cur?.stamps?.find(s => s.id === g.map);   /* (a place not built yet: its gate from the stamp's offset) */
+            const sp = cur?.spawns?.[`${g.map}:gate:${g.id}`] ?? (g.map === world.id ? cur?.spawns?.[`gate:${g.id}`] : null) ?? (st ? { x: g.x + st.ox, z: g.z + st.oz } : null);
+            return { ...g, here: !!sp, x: sp?.x, z: sp?.z, where: WHERE[g.map] ?? (sp ? null : 'another map') };
+        }).sort((a, b) => (b.here ? 1 : 0) - (a.here ? 1 : 0));
+        if (!mapView?.openTear?.({ title: `Aetheric Tear · ${cost} mana`, points, free, onPick: pick, onList: list })) list();
     }
 
     function update(dt, fx) {

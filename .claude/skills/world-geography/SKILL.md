@@ -91,4 +91,7 @@ Coordinates: x east, z south (north is −z); metres; 1 DB unit = 5.5 m; world ~
    under the CPU cap — no TRIS / CALLS / MESH / TICK flag. A new place's ground in 64 m chunks (buildRegion does it;
    a hand-built map must too), flat colours so it merges, people through createVillagers / townsfolk (distance LODs),
    trees as many on every preset (low-poly on low). Before a release: the whole world, `--q low`, no flag.
-5. Send the user the sheet; commit with the attribution lines; tag a release when it is a playable step.
+5. **Rebake the world map** after ANY change to the land (relief, rivers, roads, coast, a place moved or added): the map
+   shows only pre-rendered static zoom levels (`public/map/eldoria/`, src/game/mapbake.js), never painted in-game —
+   `cd apps/amo3d && npm run bake-map` (dev server up, under the CPU cap; ~7 min+), and commit the new tiles with the change.
+6. Send the user the sheet; commit with the attribution lines; tag a release when it is a playable step.
