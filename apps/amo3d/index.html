@@ -17,7 +17,7 @@
         canvas:active { cursor: grabbing; }
         .hud { position: fixed; pointer-events: none; color: #eee6d2; text-shadow: 0 1px 3px #000c; }
         /* While the game loads: nothing of the HUD, just the logo on the dark (the title screen takes over when ready). */
-        body:not(.booted) .hud, body:not(.booted) #hotbar, body:not(.booted) #skills, body:not(.booted) #touch { display: none !important; }
+        body:not(.booted) .hud, body:not(.booted) #hotbar, body:not(.booted) #skills, body:not(.booted) #touch, body:not(.booted) #hands { display: none !important; }
         #boot { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: #07060b; transition: opacity .7s ease; }
         #boot img { width: min(52vh, 70vw); opacity: .9; animation: bootGlow 2.4s ease-in-out infinite; filter: drop-shadow(0 0 18px #c9a2ff55); }
         @keyframes bootGlow { 50% { opacity: .55; filter: drop-shadow(0 0 32px #c9a2ffaa); } }

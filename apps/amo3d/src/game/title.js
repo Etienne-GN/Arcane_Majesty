@@ -76,7 +76,7 @@ const CSS = `
 #titlescreen .ember { position: absolute; bottom: -10px; width: 3px; height: 3px; border-radius: 50%; background: #ffb060; box-shadow: 0 0 6px #ff8a2a;
     animation: rise linear forwards; }
 @keyframes rise { to { transform: translate(var(--dx), -105vh); opacity: 0; } }
-body.title-on .hud, body.title-on #hotbar, body.title-on #skills, body.title-on #touch, body.title-on #floaters { display: none !important; }`;
+body.title-on .hud, body.title-on #hotbar, body.title-on #skills, body.title-on #touch, body.title-on #hands, body.title-on #floaters { display: none !important; }`;
 
 // coverShot(time, outPos, outLook) → true: the open world's shot (the Eldoria's Prophecy cover — the Citadel over the gorge).
 export function createTitle({ camera, hasSave, quality, onStart, onNewGame, onQuality, onOptions, onSlots, continueLabel = 'CONTINUE', coverShot = null, ready = null }) {
