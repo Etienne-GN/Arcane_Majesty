@@ -25,13 +25,14 @@ const sym = (th, amp, wd) => [{ th, amp, wd }, { th: -th, amp, wd }];
 // own surface, and extra pieces (coat tails, a collar…) added before the mesh is built. Used by the dressed cast (eldrin.js).
 // The layers a body takes: its sex, its age (from the look's body preset), and the character's override
 const shapeOf = ctx => { const s2 = ctx.look?.body?.shape; return typeof s2 === 'string' && /^[a-z][a-z0-9_]{1,39}$/.test(s2) ? s2 : null; };   // (a body clone — a fat man, a skinny man… — its own layer on top: 2026-12-02)
-// The male base is v3's since 2026-12-07 (the user: "the male base v3 becomes the real male base model; keep the current
-// one as v2"): an adult man takes v3's shape (models/v3/body.js's changes, carried here — head, face, shoulders, forearms,
-// torso, legs, the short cut) and v3's layer (v3_male: seeded from common + male, then sculpted). The old male stays as
-// 'base_male_v2' (ctx.maleV2); boys and old men keep v2's body (their layers were sculpted on it).
-export const isV3 = (ctx, sex) => sex !== 'female' && !ctx.maleV2 && !/child|elder/.test(ctx.look?.body?.preset ?? '');
+// The bases are v3's since 2026-12-07 (the user: "make female v3 the real female model, and the current female, female
+// v2, like we did with the male"): an adult takes v3's shape (models/v3/body.js's changes, carried here — head, face,
+// shoulders, forearms, torso, legs, the short cut) and v3's layer (v3_male / v3_female, seeded from the v2 layers, then
+// sculpted). The old bodies stay as 'base_male_v2' / 'base_female_v2' (ctx.maleV2 / ctx.femaleV2); children and elders
+// keep v2's body (their layers were sculpted on it).
+export const isV3 = (ctx, sex) => !(sex === 'female' ? ctx.femaleV2 : ctx.maleV2) && !/child|elder/.test(ctx.look?.body?.preset ?? '');   /* (2026-12-07: the female is v3's too — the old one kept as base_female_v2) */
 export function layerNames(ctx, sex) {   // the stack by name: ['common', 'male' | 'female', the age layer if any, the body clone's shape if any]
-    if (isV3(ctx, sex)) return ['v3_male', shapeOf(ctx)].filter(Boolean);
+    if (isV3(ctx, sex)) return [sex === 'female' ? 'v3_female' : 'v3_male', shapeOf(ctx)].filter(Boolean);
     const preset = ctx.look?.body?.preset ?? '', F = sex === 'female';
     const age = /child/.test(preset) ? (F ? 'girl' : 'boy') : /elder/.test(preset) ? (F ? 'old_woman' : 'old_man') : null;
     return ['common', F ? 'female' : 'male', age, shapeOf(ctx)].filter(Boolean);
@@ -423,7 +424,7 @@ function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair 
     ], { seg: 4, cap: true });
     // ears (flat, against the head); the eyes and brows follow below
     for (const s of [-1, 1]) {
-        if (!F || BALD) {   // the ear (2026-11-23: "improve the ears"): a C-shaped shell behind the jaw, from the brow's height to the
+        if (!F || BALD || v3) {   /* (v3: hers with the hair on too — 2026-12-07) */   // the ear (2026-11-23: "improve the ears"): a C-shaped shell behind the jaw, from the brow's height to the
             // nose's bottom, standing out more at the back — a rim (the helix) round a darker hollow (the concha), the lobe
             // below, and a wall behind joining it to the head. Points (y, z, x) head-local, from the front-top round the back.
             const O = [[0.196, 0.002, 0.091], [0.205, -0.014, 0.102], [0.198, -0.031, 0.113], [0.177, -0.039, 0.117], [0.153, -0.034, 0.112], [0.135, -0.021, 0.103], [0.13, -0.011, 0.097], [0.137, -0.003, 0.092], [0.158, 0.004, 0.089]];
@@ -471,8 +472,8 @@ function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair 
     const HL = F ? 0.25 : v3 ? 0.248 : 0.262;   // the hairline's height in front: every hair ring's front rises to it (the forehead and brows show)
     const front = (y, last) => th => { const c = Math.cos(th); return c > 0 ? Math.pow(c, 0.8) * Math.max(0, HL - y) * (F || !v3 ? 1 : 1 - 0.3 * Math.exp(-((th / 0.22) ** 2))) : last ? c * (F ? 0 : 0.05) : 0; };
     const earLift = (y, last) => th => (!F && last ? (v3 ? Math.pow(Math.abs(Math.sin(th)), 2) * 0.06 : Math.pow(Math.abs(Math.sin(th)), 6) * 0.055) : 0);   // the male's cut clears the ears
-    if (!BALD) sk.loft(HR.map(([y, w, df, db, tufts = []], i) => ({ c: V(head, 0, y * hk, 0.0), shape: profile((w + 0.01) * hk, (df + 0.006) * hk, (db + 0.012) * hk, tufts.map(t => ({ ...t, amp: t.amp * hk }))), w: [[head, 1]], col: HAIR, dy: (th => (front(y, i === HR.length - 1)(th) + earLift(y, i === HR.length - 1)(th)) * hk) })), { seg: v3 ? 9 : 12, mat: 'double', capStart: true });   /* (v3 male: tufts, 9 sides — bigger facets, as the reference's) */
-    if (v3 && !BALD) {   // (v3, after the reference) sideburns before the ears; the nape cut in points
+    if (!BALD) sk.loft(HR.map(([y, w, df, db, tufts = []], i) => ({ c: V(head, 0, y * hk, 0.0), shape: profile((w + 0.01) * hk, (df + 0.006) * hk, (db + 0.012) * hk, tufts.map(t => ({ ...t, amp: t.amp * hk }))), w: [[head, 1]], col: HAIR, dy: (th => (front(y, i === HR.length - 1)(th) + earLift(y, i === HR.length - 1)(th)) * hk) })), { seg: F ? 12 : v3 ? 9 : 12, mat: 'double', capStart: true });   /* (v3 male: tufts, 9 sides — bigger facets, as the reference's; her hair keeps 12) */
+    if (v3 && !F && !BALD) {   // (v3, after the reference) the male's sideburns before the ears; the nape cut in points
         const P = (x, y, z) => ({ p: V(head, x * hk, y * hk, z * hk), w: [[head, 1]] });
         for (const s of [1, -1]) {
             const c = V(head, 0, 0.18 * hk, 0.0);
@@ -495,7 +496,7 @@ function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair 
     if (F && !BALD) for (const s of [-1, 1]) {   // a centre parting; strands down each side of the face to the jaw, over the ears
         sk.loft([
             { c: V(head, s * 0.07 * hk, 0.25 * hk, 0.055 * hk), rx: 0.03 * hk, rz: 0.018, w: [[head, 1]], col: HAIR },
-            { c: V(head, s * 0.09 * hk, 0.17 * hk, 0.03 * hk), rx: 0.022 * hk, rz: 0.03, w: [[head, 1]], col: HAIR },
+            { c: V(head, s * 0.09 * hk, 0.17 * hk, (v3 ? 0.05 : 0.03) * hk), rx: 0.022 * hk, rz: v3 ? 0.02 : 0.03, w: [[head, 1]], col: HAIR },
             { c: V(head, s * 0.085 * hk, 0.08 * hk, 0.02 * hk), rx: 0.016 * hk, rz: 0.022, w: [[head, 1]], col: HAIR },
             { c: V(head, s * 0.078 * hk, 0.04 * hk, 0.02 * hk), rx: 0.004, rz: 0.006, w: [[head, 1]], col: HAIR },
         ], { seg: 5, cap: true });
