@@ -185,14 +185,15 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             const mt = o.material;
             // plain, unlit-free pieces (a colour, no texture, no glow): coloured per vertex and merged per 64 m block, whatever
             // their colour — a forest of trees each its own green becomes a few meshes
-            const plain = mt.isMeshStandardMaterial && !mt.map && !(mt.emissive && mt.emissive.getHex() && mt.emissiveIntensity > 0);
+            const plain = (mt.isMeshStandardMaterial || mt.isMeshLambertMaterial) && !mt.map && !(mt.emissive && mt.emissive.getHex() && mt.emissiveIntensity > 0);   /* (2026-12-06: Lambert too — the low preset's flat colours; New Ravenspire on low was 9 city-wide meshes, 300k triangles drawn whole) */
             if (plain) {
                 const c = new THREE.Vector3(); o.getWorldPosition(c);
                 const key = 'plain|' + mt.flatShading + '|' + mt.side + '|' + (mt.userData.shapeClip ? 'clip' : '') + '|' + Math.floor(c.x / 64) + ',' + Math.floor(c.z / 64);   // (pieces cut to the place's outline merge only with each other)
                 (groups.get(key) ?? groups.set(key, []).get(key)).push(o); return;
             }
             const look = mt.isShaderMaterial ? mt.uuid : [mt.type, mt.color?.getHexString(), mt.emissive?.getHexString(), mt.emissiveIntensity, mt.vertexColors, mt.flatShading, mt.side, mt.map?.uuid, mt.roughness, mt.metalness].join('/');   // same look, whatever the object
-            const key = look + '|' + Object.keys(o.geometry.attributes).sort().join(',') + '|' + (o.geometry.index ? 'i' : 'n');
+            const c2 = new THREE.Vector3(); o.getWorldPosition(c2);   // (and by 128 m block: what is behind you or past the fog is not drawn)
+            const key = look + '|' + Object.keys(o.geometry.attributes).sort().join(',') + '|' + (o.geometry.index ? 'i' : 'n') + '|' + Math.floor(c2.x / 128) + ',' + Math.floor(c2.z / 128);
             (groups.get(key) ?? groups.set(key, []).get(key)).push(o);
         });
         const plainMats = new Map();
@@ -462,7 +463,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
     // Far trees (tiles two or three away): one coarse crown each, no trunk, no shadow — a tenth of the triangles.
     // Middle trees (the eight tiles round yours): a single crown, a third of the triangles; full detail only on your own tile.
-    const MID = { pine: mergeGeometries([new THREE.ConeGeometry(1.5, 2.6, 6).translate(0, 2.6, 0), new THREE.ConeGeometry(1.0, 2.2, 6).translate(0, 4.0, 0)].map(g => { g.deleteAttribute('uv'); return g; })), broad: (() => { const g = new THREE.IcosahedronGeometry(2.0, 1).translate(0, 3.7, 0); g.deleteAttribute('uv'); return g; })(), birch: (() => { const g = new THREE.IcosahedronGeometry(1.5, 1).scale(1, 1.4, 1).translate(0, 4.0, 0); g.deleteAttribute('uv'); return g; })() };
+    const { MID } = treeLods();   /* (shared with the regions' low-poly trees: models/flora.js — the forest-edge sampling below knows them by it) */
     const CHEAP = { pine: new THREE.ConeGeometry(1.5, 5.0, 5).translate(0, 3.0, 0), broad: new THREE.IcosahedronGeometry(2.0, 0).translate(0, 3.7, 0),
         palm: mergeGeometries([new THREE.CylinderGeometry(0.14, 0.2, 7, 4).translate(0, 3.5, 0), new THREE.ConeGeometry(2.6, 1.1, 6).rotateX(Math.PI).translate(0, 7.3, 0)].map(g => g.index ? g.toNonIndexed() : g)) };   // (far palms: a thin trunk under a flat spray, not a ball)
     const { LO, LO_TRUNK } = treeLods();   /* (the low-poly trees: models/flora.js) */

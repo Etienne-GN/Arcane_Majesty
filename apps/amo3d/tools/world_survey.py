@@ -27,7 +27,7 @@ else:
 views = [('S', 0, 1), ('W', -1, 0), ('N', 0, -1), ('E', 1, 0)]
 steps = [["nav", "http://localhost:5190/?new=1"], ["wait", 3500], ["eval", "window.__poc.title.start?.()"], ["wait", 4000],
          ["eval", f"(()=>{{const P=window.__poc;P.enterMap('eldoria','start');document.body.classList.add('booted');document.getElementById('boot')?.remove();window._spot={where};return 'spot '+JSON.stringify(window._spot)}})()"]]
-place = "(ax,az,yaw,pitch,dist)=>{const P=window.__poc,M=P.map;P.player.pos.set(ax,M.heightAt(ax,az),az);P.cam.firstPerson=false;P.cam.yaw=yaw;P.cam.pitch=pitch;P.cam.dist=dist;for(let i=0;i<40;i++)P.advance(0.1);}"
+place = "(ax,az,yaw,pitch,dist)=>{const P=window.__poc,M=P.map;P.player.pos.set(ax,M.heightAt(ax,az),az);P.cam.firstPerson=false;P.cam.yaw=yaw;P.cam.pitch=pitch;P.cam.dist=dist;for(let i=0;i<600;i++){P.advance(0.1);const q=M.streamStats?.();if(i>=40&&(!q||(q.queue===0&&!q.placesPending)))break;}const g=M.groundAt?.(ax,az,M.heightAt(ax,az)+50);if(g!=null)P.player.pos.y=g;P.advance(0.05);}"
 for name, dx, dz in views:
     steps.append(["eval", f"(()=>{{const s=window._spot,ax=s.x+{dx}*{radius},az=s.z+{dz}*{radius};({place})(ax,az,Math.atan2({dx},{dz}),0.12,22);return '{name}'}})()"])
     steps += [["wait", 1200], ["shot", f"{tag}_{name}"]]

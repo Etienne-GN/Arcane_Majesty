@@ -119,11 +119,16 @@ export function buildRegion(def, { quality = { foliage: 1, shadows: true, shadow
     // ---------- terrain ----------
     const heightAt = shape ? shape(regionHeight(def)) : regionHeight(def);
 
-    const SIZE = half * 2, SEG = Math.round(SIZE / 1.2);
-    const tGeo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG).rotateX(-Math.PI / 2);
-    const tp = tGeo.attributes.position, colors = new Float32Array(tp.count * 3);
+    // (2026-12-06) the ground in 64 m chunks — one 410 m sheet at 1.2 m (New Ravenspire: 277k triangles) was drawn whole
+    // wherever you looked; chunks behind you or past the fog are not drawn — and on the low
+    // preset a 1.8 m grid
+    const SIZE = half * 2, CELL = (quality.treeDetail ?? 2) === 0 ? 1.8 : 1.2, NCH = Math.max(1, Math.round(SIZE / 64)), CH = SIZE / NCH, CSEG = Math.max(4, Math.round(CH / CELL));
+    const terrainMat = flat(0xffffff, { vertexColors: true });
     const cA = new THREE.Color(P.grassA ?? '#4d7a35'), cB = new THREE.Color(P.grassB ?? '#7aa04a'), cDirt = new THREE.Color(P.dirt ?? '#6e5a3c'),
         cRock = new THREE.Color(P.rock ?? '#77726b'), cRoad = new THREE.Color(P.road ?? '#9a8466'), cPaved = new THREE.Color(P.paved ?? '#a8a49a'), cSand = new THREE.Color(P.shore ?? '#8a7a5a'), col = new THREE.Color(), cSnow = P.snow ? new THREE.Color(P.snow) : null;
+    for (let cj = 0; cj < NCH; cj++) for (let ci = 0; ci < NCH; ci++) {
+    const tGeo = new THREE.PlaneGeometry(CH, CH, CSEG, CSEG).rotateX(-Math.PI / 2).translate(-half + (ci + 0.5) * CH, 0, -half + (cj + 0.5) * CH);
+    const tp = tGeo.attributes.position, colors = new Float32Array(tp.count * 3);
     for (let i = 0; i < tp.count; i++) {
         const x = tp.getX(i), z = tp.getZ(i), h = heightAt(x, z);
         tp.setY(i, h);
@@ -140,9 +145,10 @@ export function buildRegion(def, { quality = { foliage: 1, shadows: true, shadow
     }
     tGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     tGeo.computeVertexNormals();
-    const terrain = new THREE.Mesh(tGeo, flat(0xffffff, { vertexColors: true }));
-    terrain.receiveShadow = true;
+    const terrain = new THREE.Mesh(tGeo, terrainMat);
+    terrain.receiveShadow = true; terrain.userData.ground = true;
     scene.add(terrain);
+    }
     if ((def.features ?? []).some(f => f.type === 'lake')) {
         const water = new THREE.Mesh(new THREE.PlaneGeometry(SIZE, SIZE).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: P.water ?? 0x24485a, transparent: true, opacity: def.waterLook?.opacity ?? 0.85, roughness: def.waterLook?.roughness ?? 0.1, metalness: def.waterLook?.metalness ?? 0.2, emissive: def.waterLook?.emissive ?? 0x000000, emissiveIntensity: def.waterLook?.glow ?? 0 }));   // emissive: lava   // waterLook: a still, mirror-like lake
         water.position.y = WATER;
@@ -391,7 +397,7 @@ export function buildRegion(def, { quality = { foliage: 1, shadows: true, shadow
 
     if (def.people?.length) map.town = createVillagers({ scene, map, people: def.people, rng });   // townsfolk: merchants, innkeepers, villagers
     map.update = (t, dt, ctx) => {
-        map.town?.update?.(dt);
+        map.town?.update?.(dt, ctx);
         for (const h of map.hittables) h.update(dt, ctx);
         map.shadows?.update(dt);
         const S = shell.update(dt, ctx);

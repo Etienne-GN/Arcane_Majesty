@@ -71,8 +71,16 @@ export function createVillagers({ scene, map, people: defs, rng = Math.random })
 
     return {
         people,
-        update(dt) {
+        update(dt, ctx = null) {
+            const me = ctx?.player?.pos;
             for (const p of people) {
+                // (2026-12-06, New Ravenspire at 11 fps on a Note 10+: 59 people, 232 draws of belts, buckles and blades) far
+                // from you, a new body's small rigid pieces (its gear) are hidden — a few pixels each, one draw each — and
+                // past 120 m it stops moving its limbs
+                const d = me ? Math.hypot(p.pos.x - me.x, p.pos.z - me.z) : 0;
+                if (p.gear === undefined) { p.gear = []; let skinned = false; p.model.root.traverse(o => { if (o.isSkinnedMesh) skinned = true; }); if (skinned) p.model.root.traverse(o => { if (o.isMesh && !o.isSkinnedMesh && o.visible) p.gear.push(o); });   /* (only what shows: a hidden stand-in stays hidden) */ p.gearOn = true; }
+                const gearOn = d < 30;
+                if (gearOn !== p.gearOn && p.gear.length) { p.gearOn = gearOn; for (const o of p.gear) o.visible = gearOn; }
                 let speed = 0;
                 if (p.wander > 0) {
                     if (!p.target && (p.wait -= dt) <= 0) { const a = rng() * 6.28, r = rng() * p.wander; p.target = { x: p.home.x + Math.cos(a) * r, z: p.home.z + Math.sin(a) * r }; }
@@ -82,7 +90,7 @@ export function createVillagers({ scene, map, people: defs, rng = Math.random })
                         else { speed = 1.1; p.pos.x += dx / d * speed * dt; p.pos.z += dz / d * speed * dt; p.model.root.rotation.y = Math.atan2(dx, dz); p.pos.y = map.heightAt(p.pos.x, p.pos.z); }
                     }
                 }
-                p.model.update(dt, { speed, sprinting: false, hopK: null });
+                if (d < 120) p.model.update(dt, { speed, sprinting: false, hopK: null });
             }
         },
         setVisible(v) { for (const p of people) p.model.root.visible = v; },
