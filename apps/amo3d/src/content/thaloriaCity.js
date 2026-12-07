@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import PLAN from './world/thaloria_plan.json';
 import { flat, colliderAt, pushOut, mulberry32 } from '../engine/lib.js';
-import { treeKinds } from './models/flora.js';
+import { treeKinds, treeLods } from './models/flora.js';
 import { createOutdoorShell } from '../engine/outdoor.js';
 import { createTownsfolk, lookFor } from './actors/townsfolk.js';
 import { createCharacter } from './models/character.js';
@@ -419,7 +419,7 @@ export function createThaloriaCity({ quality }) {
           pts.push([x, z, heightAt(x, z), 0.55 + rng() * 0.35, rng() * 6.28]);
       }
       for (const part of ['trunk', 'crown']) {
-          const im = new THREE.InstancedMesh(part === 'crown' ? CROWN_MED : K.broad[part], flat(part === 'trunk' ? K.broad.trunkColor : 0xffffff), pts.length), c = new THREE.Color();
+          const im = new THREE.InstancedMesh((quality.treeDetail ?? 2) === 0 ? (part === 'crown' ? treeLods().MID.broad : treeLods().LO_TRUNK.broad) : part === 'crown' ? CROWN_MED : K.broad[part], flat(part === 'trunk' ? K.broad.trunkColor : 0xffffff), pts.length), c = new THREE.Color();
           pts.forEach(([x, z, h, s, r], i) => { q4.setFromAxisAngle(Y, r); tmpM.compose(pv.set(x, h - 0.1, z), q4, sc.setScalar(s)); im.setMatrixAt(i, tmpM); if (part === 'crown') im.setColorAt(i, c.setHSL(0.27 + rng() * 0.04, 0.42, 0.27 + rng() * 0.06)); });
           im.castShadow = true; scene.add(im);
       }

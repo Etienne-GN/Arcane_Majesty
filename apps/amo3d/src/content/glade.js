@@ -5,16 +5,18 @@
 // (the vocabulary of amo's movementRules.hopLanding).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { flat, mulberry32, colliderAt, pushOut, fbm, smoothstep, NO_DECOR, DECOR } from '../engine/lib.js';
+import { flat, mulberry32, colliderAt, pushOut, fbm, smoothstep, NO_DECOR, DECOR, collGrid } from '../engine/lib.js';
 import { valeHeight, valeReserved, valeColor, valeTreeOK, bridgeDeck, inStream, buildEldrin, STAIR_BASE, ELDRIN, toWorld, toLocal } from './eldrinVale.js';
 import { buildProp } from './models/buildings.js';
 import { createDeer } from './actors/deer.js';
 import { createWolves } from './actors/wolf.js';
 import { bakeStatic } from '../engine/batch.js';
+import { treeLods } from './models/flora.js';
 import { buildCampfire } from '../game/campfire.js';
 import { skyState, createWeather } from '../engine/sky.js';
 import { createNav } from '../engine/nav.js';
 import { buildMonolith } from '../game/travel.js';
+import { gateSpawn } from '../engine/gates.js';
 import { buildArch } from '../engine/region.js';
 
 export const WATER = -1.2;
@@ -81,7 +83,7 @@ export function heightAt(x, z) {
 export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap: 2048, fogFar: 1 } } = {}) {
     const scene = new THREE.Scene();
     const rng = mulberry32(1337);
-    const colliders = [];
+    const colliders = [], collNear = collGrid(colliders);   /* (looked up by grid cell: engine/lib.js) */
     const animated = [];
     const addCollider = (c, height) => {
         const y0 = heightAt(c.x ?? c.ax, c.z ?? c.az);
@@ -262,8 +264,9 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     const Y = new THREE.Vector3(0, 1, 0);
     for (const gname of Object.keys(groups)) {
         const g = groups[gname];
-        const trunks = new THREE.InstancedMesh(g.trunk, flat(g.trunkColor), g.list.length);
-        const crowns = new THREE.InstancedMesh(g.crown, flat(0xffffff), g.list.length);
+        const L = (quality.treeDetail ?? 2) === 0 ? treeLods() : null;   /* (low: as many trees, low-poly — docs/3d/PERF_BUDGET.md) */
+        const trunks = new THREE.InstancedMesh(L?.LO_TRUNK[gname] ?? g.trunk, flat(g.trunkColor), g.list.length);
+        const crowns = new THREE.InstancedMesh(L?.MID[gname] ?? g.crown, flat(0xffffff), g.list.length);
         g.list.forEach((t, i) => {
             q.setFromAxisAngle(Y, t.rot);
             // Taller trunks, crowns lifted (2026-11-28, the user: the hero should stand clear under them): the trunk
@@ -464,12 +467,12 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         waterLevel: WATER,   // (its lake and pool sit above the world's sea: the open world asks it — engine/stream.js placeWater)
         wading: (x, z) => heightAt(x, z) < WATER - 0.05 || inStream(x, z),
         blockedAt(x, z, r, y = heightAt(x, z)) {
-            const c = colliderAt(colliders, x, z, r, y);
+            const c = colliderAt(collNear(x, z, r), x, z, r, y);
             if (c) return c.kind;
             if ((heightAt(x, z) < WATER - 0.7 && dockDeck(x, z) === null) || Math.hypot(x, z) > WORLD_R) return 'wall';
             return null;
         },
-        resolve: (pos, r) => pushOut(colliders, pos, r),
+        resolve: (pos, r) => pushOut([...collNear(pos.x, pos.z, r + 1)], pos, r),
         passable: (x, z) => (heightAt(x, z) >= WATER - 0.7 || dockDeck(x, z) !== null) && Math.hypot(x, z) <= WORLD_R,
         projectileHit(p) {
             if (p.y < heightAt(p.x, p.z) + 0.05) return 'ground';
@@ -731,7 +734,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     const monoliths = map.gates.map(g => {
         addCollider({ x: g.x, z: g.z, r: 0.55, kind: 'wall' }, 3.2);
         map.stations.push({ mode: 'gate', key: g.id, pos: new THREE.Vector3(g.x, heightAt(g.x, g.z), g.z) });
-        map.spawns[`gate:${g.id}`] = { x: g.x + 1.7, z: g.z, facing: Math.PI / 2 };   // arrive beside the stone
+        map.spawns[`gate:${g.id}`] = gateSpawn(g, undefined, (x, z, r) => !colliderAt(colliders, x, z, r, heightAt(x, z) + 1));   // arrive beside the stone
         return { g, m: buildMonolith(scene, g, heightAt(g.x, g.z)) };
     });
     // The archway east to Whisper-Wood.

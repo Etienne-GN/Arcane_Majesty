@@ -6,14 +6,15 @@
 import { OREN_ROAD } from './storyLooks.js';
 import * as THREE from 'three';
 import { eastRoadMap, regionFormat } from '@rules';
-import { flat, colliderAt, pushOut, fbm, mulberry32 } from '../engine/lib.js';
+import { flat, colliderAt, pushOut, fbm, mulberry32, collGrid } from '../engine/lib.js';
 import { createOutdoorShell } from '../engine/outdoor.js';
 import { createNav } from '../engine/nav.js';
 import { bakeStatic } from '../engine/batch.js';
 import { buildArch } from '../engine/region.js';
-import { treeKinds } from './models/flora.js';
+import { treeKinds, treeLods } from './models/flora.js';
 import { createBeasts, dailyRng } from './actors/beast.js';
 import { buildMonolith } from '../game/travel.js';
+import { gateSpawn } from '../engine/gates.js';
 import { buildCampfire } from '../game/campfire.js';
 import { buildChest } from '../game/chest.js';
 import { createCharacter } from './models/character.js';
@@ -29,7 +30,7 @@ export function createEastRoad({ quality }) {
     const rng = mulberry32(77);
     const grid = regionFormat.decodeGrid(D.tiles, W, H);
     const wx = x => x - W / 2 + 0.5, wz = y => y - H / 2 + 0.5;
-    const colliders = [];
+    const colliders = [], collNear = collGrid(colliders);   /* (looked up by grid cell: engine/lib.js) */
     const add = (c, y1 = 4) => colliders.push({ y0: -3, y1, ...c });
     const pieces = [];
     for (const [, ni, x, y] of D.deco) pieces.push({ n: D.names[ni], x, y });
@@ -82,8 +83,9 @@ export function createEastRoad({ quality }) {
     for (const kind of Object.keys(K)) {
         const list = trees.filter(t => t.kind === kind);
         if (!list.length) continue;
-        const trunks = new THREE.InstancedMesh(K[kind].trunk, flat(kind === 'dead' ? 0x4a4440 : K[kind].trunkColor), list.length);
-        const crowns = kind === 'dead' ? null : new THREE.InstancedMesh(K[kind].crown, flat(0xffffff), list.length);
+        const lite = (quality.treeDetail ?? 2) === 0, L = treeLods();   /* (low: as many trees, low-poly — docs/3d/PERF_BUDGET.md) */
+        const trunks = new THREE.InstancedMesh(lite && L.LO_TRUNK[kind] ? L.LO_TRUNK[kind] : K[kind].trunk, flat(kind === 'dead' ? 0x4a4440 : K[kind].trunkColor), list.length);
+        const crowns = kind === 'dead' ? null : new THREE.InstancedMesh(lite && L.MID[kind] ? L.MID[kind] : K[kind].crown, flat(0xffffff), list.length);
         list.forEach((t, i) => {
             m4.compose(v.set(t.x, heightAt(t.x, t.z) - 0.1, t.z), q.setFromAxisAngle(Y, t.rot), s.setScalar(t.s));
             trunks.setMatrixAt(i, m4);
@@ -103,7 +105,7 @@ export function createEastRoad({ quality }) {
     };
     const at = (p, yOff = 0, scale = 1, rot = rng() * 6) => m4.compose(v.set(wx(p.x), heightAt(wx(p.x), wz(p.y)) + yOff, wz(p.y)), q.setFromAxisAngle(Y, rot), s.setScalar(scale));
     inst(new THREE.CylinderGeometry(0.25, 0.32, 0.4, 7).translate(0, 0.2, 0), 0x5a4030, pieces.filter(p => p.n === 'stump_small'), p => at(p, 0, 0.8 + rng() * 0.4), 0.3);
-    inst(new THREE.IcosahedronGeometry(0.42, 1).translate(0, 0.32, 0), 0x4a6a3a, pieces.filter(p => p.n.startsWith('bush')), p => at(p, 0, 0.6 + rng() * 0.4));
+    inst(new THREE.IcosahedronGeometry(0.42, (quality.treeDetail ?? 2) === 0 ? 0 : 1).translate(0, 0.32, 0), 0x4a6a3a,   /* (low: as many bushes, 20 faces each) */ pieces.filter(p => p.n.startsWith('bush')), p => at(p, 0, 0.6 + rng() * 0.4));
     inst(new THREE.OctahedronGeometry(0.08, 0).translate(0, 0.2, 0), 0xf2f0e6, pieces.filter(p => p.n.startsWith('flower')), p => at(p, 0, 1));
     inst(new THREE.DodecahedronGeometry(0.3, 0), 0x9a8a72, pieces.filter(p => p.n.startsWith('rock') || p.n.startsWith('rocks')), p => at(p, 0.1, p.n.includes('medium') ? 1.6 : 0.6 + rng() * 0.4));
     inst(new THREE.BoxGeometry(1, 2.6, 1).translate(0, 1.1, 0), 0x7e7a72, pieces.filter(p => p.n === 'wall_stone_circular_gray'), p => at(p, 0, 1, 0), 0.6);
@@ -122,8 +124,8 @@ export function createEastRoad({ quality }) {
         camera: { maxDist: 22, pitch: 0.4, dist: 8.5 },
         groundAt: (x, z) => heightAt(x, z),
         wading: (x, z) => heightAt(x, z) < -0.75,
-        blockedAt(x, z, r, y = heightAt(x, z)) { const c = colliderAt(colliders, x, z, r, y); if (c) return c.kind; return heightAt(x, z) < -1.2 || Math.abs(x) > W / 2 - 1 || Math.abs(z) > H / 2 - 1 ? 'wall' : null; },
-        resolve: (pos, r) => pushOut(colliders, pos, r),
+        blockedAt(x, z, r, y = heightAt(x, z)) { const c = colliderAt(collNear(x, z, r), x, z, r, y); if (c) return c.kind; return heightAt(x, z) < -1.2 || Math.abs(x) > W / 2 - 1 || Math.abs(z) > H / 2 - 1 ? 'wall' : null; },
+        resolve: (pos, r) => pushOut([...collNear(pos.x, pos.z, r + 1)], pos, r),
         passable: (x, z) => heightAt(x, z) >= -1.2 && Math.abs(x) <= W / 2 - 1 && Math.abs(z) <= H / 2 - 1,
         projectileHit(p) { if (p.y < heightAt(p.x, p.z) + 0.05) return 'ground'; const c = colliderAt(colliders, p.x, p.z, 0.15, p.y); return c && p.y >= c.y0 + 0.5 ? 'object' : null; },
         groundNormal(x, z) { const e = 0.3; return new THREE.Vector3(heightAt(x - e, z) - heightAt(x + e, z), 2 * e, heightAt(x, z - e) - heightAt(x, z + e)).normalize(); },
@@ -181,7 +183,7 @@ export function createEastRoad({ quality }) {
     const monoliths = map.gates.map(g => {
         add({ x: g.x, z: g.z, r: 0.55, kind: 'wall' }, 3.2);
         map.stations.push({ mode: 'gate', key: g.id, pos: new THREE.Vector3(g.x, heightAt(g.x, g.z), g.z) });
-        map.spawns[`gate:${g.id}`] = { x: g.x + 1.7, z: g.z, facing: Math.PI / 2 };
+        map.spawns[`gate:${g.id}`] = gateSpawn(g, undefined, (x, z, r) => !colliderAt(colliders, x, z, r, heightAt(x, z) + 1));
         return { g, m: buildMonolith(scene, g, heightAt(g.x, g.z)) };
     });
 

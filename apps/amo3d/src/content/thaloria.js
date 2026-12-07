@@ -12,7 +12,7 @@ import { createOutdoorShell } from '../engine/outdoor.js';
 import { createNav } from '../engine/nav.js';
 import { bakeStatic } from '../engine/batch.js';
 import { buildArch } from '../engine/region.js';
-import { treeKinds } from './models/flora.js';
+import { treeKinds, treeLods } from './models/flora.js';
 import { createTownsfolk } from './actors/townsfolk.js';
 import { buildCitadel } from './models/citadel.js';
 import { buildProp } from './models/buildings.js';
@@ -266,7 +266,7 @@ export function createThaloria({ quality }) {
     const K = treeKinds();
     const trees = byName(n => n.startsWith('tree'));
     for (const part of ['trunk', 'crown']) {
-        const im = inst(K.broad[part], flat(part === 'trunk' ? K.broad.trunkColor : 0xffffff), trees, (t, i) => { m4.compose(v.set(t.x, 0, t.z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), i * 1.7), s.setScalar((t.n.includes('dark') ? 0.7 : 0.6) + ((i * 7) % 5) * 0.05)); });   // amo's tree_bush pieces — real street and garden trees in 3D (the 2D sprites were small; at a third of a tree they read as dwarfs)
+        const im = inst((quality.treeDetail ?? 2) === 0 ? (part === 'crown' ? treeLods().MID.broad : treeLods().LO_TRUNK.broad) : K.broad[part], flat(part === 'trunk' ? K.broad.trunkColor : 0xffffff), trees, (t, i) => { m4.compose(v.set(t.x, 0, t.z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), i * 1.7), s.setScalar((t.n.includes('dark') ? 0.7 : 0.6) + ((i * 7) % 5) * 0.05)); });   // amo's tree_bush pieces — real street and garden trees in 3D (the 2D sprites were small; at a third of a tree they read as dwarfs)
         if (part === 'crown') trees.forEach((t, i) => im?.setColorAt(i, col.setHSL(t.n.includes('dark') ? 0.3 : 0.26, 0.45, t.n.includes('dark') ? 0.24 : 0.32)));
     }
     trees.forEach(t => add({ x: t.x, z: t.z, r: 0.3, kind: 'wall' }, 5));

@@ -99,6 +99,33 @@ export function overlap(c, x, z, r) {
 }
 const spans = (c, y) => y >= c.y0 - 0.3 && y <= c.y1;
 
+// A map's colliders by grid cell (2026-12-06: the East Road's creatures checked every one of its thousands of trees,
+// every frame — a 38 ms tick). near(x, z, r) gives those that may touch a circle there; the grid is rebuilt when the
+// list grows or shrinks (circles { x, z, r } and capsules { ax, az, bx, bz, r })
+export function collGrid(list, cell = 8) {
+    let n = -1, grid = null, q = 0;
+    const build = () => {
+        grid = new Map(); n = list.length;
+        for (const c of list) {
+            const r = c.r ?? 0.5, x0 = (c.ax !== undefined ? Math.min(c.ax, c.bx) : c.x) - r, x1 = (c.ax !== undefined ? Math.max(c.ax, c.bx) : c.x) + r,
+                z0 = (c.ax !== undefined ? Math.min(c.az, c.bz) : c.z) - r, z1 = (c.ax !== undefined ? Math.max(c.az, c.bz) : c.z) + r;
+            for (let i = Math.floor(x0 / cell); i <= Math.floor(x1 / cell); i++) for (let j = Math.floor(z0 / cell); j <= Math.floor(z1 / cell); j++) {
+                const k = i * 73856093 ^ j * 19349663; let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(c);
+            }
+        }
+    };
+    const out = [];
+    return function near(x, z, r = 0) {
+        if (list.length !== n) build();
+        out.length = 0; q++;
+        for (let i = Math.floor((x - r) / cell); i <= Math.floor((x + r) / cell); i++) for (let j = Math.floor((z - r) / cell); j <= Math.floor((z + r) / cell); j++) {
+            const l = grid.get(i * 73856093 ^ j * 19349663); if (!l) continue;
+            for (const c of l) if (c._gq !== q) { c._gq = q; out.push(c); }
+        }
+        return out;
+    };
+}
+
 export function colliderAt(colliders, x, z, r, y) {
     for (const c of colliders) if (spans(c, y) && overlap(c, x, z, r)) return c;
     return null;

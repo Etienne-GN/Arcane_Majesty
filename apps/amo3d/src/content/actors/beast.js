@@ -6,6 +6,7 @@ import { sfx } from '../../engine/sfx.js';
 //   crag_fiend  — a hulking stone brute, slow, hits hard
 // AI: idle / wander near home → notice → close in (pathfinding) → wind-up (a tell) → strike → recover.
 import * as THREE from 'three';
+import { clearOfGates } from '../../engine/gates.js';
 import { createEnemyCore, PX, SIGHT } from './enemyCore.js';
 import { flat } from '../../engine/lib.js';
 import { elites as EL, enemies as ENM } from '@rules';
@@ -251,6 +252,7 @@ export function dailyRng(name) {
 // amo's elites: at most one per six spawns, each spawn an 8% chance (eliteCap / rollElite / pickAffixes);
 // rareFrom: the map definition whose gathering pools give the elite's rare drop (eliteRareDrop).
 export function createBeasts({ scene, map, rng, type, posts, rareFrom = null, layer = null }) {
+    posts = clearOfGates(posts, map?.gates);   /* (no hostile camp at a rift gate: game/travel.js) */
     const cap = EL.eliteCap(posts.length);
     let count = 0;
     return posts.map(post => {

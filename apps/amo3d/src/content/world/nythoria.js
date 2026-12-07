@@ -14,6 +14,7 @@ import { createAnimals, NAMES as ANIMAL_NAMES } from '../actors/animals.js';
 import { createDeer } from '../actors/deer.js';
 import { flat } from '../../engine/lib.js';
 import { buildMonolith } from '../../game/travel.js';
+import { gateSpawn } from '../../engine/gates.js';
 import { levelAtNythoria } from './bands.js';
 import { addVeil, RELIQUARY } from './veil.js';
 
@@ -127,7 +128,7 @@ export function createNythoriaWorld({ quality } = {}) {
       const upd = world.update; let t = 0; world.update = (t2, dt, ctx) => { upd(t2, dt, ctx); t += dt; pm.opacity = 0.4 + Math.sin(t * 1.7) * 0.08; portal.rotation.z = Math.sin(t * 0.3) * 0.01; };
     }
     // ---------- the Rift-Gate monoliths ----------
-    { const mons = NYTHORIA_GATES.map(g => { const y = heightAt(g.x, g.z); world.stations.push({ mode: 'gate', key: g.id, pos: new THREE.Vector3(g.x, y, g.z) }); world.spawns[`gate:${g.id}`] = { x: g.x + 1.7, z: g.z, facing: Math.PI / 2 }; world.addWall({ x: g.x, z: g.z, r: 0.55, kind: 'wall', y0: y - 1, y1: y + 3.2 }); return { g, m: buildMonolith(world.scene, g, y) }; });
+    { const mons = NYTHORIA_GATES.map(g => { const y = heightAt(g.x, g.z); world.stations.push({ mode: 'gate', key: g.id, pos: new THREE.Vector3(g.x, y, g.z) }); world.spawns[`gate:${g.id}`] = gateSpawn(g, g.toward ?? { x: g.x + 1, z: g.z }); world.addWall({ x: g.x, z: g.z, r: 0.55, kind: 'wall', y0: y - 1, y1: y + 3.2 }); return { g, m: buildMonolith(world.scene, g, y) }; });
       world.gates = NYTHORIA_GATES;
       const updG = world.update; let tg = 0; world.update = (t2, dt, ctx) => { updG(t2, dt, ctx); tg += dt; for (const { g, m } of mons) if (Math.hypot(ctx.player.pos.x - g.x, ctx.player.pos.z - g.z) < 200) m.update(tg, (ctx.attunedGates ?? []).includes(g.id)); };
     }

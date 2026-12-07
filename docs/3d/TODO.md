@@ -20,6 +20,12 @@ game-only lore gets `origin: "game"`.
   D-pad; touch — the class button + an arch (tap: next, hold: all four); the books "Add to class slot" / "Remove".
   - [ ] **Keyboard for the class slot's four** (the user: "we'll deal with keyboard controls later") — H uses the one shown.
 - [ ] **Controller button mappings: review together** ★ — every action, both layouts (the D-pad is now the class slot).
+- [ ] **Roads less boring** ★ (the user, 2026-12-06) — the roads are long straight lines in a star across the whole map,
+  which makes no sense: they need detours and bends (winding, "sinueuses"), and more relief along them — around hills
+  and through valleys rather than straight over the land, while keeping the grade walkable (world-geography: roads
+  follow valleys, ≤ ~10–15% grade; data/scripts/world_layout.py + content/world/eldoria.js).
+- [ ] **Review item icons** (game/itemIcons.js) — every item's icon matches the item:
+  - the fishing rod shows what looks like a wand (the user, 2026-12-06).
 - [ ] **Aether Drift, what is left** — the story gate (Whisperer of Doubt done) and the restriction at the story
   places (the drift sets you down, no invisible wall) are in; NOT yet tested in play: flying to a closed story place
   (Fire Gate, Inferno Labyrinth) sets you down outside. A place built as you fly near it still costs one hitch

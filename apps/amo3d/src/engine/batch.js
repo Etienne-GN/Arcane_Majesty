@@ -27,13 +27,89 @@ const movable = o => {
     return false;
 };
 
+// splitBig(root): every static mesh wider than ~2·minR (a place's ground sheet: the glade's 80k triangles, the Summit's
+// 72k) is cut into pieces by `size` m block of its triangles' middles, each piece with only the vertices it uses (no
+// more memory than the sheet); a piece behind you or past the fog is not drawn (2026-12-06, docs/3d/PERF_BUDGET.md)
+export function splitBig(root, size = 64, minR = 80, instSize = 192) {
+    root.updateMatrixWorld(true);
+    const big = [];
+    root.traverse(o => {
+        if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || o.material.isShaderMaterial || o.morphTargetInfluences || o.children.length || movable(o)) return;
+        const g = o.geometry; if (!g?.attributes?.position) return;
+        if (!g.boundingSphere) g.computeBoundingSphere();
+        if (g.boundingSphere.radius > minR && (g.index ? g.index.count : g.attributes.position.count) > 3000) big.push(o);
+    });
+    // instanced things spread over a whole place (the East Road's forest: thousands of trees in four meshes): split by
+    // block the same way, each block its own InstancedMesh of the instances standing in it
+    const spread = [];
+    root.traverse(o => { if (o.isInstancedMesh && o.count > 64 && !o.children.length && !movable(o)) spread.push(o); });
+    const im4 = new THREE.Matrix4(), ip = new THREE.Vector3(), ic = new THREE.Color();
+    for (const o of spread) {
+        const by = new Map();
+        for (let i = 0; i < o.count; i++) {
+            o.getMatrixAt(i, im4); ip.setFromMatrixPosition(im4).applyMatrix4(o.matrixWorld);
+            const k = Math.floor(ip.x / instSize) + ',' + Math.floor(ip.z / instSize);   /* (bigger blocks: a draw call each) */
+            let l = by.get(k); if (!l) by.set(k, l = []); l.push(i);
+        }
+        if (by.size < 2) continue;
+        for (const l of by.values()) {
+            const m = new THREE.InstancedMesh(o.geometry, o.material, l.length);
+            l.forEach((i, j) => { o.getMatrixAt(i, im4); m.setMatrixAt(j, im4); if (o.instanceColor) { o.getColorAt(i, ic); m.setColorAt(j, ic); } });
+            m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale);
+            m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; m.renderOrder = o.renderOrder; m.visible = o.visible;
+            m.userData = { ...o.userData }; m.name = o.name;
+            m.computeBoundingSphere();
+            o.parent.add(m);
+        }
+        o.parent.remove(o);
+    }
+    const v = new THREE.Vector3();
+    for (const o of big) {
+        const g = o.geometry, pos = g.attributes.position, n = g.index ? g.index.count : pos.count, idx = i => g.index ? g.index.getX(i) : i;
+        const parts = new Map();
+        for (let i = 0; i < n; i += 3) {
+            const a = idx(i), b = idx(i + 1), c = idx(i + 2);
+            v.set((pos.getX(a) + pos.getX(b) + pos.getX(c)) / 3, (pos.getY(a) + pos.getY(b) + pos.getY(c)) / 3, (pos.getZ(a) + pos.getZ(b) + pos.getZ(c)) / 3).applyMatrix4(o.matrixWorld);
+            const k = Math.floor(v.x / size) + ',' + Math.floor(v.z / size);
+            let l = parts.get(k); if (!l) parts.set(k, l = []); l.push(a, b, c);
+        }
+        if (parts.size < 2) continue;
+        for (const l of parts.values()) {
+            // each piece its own compact vertices (only those it uses: the pieces together weigh what the sheet did)
+            const pg = new THREE.BufferGeometry(), remap = new Map(), order = [];
+            const li = l.map(i => { let j = remap.get(i); if (j === undefined) { j = order.length; remap.set(i, j); order.push(i); } return j; });
+            for (const [name, at] of Object.entries(g.attributes)) {
+                const sz = at.itemSize, arr = new at.array.constructor(order.length * sz);
+                order.forEach((i, j) => { for (let k = 0; k < sz; k++) arr[j * sz + k] = at.array[i * sz + k]; });
+                pg.setAttribute(name, new THREE.BufferAttribute(arr, sz, at.normalized));
+            }
+            pg.setIndex(order.length > 65535 ? new THREE.Uint32BufferAttribute(li, 1) : new THREE.Uint16BufferAttribute(li, 1));
+            pg.computeBoundingSphere(); pg.computeBoundingBox();
+            const m = new THREE.Mesh(pg, o.material);
+            m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale);
+            m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; m.renderOrder = o.renderOrder; m.visible = o.visible;
+            m.userData = { ...o.userData }; m.name = o.name;
+            o.parent.add(m);
+        }
+        o.parent.remove(o);
+    }
+    return big.length + spread.length;
+}
+
+const BLOCK = 128;
 export function bakeStatic(root) {
+    splitBig(root);
     root.updateMatrixWorld(true);
     const buckets = new Map();
     root.traverse(o => {
         if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || !o.visible) return;
         if (movable(o)) return;
-        const key = `${o.material.uuid}|${o.castShadow}|${o.receiveShadow}|${o.renderOrder}`;
+        // (2026-12-06) and by 128 m block of where it stands: one mesh per material across a whole place (New Ravenspire:
+        // its ground chunks glued back into a 410 m sheet, its houses into city-wide meshes) is drawn whole wherever you
+        // look — blocks behind you or past the fog are not drawn
+        if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+        const c = o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld);
+        const key = `${o.material.uuid}|${o.castShadow}|${o.receiveShadow}|${o.renderOrder}|${Math.floor(c.x / BLOCK)},${Math.floor(c.z / BLOCK)}`;
         if (!buckets.has(key)) buckets.set(key, { material: o.material, cast: o.castShadow, receive: o.receiveShadow, order: o.renderOrder, items: [] });
         buckets.get(key).items.push(o);
     });
@@ -55,6 +131,7 @@ export function bakeStatic(root) {
         mesh.receiveShadow = b.receive;
         mesh.renderOrder = b.order;
         mesh.name = 'baked';
+        if (taken.some(o => o.userData.ground)) mesh.userData.ground = true;   /* (a ground stays ground: stamping cuts it to the place's outline) */
         for (const o of taken) o.parent.remove(o);
         root.add(mesh);
         after += 1 + (b.items.length - taken.length);

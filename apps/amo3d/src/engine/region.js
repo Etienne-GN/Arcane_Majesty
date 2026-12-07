@@ -3,7 +3,7 @@
 // neighbouring regions; the builder returns the same map interface the glade has (heightAt,
 // colliders, nav, mapInfo, spawns, triggers, update with sky and weather…).
 import * as THREE from 'three';
-import { flat, mulberry32, colliderAt, pushOut, fbm, smoothstep, radialTexture, NO_DECOR, DECOR } from './lib.js';
+import { flat, mulberry32, colliderAt, pushOut, fbm, smoothstep, radialTexture, NO_DECOR, DECOR, collGrid } from './lib.js';
 import { createOutdoorShell } from './outdoor.js';
 import { createNav } from './nav.js';
 import { bakeStatic } from './batch.js';
@@ -12,6 +12,7 @@ import { createWolves } from '../content/actors/wolf.js';
 import { createShadows } from '../content/actors/shadowSoldier.js';
 import { createDeer } from '../content/actors/deer.js';
 import { buildMonolith } from '../game/travel.js';
+import { gateSpawn } from './gates.js';
 import { createBeasts } from '../content/actors/beast.js';
 import { createWerewolves } from '../content/actors/werewolf.js';
 import { createVillagers } from '../content/actors/villagers.js';
@@ -111,7 +112,7 @@ export function buildRegion(def, { quality = { foliage: 1, shadows: true, shadow
     const rng = mulberry32(def.seed ?? 7);
     const half = def.half ?? 90, WATER = def.water ?? -1.2, EDGE = half - 6;
     const T = def.terrain ?? {}, P = def.palette ?? {};
-    const colliders = [];
+    const colliders = [], collNear = collGrid(colliders);   /* (looked up by grid cell: engine/lib.js) */
     const path = def.path ?? [];
     const trails = [path, ...(def.branches ?? []), ...(def.roads ?? []).map(r => r.pts)].filter(p => p.length > 1);
     const trailDist = (x, z) => indexOf(def).trailDist(x, z);
@@ -279,12 +280,12 @@ export function buildRegion(def, { quality = { foliage: 1, shadows: true, shadow
         groundAt: (x, z) => heightAt(x, z),
         wading: (x, z) => heightAt(x, z) < WATER - 0.05,
         blockedAt(x, z, r, y = heightAt(x, z)) {
-            const c = colliderAt(colliders, x, z, r, y);
+            const c = colliderAt(collNear(x, z, r), x, z, r, y);
             if (c) return c.kind;
             if (heightAt(x, z) < WATER - 0.7 || Math.max(Math.abs(x), Math.abs(z)) > EDGE) return 'wall';
             return null;
         },
-        resolve: (pos, r) => pushOut(colliders, pos, r),
+        resolve: (pos, r) => pushOut([...collNear(pos.x, pos.z, r + 1)], pos, r),
         passable: (x, z) => heightAt(x, z) >= WATER - 0.7 && Math.max(Math.abs(x), Math.abs(z)) <= EDGE,
         projectileHit(p) {
             if (p.y < heightAt(p.x, p.z) + 0.05) return 'ground';
@@ -373,7 +374,7 @@ export function buildRegion(def, { quality = { foliage: 1, shadows: true, shadow
     const monoliths = map.gates.map(g => {
         addCollider({ x: g.x, z: g.z, r: 0.55, kind: 'wall' }, 3.2);
         map.stations.push({ mode: 'gate', key: g.id, pos: new THREE.Vector3(g.x, heightAt(g.x, g.z), g.z) });
-        map.spawns[`gate:${g.id}`] = { x: g.x + 1.7, z: g.z, facing: Math.PI / 2 };
+        map.spawns[`gate:${g.id}`] = gateSpawn(g, undefined, (x, z, r) => !colliderAt(colliders, x, z, r, heightAt(x, z) + 1));
         return { g, m: buildMonolith(scene, g, heightAt(g.x, g.z)) };
     });
 

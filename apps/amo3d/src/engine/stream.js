@@ -16,6 +16,7 @@ import { settings } from './settings.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { flat, mulberry32, colliderAt, pushOut, fbm, LITE, overlap, disposeGeometries } from './lib.js';
 import { createOutdoorShell } from './outdoor.js';
+import { splitBig } from './batch.js';
 import { treeKinds, treeLods } from '../content/models/flora.js';
 import { coreOf, registerCore } from '../content/actors/enemyCore.js';
 
@@ -61,6 +62,7 @@ export function edgeDist(st, x, z) {
 const inShape = (st, x, z, m = 0) => inRect(st, x, z, m) && edgeDist(st, x, z) <= m;
 const hOf = st => st.heightAt ?? st.map.heightAt;
 const BUILD_R = 450;
+const TREE_NEAR = LITE ? 140 : 220;   /* (a place's trees at their own detail this close: farther, low-poly crowns) */
 const SMALL_M = LITE ? 120 : 170;   // small static props (bounding radius < 1.6 m) are drawn only this close   // a lazy place is built when you come this near its footprint
 const inRect = (st, x, z, m = 0) => x >= st.X0 - m && x <= st.X1 + m && z >= st.Z0 - m && z <= st.Z1 + m;
 const sm = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -177,8 +179,10 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     // on a phone). Left alone: anything dynamic (tagged, or under a tagged group), instanced, skinned, transparent, or
     // a material used by fewer than four meshes (most things that animate have their own).
     function staticBatch(g, st = null) {
+        splitBig(g);   /* (a hand-built place's one ground sheet, cut into 64 m pieces: engine/batch.js) */
         const groups = new Map(), m4 = new THREE.Matrix4(), inv = new THREE.Matrix4().copy(g.matrixWorld).invert();
         g.updateMatrixWorld(true);
+        const mid = o => { const gg = o.geometry; if (!gg.boundingSphere) gg.computeBoundingSphere(); return gg.boundingSphere.center.clone().applyMatrix4(o.matrixWorld); };   /* (where a piece's geometry is, not its origin: a baked block's origin is the place's) */
         g.traverse(o => {
             if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || o.material.transparent || o.morphTargetInfluences) return;
             for (let p = o; p && p !== g; p = p.parent) if (p.userData.dynamic || p.userData.veil) return;
@@ -187,12 +191,12 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             // their colour — a forest of trees each its own green becomes a few meshes
             const plain = (mt.isMeshStandardMaterial || mt.isMeshLambertMaterial) && !mt.map && !(mt.emissive && mt.emissive.getHex() && mt.emissiveIntensity > 0);   /* (2026-12-06: Lambert too — the low preset's flat colours; New Ravenspire on low was 9 city-wide meshes, 300k triangles drawn whole) */
             if (plain) {
-                const c = new THREE.Vector3(); o.getWorldPosition(c);
+                const c = mid(o);
                 const key = 'plain|' + mt.flatShading + '|' + mt.side + '|' + (mt.userData.shapeClip ? 'clip' : '') + '|' + Math.floor(c.x / 64) + ',' + Math.floor(c.z / 64);   // (pieces cut to the place's outline merge only with each other)
                 (groups.get(key) ?? groups.set(key, []).get(key)).push(o); return;
             }
             const look = mt.isShaderMaterial ? mt.uuid : [mt.type, mt.color?.getHexString(), mt.emissive?.getHexString(), mt.emissiveIntensity, mt.vertexColors, mt.flatShading, mt.side, mt.map?.uuid, mt.roughness, mt.metalness].join('/');   // same look, whatever the object
-            const c2 = new THREE.Vector3(); o.getWorldPosition(c2);   // (and by 128 m block: what is behind you or past the fog is not drawn)
+            const c2 = mid(o);   // (and by 128 m block: what is behind you or past the fog is not drawn)
             const key = look + '|' + Object.keys(o.geometry.attributes).sort().join(',') + '|' + (o.geometry.index ? 'i' : 'n') + '|' + Math.floor(c2.x / 128) + ',' + Math.floor(c2.z / 128);
             (groups.get(key) ?? groups.set(key, []).get(key)).push(o);
         });
@@ -300,6 +304,28 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, im4); ip.setFromMatrixPosition(im4).applyMatrix4(o.matrixWorld); if (edgeDist(st, ip.x, ip.z) > -2.5) { o.setMatrixAt(i, zero); hit = true; } }
             if (hit) o.instanceMatrix.needsUpdate = true;
         });
+        // a place's forest by distance, as the world's own (2026-12-06, docs/3d/PERF_BUDGET.md: the East Road's thousands of
+        // trees were drawn whole at middle detail from the glade): each block of trees (batch.js splitBig) near you as it
+        // is; farther, a low-poly crown only (a twin sharing its instances), no trunk
+        st.treeLod = [];
+        { const L = treeLods(), found = [];
+          g.traverse(o => { if (!o.isInstancedMesh || o.userData.lodFar) return;
+              for (const k of ['pine', 'broad', 'birch']) {
+                  const crown = o.geometry === MID[k] || o.geometry === K[k]?.crown, trunk = o.geometry === L.LO_TRUNK[k] || o.geometry === K[k]?.trunk;
+                  if (crown || trunk) { found.push({ o, k, trunk }); break; } } });
+          for (const { o, k, trunk } of found) {
+              if (!o.boundingSphere) o.computeBoundingSphere();
+              const c = o.boundingSphere.center.clone().applyMatrix4(o.matrixWorld);
+              let far = null;
+              if (!trunk && L.FAR[k]) {
+                  far = new THREE.InstancedMesh(L.FAR[k], o.material, o.count);
+                  far.instanceMatrix = o.instanceMatrix; far.instanceColor = o.instanceColor; far.boundingSphere = o.boundingSphere;
+                  far.position.copy(o.position); far.quaternion.copy(o.quaternion); far.scale.copy(o.scale);
+                  far.userData.lodFar = true; far.visible = false; far.castShadow = false; far.receiveShadow = o.receiveShadow;
+                  o.parent.add(far);
+              }
+              st.treeLod.push({ o, far, x: c.x, z: c.z, r: o.boundingSphere.radius });
+          } }
         if (st.map.colliders) st.map.colliders = st.map.colliders.filter(c => c.ax !== undefined || c.r > 1.6 || edgeDist(st, c.x + st.ox, c.z + st.oz) <= -2.5);   // (their trunks go with them)
         rebucket(st);
         if (!st.overlay) sampleEdgeColours(st);
@@ -711,6 +737,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             for (const st of stamps) {   // a stamped place's creatures, while the player is within reach of it
                 if (!st.built) { if (!building && inRect(st, P.x, P.z, BUILD_R)) { building = true; integrate(st); } continue; }   // a lazy place: built as you come near (one a frame)
                 st.group.visible = PLACE_R ? Math.hypot(Math.max(st.X0 - P.x, P.x - st.X1, 0), Math.max(st.Z0 - P.z, P.z - st.Z1, 0)) < PLACE_R : inRect(st, P.x, P.z, 450);   // far places are hidden (they are in the fog by then; a phone draws only what is near)
+                if (st.group.visible && st.treeLod?.length && (frame + st.treeLod.length) % 10 === 0) for (const e of st.treeLod) { const near = Math.hypot(e.x - P.x, e.z - P.z) - e.r * 0.5 < TREE_NEAR; e.o.visible = near; if (e.far) e.far.visible = !near; }   /* (its forest: near as it is, far a low-poly crown) */
                 if (st.group.visible && st.small?.length && (frame + st.small.length) % 12 === 0) { const R2 = SMALL_M * SMALL_M; for (const e of st.small) e.o.visible = (e.x - P.x) ** 2 + (e.z - P.z) ** 2 < R2; }   // small things: only near
                 const inside = inRect(st, P.x, P.z, 4);
                 if (inside && !st.inside && !st.silent) map.onPlace?.(st.id, st.map.name ?? st.id, st);   // walked into a place (main.js: its story, its banner)
@@ -741,7 +768,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
                 cullT = 0.3;
                 for (const l of lives) {
                     const r = l.h.root; if (!r) continue;
-                    const d = Math.hypot(l.wpos.x - P.x, l.wpos.z - P.z), vis = d < 110, sh = d < 35;
+                    const d = Math.hypot(l.wpos.x - P.x, l.wpos.z - P.z), vis = d < (LITE ? 80 : 110), sh = d < 35;   /* (low: creatures drawn to 80 m — the East Road's were 100 draws) */
                     r.visible = vis && (l.h.alive !== false || d < 60);
                     if (vis && l.shadow !== sh) { l.shadow = sh; r.traverse(o => { if (o.isMesh) o.castShadow = sh; }); }
                 }

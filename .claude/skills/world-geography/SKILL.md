@@ -87,4 +87,8 @@ Coordinates: x east, z south (north is −z); metres; 1 DB unit = 5.5 m; world ~
    edge, pits, flooded floors and boxes show in the profile first.
 3. Look for: rectangular edges, snow/ash colour clashes, a place floating or sunk, water slabs, blocked ways out.
 4. Entry time and hitches: `P.maps.eldoria=null; P.enterMap('eldoria','outdoor:start')` timed; lazy builds' `buildMs`.
+4b. **Frame budget** (docs/3d/PERF_BUDGET.md): `python3 tools/perf_survey.py <outdir> --places "<place>,<neighbours>" --q low`
+   under the CPU cap — no TRIS / CALLS / MESH / TICK flag. A new place's ground in 64 m chunks (buildRegion does it;
+   a hand-built map must too), flat colours so it merges, people through createVillagers / townsfolk (distance LODs),
+   trees as many on every preset (low-poly on low). Before a release: the whole world, `--q low`, no flag.
 5. Send the user the sheet; commit with the attribution lines; tag a release when it is a playable step.

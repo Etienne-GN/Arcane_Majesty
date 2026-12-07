@@ -182,6 +182,6 @@ export function createTravel({ stats, hud, world, player, allGates, onAttune, in
         if (e.code === 'KeyT') tear();
         else if (open && e.code === 'Escape') close();
     });
-    const api = { useGate, arrive, tear, update, close, beforeTear: null, get open() { return open; }, get channelling() { return !!channel; } };
+    const api = { useGate, arrive, tear, update, close, beforeTear: null, get open() { return open; }, get channelling() { return !!channel; }, get gates() { return gates(); } };
     return api;
 }
