@@ -311,6 +311,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     const stemGeo = mergeGeometries([new THREE.CylinderGeometry(0.006, 0.008, 0.22, 3).translate(0, 0.11, 0), new THREE.BoxGeometry(0.06, 0.004, 0.02).translate(0.03, 0.07, 0).rotateZ(-0.4), new THREE.BoxGeometry(0.05, 0.004, 0.018).translate(-0.025, 0.1, 0).rotateZ(0.4)]);
     const bloomGeo = LOWPOLY ? mergeGeometries([new THREE.CircleGeometry(0.05, 5).rotateX(-Math.PI / 2).translate(0, 0.225, 0), new THREE.CircleGeometry(0.05, 5).rotateX(Math.PI / 2).translate(0, 0.224, 0)].map(c => { c.deleteAttribute('uv'); return c; })) : mergeGeometries([...Array.from({ length: 5 }, (_, k) => new THREE.SphereGeometry(0.022, 5, 3).scale(1, 0.35, 0.6).translate(0.026, 0.225, 0).rotateY(k * Math.PI * 0.4)), new THREE.SphereGeometry(0.014, 5, 3).translate(0, 0.23, 0)]);
     const flowers = new THREE.InstancedMesh(stemGeo, flat(0xffffff), flowerList.length), petals = new THREE.InstancedMesh(bloomGeo, flat(0xffffff), flowerList.length);
+    flowers.userData.small = petals.userData.small = true;   /* (drawn only near: stream.js) */
     const petal = [0xf4e27a, 0xffffff, 0xb58ee0, 0xe86a6a, 0x8fc4f0];
     flowerList.forEach((f, i) => {
         m4.compose(v.set(f.x, f.h - 0.01, f.z), q.setFromAxisAngle(Y, rng() * 6.28), sc.setScalar(0.8 + rng() * 0.7));

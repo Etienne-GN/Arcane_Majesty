@@ -85,22 +85,22 @@ export function createEastRoad({ quality }) {
         if (!list.length) continue;
         const lite = (quality.treeDetail ?? 2) === 0, L = treeLods();   /* (low: as many trees, low-poly — docs/3d/PERF_BUDGET.md) */
         const trunks = new THREE.InstancedMesh(lite && L.LO_TRUNK[kind] ? L.LO_TRUNK[kind] : K[kind].trunk, flat(kind === 'dead' ? 0x4a4440 : K[kind].trunkColor), list.length);
-        const crowns = kind === 'dead' ? null : new THREE.InstancedMesh(lite && L.MID[kind] ? L.MID[kind] : K[kind].crown, flat(0xffffff), list.length);
+        const crowns = kind === 'dead' ? null : new THREE.InstancedMesh(lite && L.LO[kind] ? L.LO[kind] : K[kind].crown,   /* (low: the open world's own near crowns — its forest is the densest place) */ flat(0xffffff), list.length);
         list.forEach((t, i) => {
             m4.compose(v.set(t.x, heightAt(t.x, t.z) - 0.1, t.z), q.setFromAxisAngle(Y, t.rot), s.setScalar(t.s));
             trunks.setMatrixAt(i, m4);
             if (crowns) { crowns.setMatrixAt(i, m4); crowns.setColorAt(i, kind === 'pine' ? col.setHSL(0.36, 0.25, 0.22 + t.tint * 0.06) : kind === 'birch' ? col.setHSL(0.14, 0.45, 0.5) : col.setHSL(0.22, 0.3, 0.3)); }
             add({ x: t.x, z: t.z, r: K[kind].r * t.s, kind: 'wall' }, 5);
         });
-        for (const im of [trunks, crowns]) if (im) { im.castShadow = im.receiveShadow = true; scene.add(im); }
+        for (const im of [trunks, crowns]) if (im) { im.castShadow = im.receiveShadow = true; im.userData.tree = true; scene.add(im); }   /* (tree: 96 m blocks, near / far by block — stream.js treeLod) */
     }
 
     // ---------- small things: stumps, bushes, flowers, rocks, the ruined wall, gargoyles ----------
-    const inst = (geo, color, list, place, collide = 0) => {
+    const inst = (geo, color, list, place, collide = 0, small = true) => {
         if (!list.length) return null;
         const im = new THREE.InstancedMesh(geo, flat(0xffffff), list.length);
         list.forEach((p, i) => { place(p, i); im.setMatrixAt(i, m4); im.setColorAt(i, col.set(color).offsetHSL(0, 0, (rng() - 0.5) * 0.08)); if (collide) add({ x: wx(p.x), z: wz(p.y), r: collide, kind: 'hop' }, 0.6); });
-        im.castShadow = true; im.receiveShadow = true; scene.add(im);
+        im.castShadow = true; im.receiveShadow = true; im.userData.small = small; scene.add(im);   /* (small: drawn only near — stream.js) */
         return im;
     };
     const at = (p, yOff = 0, scale = 1, rot = rng() * 6) => m4.compose(v.set(wx(p.x), heightAt(wx(p.x), wz(p.y)) + yOff, wz(p.y)), q.setFromAxisAngle(Y, rot), s.setScalar(scale));
@@ -108,7 +108,7 @@ export function createEastRoad({ quality }) {
     inst(new THREE.IcosahedronGeometry(0.42, (quality.treeDetail ?? 2) === 0 ? 0 : 1).translate(0, 0.32, 0), 0x4a6a3a,   /* (low: as many bushes, 20 faces each) */ pieces.filter(p => p.n.startsWith('bush')), p => at(p, 0, 0.6 + rng() * 0.4));
     inst(new THREE.OctahedronGeometry(0.08, 0).translate(0, 0.2, 0), 0xf2f0e6, pieces.filter(p => p.n.startsWith('flower')), p => at(p, 0, 1));
     inst(new THREE.DodecahedronGeometry(0.3, 0), 0x9a8a72, pieces.filter(p => p.n.startsWith('rock') || p.n.startsWith('rocks')), p => at(p, 0.1, p.n.includes('medium') ? 1.6 : 0.6 + rng() * 0.4));
-    inst(new THREE.BoxGeometry(1, 2.6, 1).translate(0, 1.1, 0), 0x7e7a72, pieces.filter(p => p.n === 'wall_stone_circular_gray'), p => at(p, 0, 1, 0), 0.6);
+    inst(new THREE.BoxGeometry(1, 2.6, 1).translate(0, 1.1, 0), 0x7e7a72, pieces.filter(p => p.n === 'wall_stone_circular_gray'), p => at(p, 0, 1, 0), 0.6, false);
     for (const g of pieces.filter(p => p.n.startsWith('gargoyle'))) {
         const st = new THREE.Group();
         const box = (w, h, d, y) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), flat(0x7a7a7e)); o.position.y = y; o.castShadow = true; st.add(o); };

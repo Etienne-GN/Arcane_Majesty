@@ -42,13 +42,13 @@ export function splitBig(root, size = 64, minR = 80, instSize = 192) {
     // instanced things spread over a whole place (the East Road's forest: thousands of trees in four meshes): split by
     // block the same way, each block its own InstancedMesh of the instances standing in it
     const spread = [];
-    root.traverse(o => { if (o.isInstancedMesh && o.count > 64 && !o.children.length && !movable(o)) spread.push(o); });
+    root.traverse(o => { if (o.isInstancedMesh && (o.count > 64 || o.userData.small) && !o.children.length && !movable(o)) spread.push(o); });
     const im4 = new THREE.Matrix4(), ip = new THREE.Vector3(), ic = new THREE.Color();
     for (const o of spread) {
         const by = new Map();
         for (let i = 0; i < o.count; i++) {
             o.getMatrixAt(i, im4); ip.setFromMatrixPosition(im4).applyMatrix4(o.matrixWorld);
-            const k = Math.floor(ip.x / instSize) + ',' + Math.floor(ip.z / instSize);   /* (bigger blocks: a draw call each) */
+            const bs = o.userData.small ? 64 : o.userData.tree ? 96 : instSize, k = Math.floor(ip.x / bs) + ',' + Math.floor(ip.z / bs);   /* (bigger blocks: a draw call each; small things finer, drawn only near: stream.js st.small) */
             let l = by.get(k); if (!l) by.set(k, l = []); l.push(i);
         }
         if (by.size < 2) continue;
@@ -146,7 +146,7 @@ export function bakeRig(root) {
     for (const joint of joints) {
         const buckets = new Map();
         for (const c of joint.children) {
-            if (!c.isMesh || c.isInstancedMesh || c.children.length || c.userData.keep || Array.isArray(c.material)) continue;
+            if (!c.isMesh || !c.visible || c.isInstancedMesh || c.children.length || c.userData.keep || Array.isArray(c.material)) continue;
             const key = `${c.material.uuid}|${c.castShadow}|${c.receiveShadow}`;
             if (!buckets.has(key)) buckets.set(key, []);
             buckets.get(key).push(c);

@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { clearOfGates } from '../../engine/gates.js';
 import { createEnemyCore, PX, SIGHT } from './enemyCore.js';
 import { flat } from '../../engine/lib.js';
+import { bakeRig } from '../../engine/batch.js';
 import { elites as EL, enemies as ENM } from '@rules';
 const worldMapTypes = () => ENM.ENEMY_TYPES;
 
@@ -268,7 +269,11 @@ function createBeast({ scene, map, rng, type, home, elite = null, name = null, l
     if (C) { type = C.base; name ??= C.name; }
     const { root, parts } = body(type, layer ?? C?.id ?? null);
     { const own = layer ?? C?.id; shapeInPlace(own && LAYERS[own] ? own : `mob_${type}`, root); }   // (2026-12-02: a mob not on a v2 body, as shaped in the Sculptor — its layer mob_<type>, a clone's its own)
-    applyPalette(root, RECOLORS[type]); if (C?.colors) applyPalette(root, C.colors);   // (the Library's palettes: the kind's own colours, then the clone's)
+    applyPalette(root, RECOLORS[type]); if (C?.colors) applyPalette(root, C.colors);
+    /* its small pieces merged per joint and material (2026-12-06, docs/3d/PERF_BUDGET.md: the East Road's creatures were ~70 draws of
+       spikes, claws and plates); what the AI moves or recolours on its own (parts.*) stays whole */
+    for (const v of Object.values(parts)) for (const o of [v].flat()) if (o?.isMesh) o.userData.keep = true;
+    bakeRig(root);   // (the Library's palettes: the kind's own colours, then the clone's)
     scene.add(root);
     root.scale.setScalar((elite ? (elite.boss ? 1.7 : 1.2) : 1) * (C?.scale ?? 1));
     const pos = new THREE.Vector3(home.x, map.heightAt(home.x, home.z), home.z);

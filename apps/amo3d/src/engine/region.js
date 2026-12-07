@@ -255,6 +255,7 @@ export function buildRegion(def, { quality = { foliage: 1, shadows: true, shadow
         ferns.push([x, h, z]);
     }
     const fern = new THREE.InstancedMesh(new THREE.ConeGeometry(0.09, 0.4, 3).translate(0, 0.18, 0), flat(0xffffff), Math.max(1, ferns.length));
+    fern.userData.small = true;   /* (drawn only near: stream.js) */
     ferns.forEach(([x, h, z], i) => {
         q.setFromEuler(new THREE.Euler((rng() - 0.5) * 0.6, rng() * 6, (rng() - 0.5) * 0.6));
         fern.setMatrixAt(i, m4.compose(v.set(x, h, z), q, sc.setScalar(0.7 + rng())));

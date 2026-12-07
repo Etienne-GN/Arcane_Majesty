@@ -211,10 +211,15 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
         geo.computeVertexNormals();
         const Mat = LITE ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial, extra = LITE ? {} : { roughness: 0.85, metalness: 0.05 };
         const mats = [new Mat({ vertexColors: true, flatShading: true, ...extra }), new Mat({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, ...extra })];
-        const mesh = new THREE.SkinnedMesh(geo, mats);
-        mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.userData.keep = mesh.userData.v2 = true;
+        /* low: one double-sided material, one draw (2026-12-06: two groups = two draws for every creature and person; a single
+           material draws the whole geometry, its groups ignored) */
+        const mesh = new THREE.SkinnedMesh(geo, LITE ? mats[1] : mats);
+        mesh.castShadow = mesh.receiveShadow = true; mesh.userData.keep = mesh.userData.v2 = true;
         root.add(mesh); root.updateMatrixWorld(true);
         mesh.bind(new THREE.Skeleton(bones));
+        /* culled by its rest pose's sphere, grown so a swing, a lunge or a wing never leaves it (2026-12-06: drawn always, every
+           creature within reach cost its draws behind the camera too — the East Road's 36 creatures, 72 draws) */
+        mesh.computeBoundingSphere(); mesh.boundingSphere.radius = mesh.boundingSphere.radius * 1.6 + 0.3; mesh.frustumCulled = true;
         mesh.userData.editKeys = all.key;   // (per vertex: the point's generated key — the Blender round trip)
         mesh.userData.points = pts;   // (position key → structural key, rest position, bone: the layers)
         return mesh;
