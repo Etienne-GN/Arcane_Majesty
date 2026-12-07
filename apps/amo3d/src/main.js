@@ -372,6 +372,7 @@ const world = createMapManager({
             map._animals = true;
             for (const st of map.stamps) if (st.built && ANIMALS[st.id]) populate(st.map, st.group, ANIMALS[st.id], dailyRng);
             map.refreshLife?.();
+            map.warmStamp = g => renderer.compileAsync?.(g, camera, map.scene);   // a place built as you come near: compiled off the frame before it shows (engine/stream.js)
             map.onStampBuilt = st => { if (ANIMALS[st.id]) { populate(st.map, st.group, ANIMALS[st.id], dailyRng); map.refreshLife(); } if (world.current === map) gathering?.setMap(map); };   // (its gather spots too)   // a place built as you come near: its animals too
         }
         player.place(sp);
