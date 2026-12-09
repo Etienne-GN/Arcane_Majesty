@@ -12,6 +12,7 @@
 import { summitStamps } from './summitPass.js';
 import { waysideStamps, FIELD_COLOURS } from './wayside.js';
 import LAYOUT from './eldoria_layout.json';
+import ROUTED from './roads_routed.json';   // (the roads' courses found by tools/route_roads.mjs: round hills, along valleys — 0.61)
 import { fbm } from '../../engine/lib.js';
 import { createStreamWorld, prepStamp, stampHeights, edgeDist } from '../../engine/stream.js';
 import { createThaloriaCity, cityGround } from '../thaloriaCity.js';
@@ -84,7 +85,7 @@ function riverDist(x, z) {
     for (const i of list) { const [ax, az] = RIVER[i], [bx, bz] = RIVER[i + 1], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t)); }
     return best;
 }
-const COAST = LAYOUT.features.coast.world, ROADS = [...LAYOUT.features.roads.map(r => r.world), VILLAGE_ROAD];   // (+ the way up to the highland village: landforms.js)
+const COAST = LAYOUT.features.coast.world, ROADS = [...LAYOUT.features.roads.map(r => ROUTED[r.what] ?? r.world), VILLAGE_ROAD];   // (a road routed by tools/route_roads.mjs takes its found course; the others keep the layout's)   // (+ the way up to the highland village: landforms.js)
 const SANCT = place('Sylvan Sanctuary'), CITY = place('Thaloria'), CITADEL = place('The Citadel of Thaloria'), GLADE = place("Thaloria Glade (Eldrin's Tower's vale)"), PASS = place('Summit of Despair'), FIRE = place('Fire Gate');
 // The glade's range (offsets from the vale, metres): [x, z, height, radius]. The city lies north-west (~870 m); the road
 // leaves south.
@@ -227,9 +228,9 @@ function landHeight(x, z) {
     const hilly = smooth(0.42, 0.62, fbm(x * 0.0006 + 40, z * 0.0006 - 12, 2));
     // roads follow valleys: within ~150 m of a road the foothills and the rolling ground ease off (the land shaped round
     // the way people travel, so a road never has to climb over a crest)
-    const vale = smooth(160, 35, roadNear(x, z));
-    const chains = Math.pow(1 - Math.abs(N(fbm(x * 0.0042 + 11, z * 0.0042 + 3, 4)) * 2 - 1), 2.2) * 52 * hilly * (1 - 0.9 * vale);   // (38 → 52 m, 2026-12-06: more relief)
-    let h = 4 + N(fbm(x * 0.0011, z * 0.0011, 4)) * 30 + chains + (N(fbm(x * 0.0025, z * 0.0025, 3)) - 0.5) * 18 * (1 - 0.7 * vale) + (fbm(x * 0.02, z * 0.02, 2) - 0.5) * 3;
+    const vale = smooth(120, 30, roadNear(x, z));   // (160 → 120 m and a lighter hand, 0.61: the roads now find the valleys themselves — tools/route_roads.mjs — so the land keeps more of its relief beside them)
+    const chains = Math.pow(1 - Math.abs(N(fbm(x * 0.0042 + 11, z * 0.0042 + 3, 4)) * 2 - 1), 2.2) * 52 * hilly * (1 - 0.6 * vale);   // (38 → 52 m, 2026-12-06: more relief)
+    let h = 4 + N(fbm(x * 0.0011, z * 0.0011, 4)) * 30 + chains + (N(fbm(x * 0.0025, z * 0.0025, 3)) - 0.5) * 18 * (1 - 0.4 * vale) + (fbm(x * 0.02, z * 0.02, 2) - 0.5) * 3;
     // (the Summit's massif — summit.js — is raised after the river, below)
     // the Fire Gate's mountain
     // The fire mountain: a caldera, the Inferno Labyrinth in its hollow; a gorge through its wall toward the Fire Gate
@@ -414,9 +415,13 @@ function nearAt(i, j) {
     return v;
 }
 function roadNear(x, z) {
+    if (NO_ROADS) return 400;   // (the land as it would be without roads: what tools/route_roads.mjs routes them over)
     const fx = x / NEAR_CELL, fz = z / NEAR_CELL, i = Math.floor(fx), j = Math.floor(fz), u = fx - i, w = fz - j;
     return (nearAt(i, j) * (1 - u) + nearAt(i + 1, j) * u) * (1 - w) + (nearAt(i, j + 1) * (1 - u) + nearAt(i + 1, j + 1) * u) * w;
 }
+let NO_ROADS = false;
+export function routingGround(x, z) { NO_ROADS = true; try { return eldoriaHeight(x, z); } finally { NO_ROADS = false; } }   // (tools/route_roads.mjs)
+export { riverDist, WATER };
 // The roads' beds, from the land as it is (places included); held to the grade; then the land graded to them.
 function graded(ground, stamps) {
     stamps = stamps.filter(st => !st.overlay);   // (overlay places — camps, farms, cairns — sit on the land as it is)
