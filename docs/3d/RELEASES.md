@@ -9,7 +9,8 @@
   (Thomas, the in-app update).
 - **Free slots** are the user's: whatever they want then (an idea, a detour, a place), numbered when it happens.
 - **Models and the Sculptor first** (the user, 2026-12-09): 0.72's models and 0.75's Sculptor moved to 0.60, with the
-  werewolf body from Races; everything else moved down one (the old 2026-12-06 rule "no model work until 0.72" is gone).
+  werewolf body from Races; everything else moved down one; phone performance right after the land (0.62) to
+  know as early as possible whether the game moves to Godot (the old 2026-12-06 rule "no model work until 0.72" is gone).
 - **1.0 holds all of it** (the user, 2026-12-06): the v2 models everywhere, multiplayer, mounts and boats, and races
   are in 1.0.
 - **Added 2026-12-07** (the user): a living world (0.65), models, animations, clothes/hair/garments and the Sculptor
@@ -31,9 +32,9 @@ Done after the plan was written, outside its milestones (added 2026-12-07, the u
 |---|---|---|
 | **0.60** | **Models and the Sculptor** *(moved up from 0.72 and 0.75, 2026-12-09: the Sculptor work finished first)* | **The Sculptor**: the hero created in the Forge sent to the Sculptor, the part to edit picked from a menu (body, head, hair, a garment, a weapon…; the hair distinct from the body, edited in the same place), and with that part everything the Sculptor does now (clone, variant, edit, undo, work versions → Apply to game); **the unified library**, one codex of every entity, the Sculptor as its editor (§2b). **The models**: every NPC and creature on the new bodies (§2, §4, §5); the bodies, faces and creatures refined; the 4 new body types fitted to the user's sheets (male/female buffed, **male/female werewolf** — the werewolf body, from 0.78, torn shorts included) |
 | **0.61** | **The land** | Roads that wind through valleys with relief along them (TODO ★NEXT); every place's chart baked into the map, nothing painted in-game; the East Road made bigger (its whole roster inside); Duskmeet's arrival camera; the map rebaked |
-| **0.62** | **Trades** | Gathering, cooking, crafting, fishing, chests reviewed as a loop a player lives in (what you gather → what you make → what it is worth); shop prices and the economy balanced; item icons fixed (the fishing rod) |
-| **0.63** | **Controls** | The controller mapping screen (§1); the button mappings reviewed together; ~~keyboard for the class slot~~ (done, since 0.59.4); every menu with gamepad and touch; the Tear map with the D-pad |
-| **0.64** | **Phone performance** | Measured with the new models in (they change the triangle counts): the high preset within budget (the East Road's ~690 calls); the last place-build hitch; tick spots (Summit approach, Sanctuary); memory after a long flight; Thomas's Note 10+ and a mid-range phone measured. **Decides Godot**: if the phone is JS-bound below ~30 fps with the budget met → the 2–3 day Godot spike |
+| **0.62** | **Phone performance** *(right after the land, 2026-12-09: the Godot decision as early as possible)* | Measured with the new models in (they change the triangle counts): the high preset within budget (the East Road's ~690 calls); the last place-build hitch; tick spots (Summit approach, Sanctuary); memory after a long flight; Thomas's Note 10+ and a mid-range phone measured. **Decides Godot**: if the phone is JS-bound below ~30 fps with the budget met → the 2–3 day Godot spike |
+| **0.63** | **Trades** | Gathering, cooking, crafting, fishing, chests reviewed as a loop a player lives in (what you gather → what you make → what it is worth); shop prices and the economy balanced; item icons fixed (the fishing rod) |
+| **0.64** | **Controls** | The controller mapping screen (§1); the button mappings reviewed together; ~~keyboard for the class slot~~ (done, since 0.59.4); every menu with gamepad and touch; the Tear map with the D-pad |
 | 0.65 | *Free slot* | |
 | **0.66** | **A living world** *(new, 2026-12-07)* | The world feels alive: townsfolk with daily routines (work, market, tavern, home at night), people on the roads (travellers, carts, patrols), animals and birds about, life in the villages and the wild, sounds of places; to detail with the user |
 | **0.67** | **Act I as a player** | Played through on the phone, not headless: pacing, quests, dialogue, the journal's clarity, the Pack-Leader; the first ten minutes for someone new (what to do, where to go) |
@@ -56,4 +57,4 @@ Music per region (the user's tracks) goes in whichever version it is ready for.
 ## After 1.0 (order to decide then)
 - **1.1 Prophecy of Darkness** — Eldrin and Seraphina in Nythoria (the next album's story).
 
-A move to Godot, if 0.64 calls for it, would be its own major version (or happen before 1.0 if the phone demands it).
+A move to Godot, if 0.62 calls for it, would be its own major version (or happen before 1.0 if the phone demands it).
