@@ -89,12 +89,12 @@ export function createTownsfolk({ scene, W, H, resolve = null, mapId = 'thaloria
     document.body.append(labels);
 
     const people = town.residents.map(r => {
-        const look = personLook(residentId(r), lookFor(r));   /* (their own layer, if they have one: content/people.js) */
-        // The far figure: a body and a head in the person's colours (two meshes).
+        const raw = lookFor(r), look = personLook(residentId(r), raw);   /* (their own layer, if they have one: content/people.js) */
+        // The far figure: a body and a head in the person's colours (two meshes) — from the game's own look (raw: the old fields)
         const far = new THREE.Group();
-        const bodyH = 1.5 * look.build.height;
-        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * look.build.width, 0.26 * look.build.width, bodyH, 6).translate(0, bodyH / 2, 0), flat(look.outfit.coat));
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 6, 5).translate(0, bodyH + 0.12, 0), flat(look.hood ? (look.hoodColor ?? look.outfit.collar) : look.skin));
+        const bodyH = 1.5 * raw.build.height;
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * raw.build.width, 0.26 * raw.build.width, bodyH, 6).translate(0, bodyH / 2, 0), flat(raw.outfit.coat));
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 6, 5).translate(0, bodyH + 0.12, 0), flat(raw.hood ? (raw.hoodColor ?? raw.outfit.collar) : raw.skin));
         body.castShadow = true;
         far.add(body, head);
         far.visible = false;

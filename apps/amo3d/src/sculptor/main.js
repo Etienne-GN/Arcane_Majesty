@@ -14,6 +14,7 @@ import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createPointEditor } from './pointEditor.js';
 import { createDressTab, lookDiff } from './dressTab.js';
+import { BODY_TYPES as BODY_TYPE_LIST } from '../content/models/v2/bodyTypes.js';
 import { normalizeLook, DEFAULT_LOOK } from '../content/models/look.js';
 import { settings } from '../engine/settings.js';
 import { V2_MODELS } from '../content/models/v2/index.js';
@@ -55,23 +56,10 @@ const bodyVariant = (id, name, sex, preset, baseV2) => ({ name, look: () => { co
 const SUBJECTS = {
     // base bodies + variants (alphabetical by name), kept at the top of the list
     base_female: { name: 'Female base', look: () => baseLook('adult_female', 'base_female'), sex: 'female', vers: ['new'] },   /* (v3's since 2026-12-07) */
-    female_elder: bodyVariant('female_elder', 'Female elder', 'female', 'elder_female', 'base_female'),
-    female_elder_fat: bodyVariant('female_elder_fat', 'Female elder fat', 'female', 'elder_female', 'base_female'),
-    female_elder_skinny: bodyVariant('female_elder_skinny', 'Female elder skinny', 'female', 'elder_female', 'base_female'),
-    female_fat: bodyVariant('female_fat', 'Female fat', 'female', 'adult_female', 'base_female'),
-    female_kid: bodyVariant('female_kid', 'Female kid', 'female', 'child_female', 'base_female'),
-    female_skinny: bodyVariant('female_skinny', 'Female skinny', 'female', 'adult_female', 'base_female'),
+    ...Object.fromEntries(BODY_TYPE_LIST.filter(t => t[2] === 'female').sort((a, b) => a[1].localeCompare(b[1])).map(([id, name, sex, preset]) => [id, bodyVariant(id, name, sex, preset, 'base_female')])),
     base_male: { name: 'Male base', look: () => baseLook('adult_male', 'base_male'), sex: 'male', vers: ['new'] },   /* (v3's since 2026-12-07) */
-    male_elder: bodyVariant('male_elder', 'Male elder', 'male', 'elder_male', 'base_male'),
-    male_elder_fat: bodyVariant('male_elder_fat', 'Male elder fat', 'male', 'elder_male', 'base_male'),
-    male_elder_skinny: bodyVariant('male_elder_skinny', 'Male elder skinny', 'male', 'elder_male', 'base_male'),
-    male_fat: bodyVariant('male_fat', 'Male fat', 'male', 'adult_male', 'base_male'),
-    male_kid: bodyVariant('male_kid', 'Male kid', 'male', 'child_male', 'base_male'),
-    male_skinny: bodyVariant('male_skinny', 'Male skinny', 'male', 'adult_male', 'base_male'),
-    male_buff: bodyVariant('male_buff', 'Male buffed', 'male', 'adult_male', 'base_male'),
-    female_buff: bodyVariant('female_buff', 'Female buffed', 'female', 'adult_female', 'base_female'),
-    male_werewolf: bodyVariant('male_werewolf', 'Male werewolf', 'male', 'adult_male', 'base_male'),
-    female_werewolf: bodyVariant('female_werewolf', 'Female werewolf', 'female', 'adult_female', 'base_female'),
+    // the body types: one list for the game, the Dress tab and here (content/models/v2/bodyTypes.js), each after its base
+    ...Object.fromEntries(BODY_TYPE_LIST.filter(t => t[2] === 'male').sort((a, b) => a[1].localeCompare(b[1])).map(([id, name, sex, preset]) => [id, bodyVariant(id, name, sex, preset, 'base_male')])),
 };
 // Body clones (2026-12-02, the user: "I'll create fat male, skinny male and so on — I need to clone the human bodies"): a
 // base body cloned is a body shape of its own — a Library entry { id, name, body: { preset, v2, sex } } whose layer (its
@@ -448,11 +436,15 @@ const personIO = id => {
     return {
         read: async () => (await get()).look?.sculpt?.points ?? {},
         write: async points => { const def = await get(); def.look ??= {}; const sc = { ...(def.look.sculpt ?? {}), points }; if (!Object.keys(points).length) delete sc.points; if (Object.keys(sc).length) def.look.sculpt = sc; else delete def.look.sculpt; return put(def); },
+        saves: async () => (await fetch(`/api/people?history=${id}`).then(r => r.json()).catch(() => ({}))).count ?? 0,   // (every save undoable: the file's history)
+        undo: () => fetch('/api/people/undo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }),
         shape: async () => (await get()).look?.body?.shape ?? null,
         setShape: async v => { const def = await get(); def.look ??= {}; def.look.body = { ...(def.look.body ?? {}) }; if (v) def.look.body.shape = v; else delete def.look.body.shape; if (!Object.keys(def.look.body).length) delete def.look.body; return put(def); },
     };
 };
 const castIO = id => ({
+    saves: async () => (await fetch(`/api/cast?history=${id}`).then(r => r.json()).catch(() => ({}))).count ?? 0,
+    undo: () => fetch('/api/cast/undo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }),
     shape: async () => (await fetch('/api/cast').then(r => r.json())).find(d => d.id === id)?.look?.body?.shape ?? null,
     setShape: async v => { const def = (await fetch('/api/cast').then(r => r.json())).find(d => d.id === id); if (!def) return { ok: false }; def.look.body = { ...(def.look.body ?? {}) }; if (v) def.look.body.shape = v; else delete def.look.body.shape; return fetch('/api/cast', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(def) }); },
     read: async () => ((await fetch('/api/cast').then(r => r.json())).find(d => d.id === id)?.look?.sculpt?.points ?? {}),
@@ -465,13 +457,14 @@ const castIO = id => ({
 });
 let cmpIdx = 1;
 const split = () => !!(editor?.on && editor.showCompare);
-const BODY_REF_ALIAS = { male_elder: 'male', male_elder_fat: 'male', male_elder_skinny: 'male', male_fat: 'male', male_kid: 'male', male_skinny: 'male', female_elder: 'female', female_elder_fat: 'female', female_elder_skinny: 'female', female_fat: 'female', female_kid: 'female', female_skinny: 'female', male_buff: 'male', male_werewolf: 'male', female_buff: 'female', female_werewolf: 'female' };
+const BODY_REF_ALIAS = Object.fromEntries(BODY_TYPE_LIST.map(([id, , sex]) => [id, sex]));   /* (a body type without its own sheet: its base's) */
 const BODY_TYPES = Object.values(SUBJECTS).filter(S => S.cloneAs?.body && S.look?.().body?.shape).map(S => [S.look().body.shape, S.name.replace(/ \(body\)$/, ''), S.sex]);   /* [layer, name, sex] */
 const editor = EDITABLE.length && !LINEUP ? createPointEditor({ bodyTypes: BODY_TYPES, onDress: i => openDress(i), onCompare: (i, v, dress) => swapSide(i, v, dress), refAlias: { ...Object.fromEntries(LIBRARY.filter(c => c.base && CLONE_LAYER_OF[c.base]).map(c => [c.id, CLONE_LAYER_OF[c.base]])), ...BODY_REF_ALIAS }, THREE, scene, hairless: HAIRLESS, camera, renderer, bodies: EDITABLE, alts: ALTS,
     dresses: Object.entries(DRESSES).map(([id, d]) => [id, d.label]), dressOf, slotOf: i => `${slots[i].id}:${slots[i].ver}`,
     subjects: Object.entries(SUBJECTS).flatMap(([id, S]) => S.vers.map(ver => [`${id}:${ver}`, `${S.name}${verTag(ver)}`])),
     getBody: i => { cmpIdx = 1 - i; const eb = EDITABLE.find(b => b.id === i), cast = eb?.cast, S = SUBJECTS[slots[i].id]; return { table: posedTable(i), mesh: bodyMesh(i), alt: altOf[i], io: cast ? castIO(cast) : eb?.person ? personIO(eb.person) : null, slotKey: i ? 'b' : 'a', refKey: slots[i].id,
-        clone: S.cloneAs && (S.cloneAs.body || bodyMesh(i)?.userData.layers?.length === 1) ? { ...S.cloneAs, sculpt: S.cloneSrc ?? slots[i].id, name: S.creature?.name ?? S.name.replace(/ \(body\)$/, '') } : null,   /* (Save as a clone: a one-layer body — a creature, a mob, an object, a piece — or a base body: a new body shape) */ live: async layer => (altOf[i]?.layer === layer ? false : (await liveLayer(layer)) && (editor.enter(i, layer, true), true)), go: ({ alt, ...ch }) => go({ ...ch, [`alt${i}`]: alt ?? null }) }; },
+        clone: S.cloneAs && (S.cloneAs.body || bodyMesh(i)?.userData.layers?.length === 1) ? { ...S.cloneAs, sculpt: S.cloneSrc ?? slots[i].id, name: S.creature?.name ?? S.name.replace(/ \(body\)$/, '') } : null,   /* (Save as a clone: a one-layer body — a creature, a mob, an object, a piece — or a base body: a new body shape) */ live: async layer => (layer === 'override' ? charLive(i) : altOf[i]?.layer === layer ? false : (await liveLayer(layer)) && (editor.enter(i, layer, true), true)),
+        reshape: async v => { patchLook(i, lk => { lk.body = { ...(lk.body ?? {}) }; if (v) lk.body.shape = v; else delete lk.body.shape; }); await rebuildSide(i); editor.enter(i, 'override', true); return true; },   /* (a character's body type: rebuilt live, 2026-12-09) */ go: ({ alt, ...ch }) => go({ ...ch, [`alt${i}`]: alt ?? null }) }; },
     viewRect: () => ({ left: 0, top: 0, width: split() ? Math.floor(innerWidth / 2) : innerWidth, height: innerHeight }),
     onEnter: () => { models.forEach(m => { m.root.visible = false; }); floor.visible = false; for (const id of ['bar', 'labels', 'blender', 'top', 'lnkGame', 'lnkForge']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; } },
     onExit: () => { models.forEach(m => { m.root.visible = true; }); floor.visible = true; for (const id of ['bar', 'labels', 'blender', 'top', 'lnkGame', 'lnkForge']) { const e = document.getElementById(id); if (e) e.style.display = ''; } resize(); } }) : null;
@@ -488,12 +481,24 @@ document.body.append(cmpLabel, divider);
 window.__editor = editor;
 // a side changed live (2026-12-09, the compare made convenient): rebuilt where it stood, the page and the editor's unsaved
 // moves kept; the address follows (a reload comes back to it)
+// a character's look changed in place (its body type, its own points read back after a save or an undo) and its side rebuilt
+function patchLook(i, fn) { const S = SUBJECTS[slots[i].id], prev = S.look; S.look = () => { const lk = prev(); fn(lk); return lk; }; }
+async function rebuildSide(i) {
+    const old = models[i], m = await buildSlot(slots[i], i);
+    m.root.position.copy(old.root.position); m.root.rotation.y = old.root.rotation.y; m.root.visible = old.root.visible;
+    scene.remove(old.root); old.root.traverse(o => { if (o.isMesh) o.geometry?.dispose(); }); models[i] = m;
+    await frames(2);
+}
+async function charLive(i) {   // (after a save into "This character": its points read back from its file, the model rebuilt — no reload)
+    const eb = EDITABLE.find(b => b.id === i), io = eb?.cast ? castIO(eb.cast) : eb?.person ? personIO(eb.person) : null; if (!io) return false;
+    const pts = await io.read().catch(() => null); if (!pts) return false;
+    patchLook(i, lk => { const sc = { ...(lk.sculpt ?? {}) }; if (Object.keys(pts).length) sc.points = pts; else delete sc.points; if (Object.keys(sc).length) lk.sculpt = sc; else delete lk.sculpt; });
+    await rebuildSide(i); editor.enter(i, 'override', true); return true;
+}
 async function swapSide(i, v, dress = null) {
     const sl = parseSlot(v); if (!sl) return false;
     slots[i] = sl; altOf[i] = null; altData[i] = null; dressSet[i] = dress;
-    const old = models[i], m = await buildSlot(sl, i);
-    m.root.position.copy(old.root.position); m.root.rotation.y = old.root.rotation.y; m.root.visible = old.root.visible;
-    scene.remove(old.root); old.root.traverse(o => { if (o.isMesh) o.geometry?.dispose(); }); models[i] = m;
+    await rebuildSide(i);
     const S = SUBJECTS[sl.id], k = EDITABLE.findIndex(b => b.id === i), sx = S.sex ?? (sl.ver === 'new' ? bodyMesh(i)?.userData.editSex : null);
     const entry = sx ? { id: i, name: S.name, sex: sx, cast: CAST[sl.id] ? sl.id : null, person: S.person ?? null } : null;
     if (k >= 0) { if (entry) EDITABLE[k] = entry; else EDITABLE.splice(k, 1); } else if (entry) EDITABLE.push(entry);

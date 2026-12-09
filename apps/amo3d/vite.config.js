@@ -219,12 +219,21 @@ function v2EditsApi() {
 
 // Dev-only APIs: the Forge's cast (src/content/cast) and the editor's regions (src/content/regions).
 // GET lists the JSON files, POST saves one as <id>.json.
-function jsonDirApi(route, dir, label) {
+// (2026-12-09) the cast and people files keep their saves' history too (a character's own sculpting and dress — every save
+// undoable): .history/<label>/<id>/<time>.json, the last 15, not in git; GET <route>?history=<id> → { count }, POST <route>/undo { id }
+const JSON_HIST_KEEP = 15;
+function jsonDirApi(route, dir, label, { keepHistory = false } = {}) {
+    const hdir = id => fileURLToPath(new URL(`./.history/${label}/${id}`, import.meta.url));
+    const hist = id => (existsSync(hdir(id)) ? readdirSync(hdir(id)).filter(n => n.endsWith('.json')).sort() : []);
     return {
         name: `json-api-${label}`,
         configureServer(server) {
             server.middlewares.use(route, (req, res) => {
                 const send = (code, body) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(body)); };
+                if (req.method === 'GET' && keepHistory && /[?&]history=/.test(req.url)) {
+                    const id = new URL(req.url, 'http://x').searchParams.get('history'); if (!/^[a-z0-9_]{1,40}$/.test(id ?? '')) return send(400, { error: 'bad id' });
+                    return send(200, { count: hist(id).length });
+                }
                 if (req.method === 'GET') {
                     const list = readdirSync(dir).filter(f => f.endsWith('.json')).map(f => JSON.parse(readFileSync(join(dir, f), 'utf8')));
                     return send(200, list);
@@ -248,13 +257,23 @@ function jsonDirApi(route, dir, label) {
                         return;
                     }
                     if (origin && new URL(origin).host !== req.headers.host) return send(403, { error: 'cross-origin write refused' });
+                    if (keepHistory && /^\/undo\b/.test(req.url)) {   // the last save taken back
+                        let rawU = ''; req.on('data', c => { rawU += c; if (rawU.length > 1000) req.destroy(); });
+                        req.on('end', () => { try { const { id } = JSON.parse(rawU); if (!/^[a-z0-9_]{1,40}$/.test(id ?? '')) return send(400, { error: 'bad id' }); const h = hist(id); if (!h.length) return send(404, { error: 'nothing to undo' }); const last = join(hdir(id), h.at(-1)); writeFileSync(join(dir, `${id}.json`), readFileSync(last, 'utf8')); unlinkSync(last); send(200, { ok: true, count: h.length - 1 }); } catch (e) { send(400, { error: String(e.message) }); } });
+                        return;
+                    }
                     let raw = '';
                     req.on('data', c => { raw += c; if (raw.length > 100_000) req.destroy(); });
                     req.on('end', () => {
                         try {
                             const def = JSON.parse(raw);
                             if (!/^[a-z0-9_]{1,40}$/.test(def.id ?? '')) return send(400, { error: 'id must be lowercase letters, digits or _' });
-                            writeFileSync(join(dir, `${def.id}.json`), `${JSON.stringify(def, null, 2)}\n`);
+                            const file = join(dir, `${def.id}.json`);
+                            if (keepHistory && existsSync(file)) try {   // (best-effort: never blocks a save)
+                                mkdirSync(hdir(def.id), { recursive: true }); writeFileSync(join(hdir(def.id), `${Date.now()}-${Math.random().toString(36).slice(2, 6)}.json`), readFileSync(file, 'utf8'));
+                                const all = hist(def.id); for (const n of all.slice(0, Math.max(0, all.length - JSON_HIST_KEEP))) { try { unlinkSync(join(hdir(def.id), n)); } catch {} }
+                            } catch { /* no history this time */ }
+                            writeFileSync(file, `${JSON.stringify(def, null, 2)}\n`);
                             send(200, { saved: `src/content/${label}/${def.id}.json` });
                         } catch (e) { send(400, { error: String(e.message) }); }
                     });
@@ -272,7 +291,7 @@ export default defineConfig({
         // amo's engine-free rules, shared through packages/rules — no copies.
         alias: { '@rules': rules },
     },
-    plugins: [v2EditsApi(), mapBakeApi(), jsonDirApi('/api/cast', castDir, 'cast'), jsonDirApi('/api/region', regionDir, 'regions'), jsonDirApi('/api/mobnotes', mobNotesDir, 'mob_notes'), jsonDirApi('/api/npcnotes', npcNotesDir, 'npc_notes'), jsonDirApi('/api/itemnotes', itemNotesDir, 'item_notes'), jsonDirApi('/api/library', libraryDir, 'library'), jsonDirApi('/api/people', peopleDir, 'people'), jsonDirApi('/api/biomes', biomesDir, 'biomes'), jsonDirApi('/api/biomemaps', biomeMapsDir, 'biome_maps')],
+    plugins: [v2EditsApi(), mapBakeApi(), jsonDirApi('/api/cast', castDir, 'cast', { keepHistory: true }), jsonDirApi('/api/region', regionDir, 'regions'), jsonDirApi('/api/mobnotes', mobNotesDir, 'mob_notes'), jsonDirApi('/api/npcnotes', npcNotesDir, 'npc_notes'), jsonDirApi('/api/itemnotes', itemNotesDir, 'item_notes'), jsonDirApi('/api/library', libraryDir, 'library'), jsonDirApi('/api/people', peopleDir, 'people', { keepHistory: true }), jsonDirApi('/api/biomes', biomesDir, 'biomes'), jsonDirApi('/api/biomemaps', biomeMapsDir, 'biome_maps')],
     build: {
         target: 'es2022',   // (top-level await: the Library page loads its notes and clones before it lists — WebView/Chrome 89+)
         // (the Sculptor, the Land Editor and its biomes page: dev server only — not in the phone or desktop builds)

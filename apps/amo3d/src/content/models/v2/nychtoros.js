@@ -1,6 +1,6 @@
 // Nychtoros (2026-12-02, after the user's sheet, docs/3d/characters/nychtoros_reference.jpg): a towering tattered wraith —
 // a deep cowl over a void where a face should be, two violet eyes in it, a robe in grey rags to the floor with a jagged hem,
-// ragged bell sleeves over forearms like old bark, long shreds trailing from the shoulders. Built on the v2 man (so he walks
+// ragged bell sleeves over forearms like old bark, long shreds trailing from the shoulders. Built on the male base (so he walks
 // and his arms swing as any figure), every rag part of the body's own mesh (one draw call), shaped in his own layer — the
 // look's body shape 'nychtoros' (stacked on the man's layers: edited in the Sculptor without touching the male base).
 import * as THREE from 'three';
@@ -52,11 +52,20 @@ export function buildNychtoros(ctx) {
             if (made?.mesh) { made.mesh.userData.garment = 'robe'; made.mesh.name = 'nychtoros_rags'; }   // (garment: the Sculptor edits the body as the body, the rags as 'Nychtoros · rags')
         },
     };
-    ctx.maleV2 = true;   /* (on the v2 male he was made on, after the user's sheet — the male base is v3's since 2026-12-07) */
+    // (2026-12-09: on the male base, as everyone — he was made on the old v2 male)
     const out = buildBase(ctx, { sex: 'male', skin: VOID, bald: true, outfit });
     // the void in the hood: no face to see — only two violet eyes
+    // (the eyes where the body's own eyes are — read off its face before it is hidden: they follow any head shape, 2026-12-09)
+    const at = { 1: null, [-1]: null }, white = new THREE.Color('#efe9df');
+    ctx.root.updateMatrixWorld(true);
+    ctx.root.traverse(o => {
+        if (!o.userData?.face || !o.geometry?.attributes?.color || at[1]) return;
+        const pos = o.geometry.attributes.position, col = o.geometry.attributes.color, sum = { 1: [0, 0, 0, 0], [-1]: [0, 0, 0, 0] }, c = new THREE.Color();
+        for (let v = 0; v < pos.count; v++) { c.fromBufferAttribute(col, v); if (Math.abs(c.r - white.r) + Math.abs(c.g - white.g) + Math.abs(c.b - white.b) > 0.05) continue; const q = sum[pos.getX(v) > 0 ? 1 : -1]; q[0] += pos.getX(v); q[1] += pos.getY(v); q[2] += pos.getZ(v); q[3]++; }
+        for (const k of [1, -1]) { const q = sum[k]; if (q[3]) at[k] = ctx.head.worldToLocal(o.localToWorld(new THREE.Vector3(q[0] / q[3], q[1] / q[3], q[2] / q[3]))); }
+    });
     ctx.root.traverse(o => { if (o.userData?.face || o.userData?.mouth) o.visible = false; });
     const E = new THREE.MeshBasicMaterial({ color: 0xb07aff, toneMapped: false });
-    for (const s of [1, -1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.012, 0.01), E); e.position.set(s * 0.036, 0.186, 0.108); e.rotation.z = s * -0.28; e.userData.keep = e.userData.v2 = true; ctx.head.add(e); }
+    for (const s of [1, -1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.012, 0.01), E); if (at[s]) e.position.copy(at[s]).add(new THREE.Vector3(0, 0, 0.004)); else e.position.set(s * 0.036, 0.186, 0.108); e.rotation.z = s * -0.28; e.userData.keep = e.userData.v2 = true; ctx.head.add(e); }
     return out;
 }

@@ -51,6 +51,7 @@ import REF_FEMALE_FAT from './ref_female_fat.jpg';
 import REF_FEMALE_KID from './ref_female_kid.jpg';
 import REF_FEMALE_SKINNY from './ref_female_skinny.jpg';
 import { layerFromPositions, faceKey } from '../content/models/v2/skin.js';
+import { BODY_TYPES as BODY_TYPE_LIST } from '../content/models/v2/bodyTypes.js';
 // (2026-12-09) the newer body types' sheets, picked up when their file is there (sculptor/ref_<id>.jpg) — the buffed bodies
 // and the werewolves; their views' boxes start at the base sheet's, until measured
 const LATER_REFS = Object.fromEntries(Object.entries(import.meta.glob('./ref_{male,female}_{buff,werewolf}.jpg', { eager: true, import: 'default' })).map(([p, u]) => [p.slice(6, -4), u]));
@@ -190,7 +191,8 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     const keep = () => savePrefs(prefs);
     renderer.domElement.style.touchAction = 'none';
     let B = null;   // (what getBody gave: the alternate this body shows, and how to reload the page)
-    const LAYER_LABEL = { boar: 'Wild Boar', corrupted_boar: 'Corrupted Boar', giant_rat: 'Giant Rat', stray_cat: 'Stray Cat', hollow_cat: 'Hollow Cat', lion: 'Lion', lioness: 'Lioness', field_mouse: 'Field Mouse', white_mouse: 'White Mouse', shiba: 'Shiba', turkey: 'Turkey', llama: 'Llama', polar_bear: 'Polar Bear', arctic_fox: 'Arctic Fox', void_fox: 'Void Fox', elk: 'Elk', corrupted_elk: 'Corrupted Elk', dark_deer: 'Dark Stag', dark_deer_doe: 'Dark Doe', corrupted_deer: 'Corrupted Deer', corrupted_rabbit: 'Corrupted Rabbit', bird_bluejay: 'Blue Jay', bird_sparrow: 'Sparrow', bird_robin: 'Robin', bird_cardinal: 'Cardinal', bird_eagle: 'Eagle', bird_brown: 'Thrush', bird_black: 'Blackbird', bird_blue: 'Bluebird', bird_white: 'Dove', carrion_crow: 'Carrion Crow', heron: 'Heron', plague_heron: 'Plague Heron', vulture: 'Vulture', ash_vulture: 'Ash Vulture', giant_frog: 'Giant Frog', rot_frog: 'Rot Frog', fire_lizard: 'Fire Lizard', ember_lizard: 'Ember Lizard', glow_moth: 'Glow Moth', blight_moth: 'Blight Moth', giant_spider: 'Giant Spider', spider_queen: 'Spider Queen', cinder_hawk: 'Cinder Hawk', gloom_beak: 'Gloom-Beak', deer: 'Deer', squirrel: 'Squirrel', chipmunk: 'Chipmunk', rat: 'Rat', dog: 'Dog', snake: 'Snake', crocodile: 'Crocodile', plague_rat: 'Plague Rat', frost_bear: 'Frost Bear', male_base: 'Male base', female_base: 'Female base', wolf: 'Wolf', horse: 'Horse', forest_fox: 'Fox', feral_boar: 'Feral boar', black_bear: 'Black bear', grizzly_bear: 'Grizzly bear', rabbit: 'Rabbit', sheep: 'Sheep', cow: 'Cow', pig: 'Pig', goat: 'Goat', chicken: 'Chicken', crow: 'Crow', override: 'This character', common: 'Common', male: 'Male', female: 'Female', boy: 'Boy', girl: 'Girl', old_man: 'Old man', old_woman: 'Old woman', male_elder: 'Male elder (body type)', male_elder_fat: 'Male elder fat (body type)', male_elder_skinny: 'Male elder skinny (body type)', male_fat: 'Male fat (body type)', male_kid: 'Male kid (body type)', male_skinny: 'Male skinny (body type)', female_elder: 'Female elder (body type)', female_elder_fat: 'Female elder fat (body type)', female_elder_skinny: 'Female elder skinny (body type)', female_fat: 'Female fat (body type)', female_kid: 'Female kid (body type)', female_skinny: 'Female skinny (body type)', male_buff: 'Male buffed (body type)', female_buff: 'Female buffed (body type)', male_werewolf: 'Male werewolf (body type)', female_werewolf: 'Female werewolf (body type)' };
+    const LAYER_LABEL = { boar: 'Wild Boar', corrupted_boar: 'Corrupted Boar', giant_rat: 'Giant Rat', stray_cat: 'Stray Cat', hollow_cat: 'Hollow Cat', lion: 'Lion', lioness: 'Lioness', field_mouse: 'Field Mouse', white_mouse: 'White Mouse', shiba: 'Shiba', turkey: 'Turkey', llama: 'Llama', polar_bear: 'Polar Bear', arctic_fox: 'Arctic Fox', void_fox: 'Void Fox', elk: 'Elk', corrupted_elk: 'Corrupted Elk', dark_deer: 'Dark Stag', dark_deer_doe: 'Dark Doe', corrupted_deer: 'Corrupted Deer', corrupted_rabbit: 'Corrupted Rabbit', bird_bluejay: 'Blue Jay', bird_sparrow: 'Sparrow', bird_robin: 'Robin', bird_cardinal: 'Cardinal', bird_eagle: 'Eagle', bird_brown: 'Thrush', bird_black: 'Blackbird', bird_blue: 'Bluebird', bird_white: 'Dove', carrion_crow: 'Carrion Crow', heron: 'Heron', plague_heron: 'Plague Heron', vulture: 'Vulture', ash_vulture: 'Ash Vulture', giant_frog: 'Giant Frog', rot_frog: 'Rot Frog', fire_lizard: 'Fire Lizard', ember_lizard: 'Ember Lizard', glow_moth: 'Glow Moth', blight_moth: 'Blight Moth', giant_spider: 'Giant Spider', spider_queen: 'Spider Queen', cinder_hawk: 'Cinder Hawk', gloom_beak: 'Gloom-Beak', deer: 'Deer', squirrel: 'Squirrel', chipmunk: 'Chipmunk', rat: 'Rat', dog: 'Dog', snake: 'Snake', crocodile: 'Crocodile', plague_rat: 'Plague Rat', frost_bear: 'Frost Bear', male_base: 'Male base', female_base: 'Female base', wolf: 'Wolf', horse: 'Horse', forest_fox: 'Fox', feral_boar: 'Feral boar', black_bear: 'Black bear', grizzly_bear: 'Grizzly bear', rabbit: 'Rabbit', sheep: 'Sheep', cow: 'Cow', pig: 'Pig', goat: 'Goat', chicken: 'Chicken', crow: 'Crow', override: 'This character', common: 'Common', male: 'Male', female: 'Female', boy: 'Boy', girl: 'Girl', old_man: 'Old man', old_woman: 'Old woman' };
+    for (const [id, name] of BODY_TYPE_LIST) LAYER_LABEL[id] ??= `${name} (body type)`;   /* (the body types: one list, bodyTypes.js) */
     const stackOf = () => [...(bodyMesh?.userData.layers ?? [sex]), ...(B?.io ? ['override'] : [])];   // (a cast character: its own override on top)
 
     // ---- the look of the tool ----
@@ -427,7 +429,8 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
             const types = bodyTypes.filter(([, , sx]) => sx === sex).map(([id, name]) => [id, name]), l = picker('Body type', [['', 'The base (none)'], ...types], '', async v => {
                 if (sessionMoves() > 0 && !confirm('Unsaved moves will be lost. Change the body type anyway?')) { l.querySelector('select').value = cur; return; }
                 const r = await B.io.setShape(v || null); if (!r?.ok) { info.textContent = 'The body type was not saved.'; return; }
-                info.textContent = `Body type: ${v ? types.find(t => t[0] === v)?.[1] : 'none'} — rebuilding…`; setTimeout(() => B.go({ alt: null, edit: who, layer: 'override' }), 500);
+                info.textContent = `Body type: ${v ? types.find(t => t[0] === v)?.[1] : 'none'} — rebuilding…`; cur = v ?? '';
+                if (B.reshape) { await B.reshape(v || null); info.textContent = `Body type: ${v ? types.find(t => t[0] === v)?.[1] : 'the base'}.`; } else setTimeout(() => B.go({ alt: null, edit: who, layer: 'override' }), 500);
             }, 'The body type this character is built on (the base, then this, then the character\'s own)');
             let cur = ''; B.io.shape().then(v => { cur = v ?? ''; l.querySelector('select').value = cur; }).catch(() => {});
             dcRow.prepend(l);
@@ -803,7 +806,14 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     }
     // Undo last save: every save keeps the version it replaced on the dev server; this puts it back, one save at a time
     async function undoLastSave() {
-        if (layer === 'override') { info.textContent = 'A character\'s own override has no save history yet.'; return; }
+        if (layer === 'override') {   // a character's own (its cast or people file): that file's history (2026-12-09)
+            if (!B?.io?.undo) { info.textContent = 'No save history for this character.'; return; }
+            if (sessionMoves() > 0 && !confirm('Unsaved moves will be lost. Undo the last save anyway?')) return;
+            const r = await B.io.undo(), j = await r.json().catch(() => ({}));
+            info.textContent = r.ok ? `This character is back as before its last save (${j.count} more to undo) — rebuilding…` : `Nothing to undo: ${j.error ?? r.status}`;
+            if (r.ok) { if (await B.live?.('override')) { info.textContent = `This character is back as before its last save (${j.count} more to undo).`; countSaves(); } else setTimeout(() => B.go({ alt: null, edit: who, layer }), 600); }
+            return;
+        }
         const alt = B?.alt?.layer === layer ? B.alt.name : null;
         if (sessionMoves() > 0 && !confirm('Unsaved moves will be lost. Undo the last save anyway?')) return;
         const r = await fetch('/api/v2undo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ layer, alt }) });
@@ -812,6 +822,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         if (r.ok) { if (!alt && await B.live?.(layer)) countSaves(); else setTimeout(() => B.go({ edit: who, layer, alt: alt ? `${layer}:${alt}` : null }), 700); }
     }
     async function countSaves() {
+        if (layer === 'override' && B?.io?.saves) { const n = await B.io.saves(); undoSave.querySelector('.n').textContent = String(n); undoSave.disabled = !n; undoSave.title = `Undo this character's last save (${n} kept)`; return; }
         if (!B || layer === 'override') { undoSave.disabled = true; undoSave.querySelector('.n').textContent = '–'; return; }
         const alt = B.alt?.layer === layer ? B.alt.name : '';
         const j = await fetch(`/api/v2undo?layer=${layer}${alt ? `&alt=${alt}` : ''}`).then(r => r.json()).catch(() => ({ count: 0 }));

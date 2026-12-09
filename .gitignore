@@ -5,3 +5,5 @@ neo4j_db/
 __pycache__/
 # the Sculptor's save history (each layer's previous versions, for Undo last save)
 apps/amo3d/src/content/models/v2/layers/history/
+# the cast and people files' save history (a character's own sculpting and dress)
+apps/amo3d/.history/
