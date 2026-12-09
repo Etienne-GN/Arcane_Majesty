@@ -128,9 +128,14 @@ body.title-on #minimap { display: none; }
         const m = baked.m; if (!m) return;
         const base = bimg('0.webp'); if (base) { const [sx, sy] = scr(m.x0, m.z0); g.drawImage(base, sx, sy, m.span * k, m.span * k); }
         const lvl = k > 0.7 ? 2 : k > 0.16 ? 1 : 0; if (!lvl) return;
-        const L = m.levels[lvl], i0 = Math.max(0, Math.floor((x0 - m.x0) / L.tile)), i1 = Math.min(L.n - 1, Math.floor((x1 - m.x0) / L.tile));
+        drawLevel(g, scr, k, x0, z0, x1, z1, lvl);
+        if (k > 1.3 && m.levels[3]) drawLevel(g, scr, k, x0, z0, x1, z1, 3);   // the places at 2 px/m, over the land (only where there are some)
+    }
+    function drawLevel(g, scr, k, x0, z0, x1, z1, lvl) {
+        const m = baked.m, L = m.levels[lvl], has = L.sparse ? (L.set ??= new Set(L.sparse)) : null, i0 = Math.max(0, Math.floor((x0 - m.x0) / L.tile)), i1 = Math.min(L.n - 1, Math.floor((x1 - m.x0) / L.tile));
         const j0 = Math.max(0, Math.floor((z0 - m.z0) / L.tile)), j1 = Math.min(L.n - 1, Math.floor((z1 - m.z0) / L.tile));
         for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+            if (has && !has.has(`${i}_${j}`)) continue;
             const im = bimg(`${lvl}/${i}_${j}.webp`); if (!im) continue;
             const [sx, sy] = scr(m.x0 + i * L.tile, m.z0 + j * L.tile);
             g.drawImage(im, sx, sy, L.tile * k + 0.6, L.tile * k + 0.6);
@@ -225,6 +230,7 @@ body.title-on #minimap { display: none; }
     }
     // Draw the stamped places' charts: worldToScreen(x, z) → [sx, sy], k = screen px per metre.
     function drawStamps(g, worldToScreen, k) {
+        if (art.baked) return;   // (0.61: a baked world carries its places in its tiles — nothing painted in-game)
         for (const st of mapRef?.mapInfo?.stamps ?? []) if (st.built && !st.overlay && st.map.mapInfo && !art.stamps.some(a => a.st === st)) { art.stamps.push({ st, art: paint(st.map) }); break; }   // a place built since (as you came near) — one a frame
         for (const { st, art: a } of art.stamps ?? []) {
             const ppm = st.map.mapInfo.pxPerM ?? 2, [sx, sy] = worldToScreen(st.X0, st.Z0);

@@ -31,7 +31,7 @@ game-only lore gets `origin: "game"`.
     the world shows — checked headless on a reloaded save among the East Road's creatures), the Tear on the map, the
     zoom levels. Thomas: fps on the Note 10+ (New Ravenspire, Duskmeet, the East Road, rain).
   - The Tear on the map with a gamepad: the D-pad's ◀ ▶ and A while the Tear map is open (keys and touch work).
-  - The map: each place's own chart (stamps — the pale disc of trees and red creature dots round the East Road) is still
+  - [x] (2026-12-09, 0.61: mapbake.js draws every place — its roads, paving, buildings, walls, trees — into the tiles, plus a 2 px/m level where places are; the map view paints nothing) The map: each place's own chart (stamps — the pale disc of trees and red creature dots round the East Road) is still
     painted in-game over the baked land — **the user (2026-12-06): every place's chart goes INTO the bake, for the next
     version** (mapbake.js paints the stamps' land, trees, landmarks into the tiles; the map view stops drawing them —
     creature dots stay live). Then nothing is painted in-game.

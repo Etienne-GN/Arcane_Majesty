@@ -5,7 +5,11 @@
 // Rebake after any change to the land: `npm run bake-map` (dev server up).
 // Memory: the ½ px/m level is built a 1024 m block at a time (four fine tiles shrunk into one 512 px tile), never as one
 // huge canvas; only the ⅛ level (1.4k px) is kept whole.
-const PARCH = [232, 214, 170];
+// (0.61, 2026-12-09, the user: "every place's chart goes INTO the bake") each place stamped into the world is drawn in
+// too — its own roads and paving, buildings, walls and trees, cut to its rounded outline — and a 2 px/m level (256 m
+// tiles, only where places are) keeps towns sharp on the minimap and the closest zoom. Nothing is painted in-game.
+import { edgeDist } from '../engine/stream.js';
+const PARCH = [232, 214, 170], INK = '#3a2a18';
 const TM = 512;   // metres (and pixels) per tile at the finest level
 
 export async function bakeWorldMap(map, id = map.id, log = () => {}, { limit = Infinity } = {}) {
@@ -20,6 +24,59 @@ export async function bakeWorldMap(map, id = map.id, log = () => {}, { limit = I
     const SNOW = info.snowH ?? 62, ROCK = info.rockH ?? 40, wl = info.water;
     const t0 = performance.now();
     let done = 0;
+    // the places: every one built first (a lazy place has no chart until it is), then drawn over the land of each tile
+    for (const st of info.stamps ?? []) if (!st.overlay && !st.built) map.ensureStamp?.(st.id);
+    const places = (info.stamps ?? []).filter(st => !st.overlay && st.built && st.map?.mapInfo);
+    const outline = st => { const pts = [];   // where edgeDist is 0, every 5° (as the map view cut them)
+        for (let a = 0; a < Math.PI * 2; a += Math.PI / 36) { let lo = 0, hi = Math.max(st.ha, st.hb) * 2; for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2; if (edgeDist(st, st.cx + Math.cos(a) * m, st.cz + Math.sin(a) * m) > 0) hi = m; else lo = m; } pts.push([st.cx + Math.cos(a) * lo, st.cz + Math.sin(a) * lo]); }
+        return pts; };
+    const touches = (st, X0, Z0, span) => !(st.X1 < X0 || st.X0 > X0 + span || st.Z1 < Z0 || st.Z0 > Z0 + span);
+    function drawPlaces(ctx, X0, Z0, ppm, size) {
+        const span = size / ppm, f = Math.max(0.6, ppm / 2);   // (marks a little smaller at 1 px/m than at 2)
+        for (const st of places) {
+            if (!touches(st, X0, Z0, span)) continue;
+            const mi = st.map.mapInfo, P = (x, z) => [(x + st.ox - X0) * ppm, (z + st.oz - Z0) * ppm];   // (a place's own metres → the tile's pixels)
+            if (mi.groundAt) {   // its own ground: roads, paving, rock
+                const a = Math.max(0, Math.floor((st.X0 - X0) * ppm)), b = Math.max(0, Math.floor((st.Z0 - Z0) * ppm)), c = Math.min(size, Math.ceil((st.X1 - X0) * ppm)), d = Math.min(size, Math.ceil((st.Z1 - Z0) * ppm));
+                if (c > a && d > b) {
+                    const im = ctx.getImageData(a, b, c - a, d - b);
+                    for (let j = 0; j < d - b; j++) for (let i = 0; i < c - a; i++) {
+                        const x = X0 + (a + i + 0.5) / ppm, z = Z0 + (b + j + 0.5) / ppm;
+                        if (edgeDist(st, x, z) > 0) continue;
+                        const gr = mi.groundAt(x - st.ox, z - st.oz), col = gr === 'rock' ? [74, 64, 54] : gr === 'road' ? [196, 172, 128] : gr === 'paved' ? [206, 200, 186] : null;
+                        if (!col) continue;
+                        const o = (j * (c - a) + i) * 4; for (let k = 0; k < 3; k++) im.data[o + k] = im.data[o + k] * 0.15 + col[k] * 0.85;
+                    }
+                    ctx.putImageData(im, a, b);
+                }
+            }
+            st.chartOutline ??= outline(st);
+            ctx.save(); ctx.beginPath(); st.chartOutline.forEach(([x, z], i) => { const px = (x - X0) * ppm, pz = (z - Z0) * ppm; if (i) ctx.lineTo(px, pz); else ctx.moveTo(px, pz); }); ctx.closePath(); ctx.clip();
+            for (const b of mi.buildings ?? []) {   // buildings: inked blocks, a roof wash and its ridge
+                const [x0, z0] = P(b.x0, b.z0), [x1, z1] = P(b.x1, b.z1);
+                ctx.fillStyle = 'rgba(150,92,62,0.75)'; ctx.fillRect(x0, z0, x1 - x0, z1 - z0);
+                ctx.strokeStyle = INK; ctx.lineWidth = 1.4 * f; ctx.strokeRect(x0, z0, x1 - x0, z1 - z0);
+                ctx.strokeStyle = 'rgba(58,42,24,0.45)'; ctx.lineWidth = 0.8 * f; ctx.beginPath();
+                if (x1 - x0 > z1 - z0) { ctx.moveTo(x0, (z0 + z1) / 2); ctx.lineTo(x1, (z0 + z1) / 2); } else { ctx.moveTo((x0 + x1) / 2, z0); ctx.lineTo((x0 + x1) / 2, z1); }
+                ctx.stroke();
+            }
+            ctx.fillStyle = '#5a4a3a';
+            for (const [x, z] of mi.walls ?? []) { const [px, pz] = P(x, z); ctx.beginPath(); ctx.arc(px, pz, 0.62 * ppm + 0.4, 0, Math.PI * 2); ctx.fill(); }
+            ctx.strokeStyle = '#3e4a26'; ctx.fillStyle = '#5a6a32'; ctx.lineWidth = 0.9 * f;   // trees: a little triangle for a pine, a round crown for a broadleaf
+            for (const [x, z, pine] of mi.trees ?? []) {
+                const [sx, sy] = P(x, z);
+                if (sx < -4 || sy < -4 || sx > size + 4 || sy > size + 4) continue;
+                ctx.beginPath();
+                if (pine) { ctx.moveTo(sx, sy - 3 * f); ctx.lineTo(sx + 2.2 * f, sy + 2 * f); ctx.lineTo(sx - 2.2 * f, sy + 2 * f); ctx.closePath(); }
+                else ctx.arc(sx, sy, 2.4 * f, 0, Math.PI * 2);
+                ctx.globalAlpha = 0.55; ctx.fill(); ctx.globalAlpha = 1; ctx.stroke();
+            }
+            ctx.restore();
+        }
+    }
+    const L3 = document.createElement('canvas'); L3.width = L3.height = TM;   // the 2 px/m level: 256 m a tile
+    const g3 = L3.getContext('2d'); g3.imageSmoothingQuality = 'high';
+    const sparse = [];
 
     function paintTile(ti, tj) {
         const X0 = x00 + ti * TM, Z0 = z00 + tj * TM;
@@ -66,6 +123,15 @@ export async function bakeWorldMap(map, id = map.id, log = () => {}, { limit = I
             const ti = bi * 2 + (q & 1), tj = bj * 2 + (q >> 1);
             if (ti >= N || tj >= N) continue;
             paintTile(ti, tj);
+            const X0 = x00 + ti * TM, Z0 = z00 + tj * TM;
+            for (let r = 0; r < 4; r++) {   // its quarters with a place in them: at 2 px/m (the land drawn up, the place sharp)
+                const qi = ti * 2 + (r & 1), qj = tj * 2 + (r >> 1), QX = X0 + (r & 1) * TM / 2, QZ = Z0 + (r >> 1) * TM / 2;
+                if (!places.some(st => touches(st, QX, QZ, TM / 2))) continue;
+                g3.imageSmoothingEnabled = true; g3.drawImage(tile, (r & 1) * TM / 2, (r >> 1) * TM / 2, TM / 2, TM / 2, 0, 0, TM, TM);
+                drawPlaces(g3, QX, QZ, 2, TM);
+                await post(`3/${qi}_${qj}.webp`, L3.toDataURL('image/webp', 0.82)); sparse.push(`${qi}_${qj}`);
+            }
+            drawPlaces(gt, X0, Z0, 1, TM);
             await post(`2/${ti}_${tj}.webp`, tile.toDataURL('image/webp', 0.8));
             g1.drawImage(tile, (q & 1) * TM / 2, (q >> 1) * TM / 2, TM / 2, TM / 2);
             g0.drawImage(tile, ti * TM / 8, tj * TM / 8, TM / 8, TM / 8);
@@ -75,7 +141,7 @@ export async function bakeWorldMap(map, id = map.id, log = () => {}, { limit = I
     }
     if (limit < Infinity) return null;
     await post('0.webp', L0.toDataURL('image/webp', 0.85));   // ⅛ px/m: one image of the whole world
-    const manifest = { id, x0: x00, z0: z00, span: SPAN, levels: [{ ppm: 0.125, tile: SPAN, n: 1 }, { ppm: 0.5, tile: 2 * TM, n: N1 }, { ppm: 1, tile: TM, n: N }], baked: new Date().toISOString() };
+    const manifest = { id, x0: x00, z0: z00, span: SPAN, levels: [{ ppm: 0.125, tile: SPAN, n: 1 }, { ppm: 0.5, tile: 2 * TM, n: N1 }, { ppm: 1, tile: TM, n: N }, { ppm: 2, tile: TM / 2, n: N * 2, sparse }], places: true, baked: new Date().toISOString() };
     await post('manifest.json', JSON.stringify(manifest));
     log(`done: ${N * N} + ${N1 * N1} + 1 tiles in ${Math.round((performance.now() - t0) / 1000)} s`);
     return manifest;
