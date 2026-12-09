@@ -6,6 +6,7 @@ import { townsfolk as TF } from '@rules';
 import { lookFor as townLook } from './actors/townsfolk.js';
 import { lookFor as villagerLook } from './actors/villagers.js';
 import { LOOKS, OREN_ROAD, HERMIT } from './storyLooks.js';
+import { personLook, villagerId, residentId } from './people.js';
 
 const REGIONS = Object.values(import.meta.glob('./regions/*.json', { eager: true, import: 'default' }));
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40);
@@ -15,8 +16,8 @@ export function npcCast() {
     const out = [];
     const story = [['oren', 'Oren (the betrayal)', LOOKS.oren], ['oren_road', 'Oren (the East Road)', OREN_ROAD], ['xarathos', 'Xarathos, the Pyre-Lord', LOOKS.xarathos],
         ['voraun', 'Voraun, the Silent Executioner', LOOKS.voraun], ['vorgos', 'Vorgos', LOOKS.vorgos], ['hermit', 'The Hermit', HERMIT]];
-    for (const [id, name, look] of story) if (look) out.push({ id: `story_${id}`, name, group: 'Story', look });
-    for (const r of TF.getTown('thaloria')?.residents ?? []) out.push({ id: slug(`thaloria_${r.id}`), name: `${r.npc?.name ?? r.name ?? title(r.id)} — ${r.role ?? 'resident'}`, group: 'Thaloria', look: townLook(r) });
-    for (const reg of REGIONS) (reg.people ?? []).forEach((p, i) => out.push({ id: slug(`${reg.id}_${p.name}`), name: `${p.name}${p.role ? ` — ${p.role}` : ''}`, group: reg.name ?? title(reg.id), look: villagerLook(p, i) }));
+    for (const [id, name, look] of story) if (look) out.push({ id: `story_${id}`, name, group: 'Story', look });   /* (their own layer already in: storyLooks.js) */
+    for (const r of TF.getTown('thaloria')?.residents ?? []) out.push({ id: residentId(r), name: `${r.npc?.name ?? r.name ?? title(r.id)} — ${r.role ?? 'resident'}`, group: 'Thaloria', look: personLook(residentId(r), townLook(r)) });
+    for (const reg of REGIONS) (reg.people ?? []).forEach((p, i, all) => out.push({ id: villagerId(reg.id, all, i), name: `${p.name}${p.role ? ` — ${p.role}` : ''}`, group: reg.name ?? title(reg.id), look: personLook(villagerId(reg.id, all, i), villagerLook(p, i)) }));
     return out;
 }

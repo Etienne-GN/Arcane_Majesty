@@ -1,6 +1,7 @@
 // The story's people, by look (models/character.js): used where they appear (chapters.js, eastRoad.js, sanctuary.js)
 // and listed in the Forge's cast (content/castList.js) so each can be opened and noted.
 import { normalizeLook } from './models/look.js';
+import { personLook } from './people.js';
 
 export const LOOKS = {
     oren: normalizeLook({ body: { preset: 'adult_male', skin: '#d8b08a' }, hair: { style: 'short', color: '#6a5a4a' }, facialHair: { style: 'beard', color: '#6a5a4a' },
@@ -18,11 +19,13 @@ export const LOOKS = {
     vorgos: normalizeLook({ body: { preset: 'elder_male', skin: '#b8b8c0', height: 1.12 }, face: { eyes: '#e8f0ff' }, hair: { style: 'long', color: '#c8c8d0' }, facialHair: { style: 'beard', color: '#c8c8d0' },
         parts: { torso: { id: 'robe', colors: { primary: '#6a6a74', collar: '#4a4a54', trim: '#c8d0e0' } }, headgear: { id: 'hood', colors: { primary: '#5a5a64' } }, right: { id: 'staff', accent: '#c8e0ff' }, left: { id: 'none' }, feet: { id: 'bare' } } }),
 };
+for (const k of ['oren', 'xarathos', 'voraun', 'vorgos']) LOOKS[k] = personLook(`story_${k}`, LOOKS[k]);   /* (their own layer: content/people.js) */
+
 
 // Oren at the shepherd's lean-to on the East Road (staff in hand there).
-export const OREN_ROAD = { skin: '#d8b090', eyes: '#6a5a3a', hair: { style: 'short', color: '#7a6a5a' }, facialHair: { style: 'beard', color: '#8a7a6a' },
-            outfit: { style: 'longcoat', coat: '#6a5a3a', collar: '#3a2a1a', trim: '#a88a5a', vest: '#4a3a2a', shirt: '#d8d0c0', pants: '#3a3430', leather: '#5a3a22', leatherDark: '#3a2618' }, cape: true };
+export const OREN_ROAD = personLook('story_oren_road', { skin: '#d8b090', eyes: '#6a5a3a', hair: { style: 'short', color: '#7a6a5a' }, facialHair: { style: 'beard', color: '#8a7a6a' },
+            outfit: { style: 'longcoat', coat: '#6a5a3a', collar: '#3a2a1a', trim: '#a88a5a', vest: '#4a3a2a', shirt: '#d8d0c0', pants: '#3a3430', leather: '#5a3a22', leatherDark: '#3a2618' }, cape: true });
 
 // The Hermit of the Sylvan Sanctuary.
-export const HERMIT = { skin: '#7a5a3e', eyes: '#5aa8b0', hair: { style: 'long', color: '#c8c4b8' }, facialHair: { style: 'beard', color: '#c8c4b8' },
-        outfit: { style: 'robe', coat: '#4a6a3a', collar: '#2e4a26', trim: '#8a7a4a', vest: '#3a4a2a', shirt: '#b8b0a0', pants: '#3a3a30', leather: '#5a3a22', leatherDark: '#3a2618' } };
+export const HERMIT = personLook('story_hermit', { skin: '#7a5a3e', eyes: '#5aa8b0', hair: { style: 'long', color: '#c8c4b8' }, facialHair: { style: 'beard', color: '#c8c4b8' },
+        outfit: { style: 'robe', coat: '#4a6a3a', collar: '#2e4a26', trim: '#8a7a4a', vest: '#3a4a2a', shirt: '#b8b0a0', pants: '#3a3a30', leather: '#5a3a22', leatherDark: '#3a2618' } });

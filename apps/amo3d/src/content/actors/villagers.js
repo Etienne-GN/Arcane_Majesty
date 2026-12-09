@@ -4,6 +4,7 @@
 //   role 'innkeeper' — a room for the night (gold): health, mana and vigor restored, the clock to the next morning
 //   anyone else      — one of their own lines (people[].lines), a different one each time
 // Region JSON: "people": [{ "name", "role", "x", "z", "facing", "archetype", "colors", "wander", "lines", "catalog", "price" }]
+import { personLook, villagerId } from '../people.js';
 import * as THREE from 'three';
 import { createCharacter } from '../models/character.js';
 import { ARCHETYPES } from '../models/archetypes.js';
@@ -24,7 +25,7 @@ export function lookFor(p, i) {   // (the Forge's cast list reads it too)
 
 export function createVillagers({ scene, map, people: defs, rng = Math.random }) {
     const people = defs.map((d, i) => {
-        const model = createCharacter(lookFor(d, i));
+        const model = createCharacter(personLook(villagerId(map.id, defs, i), lookFor(d, i)));   /* (their own layer, if they have one: content/people.js) */
         const y = map.heightAt(d.x, d.z);
         model.root.position.set(d.x, y, d.z);
         model.root.rotation.y = d.facing ?? 0;

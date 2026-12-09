@@ -9,7 +9,8 @@ const castDir = fileURLToPath(new URL('./src/content/cast', import.meta.url));
 const regionDir = fileURLToPath(new URL('./src/content/regions', import.meta.url));
 const mobNotesDir = fileURLToPath(new URL('./src/content/mob_notes', import.meta.url));   // the Bestiary page's notes
 const npcNotesDir = fileURLToPath(new URL('./src/content/npc_notes', import.meta.url));
-const libraryDir = fileURLToPath(new URL('./src/content/library', import.meta.url));   // the Library's clones (LIBRARY_PLAN phase 2)
+const libraryDir = fileURLToPath(new URL('./src/content/library', import.meta.url));
+const peopleDir = fileURLToPath(new URL('./src/content/people', import.meta.url));   // the character layer of the villagers and story people (content/people.js, 2026-12-09)   // the Library's clones (LIBRARY_PLAN phase 2)
 const itemNotesDir = fileURLToPath(new URL('./src/content/item_notes', import.meta.url));   // the Library's notes on world objects and equipment   // the Forge's notes on each NPC
 const biomesDir = fileURLToPath(new URL('./src/content/world/biomes', import.meta.url));
 const biomeMapsDir = fileURLToPath(new URL('./src/content/world/biome_maps', import.meta.url));
@@ -47,8 +48,8 @@ function v2EditsApi() {
         // (2026-11-27, the user: "make the Sculptor reload less often — live"): a layer written by the Sculptor reloads no
         // page — the Sculptor puts it into the running page itself (models/v2/base.js applyLayer)
         handleHotUpdate(ctx) {   // (the layers and the Library's clones: their cached modules refreshed — a later page load gets the new file — but no page reloaded: the Sculptor and the Library apply them themselves)
-            if (/[\\/]models[\\/]v2[\\/]layers[\\/].*\.json$/.test(ctx.file) || /[\\/]content[\\/]library[\\/].*\.json$/.test(ctx.file)) {
-                const G = ctx.server.moduleGraph, owners = [join(v2Dir, 'base.js'), fileURLToPath(new URL('./src/content/clones.js', import.meta.url))];   // (the files that list them: their glob re-read — a new file too)
+            if (/[\\/]models[\\/]v2[\\/]layers[\\/].*\.json$/.test(ctx.file) || /[\\/]content[\\/](library|people)[\\/].*\.json$/.test(ctx.file)) {
+                const G = ctx.server.moduleGraph, owners = [join(v2Dir, 'base.js'), fileURLToPath(new URL('./src/content/clones.js', import.meta.url)), fileURLToPath(new URL('./src/content/people.js', import.meta.url))];   // (the files that list them: their glob re-read — a new file too)
                 for (const m of [...ctx.modules, ...owners.flatMap(f => [...(G.getModulesByFile(f) ?? [])])]) { G.invalidateModule(m); for (const imp of m.importers) G.invalidateModule(imp); }
                 return [];
             }
@@ -271,7 +272,7 @@ export default defineConfig({
         // amo's engine-free rules, shared through packages/rules — no copies.
         alias: { '@rules': rules },
     },
-    plugins: [v2EditsApi(), mapBakeApi(), jsonDirApi('/api/cast', castDir, 'cast'), jsonDirApi('/api/region', regionDir, 'regions'), jsonDirApi('/api/mobnotes', mobNotesDir, 'mob_notes'), jsonDirApi('/api/npcnotes', npcNotesDir, 'npc_notes'), jsonDirApi('/api/itemnotes', itemNotesDir, 'item_notes'), jsonDirApi('/api/library', libraryDir, 'library'), jsonDirApi('/api/biomes', biomesDir, 'biomes'), jsonDirApi('/api/biomemaps', biomeMapsDir, 'biome_maps')],
+    plugins: [v2EditsApi(), mapBakeApi(), jsonDirApi('/api/cast', castDir, 'cast'), jsonDirApi('/api/region', regionDir, 'regions'), jsonDirApi('/api/mobnotes', mobNotesDir, 'mob_notes'), jsonDirApi('/api/npcnotes', npcNotesDir, 'npc_notes'), jsonDirApi('/api/itemnotes', itemNotesDir, 'item_notes'), jsonDirApi('/api/library', libraryDir, 'library'), jsonDirApi('/api/people', peopleDir, 'people'), jsonDirApi('/api/biomes', biomesDir, 'biomes'), jsonDirApi('/api/biomemaps', biomeMapsDir, 'biome_maps')],
     build: {
         target: 'es2022',   // (top-level await: the Library page loads its notes and clones before it lists — WebView/Chrome 89+)
         // (the Sculptor, the Land Editor and its biomes page: dev server only — not in the phone or desktop builds)

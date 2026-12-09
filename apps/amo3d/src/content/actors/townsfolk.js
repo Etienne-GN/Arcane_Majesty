@@ -3,6 +3,7 @@
 // at any game minute, walking amo's routes). Positions are amo pixels on the city grid → metres here
 // (1 tile = 32 px = 1 m). Looks come from the role (+ a stable hash of the resident). People near the
 // player get the full character model; farther ones a cheap two-piece figure in their colours.
+import { personLook, residentId } from '../people.js';
 import * as THREE from 'three';
 import { townsfolk as TF, schedules as SCH } from '@rules';
 import { createCharacter } from '../models/character.js';
@@ -88,7 +89,7 @@ export function createTownsfolk({ scene, W, H, resolve = null, mapId = 'thaloria
     document.body.append(labels);
 
     const people = town.residents.map(r => {
-        const look = lookFor(r);
+        const look = personLook(residentId(r), lookFor(r));   /* (their own layer, if they have one: content/people.js) */
         // The far figure: a body and a head in the person's colours (two meshes).
         const far = new THREE.Group();
         const bodyH = 1.5 * look.build.height;

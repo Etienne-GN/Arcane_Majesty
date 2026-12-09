@@ -145,7 +145,7 @@ const PREFS_KEY = 'amo3d.sculptor.ui';
 const loadPrefs = () => { try { return JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') ?? {}; } catch { return {}; } };
 const savePrefs = p => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch { /* storage blocked */ } };
 
-export function createPointEditor({ refAlias = {}, hairless = false, THREE, scene, camera, renderer, getBody, bodies = [], alts = {}, viewRect = null, onEnter, onExit, dresses = [], dressOf = () => null, subjects = [], slotOf = () => '' }) {
+export function createPointEditor({ refAlias = {}, hairless = false, THREE, scene, camera, renderer, getBody, bodies = [], alts = {}, viewRect = null, onEnter, onExit, dresses = [], dressOf = () => null, subjects = [], slotOf = () => '', bodyTypes = [] }) {
     let loaded = null, bodyMesh = null, on = false, sex = 'male', who = bodies[0]?.id, layer = null, T = null, geo = null, mesh = null, wire = null, dots = null, sel = -1, hover = -1, mirrorOf = [], drag = null;
     let region = 'head', yaw = 0, pitch = 0.05, dist = 0.55, target = new THREE.Vector3(0, 1.66, 0);
     // (2026-11-27, the user: "I can't dezoom more on the model, nor expand the ref further, so I can superpose them")
@@ -400,6 +400,17 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         cmpPick = picker('Compare', subjects, slotOf(other), v => keepGo({ [other ? 'b' : 'a']: v, [other ? 'a' : 'b']: slotOf(who), [`alt${other}`]: null, [`dress${who}`]: dressOf(who), [`dress${other}`]: dressOf(other) }), 'What stands in the Compare view');
         cmpDressPick = picker('Its dress', DRESS_OPTS, dressOf(other) ?? '', v => keepGo({ [`dress${other}`]: v || null, [`dress${who}`]: dressOf(who) }), 'Dress the compared model');
         for (const l of [cmpPick, cmpDressPick]) l.style.display = cmpOn ? '' : 'none';
+        // a character's body type (2026-12-09, the user: "a fat merchant is male_base, with male_fat, with the merchant on
+        // it"): saved in the character's own file (look.body.shape) — the page rebuilt with it
+        if (B.io?.setShape) {
+            const types = bodyTypes.filter(([, , sx]) => sx === sex).map(([id, name]) => [id, name]), l = picker('Body type', [['', 'The base (none)'], ...types], '', async v => {
+                if (sessionMoves() > 0 && !confirm('Unsaved moves will be lost. Change the body type anyway?')) { l.querySelector('select').value = cur; return; }
+                const r = await B.io.setShape(v || null); if (!r?.ok) { info.textContent = 'The body type was not saved.'; return; }
+                info.textContent = `Body type: ${v ? types.find(t => t[0] === v)?.[1] : 'none'} — rebuilding…`; setTimeout(() => B.go({ alt: null, edit: who, layer: 'override' }), 500);
+            }, 'The body type this character is built on (the base, then this, then the character\'s own)');
+            let cur = ''; B.io.shape().then(v => { cur = v ?? ''; l.querySelector('select').value = cur; }).catch(() => {});
+            dcRow.prepend(l);
+        }
     }
     make('h4', '', panel, 'Reference');
     const refRow = make('div', 'pe-row', panel);

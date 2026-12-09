@@ -26,6 +26,7 @@ setKeepGarments(true);   // (each garment stays a mesh of its own here, to be ed
 import { applyPalette } from '../content/palette.js';
 import { NAMES as BEAST_NAMES } from '../content/actors/beast.js';
 import { NAMES as ANIMAL_NAMES } from '../content/actors/animals.js';
+import { npcCast } from '../content/castList.js';
 
 // every cast file (2026-12-02: the characters from the user's sheets too — Kael, Valhen, Acheron, Nychtoros, Anya ×2)
 const CAST = { ...Object.fromEntries(Object.values(import.meta.glob('../content/cast/*.json', { eager: true, import: 'default' })).filter(c => c?.id && c.look).map(c => [c.id, c])), seraphina, seraphina_rebel: seraphinaRebel, eldrin, anya }, Q = new URLSearchParams(location.search);
@@ -229,6 +230,9 @@ SUBJECTS.shadow_soldier = { name: 'Shadow soldier', sex: 'male', creature: { nam
 const LINEUP = Q.get('lineup') === '1' ? ['base_male', 'base_female', 'male_kid', 'female_kid', 'male_elder', 'female_elder'] : null;
 for (const [id, c] of Object.entries(CAST)) SUBJECTS[id] = { name: c.name, vers: Object.hasOwn(V2_MODELS, c.look.v2 ?? '') || !c.look.v2 ? ['classic', 'new'] : ['classic'],   /* (no model of its own: the new body, dressed by the wardrobe) */
     look: () => { const lk = JSON.parse(JSON.stringify(c.look)); if (id === 'seraphina') lk.parts.right = { id: 'spear' }; return lk; } };   // (the Queen of Carnage's glaive; the Rebel holds her daggers)
+// The villagers, Thaloria's residents and the story's people (2026-12-09, the user: "I want them all editable"): each the
+// base, its body type and its own character layer (content/people/<id>.json: look.sculpt.points, body.shape…)
+for (const p of npcCast()) SUBJECTS[`person_${p.id}`] = { name: `${p.name} (${p.group})`, person: p.id, vers: ['new'], look: () => JSON.parse(JSON.stringify(p.look)) };
 const VER = { new: '', classic: 'classic' };   // (2026-11-27, the user: no 'v2' in the models' names — only the classic ones say so)
 const verTag = v => (VER[v] ? ` — ${VER[v]}` : '');
 const parseSlot = v => { const [id, ver] = (v ?? '').split(':'); const S = SUBJECTS[id]; return S ? { id, ver: S.vers.includes(ver) ? ver : S.vers.at(-1) } : null; };
@@ -428,8 +432,21 @@ window.__lab_io = { exportBody, importBody, pointTable, bodyMesh };
 // or a sex for old links; ?layer= the layer to save into)
 // A cast character in v2 built on the base body (Eldrin) can be edited too: its own override ("This character", saved in its
 // cast file as look.sculpt.points) on top of the shared layers
-const EDITABLE = slots.map((sl, i) => ({ id: i, name: SUBJECTS[sl.id].name, sex: SUBJECTS[sl.id].sex ?? (sl.ver === 'new' ? bodyMesh(i)?.userData.editSex : null), cast: CAST[sl.id] ? sl.id : null })).filter(b => b.sex);   /* (only a cast character has an override: a mob does not — 2026-12-02) */
+const EDITABLE = slots.map((sl, i) => ({ id: i, name: SUBJECTS[sl.id].name, sex: SUBJECTS[sl.id].sex ?? (sl.ver === 'new' ? bodyMesh(i)?.userData.editSex : null), cast: CAST[sl.id] ? sl.id : null, person: SUBJECTS[sl.id].person ?? null })).filter(b => b.sex);   /* (only a cast character has an override: a mob does not — 2026-12-02) */
+// a person's character layer (content/people/<id>.json — { id, look: { the parts of the look it changes } })
+const personIO = id => {
+    const get = async () => (await fetch('/api/people').then(r => r.json())).find(d => d.id === id) ?? { id, look: {} };
+    const put = def => fetch('/api/people', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(def) });
+    return {
+        read: async () => (await get()).look?.sculpt?.points ?? {},
+        write: async points => { const def = await get(); def.look ??= {}; const sc = { ...(def.look.sculpt ?? {}), points }; if (!Object.keys(points).length) delete sc.points; if (Object.keys(sc).length) def.look.sculpt = sc; else delete def.look.sculpt; return put(def); },
+        shape: async () => (await get()).look?.body?.shape ?? null,
+        setShape: async v => { const def = await get(); def.look ??= {}; def.look.body = { ...(def.look.body ?? {}) }; if (v) def.look.body.shape = v; else delete def.look.body.shape; if (!Object.keys(def.look.body).length) delete def.look.body; return put(def); },
+    };
+};
 const castIO = id => ({
+    shape: async () => (await fetch('/api/cast').then(r => r.json())).find(d => d.id === id)?.look?.body?.shape ?? null,
+    setShape: async v => { const def = (await fetch('/api/cast').then(r => r.json())).find(d => d.id === id); if (!def) return { ok: false }; def.look.body = { ...(def.look.body ?? {}) }; if (v) def.look.body.shape = v; else delete def.look.body.shape; return fetch('/api/cast', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(def) }); },
     read: async () => ((await fetch('/api/cast').then(r => r.json())).find(d => d.id === id)?.look?.sculpt?.points ?? {}),
     write: async points => {   // (the whole cast file, its look's sculpt part replaced)
         const def = (await fetch('/api/cast').then(r => r.json())).find(d => d.id === id); if (!def) return { ok: false, json: async () => ({ error: 'no cast file' }) };
@@ -441,10 +458,11 @@ const castIO = id => ({
 let cmpIdx = 1;
 const split = () => !!(editor?.on && editor.showCompare);
 const BODY_REF_ALIAS = { male_elder: 'male', male_elder_fat: 'male', male_elder_skinny: 'male', male_fat: 'male', male_kid: 'male', male_skinny: 'male', female_elder: 'female', female_elder_fat: 'female', female_elder_skinny: 'female', female_fat: 'female', female_kid: 'female', female_skinny: 'female' };
-const editor = EDITABLE.length && !LINEUP ? createPointEditor({ refAlias: { ...Object.fromEntries(LIBRARY.filter(c => c.base && CLONE_LAYER_OF[c.base]).map(c => [c.id, CLONE_LAYER_OF[c.base]])), ...BODY_REF_ALIAS }, THREE, scene, hairless: HAIRLESS, camera, renderer, bodies: EDITABLE, alts: ALTS,
+const BODY_TYPES = Object.values(SUBJECTS).filter(S => S.cloneAs?.body && S.look?.().body?.shape).map(S => [S.look().body.shape, S.name.replace(/ \(body\)$/, ''), S.sex]);   /* [layer, name, sex] */
+const editor = EDITABLE.length && !LINEUP ? createPointEditor({ bodyTypes: BODY_TYPES, refAlias: { ...Object.fromEntries(LIBRARY.filter(c => c.base && CLONE_LAYER_OF[c.base]).map(c => [c.id, CLONE_LAYER_OF[c.base]])), ...BODY_REF_ALIAS }, THREE, scene, hairless: HAIRLESS, camera, renderer, bodies: EDITABLE, alts: ALTS,
     dresses: Object.entries(DRESSES).map(([id, d]) => [id, d.label]), dressOf, slotOf: i => `${slots[i].id}:${slots[i].ver}`,
     subjects: Object.entries(SUBJECTS).flatMap(([id, S]) => S.vers.map(ver => [`${id}:${ver}`, `${S.name}${verTag(ver)}`])),
-    getBody: i => { cmpIdx = 1 - i; const cast = EDITABLE.find(b => b.id === i)?.cast, S = SUBJECTS[slots[i].id]; return { table: posedTable(i), mesh: bodyMesh(i), alt: altOf[i], io: cast ? castIO(cast) : null, slotKey: i ? 'b' : 'a', refKey: slots[i].id,
+    getBody: i => { cmpIdx = 1 - i; const eb = EDITABLE.find(b => b.id === i), cast = eb?.cast, S = SUBJECTS[slots[i].id]; return { table: posedTable(i), mesh: bodyMesh(i), alt: altOf[i], io: cast ? castIO(cast) : eb?.person ? personIO(eb.person) : null, slotKey: i ? 'b' : 'a', refKey: slots[i].id,
         clone: S.cloneAs && (S.cloneAs.body || bodyMesh(i)?.userData.layers?.length === 1) ? { ...S.cloneAs, sculpt: S.cloneSrc ?? slots[i].id, name: S.creature?.name ?? S.name.replace(/ \(body\)$/, '') } : null,   /* (Save as a clone: a one-layer body — a creature, a mob, an object, a piece — or a base body: a new body shape) */ live: async layer => (altOf[i]?.layer === layer ? false : (await liveLayer(layer)) && (editor.enter(i, layer, true), true)), go: ({ alt, ...ch }) => go({ ...ch, [`alt${i}`]: alt ?? null }) }; },
     viewRect: () => ({ left: 0, top: 0, width: split() ? Math.floor(innerWidth / 2) : innerWidth, height: innerHeight }),
     onEnter: () => { models.forEach(m => { m.root.visible = false; }); floor.visible = false; for (const id of ['bar', 'labels', 'blender', 'top', 'lnkGame', 'lnkForge']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; } },
