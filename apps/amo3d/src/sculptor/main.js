@@ -45,25 +45,24 @@ const DRESS = Object.hasOwn(DRESSES, Q.get('dress') ?? '') ? Q.get('dress') : nu
 const dressOf = i => { const v = Q.get(`dress${i}`) ?? Q.get('dress') ?? ''; return Object.hasOwn(DRESSES, v) ? v : null; };   // ?dress=commoner|traveller|robe|dress: the base bodies in a basic outfit (dress.js)
 const baseLook = (preset, v2) => ({ v2, body: { preset, race: 'human', skin: '#e2b590' }, hair: { style: HAIRLESS ? 'bald' : 'short' }, parts: { right: { id: 'none' }, left: { id: 'none' } }, ...(DRESS ? { sculpt: { dress: DRESS } } : {}) });
 // what can stand on either side: the base bodies (v2 only: no clothes, empty hands) and the cast (classic, and v2 when it has one)
-// a body variant: the base's shape, plus its own shape layer (look.body.shape = id) on top — cloned from the male/female base
+// a body type (2026-12-09, the user's terms): the base, plus its own layer of differences on top (look.body.shape = id) — the
+// base's changes reach it; kids and elders shown at their game size (the child / elder proportions)
 const bodyVariant = (id, name, sex, preset, baseV2) => ({ name, look: () => { const lk = baseLook(preset, baseV2); lk.body.shape = id; return lk; }, sex, vers: ['new'], cloneAs: { base: baseV2, cls: ['People', 'Bodies'], body: { preset, v2: baseV2, sex } } });
 const SUBJECTS = {
     // base bodies + variants (alphabetical by name), kept at the top of the list
     base_female: { name: 'Female base', look: () => baseLook('adult_female', 'base_female'), sex: 'female', vers: ['new'] },   /* (v3's since 2026-12-07) */
-    base_female_v2: { name: 'Female base v2 (old)', look: () => baseLook('adult_female', 'base_female_v2'), sex: 'female', vers: ['new'] },
-    female_elder: bodyVariant('female_elder', 'Female elder', 'female', 'adult_female', 'base_female'),
-    female_elder_fat: bodyVariant('female_elder_fat', 'Female elder fat', 'female', 'adult_female', 'base_female'),
-    female_elder_skinny: bodyVariant('female_elder_skinny', 'Female elder skinny', 'female', 'adult_female', 'base_female'),
+    female_elder: bodyVariant('female_elder', 'Female elder', 'female', 'elder_female', 'base_female'),
+    female_elder_fat: bodyVariant('female_elder_fat', 'Female elder fat', 'female', 'elder_female', 'base_female'),
+    female_elder_skinny: bodyVariant('female_elder_skinny', 'Female elder skinny', 'female', 'elder_female', 'base_female'),
     female_fat: bodyVariant('female_fat', 'Female fat', 'female', 'adult_female', 'base_female'),
-    female_kid: bodyVariant('female_kid', 'Female kid', 'female', 'adult_female', 'base_female'),
+    female_kid: bodyVariant('female_kid', 'Female kid', 'female', 'child_female', 'base_female'),
     female_skinny: bodyVariant('female_skinny', 'Female skinny', 'female', 'adult_female', 'base_female'),
     base_male: { name: 'Male base', look: () => baseLook('adult_male', 'base_male'), sex: 'male', vers: ['new'] },   /* (v3's since 2026-12-07) */
-    base_male_v2: { name: 'Male base v2 (old)', look: () => baseLook('adult_male', 'base_male_v2'), sex: 'male', vers: ['new'] },
-    male_elder: bodyVariant('male_elder', 'Male elder', 'male', 'adult_male', 'base_male'),
-    male_elder_fat: bodyVariant('male_elder_fat', 'Male elder fat', 'male', 'adult_male', 'base_male'),
-    male_elder_skinny: bodyVariant('male_elder_skinny', 'Male elder skinny', 'male', 'adult_male', 'base_male'),
+    male_elder: bodyVariant('male_elder', 'Male elder', 'male', 'elder_male', 'base_male'),
+    male_elder_fat: bodyVariant('male_elder_fat', 'Male elder fat', 'male', 'elder_male', 'base_male'),
+    male_elder_skinny: bodyVariant('male_elder_skinny', 'Male elder skinny', 'male', 'elder_male', 'base_male'),
     male_fat: bodyVariant('male_fat', 'Male fat', 'male', 'adult_male', 'base_male'),
-    male_kid: bodyVariant('male_kid', 'Male kid', 'male', 'adult_male', 'base_male'),
+    male_kid: bodyVariant('male_kid', 'Male kid', 'male', 'child_male', 'base_male'),
     male_skinny: bodyVariant('male_skinny', 'Male skinny', 'male', 'adult_male', 'base_male'),
 };
 // Body clones (2026-12-02, the user: "I'll create fat male, skinny male and so on — I need to clone the human bodies"): a

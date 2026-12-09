@@ -25,17 +25,17 @@ const sym = (th, amp, wd) => [{ th, amp, wd }, { th: -th, amp, wd }];
 // own surface, and extra pieces (coat tails, a collar…) added before the mesh is built. Used by the dressed cast (eldrin.js).
 // The layers a body takes: its sex, its age (from the look's body preset), and the character's override
 const shapeOf = ctx => { const s2 = ctx.look?.body?.shape; return typeof s2 === 'string' && /^[a-z][a-z0-9_]{1,39}$/.test(s2) ? s2 : null; };   // (a body clone — a fat man, a skinny man… — its own layer on top: 2026-12-02)
-// The bases are v3's since 2026-12-07 (the user: "make female v3 the real female model, and the current female, female
-// v2, like we did with the male"): an adult takes v3's shape (models/v3/body.js's changes, carried here — head, face,
-// shoulders, forearms, torso, legs, the short cut) and v3's layer (v3_male / v3_female, seeded from the v2 layers, then
-// sculpted). The old bodies stay as 'base_male_v2' / 'base_female_v2' (ctx.maleV2 / ctx.femaleV2); children and elders
-// keep v2's body (their layers were sculpted on it).
-export const isV3 = (ctx, sex) => !(sex === 'female' ? ctx.femaleV2 : ctx.maleV2) && !/child|elder/.test(ctx.look?.body?.preset ?? '');   /* (2026-12-07: the female is v3's too — the old one kept as base_female_v2) */
-export function layerNames(ctx, sex) {   // the stack by name: ['common', 'male' | 'female', the age layer if any, the body clone's shape if any]
-    if (isV3(ctx, sex)) return [sex === 'female' ? 'v3_female' : 'v3_male', shapeOf(ctx)].filter(Boolean);
-    const preset = ctx.look?.body?.preset ?? '', F = sex === 'female';
-    const age = /child/.test(preset) ? (F ? 'girl' : 'boy') : /elder/.test(preset) ? (F ? 'old_woman' : 'old_man') : null;
-    return ['common', F ? 'female' : 'male', age, shapeOf(ctx)].filter(Boolean);
+// The three layers (2026-12-09, the user): the BASE (male_base / female_base — the one body of each sex, with its versions
+// in the Sculptor), then the BODY TYPE (male_fat, male_kid, female_elder… — only its differences from the base, so the base's
+// changes still reach it, "like a branch rebased on main"), then the CHARACTER (a person's own: face traits, scars, tattoos,
+// eye colour, hair, clothes — look.sculpt). A child or an elder takes the kid / elder body type unless the look names one.
+// (Nychtoros alone keeps the old body he was made on: ctx.maleV2 — v2's common + male layers.)
+export const isV3 = (ctx, sex) => !(sex === 'female' ? ctx.femaleV2 : ctx.maleV2);
+const presetShape = (ctx, sex) => { const p = ctx.look?.body?.preset ?? '', s = sex === 'female' ? 'female' : 'male'; return /child/.test(p) ? `${s}_kid` : /elder/.test(p) ? `${s}_elder` : null; };
+export const baseLayer = sex => (sex === 'female' ? 'female_base' : 'male_base');
+export function layerNames(ctx, sex) {   // the stack by name: [the base, the body type if any] (the character's own comes after: look.sculpt.points)
+    if (isV3(ctx, sex)) return [baseLayer(sex), shapeOf(ctx) ?? presetShape(ctx, sex)].filter(Boolean);
+    return ['common', sex === 'female' ? 'female' : 'male'];
 }
 const okLayer = L => L && typeof L === 'object' && !Array.isArray(L) ? Object.fromEntries(Object.entries(L).filter(([, v]) => Array.isArray(v) && v.length === 3 && v.every(n => Number.isFinite(n) && Math.abs(n) < 0.5))) : null;
 export function layerStack(ctx, sex) {   // (a look's sculpt part — from a cast file, or a look off the network — is checked: sane numbers only)
