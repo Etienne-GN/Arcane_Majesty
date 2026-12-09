@@ -45,7 +45,8 @@ const floor = new THREE.Mesh(new THREE.CircleGeometry(6, 48).rotateX(-Math.PI / 
 const HAIRLESS = Q.get('hair') === '0';   // ?hair=0: the base bodies without hair
 const DRESS = Object.hasOwn(DRESSES, Q.get('dress') ?? '') ? Q.get('dress') : null;
 // (2026-11-27) each side its own dress: ?dress0= / ?dress1= (else ?dress= for both) — the edited body undressed, the compare dressed…
-const dressOf = i => { const v = Q.get(`dress${i}`) ?? Q.get('dress') ?? ''; return Object.hasOwn(DRESSES, v) ? v : null; };   // ?dress=commoner|traveller|robe|dress: the base bodies in a basic outfit (dress.js)
+const dressSet = {};   // (a side's dress changed live: the compare, 2026-12-09)
+const dressOf = i => { const v = Object.hasOwn(dressSet, i) ? dressSet[i] ?? '' : Q.get(`dress${i}`) ?? Q.get('dress') ?? ''; return Object.hasOwn(DRESSES, v) ? v : null; };   // ?dress=commoner|traveller|robe|dress: the base bodies in a basic outfit (dress.js)
 const baseLook = (preset, v2) => ({ v2, body: { preset, race: 'human', skin: '#e2b590' }, hair: { style: HAIRLESS ? 'bald' : 'short' }, parts: { right: { id: 'none' }, left: { id: 'none' } }, ...(DRESS ? { sculpt: { dress: DRESS } } : {}) });
 // what can stand on either side: the base bodies (v2 only: no clothes, empty hands) and the cast (classic, and v2 when it has one)
 // a body type (2026-12-09, the user's terms): the base, plus its own layer of differences on top (look.body.shape = id) — the
@@ -290,12 +291,13 @@ let mode = BASE ? 'apose' : 'idle', spin = !BASE, yaw = BASE ? 0 : 0.35;
 const top = document.createElement('div'); top.id = 'top';
 top.style.cssText = 'position:fixed;top:10px;left:12px;right:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font:14px Georgia,serif;color:#e8dcb8;z-index:5';
 const go = changes => { const u = new URL(location.href); u.searchParams.delete('who'); for (const [k, v] of Object.entries(changes)) { if (v == null) u.searchParams.delete(k); else u.searchParams.set(k, v); } location.href = u; };
+const topSel = [];
 if (LINEUP) { const a = document.createElement('a'); a.textContent = '← Two sides'; a.href = '?'; a.style.cssText = 'color:#f3d88b'; top.append(a); }
 else slots.forEach((sl, i) => {
     const lab = document.createElement('label'); lab.textContent = i ? 'Right ' : 'Left ';
     const sel = document.createElement('select'); sel.style.cssText = 'font:14px Georgia,serif;padding:5px 8px;border-radius:8px;border:1px solid #c8963a88;background:#2e1e12;color:#f1e4c4';
     for (const [id, S] of Object.entries(SUBJECTS)) for (const ver of S.vers) { const o = document.createElement('option'); o.value = `${id}:${ver}`; o.textContent = `${S.name}${verTag(ver)}`; sel.append(o); }
-    sel.value = `${sl.id}:${sl.ver}`;
+    sel.value = `${sl.id}:${sl.ver}`; topSel[i] = sel;
     sel.onchange = () => go({ a: i ? `${slots[0].id}:${slots[0].ver}` : sel.value, b: i ? sel.value : `${slots[1].id}:${slots[1].ver}`, edit: null, [`alt${i}`]: null });
     lab.append(sel); top.append(lab);
 });
@@ -465,7 +467,7 @@ let cmpIdx = 1;
 const split = () => !!(editor?.on && editor.showCompare);
 const BODY_REF_ALIAS = { male_elder: 'male', male_elder_fat: 'male', male_elder_skinny: 'male', male_fat: 'male', male_kid: 'male', male_skinny: 'male', female_elder: 'female', female_elder_fat: 'female', female_elder_skinny: 'female', female_fat: 'female', female_kid: 'female', female_skinny: 'female', male_buff: 'male', male_werewolf: 'male', female_buff: 'female', female_werewolf: 'female' };
 const BODY_TYPES = Object.values(SUBJECTS).filter(S => S.cloneAs?.body && S.look?.().body?.shape).map(S => [S.look().body.shape, S.name.replace(/ \(body\)$/, ''), S.sex]);   /* [layer, name, sex] */
-const editor = EDITABLE.length && !LINEUP ? createPointEditor({ bodyTypes: BODY_TYPES, onDress: i => openDress(i), refAlias: { ...Object.fromEntries(LIBRARY.filter(c => c.base && CLONE_LAYER_OF[c.base]).map(c => [c.id, CLONE_LAYER_OF[c.base]])), ...BODY_REF_ALIAS }, THREE, scene, hairless: HAIRLESS, camera, renderer, bodies: EDITABLE, alts: ALTS,
+const editor = EDITABLE.length && !LINEUP ? createPointEditor({ bodyTypes: BODY_TYPES, onDress: i => openDress(i), onCompare: (i, v, dress) => swapSide(i, v, dress), refAlias: { ...Object.fromEntries(LIBRARY.filter(c => c.base && CLONE_LAYER_OF[c.base]).map(c => [c.id, CLONE_LAYER_OF[c.base]])), ...BODY_REF_ALIAS }, THREE, scene, hairless: HAIRLESS, camera, renderer, bodies: EDITABLE, alts: ALTS,
     dresses: Object.entries(DRESSES).map(([id, d]) => [id, d.label]), dressOf, slotOf: i => `${slots[i].id}:${slots[i].ver}`,
     subjects: Object.entries(SUBJECTS).flatMap(([id, S]) => S.vers.map(ver => [`${id}:${ver}`, `${S.name}${verTag(ver)}`])),
     getBody: i => { cmpIdx = 1 - i; const eb = EDITABLE.find(b => b.id === i), cast = eb?.cast, S = SUBJECTS[slots[i].id]; return { table: posedTable(i), mesh: bodyMesh(i), alt: altOf[i], io: cast ? castIO(cast) : eb?.person ? personIO(eb.person) : null, slotKey: i ? 'b' : 'a', refKey: slots[i].id,
@@ -484,6 +486,33 @@ cmpLabel.style.cssText = 'position:fixed;top:14px;left:50%;right:0;text-align:ce
 const divider = document.createElement('div'); divider.style.cssText = 'position:fixed;top:0;bottom:0;left:50%;width:2px;background:#c8963a66;pointer-events:none;display:none';
 document.body.append(cmpLabel, divider);
 window.__editor = editor;
+// a side changed live (2026-12-09, the compare made convenient): rebuilt where it stood, the page and the editor's unsaved
+// moves kept; the address follows (a reload comes back to it)
+async function swapSide(i, v, dress = null) {
+    const sl = parseSlot(v); if (!sl) return false;
+    slots[i] = sl; altOf[i] = null; altData[i] = null; dressSet[i] = dress;
+    const old = models[i], m = await buildSlot(sl, i);
+    m.root.position.copy(old.root.position); m.root.rotation.y = old.root.rotation.y; m.root.visible = old.root.visible;
+    scene.remove(old.root); old.root.traverse(o => { if (o.isMesh) o.geometry?.dispose(); }); models[i] = m;
+    const S = SUBJECTS[sl.id], k = EDITABLE.findIndex(b => b.id === i), sx = S.sex ?? (sl.ver === 'new' ? bodyMesh(i)?.userData.editSex : null);
+    const entry = sx ? { id: i, name: S.name, sex: sx, cast: CAST[sl.id] ? sl.id : null, person: S.person ?? null } : null;
+    if (k >= 0) { if (entry) EDITABLE[k] = entry; else EDITABLE.splice(k, 1); } else if (entry) EDITABLE.push(entry);
+    if (topSel[i]) topSel[i].value = v;
+    document.getElementById('labels').innerHTML = slots.map(x => `<span>${slotName(x).toUpperCase()}</span>`).join('');
+    const u = new URL(location.href); u.searchParams.set(i ? 'b' : 'a', v); u.searchParams.delete(`alt${i}`); if (dress) u.searchParams.set(`dress${i}`, dress); else u.searchParams.delete(`dress${i}`); history.replaceState(null, '', u);
+    return true;
+}
+// the ghost (Compare: over): the compared body drawn see-through over the one being shaped, the same pose, from the same view
+const ghostMat = new THREE.MeshBasicMaterial({ color: 0x8fd8ff, transparent: true, opacity: 0.22, depthTest: false, depthWrite: false });
+const ghostEdge = new THREE.MeshBasicMaterial({ color: 0xbfe8ff, wireframe: true, transparent: true, opacity: 0.08, depthTest: false, depthWrite: false });
+const ghostScene = new THREE.Scene();
+function drawGhost() {
+    const c = models[cmpIdx]?.root; if (!c) return;
+    const keep = [c.position.clone(), c.rotation.y, c.visible], ac = renderer.autoClear;
+    c.position.set(0, 0, 0); c.rotation.y = 0; c.visible = true; renderer.autoClear = false; ghostScene.add(c);   // (alone: nothing else of the stage takes the ghost's look)
+    for (const mt of [ghostMat, ghostEdge]) { ghostScene.overrideMaterial = mt; renderer.render(ghostScene, camera); }
+    scene.add(c); renderer.autoClear = ac; c.position.copy(keep[0]); c.rotation.y = keep[1]; c.visible = keep[2];
+}
 // ---- Dress (2026-12-09, the Forge and the Sculptor made one workshop): a hero or anyone of the game dressed here, live ----
 const dressTab = createDressTab();
 const dressable = i => { const sl = slots[i]; if (!sl || LINEUP) return null; if (CAST[sl.id]) return { cast: sl.id }; const S = SUBJECTS[sl.id]; return S?.person ? { person: S.person } : null; };
@@ -567,7 +596,8 @@ renderer.setAnimationLoop(now => {
     editor?.frame();
     const W = innerWidth, H = innerHeight, sp = split();
     cmpLabel.style.display = divider.style.display = sp ? '' : 'none';
-    if (!sp) { if (camera.aspect !== W / H) { camera.aspect = W / H; camera.updateProjectionMatrix(); } renderer.setViewport(0, 0, W, H); renderer.render(scene, camera); return; }
+    if (!sp) { if (camera.aspect !== W / H) { camera.aspect = W / H; camera.updateProjectionMatrix(); } renderer.setViewport(0, 0, W, H); renderer.render(scene, camera); if (editor?.on && editor.ghostCompare) drawGhost(); cmpLabel.style.display = editor?.on && editor.ghostCompare ? '' : 'none'; if (editor?.on && editor.ghostCompare) { cmpLabel.textContent = `OVER — ${slotName(slots[cmpIdx]).toUpperCase()}`; cmpLabel.style.left = '0'; } return; }
+    cmpLabel.style.left = '50%';
     // the split view: the edited body on the left half, the compare on the right, through the same camera
     cmpLabel.textContent = `COMPARE — ${slotName(slots[cmpIdx]).toUpperCase()}`;
     const half = Math.floor(W / 2), c = models[cmpIdx].root, keep = [c.position.clone(), c.rotation.y];

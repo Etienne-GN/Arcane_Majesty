@@ -207,7 +207,7 @@ export function createCharacter(lookIn = DEFAULT_LOOK) {
     // ---- parts ----
     const hooks = [];
     const ctx = {
-        look: L, preset: P, mats: M, mat, mesh, darker, root, body, hips, spine, head, arms, legs,
+        look: bodyDef.wolf ? { ...L, body: { ...L.body, shape: /female/.test(bodyDef.preset) ? 'female_werewolf' : 'male_werewolf' } } : L,   /* (the wolf form: the werewolf body type — 2026-12-09) */ preset: P, mats: M, mat, mesh, darker, root, body, hips, spine, head, arms, legs,
         torsoPrimary: L.parts.torso?.colors?.primary ?? '#a3141f',
         add: (parent, geo, material, x = 0, y = 0, z = 0) => { const m = mesh(geo, material, x, y, z); parent.add(m); return m; },
         makePanel: coatPanel,
@@ -217,13 +217,14 @@ export function createCharacter(lookIn = DEFAULT_LOOK) {
     // Character models v2 (Options › Display › Character models: New): a hand-shaped continuous model for this character
     // Any other look (the NPCs, the Forge's characters) is built on the base body of its sex and age, its clothes translated
     // (v2/wardrobe.js); its rigid pieces (hat, shoulders, belt…) stay the classic parts on the same joints — kept visible
-    // below by their materials. Not for the wolf form (its own shape).
+    // below by their materials. The wolf form too: the werewolf body type of its sex (2026-12-09; the classic wolf stays for
+    // Character models: Classic).
     const OWN = settings.charModels === 'new' && typeof lookIn?.v2 === 'string' && Object.hasOwn(V2_MODELS, lookIn.v2) ? V2_MODELS[lookIn.v2] : null;   // (own keys only: a look from the network can't reach the prototype)
     const F2 = /female/.test(bodyDef.preset);
     // the hair: the v2 hair for short and tousled; the classic styles (long, ponytail, braids, and the cap under a covering
     // hat) on a bald v2 head, as their meshes were built above on the same head joint; the classic beards likewise
     const ownHair = ['short', 'tousled', 'long', 'ponytail', 'braids', 'bun', 'topknot'].includes(L.hair.style) && !covered;   // (2026-12-02: the v2 hair set — every style drawn by the new head)
-    const V2 = OWN ?? (settings.charModels === 'new' && !bodyDef.wolf ? (c => buildBase(c, { sex: F2 ? 'female' : 'male', skin: bodyDef.skin, hair: L.hair.color, bald: !ownHair, outfit: wardrobeOutfit(L, F2) })) : null);
+    const V2 = OWN ?? (settings.charModels === 'new' ? (c => buildBase(c, { sex: F2 ? 'female' : 'male', skin: bodyDef.skin, hair: L.hair.color, bald: !ownHair, outfit: wardrobeOutfit(L, F2) })) : null);
     let v2 = null;
     const keepMats = new Set([M.gold, M.steel, M.wood, M.crystal]);   // (the rigid classic parts worn on a v2 body: their materials stay visible)
     if (V2 && !OWN) {

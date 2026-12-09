@@ -148,7 +148,7 @@ const PREFS_KEY = 'amo3d.sculptor.ui';
 const loadPrefs = () => { try { return JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') ?? {}; } catch { return {}; } };
 const savePrefs = p => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch { /* storage blocked */ } };
 
-export function createPointEditor({ refAlias = {}, hairless = false, THREE, scene, camera, renderer, getBody, bodies = [], alts = {}, viewRect = null, onEnter, onExit, dresses = [], dressOf = () => null, subjects = [], slotOf = () => '', bodyTypes = [], onDress = null }) {
+export function createPointEditor({ refAlias = {}, hairless = false, THREE, scene, camera, renderer, getBody, bodies = [], alts = {}, viewRect = null, onEnter, onExit, dresses = [], dressOf = () => null, subjects = [], slotOf = () => '', bodyTypes = [], onDress = null, onCompare = null }) {
     let loaded = null, bodyMesh = null, on = false, sex = 'male', who = bodies[0]?.id, layer = null, T = null, geo = null, mesh = null, wire = null, dots = null, sel = -1, hover = -1, mirrorOf = [], drag = null;
     let region = 'head', yaw = 0, pitch = 0.05, dist = 0.55, target = new THREE.Vector3(0, 1.66, 0);
     // (2026-11-27, the user: "I can't dezoom more on the model, nor expand the ref further, so I can superpose them")
@@ -257,6 +257,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     .pe-panel h4::after { content: ''; flex: 1; height: 1px; background: var(--line); }
     .pe-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .pe-dc { grid-template-columns: 1fr; }
+    .pe-cmp { display: grid; gap: 6px; } .pe-find { font: 13px var(--ui); height: 32px; padding: 0 8px; border-radius: 8px; background: var(--btn); color: var(--text); border: 1px solid var(--line2); min-width: 0; }
     .pe-pick { display: grid; grid-template-columns: 76px 1fr; align-items: center; gap: 6px; font: 12px var(--ui); color: var(--text); }
     .pe-pick select { font: 13px var(--ui); height: 34px; padding: 0 6px; border-radius: 8px; background: var(--btn); color: var(--text); border: 1px solid var(--line2); min-width: 0; }
     @media (pointer: coarse) { .pe-pick select { height: 40px; } }
@@ -373,9 +374,15 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     const showRow = make('div', 'pe-row', panel);
     const toggles = {};
     const toggle = (id, label, get, set, title = '') => { const b = button(showRow, label, () => { set(!get()); b.classList.toggle('on', get()); }, title); b.classList.add('pe-sw'); toggles[id] = () => b.classList.toggle('on', get()); return b; };
-    let cmpOn = false,   /* (off by default — the user, 2026-11-27) */ hairOn = true, eyesOn = true, mouthOn = true, faceMesh = null, mouthMesh = null;
+    let cmpMode = 'off',   /* (off by default — the user, 2026-11-27; 2026-12-09: off, beside, or over it) */ hairOn = true, eyesOn = true, mouthOn = true, faceMesh = null, mouthMesh = null;
     toggle('ref', 'Reference', () => prefs.refOn, v => { prefs.refOn = v; keep(); layoutRef(); }, 'The reference window');
-    toggle('cmp', 'Compare', () => cmpOn, v => { cmpOn = v; showDress?.(); }, 'The other body beside it, from the same angle (pick it under Dress & compare)');
+    // Compare (2026-12-09, "more convenient"): off → beside it (the split view) → over it (a see-through ghost on the model
+    // being shaped, the same pose and angle) — the button cycles, C on a keyboard; what is compared is picked below, live
+    const CMP_LABEL = { off: 'Compare', beside: 'Compare: beside', over: 'Compare: over' };
+    const cmpBtn = button(showRow, CMP_LABEL[cmpMode], () => setCompare({ off: 'beside', beside: 'over', over: 'off' }[cmpMode]), 'Compare with another body (or this one as saved): beside it, then over it as a ghost, then off — C');
+    cmpBtn.classList.add('pe-sw');
+    function setCompare(m) { cmpMode = m; cmpBtn.innerHTML = CMP_LABEL[m]; cmpBtn.classList.toggle('on', m !== 'off'); showDress?.(); layout?.(); }
+    toggles.cmp = () => { cmpBtn.innerHTML = CMP_LABEL[cmpMode]; cmpBtn.classList.toggle('on', cmpMode !== 'off'); };
     toggle('hair', 'Hair', () => hairOn, v => { hairOn = v; applyHair(); hairBtn.classList.toggle('on', hairOn); });
     toggle('eyes', 'Eyes', () => eyesOn, v => { eyesOn = v; if (faceMesh) faceMesh.visible = v && headShown(); });
     toggle('mouth', 'Mouth', () => mouthOn, v => { mouthOn = v; if (mouthMesh) mouthMesh.visible = v && headShown(); });
@@ -400,9 +407,20 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         dcRow.replaceChildren(); if (!B) return;
         const other = 1 - who;
         dressPick = picker('Dress', DRESS_OPTS, dressOf(who) ?? '', v => keepGo({ [`dress${who}`]: v || null, [`dress${other}`]: dressOf(other) }), 'Dress the model being shaped (a basic outfit painted on it)');
-        cmpPick = picker('Compare', subjects, slotOf(other), v => keepGo({ [other ? 'b' : 'a']: v, [other ? 'a' : 'b']: slotOf(who), [`alt${other}`]: null, [`dress${who}`]: dressOf(who), [`dress${other}`]: dressOf(other) }), 'What stands in the Compare view');
-        cmpDressPick = picker('Its dress', DRESS_OPTS, dressOf(other) ?? '', v => keepGo({ [`dress${other}`]: v || null, [`dress${who}`]: dressOf(who) }), 'Dress the compared model');
-        for (const l of [cmpPick, cmpDressPick]) l.style.display = cmpOn ? '' : 'none';
+        // what is compared — changed live (no reload: the unsaved moves stay); quick picks, and a search over the long list
+        const swap = async (v, dress) => { if (!onCompare) { keepGo({ [other ? 'b' : 'a']: v, [other ? 'a' : 'b']: slotOf(who), [`alt${other}`]: null, [`dress${who}`]: dressOf(who), [`dress${other}`]: dress ?? dressOf(other) }); return; }
+            info.textContent = 'Changing the compare…'; if (cmpMode === 'off') setCompare('beside'); const ok = await onCompare(other, v, dress === undefined ? dressOf(other) : dress); info.textContent = ok ? `Comparing with ${subjects.find(o => o[0] === v)?.[1] ?? v}.` : 'That one cannot be compared.'; showDress(); };
+        const cmpBox = make('div', 'pe-cmp', dcRow);
+        const mine = slotOf(who), baseOf = sex === 'female' ? 'base_female:new' : 'base_male:new', typeLayer = (bodyMesh?.userData.layers ?? []).find(n => /^(male|female)_/.test(n) && !/_base$/.test(n));
+        const quick = [[mine, 'This one, as saved', 'The same body built from its saved layers: your unsaved moves show as the difference'], [baseOf, 'The base', 'The base body of its sex'],
+            ...(typeLayer && subjects.some(o => o[0] === `${typeLayer}:new`) ? [[`${typeLayer}:new`, 'Its body type', 'Its body type alone, as saved']] : [])].filter(([v], i, a) => subjects.some(o => o[0] === v) && a.findIndex(q => q[0] === v) === i);
+        const qRow = make('div', 'pe-row', cmpBox); for (const [v, t, tt] of quick) { const b = button(qRow, t, () => swap(v), tt); b.classList.add('pe-sw'); b.classList.toggle('on', slotOf(other) === v); }
+        const find = make('input', 'pe-find', cmpBox); Object.assign(find, { type: 'search', placeholder: 'Find a body, a creature, a character…' });
+        cmpPick = picker('Compare', subjects, slotOf(other), v => swap(v), 'What stands in the Compare view'); cmpBox.append(cmpPick);
+        find.oninput = () => { const q = find.value.trim().toLowerCase(), sl = cmpPick.querySelector('select'); let first = null; for (const o of sl.options) { const hit = !q || o.textContent.toLowerCase().includes(q); o.hidden = !hit; if (hit && !first) first = o; } if (q && first && sl.selectedOptions[0]?.hidden) sl.value = first.value; };
+        find.onkeydown = e => { if (e.key === 'Enter') { const sl = cmpPick.querySelector('select'), o = [...sl.options].find(x => !x.hidden); if (o) swap(o.value); } };
+        cmpDressPick = picker('Its dress', DRESS_OPTS, dressOf(other) ?? '', v => swap(slotOf(other), v || null), 'Dress the compared model'); cmpBox.append(cmpDressPick);
+        cmpBox.style.display = cmpMode !== 'off' ? '' : 'none';
         // a character's body type (2026-12-09, the user: "a fat merchant is male_base, with male_fat, with the merchant on
         // it"): saved in the character's own file (look.body.shape) — the page rebuilt with it
         if (B.io?.setShape) {
@@ -855,7 +873,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     // (2026-11-27, the user: "I lose my camera position and editing settings on a reload — reload it like it was"): kept
     // for this tab across the reload (a version, a dress, the compare, an alternate…), for ten minutes
     function stashView() {
-        try { sessionStorage.setItem('sculptor.view', JSON.stringify({ t: Date.now(), who, n: T?.keys.length ?? 0, yaw, pitch, dist, target: target.toArray(), region, hairOn, eyesOn, mouthOn, cmpOn, polish, showPart, sel, group: [...groupSel] })); } catch { /* storage blocked */ }
+        try { sessionStorage.setItem('sculptor.view', JSON.stringify({ t: Date.now(), who, n: T?.keys.length ?? 0, yaw, pitch, dist, target: target.toArray(), region, hairOn, eyesOn, mouthOn, cmpMode, polish, showPart, sel, group: [...groupSel] })); } catch { /* storage blocked */ }
     }
     function takeView(s) {
         try { const v = JSON.parse(sessionStorage.getItem('sculptor.view') ?? 'null'); sessionStorage.removeItem('sculptor.view'); return v && v.who === s && Date.now() - v.t < 600000 ? v : null; } catch { return null; }
@@ -909,7 +927,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         if (keepView) { buildDots(); drawRef(true); } else setRegion(region);
         if (st) {   // back from a reload: the view and the settings as they were
             yaw = st.yaw; pitch = st.pitch; dist = st.dist; target.fromArray(st.target);
-            hairOn = st.hairOn; eyesOn = st.eyesOn; mouthOn = st.mouthOn; cmpOn = st.cmpOn; Object.assign(showPart, st.showPart ?? {});
+            hairOn = st.hairOn; eyesOn = st.eyesOn; mouthOn = st.mouthOn; cmpMode = st.cmpMode ?? (st.cmpOn ? 'beside' : 'off'); toggles.cmp?.(); Object.assign(showPart, st.showPart ?? {});
             if (st.n === T.keys.length) { if (st.sel >= 0 && st.sel < T.keys.length) sel = st.sel; for (const i of st.group ?? []) if (i < T.keys.length) groupSel.add(i); }
         }
         applyHair(); show(); drawPaint(); if (st?.polish) setPolish(true); if (st) { showDress(); placeDots(); describe(); }   // (the hair and the hidden parts as they were set)
@@ -1231,6 +1249,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         if (!on || e.target.closest?.('input, select, textarea')) return;
         if ((e.ctrlKey || e.metaKey) && (e.code === 'KeyY' || (e.code === 'KeyZ' && e.shiftKey))) { e.preventDefault(); doRedo(); return; }
         if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); doUndo(); return; }
+        if (e.code === 'KeyC' && !e.ctrlKey && !e.metaKey && !e.altKey) { setCompare({ off: 'beside', beside: 'over', over: 'off' }[cmpMode]); return; }
         if (e.code === 'Escape' && addFrom >= 0) { addFrom = -1; placeDots(); info.textContent = 'Add cancelled.'; return; }
         if (e.code === 'Escape' && fuseFrom >= 0) { fuseFrom = -1; placeDots(); info.textContent = 'Fuse cancelled.'; return; }
         if (e.code === 'Escape' && edgeFrom >= 0) { edgeFrom = -1; placeDots(); info.textContent = 'Turn cancelled.'; return; }
@@ -1252,7 +1271,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     function show() { on = true; group.visible = true; setTool(prefs.tool); showLive(); labelPad(); for (const f of Object.values(toggles)) f(); hairBtn.classList.toggle('on', hairOn); sheetBtn.classList.toggle('on', refMode === 'sheet'); layout(); onEnter?.(); describe(); }
     function exit() { on = false; lens = null; if (camera.view?.enabled) camera.clearViewOffset(); group.visible = false; layout(); onExit?.(); }
     return {
-        enter: (s, l, keepView = false) => { if (l) layer = l; load(s ?? who, keepView); }, exit, get on() { return on; }, get showCompare() { return cmpOn; }, group,
+        enter: (s, l, keepView = false) => { if (l) layer = l; load(s ?? who, keepView); }, exit, get on() { return on; }, get showCompare() { return cmpMode === 'beside'; }, get ghostCompare() { return cmpMode === 'over'; }, setCompare, group,
         frame() {
             if (!on) return; drawRef(); drawLive(); const dk = dist * Math.max(1, 0.8 / camera.aspect);   // (a tall narrow screen: further back, so the region fits across)
             camera.position.set(target.x + Math.sin(yaw) * Math.cos(pitch) * dk, target.y + Math.sin(pitch) * dk, target.z + Math.cos(yaw) * Math.cos(pitch) * dk); camera.lookAt(target);
