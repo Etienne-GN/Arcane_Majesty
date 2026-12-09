@@ -51,7 +51,7 @@ game-only lore gets `origin: "game"`.
   hidden until its shaders compile (0.59.4: old Ravenspire 2 s in one frame → ~65 frames); one ~0.3 s step is left
   to split (stream.js st.stepMax names it). Places built stay built: a flight across the whole world builds them all
   (watch memory on the phone).
-- [ ] (2026-12-09, 0.61: the place ×1.6 — EAST_ROAD_SCALE in eastRoad.js, its road to Thaloria held to 10%; still open: the 22 haunts into it, perf on high) **The East Road, bigger** (the user, 2026-12-06: "we'll probably make the zone bigger later"): 0.59.4 kept 22
+- [x] (2026-12-09, 0.61: the place ×1.6 — EAST_ROAD_SCALE in eastRoad.js, its road to Thaloria held to 10%, the whole roster inside; batch.js no longer splits a place's instanced blocks a second time in the world frame (they were cut in four): at its middle low 281 calls / 371k tris, high 678 calls / 1.18M (was 983) — high, and the glade's full-detail ground seen ~530 m off (116 calls / 340k tris on high), go to 0.62) **The East Road, bigger** (the user, 2026-12-06: "we'll probably make the zone bigger later"): 0.59.4 kept 22
   creatures in the place and spread the other 22 round it as haunts (eldoria.js, 110–280 m out); later the place itself
   grows so the whole roster fits inside. On high it still draws ~690 calls / ~1M triangles where it is thickest (mostly
   shadows and full trees) — and 24 animals live in it (thin them?).

@@ -42,7 +42,7 @@ export function splitBig(root, size = 64, minR = 80, instSize = 192) {
     // instanced things spread over a whole place (the East Road's forest: thousands of trees in four meshes): split by
     // block the same way, each block its own InstancedMesh of the instances standing in it
     const spread = [];
-    root.traverse(o => { if (o.isInstancedMesh && (o.count > 64 || o.userData.small) && !o.children.length && !movable(o)) spread.push(o); });
+    root.traverse(o => { if (o.isInstancedMesh && !o.userData.blocked && (o.count > 64 || o.userData.small) && !o.children.length && !movable(o)) spread.push(o); });   /* (blocked: already a block — a place split in its own frame is not split again in the world frame, where its blocks no longer line up: 0.61, the East Road cut in four, ~2x the draw calls) */
     const im4 = new THREE.Matrix4(), ip = new THREE.Vector3(), ic = new THREE.Color();
     for (const o of spread) {
         const by = new Map();
@@ -57,7 +57,7 @@ export function splitBig(root, size = 64, minR = 80, instSize = 192) {
             l.forEach((i, j) => { o.getMatrixAt(i, im4); m.setMatrixAt(j, im4); if (o.instanceColor) { o.getColorAt(i, ic); m.setColorAt(j, ic); } });
             m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale);
             m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; m.renderOrder = o.renderOrder; m.visible = o.visible;
-            m.userData = { ...o.userData }; m.name = o.name;
+            m.userData = { ...o.userData, blocked: true }; m.name = o.name;
             m.computeBoundingSphere();
             o.parent.add(m);
         }
