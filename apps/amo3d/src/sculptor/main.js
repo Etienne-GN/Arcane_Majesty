@@ -14,7 +14,7 @@ import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createPointEditor } from './pointEditor.js';
 import { createDressTab, lookDiff } from './dressTab.js';
-import { normalizeLook } from '../content/models/look.js';
+import { normalizeLook, DEFAULT_LOOK } from '../content/models/look.js';
 import { settings } from '../engine/settings.js';
 import { V2_MODELS } from '../content/models/v2/index.js';
 import { DRESSES } from '../content/models/v2/dress.js';
@@ -490,16 +490,17 @@ async function putModel(i, lk) {   // (the side's model rebuilt dressed so, wher
     const old = models[i]; m.root.position.copy(old.root.position); m.root.visible = old.root.visible;
     scene.remove(old.root); old.root.traverse(o => { if (o.isMesh) { o.geometry?.dispose(); } }); models[i] = m;
 }
-async function saveDress(i, lk) {
+async function saveDress(i, lk, who = {}) {
     const d = dressable(i), S = SUBJECTS[slots[i].id], post = (api, def) => fetch(api, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(def) });
     const noSculpt = { ...lk }; delete noSculpt.sculpt;
     if (d.cast) {
         const def = (await fetch('/api/cast').then(r => r.json())).find(c => c.id === d.cast); if (!def) return { ok: false, error: 'no cast file' };
         def.look = { ...noSculpt, ...(def.look?.sculpt ? { sculpt: def.look.sculpt } : {}) };
-        const r = await post('/api/cast', def); if (r.ok) CAST[d.cast].look = JSON.parse(JSON.stringify(def.look)); return r;
+        if (who.name?.trim()) def.name = who.name.trim(); if (who.lore != null) def.lore = who.lore;
+        const r = await post('/api/cast', def); if (r.ok) Object.assign(CAST[d.cast], { name: def.name, lore: def.lore }); if (r.ok) CAST[d.cast].look = JSON.parse(JSON.stringify(def.look)); return r;
     }
     const def = (await fetch('/api/people').then(r => r.json())).find(p => p.id === d.person) ?? { id: d.person, look: {} };
-    const own = S.base ? lookDiff(normalizeLook(normalizeLook(JSON.parse(JSON.stringify(S.base)))), noSculpt) : noSculpt;   // (only what differs from the game's look — normalized twice as the look is: a second pass lays the default coat's colour keys on any torso, look.js mergeParts)
+    const own = S.base ? lookDiff(normalizeLook(JSON.parse(JSON.stringify(S.base))), noSculpt) : noSculpt;   // (only what differs from the game's look)
     def.look = { ...own, ...(def.look?.sculpt ? { sculpt: def.look.sculpt } : {}) };
     const r = await post('/api/people', def);
     if (r.ok) { const full = { ...lk, ...(def.look.sculpt ? { sculpt: def.look.sculpt } : {}) }; S.look = () => JSON.parse(JSON.stringify(full)); }
@@ -514,6 +515,19 @@ function dressView(on) {
     const W = innerWidth, H = innerHeight; if (phoneDress()) camera.setViewOffset(W, H, 0, Math.round(H * 0.26), W, H); else camera.setViewOffset(W, H, 180, 0, W, H);
 }
 addEventListener('resize', () => { if (dressTab.on) dressView(true); });
+// a new hero (a cast file) from a look — then dressed here (2026-12-09: new characters are made in the workshop)
+async function newCharacter(name, lk, from = null) {
+    const slugOf = v => String(v).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 30) || 'character';
+    const have = new Set((await fetch('/api/cast').then(r => r.json()).catch(() => [])).map(c => c.id));
+    let id = slugOf(name), n = 2; while (have.has(id) || SUBJECTS[id]) id = `${slugOf(name)}_${n++}`;
+    const look = JSON.parse(JSON.stringify(lk)); delete look.sculpt?.dress;
+    const back = location.href, to = `sculptor.html?a=${id}:new&b=base_male:new&edit=0&tab=dress`;
+    history.replaceState(null, '', to);   // (Vite reloads the page when a cast file appears: it lands on the new one)
+    const r = await fetch('/api/cast', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, name: name.trim(), lore: from ? `Made from ${from} in the Sculptor.` : 'Made in the Sculptor.', look }) });
+    if (!r.ok) { history.replaceState(null, '', back); return { ok: false, error: (await r.json().catch(() => ({}))).error ?? r.status }; }
+    setTimeout(() => { location.href = to; }, 1500);
+    return { ok: true };
+}
 function openDress(i) {
     const d = dressable(i); if (!d) return;
     if (editor?.on) editor.exit();
@@ -522,10 +536,13 @@ function openDress(i) {
     const u = new URL(location.href); u.searchParams.set('tab', 'dress'); u.searchParams.set('edit', String(i)); history.replaceState(null, '', u);   // (a reload — Vite's, when a person's first file appears — comes back here)
     dressView(true);
     dressTab.open({ name: S.name, look: S.look(), hint: d.cast ? 'A hero: saved in its cast file.' : 'Saved in their own character layer — only what you change.',
-        bodyShapes: () => LIBRARY.filter(c => c.body), rebuild: lk => putModel(i, lk), save: lk => saveDress(i, lk),
+        bodyShapes: () => LIBRARY.filter(c => c.body), rebuild: lk => putModel(i, lk), save: (lk, who) => saveDress(i, lk, who),
+        identity: { name: d.cast ? CAST[d.cast].name ?? S.name : S.name.replace(/ \([^)]*\)$/, ''), lore: d.cast ? CAST[d.cast].lore ?? '' : '', editable: !!d.cast,
+            why: 'Their name and role come from the game (the region\'s or the town\'s file) — their look is theirs here.', notesId: d.cast ? `cast_${d.cast}` : d.person, onNew: (name, lk) => newCharacter(name, lk, S.name) },
         onClose: () => { putModel(i, S.look()); models[i].root.position.x = x0; models[1 - i].root.visible = true; dressView(false); const v = new URL(location.href); v.searchParams.delete('tab'); history.replaceState(null, '', v); } });
 }
 for (const i of [0, 1]) if (dressable(i)) topBtn(`👗 Dress ${SUBJECTS[slots[i].id].name}`, () => openDress(i), true);
+if (!LINEUP) topBtn('+ New character', async () => { const name = prompt('The new character\'s name:'); if (!name?.trim()) return; const r = await newCharacter(name, DEFAULT_LOOK); if (!r.ok) alert(`Not made: ${r.error}`); });
 if (Q.get('tab') === 'dress') { const i = dressable(+(Q.get('edit') ?? 0)) ? +(Q.get('edit') ?? 0) : 0; setTimeout(() => openDress(i), 80); }
 window.__dress = { open: openDress, tab: dressTab, get models() { return models; } };
 let last = performance.now(), st = 0;

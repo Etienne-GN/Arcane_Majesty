@@ -68,7 +68,10 @@ function mergeParts(base, extra) {
     const out = clone(base);
     for (const [slot, entry] of Object.entries(extra ?? {})) {
         if (!entry || typeof entry !== 'object') continue;
-        out[slot] = { ...(out[slot] ?? {}), ...entry, colors: { ...(out[slot]?.colors ?? {}), ...(entry.colors ?? {}) } };
+        // another item than the default's: its own colours only (2026-12-09 — the default longcoat's collar, vest, shirt…
+        // were laid on any torso, and again on each pass: a look normalized twice was not the same look)
+        const same = !entry.id || entry.id === out[slot]?.id;
+        out[slot] = same ? { ...(out[slot] ?? {}), ...entry, colors: { ...(out[slot]?.colors ?? {}), ...(entry.colors ?? {}) } } : { ...entry, colors: { ...(entry.colors ?? {}) } };
     }
     return out;
 }

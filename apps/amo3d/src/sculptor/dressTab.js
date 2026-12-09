@@ -4,7 +4,7 @@
 // The model is rebuilt as you choose; Save writes the look into the character's file and keeps its sculpted points.
 // A person's file keeps only what differs from the look the game gives them (their `base`), so the rest still follows the game.
 import { normalizeLook } from '../content/models/look.js';
-import { createDresser, DRESSER_CSS, el } from '../forge/dresser.js';
+import { createDresser, DRESSER_CSS, el, textField } from '../forge/dresser.js';
 
 const clone = o => JSON.parse(JSON.stringify(o));
 const plain = v => v && typeof v === 'object' && !Array.isArray(v);
@@ -27,13 +27,16 @@ const CSS = `
 #dressTab .dt-head b { display: block; letter-spacing: .12em; font-weight: normal; color: #f3d88b; }
 #dressTab .dt-body { flex: 1; overflow-y: auto; padding: 0 12px 12px; -webkit-overflow-scrolling: touch; }
 #dressTab .dt-foot { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; border-top: 1px solid #f3d88b22; }
+#dressTab textarea { width: 100%; box-sizing: border-box; }
 #dressTab .dt-msg { flex-basis: 100%; font-size: 12px; opacity: .7; min-height: 1em; }
 @media (max-width: 700px) { #dressTab { top: auto; left: 0; width: auto; height: 52vh; border-left: 0; border-top: 1px solid #f3d88b44; } }
 ` + DRESSER_CSS;
 
 /**
  * opts: { name, look: the look to start from (cast: the cast file's; a person: as the game dresses them),
- *         rebuild(look): put the model on stage dressed so, save(look): Promise<{ ok }>, onClose(saved), bodyShapes() }
+ *         rebuild(look): put the model on stage dressed so, save(look, { name, lore }): Promise<{ ok }>, onClose(saved), bodyShapes(),
+ *         identity: { name, lore, editable (a hero: name and lore saved with the look), why (else: where the name comes from),
+ *                     notesId (the Library's npc notes id), onNew(name, look) (a new hero made from this look) } }
  */
 export function createDressTab() {
     const style = document.createElement('style'); style.textContent = CSS; document.head.append(style);
@@ -49,16 +52,47 @@ export function createDressTab() {
         slot: () => slot, setSlot: s => { slot = s; draw(); },
         bodyShapes: () => O?.bodyShapes?.() ?? [],
     });
+    let ident = null, notes = null;   // (the name and lore being edited; the character's notes for Claude)
+    function identity() {
+        const frag = document.createDocumentFragment(), I = O.identity ?? {};
+        frag.append(el('h2', {}, 'Who'));
+        if (I.editable) {
+            frag.append(textField('Name', ident.name, v => { ident.name = v; dirty = true; msg.textContent = 'Not saved yet.'; }));
+            const ta = el('textarea', { rows: 4, value: ident.lore ?? '', placeholder: 'Who they are, in a few lines' }); ta.oninput = () => { ident.lore = ta.value; dirty = true; msg.textContent = 'Not saved yet.'; };
+            frag.append(el('div', { className: 'hint' }, 'Lore'), ta);
+        } else frag.append(el('div', {}, ident.name), el('div', { className: 'hint' }, I.why ?? ''));
+        if (I.onNew) {
+            const row = el('div', { className: 'row' }), b = el('button', { type: 'button', className: 'act' }, '⧉ Save as a new character…');
+            b.title = 'A new hero (cast file) with this look — the one you are dressing stays as it is';
+            b.onclick = async () => { const name = prompt('The new character\'s name:', `${ident.name} (copy)`); if (!name) return; msg.textContent = 'Making the new character…'; const r = await I.onNew(name, normalizeLook(clone(look))).catch(e => ({ ok: false, error: e.message })); if (!r?.ok) msg.textContent = `Not made: ${r?.error ?? 'refused'}`; };
+            row.append(b); frag.append(row);
+        }
+        if (I.notesId) {   // notes for Claude (the Library's: content/npc_notes — "process the NPC notes")
+            frag.append(el('h2', {}, 'Notes for Claude'));
+            const list = el('div');
+            const drawNotes = () => { list.replaceChildren(); for (const [i, n] of (notes?.notes ?? []).entries()) {
+                const d = el('div', { className: 'note' }); d.style.cssText = `opacity:${n.status === 'done' ? 0.55 : 1};margin:6px 0;border-left:2px solid ${n.status === 'done' ? '#7a9a5a' : '#f3d88b'};padding-left:8px`;
+                d.append(el('div', {}, n.text)); if (n.reply) d.append(el('div', { className: 'hint' }, `↳ ${n.reply}`));
+                const x = el('a', { href: '#' }, 'delete'); x.style.cssText = 'font-size:11px;color:#f3d88b99'; x.onclick = ev => { ev.preventDefault(); notes.notes.splice(i, 1); saveNotes(); drawNotes(); }; d.append(x); list.append(d);
+            } };
+            const ta = el('textarea', { rows: 2, placeholder: 'What you want changed — Claude reads these' });
+            const add = el('button', { type: 'button', className: 'act' }, 'Add the note');
+            add.onclick = () => { const text = ta.value.trim(); if (!text) return; (notes ??= { id: I.notesId, name: ident.name, notes: [] }).notes.push({ text, at: new Date().toISOString(), status: 'open' }); ta.value = ''; saveNotes(); drawNotes(); };
+            frag.append(list, ta, add); drawNotes();
+        }
+        return frag;
+    }
+    async function saveNotes() { const r = await fetch('/api/npcnotes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(notes) }).catch(() => null); msg.textContent = r?.ok ? 'Note saved.' : 'The note was not saved.'; }
     function draw() {
         const top = body.scrollTop;
-        body.replaceChildren(el('h2', {}, 'What to change'), dresser.slotChips(), el('h2', { id: 'slot-heading' }), dresser.slotSection(),
+        body.replaceChildren(identity(), el('h2', {}, 'What to change'), dresser.slotChips(), el('h2', { id: 'slot-heading' }), dresser.slotSection(),
             el('h2', {}, 'Start from an archetype'), dresser.archetypeChips(lk => { look = { ...lk, sculpt: look.sculpt }; }));
         body.scrollTop = top;
     }
     const btn = (t, fn, cls = '') => { const b = el('button', { type: 'button', className: `act ${cls}` }, t); b.onclick = fn; foot.append(b); return b; };
     btn('Save', async () => {
         msg.textContent = 'Saving…';
-        const r = await O.save(normalizeLook(clone(look))).catch(e => ({ ok: false, error: e.message }));
+        const r = await O.save(normalizeLook(clone(look)), { ...ident }).catch(e => ({ ok: false, error: e.message }));
         if (r?.ok) { dirty = false; msg.textContent = 'Saved.'; } else msg.textContent = `Not saved: ${r?.error ?? r?.status ?? 'refused'}`;
     }, 'main');
     btn('Randomize', () => { dresser.randomize(new Set()); dirty = true; rebuildSoon(); draw(); });
@@ -67,7 +101,9 @@ export function createDressTab() {
     foot.append(msg);
     function close() { const o = O; root.classList.remove('on'); O = null; o?.onClose?.(!dirty); }
     return {
-        open(opts) { O = opts; look = normalizeLook(clone(opts.look)); slot = 'body'; dirty = false; msg.textContent = '';
+        async open(opts) { O = opts; look = normalizeLook(clone(opts.look)); slot = 'body'; dirty = false; msg.textContent = '';
+            ident = { name: opts.identity?.name ?? opts.name, lore: opts.identity?.lore ?? '' }; notes = null;
+            if (opts.identity?.notesId) notes = (await fetch('/api/npcnotes').then(r => r.json()).catch(() => [])).find(n => n.id === opts.identity.notesId) ?? null;
             head.replaceChildren(el('b', {}, `DRESS — ${String(opts.name).toUpperCase()}`), el('div', { className: 'hint' }, opts.hint ?? ''));
             draw(); root.classList.add('on'); },
         get on() { return !!O; },
