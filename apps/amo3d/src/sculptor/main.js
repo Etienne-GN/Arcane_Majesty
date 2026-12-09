@@ -25,6 +25,7 @@ import { applyLayer, LAYERS, setKeepGarments } from '../content/models/v2/base.j
 setKeepGarments(true);   // (each garment stays a mesh of its own here, to be edited — the game merges them into the body)
 import { applyPalette } from '../content/palette.js';
 import { NAMES as BEAST_NAMES } from '../content/actors/beast.js';
+import { NAMES as ANIMAL_NAMES } from '../content/actors/animals.js';
 
 // every cast file (2026-12-02: the characters from the user's sheets too — Kael, Valhen, Acheron, Nychtoros, Anya ×2)
 const CAST = { ...Object.fromEntries(Object.values(import.meta.glob('../content/cast/*.json', { eager: true, import: 'default' })).filter(c => c?.id && c.look).map(c => [c.id, c])), seraphina, seraphina_rebel: seraphinaRebel, eldrin, anya }, Q = new URLSearchParams(location.search);
@@ -73,15 +74,14 @@ for (const [id, S] of Object.entries(SUBJECTS)) { if (S.cloneAs) continue; const
 const CREATURES = { wolf: { name: 'Wolf', build: () => import('../content/actors/wolf.js').then(m => m.buildWolf(0x4c505a)) },
     horse: { name: 'Horse', build: () => import('../content/models/horse.js').then(m => m.buildHorse()) } };
 // the animals (animals.js), each kind its own subject and layer
-for (const [k, n] of Object.entries({ rabbit: 'Rabbit', forest_fox: 'Fox', feral_boar: 'Feral boar', black_bear: 'Black bear', grizzly_bear: 'Grizzly bear', sheep: 'Sheep', cow: 'Cow', pig: 'Pig', goat: 'Goat', chicken: 'Chicken', crow: 'Crow', squirrel: 'Squirrel', chipmunk: 'Chipmunk', rat: 'Rat', dog: 'Dog', snake: 'Snake', crocodile: 'Crocodile',
-    /* (2026-12-05) */ boar: 'Wild Boar', corrupted_boar: 'Corrupted Boar', giant_rat: 'Giant Rat', stray_cat: 'Stray Cat', hollow_cat: 'Hollow Cat', lion: 'Lion', lioness: 'Lioness', field_mouse: 'Field Mouse', white_mouse: 'White Mouse', shiba: 'Shiba', turkey: 'Turkey', llama: 'Llama', polar_bear: 'Polar Bear', arctic_fox: 'Arctic Fox', void_fox: 'Void Fox', elk: 'Elk', corrupted_elk: 'Corrupted Elk', dark_deer: 'Dark Stag', dark_deer_doe: 'Dark Doe', corrupted_deer: 'Corrupted Deer', corrupted_rabbit: 'Corrupted Rabbit', bird_bluejay: 'Blue Jay', bird_sparrow: 'Sparrow', bird_robin: 'Robin', bird_cardinal: 'Cardinal', bird_eagle: 'Eagle', bird_brown: 'Thrush', bird_black: 'Blackbird', bird_blue: 'Bluebird', bird_white: 'Dove', carrion_crow: 'Carrion Crow', heron: 'Heron', plague_heron: 'Plague Heron', vulture: 'Vulture', ash_vulture: 'Ash Vulture', giant_frog: 'Giant Frog', rot_frog: 'Rot Frog', fire_lizard: 'Fire Lizard', ember_lizard: 'Ember Lizard', glow_moth: 'Glow Moth', blight_moth: 'Blight Moth' }))
+for (const [k, n] of Object.entries(ANIMAL_NAMES))   /* (2026-12-09: every animal of animals.js — the list was copied by hand and fell behind) */
     CREATURES[k] = { name: n, build: () => import('../content/actors/animals.js').then(m => m.build(k)) };
 for (const [id, c] of Object.entries(CREATURES)) SUBJECTS[id] = { name: c.name, sex: id, layer: id, creature: c, vers: ['new'], cloneAs: { base: id, cls: ['Creatures', 'Animals'] } };
 // the mobs on the human body (2026-11-27): a shadow soldier wears the male base — shaping it edits the Male layer, shared
 // The Library's clones (2026-11-27, the user: "I made a clone of the fox, named car — can I edit it in the Sculptor?"): each
 // creature clone a subject of its own, shaped in its own layer (its id) — made, if it has none yet, as a copy of its base's,
 // and put into the page before it is built, so a save can never land in the base's layer
-const CLONE_LAYER_OF = { wolf: 'wolf', void_stalker: 'jackal', blind_stalker: 'jackal', horse: 'horse', frost_bear: 'frost_bear', plague_rat: 'plague_rat', rabbit: 'rabbit', forest_fox: 'forest_fox', feral_boar: 'feral_boar', black_bear: 'black_bear', grizzly_bear: 'grizzly_bear', sheep: 'sheep', cow: 'cow', pig: 'pig', goat: 'goat', chicken: 'chicken', crow: 'crow', squirrel: 'squirrel', chipmunk: 'chipmunk', rat: 'rat', dog: 'dog', snake: 'snake', crocodile: 'crocodile' };
+const CLONE_LAYER_OF = { wolf: 'wolf', void_stalker: 'jackal', blind_stalker: 'jackal', horse: 'horse', frost_bear: 'frost_bear', plague_rat: 'plague_rat', rabbit: 'rabbit', forest_fox: 'forest_fox', feral_boar: 'feral_boar', black_bear: 'black_bear', grizzly_bear: 'grizzly_bear', sheep: 'sheep', cow: 'cow', pig: 'pig', goat: 'goat', chicken: 'chicken', crow: 'crow', squirrel: 'squirrel', chipmunk: 'chipmunk', rat: 'rat', dog: 'dog', snake: 'snake', crocodile: 'crocodile', ...Object.fromEntries(Object.keys(ANIMAL_NAMES).map(k => [k, k])) };
 async function cloneLayer(c) {
     let L = await fetch(`/api/v2layer?layer=${c.id}`).then(r => (r.ok ? r.json() : null)).catch(() => null);
     if (!L || !Object.keys(L).length) {
@@ -112,14 +112,14 @@ for (const c of LIBRARY) {
     const subj = (layer, name, make) => { const buildWith = async L => { const { buildPropLayered } = await P(); return buildPropLayered(L, await make()); }; SUBJECTS[layer] = { name, sex: layer, layer, buildWith, cloneAs: { base: layer, cls: CLS_OF(layer) }, vers: ['new'], creature: { name, build: () => buildWith(layer) } }; };
     const title = s2 => s2.replace(/(^|_)([a-z])/g, (m, a2, b) => `${a2 ? ' ' : ''}${b.toUpperCase()}`);
     const B2 = () => import('../content/models/buildings.js'), Wp = () => import('../content/models/weapons.js'), Fl = () => import('../content/models/flora.js'), Ch = () => import('../game/chest.js');
-    for (const k of ['barrel', 'crate', 'fence', 'stone_wall', 'ruin_wall', 'bench', 'stall', 'cart', 'well', 'lamp', 'signpost', 'boat', 'pier', 'steps', 'arch', 'column', 'pedestal', 'runestone', 'weeping_stone', 'heap', 'flowers', 'rails', 'chimney', 'platform', 'golem', 'keeper', 'crucible'])
+    for (const k of ['barrel', 'crate', 'fence', 'stone_wall', 'ruin_wall', 'bench', 'stall', 'cart', 'well', 'lamp', 'signpost', 'boat', 'pier', 'steps', 'arch', 'column', 'pedestal', 'runestone', 'weeping_stone', 'heap', 'flowers', 'rails', 'chimney', 'platform', 'golem', 'keeper', 'crucible', 'mine', 'glass_stair', 'umbral_arch', 'umbral_column', 'umbral_spire', 'ancient_door', 'dead_gate', 'flame_gate', 'keep', 'citadel', 'glow'])
         subj(`prop_${k}`, `Prop · ${title(k)}`, async () => { const { buildProp } = await B2(); return () => buildProp(k, { raw: true }); });
     subj('prop_chest', 'Prop · Chest', async () => { const { buildChest } = await Ch(); return () => { const g = new THREE.Group(); buildChest(g, 0, 0, 0); return g; }; });
     for (const k of ['sword', 'greatsword', 'claymore', 'dagger', 'axe', 'mace', 'spear', 'halberd', 'bo', 'staff', 'rod', 'wand', 'bow', 'crossbow', 'shield', 'torch', 'pickaxe', 'sickle'])
         subj(`weapon_${k}`, `Weapon · ${title(k)}`, async () => { const { buildWeapon } = await Wp(); return () => buildWeapon(k, { raw: true }).group; });
     const TREE_COL = { pine: 0x2f5a34, broad: 0x4a7a3a, birch: 0x8aa84a };
-    for (const k of ['pine', 'broad', 'birch', 'dead'])
-        subj(`tree_${k}`, `Tree · ${title(k)}`, async () => { const { treeKinds } = await Fl(); return () => { const K = treeKinds()[k], g = new THREE.Group(), fl = c => new THREE.MeshStandardMaterial({ color: c, flatShading: true }); g.add(new THREE.Mesh(K.trunk, fl(K.trunkColor ?? 0x5e4630))); if (K.crown && TREE_COL[k]) g.add(new THREE.Mesh(K.crown, fl(TREE_COL[k]))); return g; }; });
+    for (const k of ['pine', 'broad', 'birch', 'dead', 'palm', 'banana', 'bush', 'cactus'])   /* (2026-12-09: every kind the Library lists) */
+        subj(`tree_${k}`, `Tree · ${title(k)}`, async () => { const { treeKinds } = await Fl(); return () => { const K = treeKinds()[k], g = new THREE.Group(), fl = c => new THREE.MeshStandardMaterial({ color: c, flatShading: true }); g.add(new THREE.Mesh(K.trunk, fl(K.trunkColor ?? 0x5e4630))); if (K.crown && k !== 'dead') g.add(new THREE.Mesh(K.crown, fl(K.crownColor ?? TREE_COL[k] ?? 0x4a7a3a))); return g; }; });
     const HOUSES = { cottage: {}, townhouse: { w: 7, d: 6, h: 6, chimney: true, lantern: true }, stone_house: { stone: true, roof: 0x4a4a52 }, inn: { w: 9, d: 7, h: 5.5, sign: 'inn', lantern: true }, ruin: { roofType: 'ruin' } };
     for (const [k, o] of Object.entries(HOUSES)) subj(`house_${k}`, `House · ${title(k)}`, async () => { const { buildHouse } = await B2(); return () => buildHouse(o); });
 }

@@ -392,7 +392,7 @@ function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair 
             const X = sk.note(at(Q[corner], corner === 'CC' ? 1 : s), `head.tip.${corner}.${s}.x`), Fn = sk.note(at(E[front], s), `head.tip.${corner}.${s}.f`), Un = sk.note(at(Q[under], under === 'NF' ? 1 : s), `head.tip.${corner}.${s}.u`);   // (mapped: their edits move the tip)
             const pts = (x, f, u) => { const pf = lerpV(x, f, 0.14), pu = lerpV(x, u, 0.22); return { f: pf, u: pu, m: lerpV(lerpV(pf, pu, 0.5), x, 0.45) }; };
             const g = pts(X.p, Fn.p, Un.p), e = pts(ed(X), ed(Fn), ed(Un));
-            return Object.fromEntries(['f', 'm', 'u'].map(k => [k, { p: e[k], w: X.w, key: pointKey(g[k]) }]));
+            return Object.fromEntries(['f', 'm', 'u'].map(k => [k, { p: e[k], p0: g[k], w: X.w, key: pointKey(g[k]) }]));
         };
         const TIP = { 1: { CC: tipPts('CC', 0, 'NF', 1), CR: tipPts('CR', 1, 'N2', 1) }, '-1': { CC: tipPts('CC', 0, 'NF', -1), CR: tipPts('CR', 1, 'N2', -1) } };
         const pick = (k, s) => { const m = /^(CC|CR)([fmu])$/.exec(k); return m ? TIP[s][m[1]][m[2]] : null; };

@@ -28,6 +28,7 @@ import { npcCast } from '../content/castList.js';
 import { buildChest } from '../game/chest.js';
 import { paletteOf, applyPalette } from '../content/palette.js';
 import { shapedProp } from '../content/models/v2/props.js';
+import { GARMENT_KINDS } from '../content/models/v2/wardrobe.js';
 const propUrl = layer => `sculptor.html?a=${layer}:new&b=base_male:new&edit=0`;   // (LIBRARY_PLAN phase 3: world objects and weapons in the Sculptor)
 import { settings, setSetting } from '../engine/settings.js';
 
@@ -37,7 +38,7 @@ const flat = c => new THREE.MeshStandardMaterial({ color: c, flatShading: true, 
 const sculptUrl = (a, b = 'base_male') => `sculptor.html?a=${a}:new&b=${b}:new`;
 
 // ---------- every entry: { id, cls: [class, group], name, make(holder, map) → actors, sculpt?, forge?, notes, info? } ----------
-const SCULPT_ANIMALS = new Set(['rabbit', 'forest_fox', 'feral_boar', 'black_bear', 'grizzly_bear', 'sheep', 'cow', 'pig', 'goat', 'chicken', 'crow', 'squirrel', 'chipmunk', 'rat', 'dog', 'snake', 'crocodile']);
+const SCULPT_ANIMALS = new Set(Object.keys(ANIMAL_NAMES));   /* (2026-12-09: every animal — each has its layer and its Sculptor subject) */
 const creature = (id, name, group, make, sculpt) => ({ id, cls: ['Creatures', group], name, make, sculpt, notes: 'mob' });
 const ENTRIES = [
     ...Object.entries(BEAST_NAMES).map(([id, name]) => creature(id, name, 'Monsters', (s, map, layer) => createBeasts({ scene: s, map, rng: Math.random, type: id, posts: [{ x: 0, z: 0 }], layer }), sculptUrl(`mob_${id}`))),
@@ -45,7 +46,7 @@ const ENTRIES = [
     creature('shadow', 'Shadow-man', 'Monsters', (s, map) => createShadows({ scene: s, map, rng: Math.random, posts: [{ x: 0, z: 0 }] }).list, sculptUrl('shadow_soldier')),
     creature('malphas', 'Malphas', 'Bosses', (s, map) => { const b = createMalphas({ scene: s, map, at: { x: 0, y: 0, z: 0 }, rng: Math.random }); s.traverse(o => { if (!o.isSprite && !o.isPoints) o.visible = true; }); return [b]; }, sculptUrl('mob_malphas')),
     creature('shadow_balrog', 'The Shadow Balrog', 'Bosses', (s, map) => [createDuelist({ scene: s, map, at: { x: 0, z: 0, facing: 0 }, body: buildBalrog(), plateY: 8.2, name: 'The Shadow Balrog', reach: 4.2, speed: 2.2, windup: 0.8, def: { id: 'shadow_balrog', health: 9999, damage: 26, xpReward: 0, goldDrop: 0, lootTable: [] } })], sculptUrl('mob_balrog')),
-    creature('boss_slam', 'Any boss (elite, slam)', 'Bosses', (s, map) => createBeasts({ scene: s, map, rng: Math.random, type: 'crag_fiend', posts: [{ x: 0, z: 0, boss: true, name: 'A boss' }] }), null),
+    creature('boss_slam', 'Any boss (elite, slam)', 'Bosses', (s, map) => createBeasts({ scene: s, map, rng: Math.random, type: 'crag_fiend', posts: [{ x: 0, z: 0, boss: true, name: 'A boss' }] }), sculptUrl('mob_crag_fiend')),   /* (a crag fiend made big: its body is the crag fiend's) */
     creature('wolf', 'Wolf', 'Animals', (s, map, layer) => createWolves({ scene: s, map, rng: Math.random, den: { x: 0, z: 0 }, count: 1, layer: layer ?? 'wolf' }), sculptUrl('wolf')),
     creature('deer', 'Deer', 'Animals', (s, map) => { const d = createDeer({ home: { x: 0, z: 0 }, stag: true, rng: Math.random, map }); s.add(d.root); return [d]; }, sculptUrl('mob_deer')),
     creature('horse', 'Horse', 'Animals', (s, map, layer) => { const h = buildHorse({ layer: layer ?? 'horse' }); s.add(h.root ?? h); return []; }, sculptUrl('horse')),
@@ -53,7 +54,6 @@ const ENTRIES = [
 ];
 // people: a character from its look (the game's own builder)
 const person = (id, name, group, look, extra = {}) => ({ id, cls: ['People', group], name, make: s => { const c = createCharacter(look); s.add(c.root); return [{ update: dt => c.update(dt, { speed: 0, sprinting: false, hopK: null }) }]; }, notes: 'npc', ...extra });
-const SCULPT_CAST = new Set(['eldrin', 'seraphina', 'seraphina_rebel', 'anya']);
 for (const p of npcCast()) ENTRIES.push(person(p.id, p.name, p.group === 'Story' ? 'The story' : p.group === 'Thaloria' ? 'Thaloria' : `Villagers — ${p.group}`, p.look, { look: p.look }));
 // world objects
 const TREE_COL = { pine: 0x2f5a34, broad: 0x4a7a3a, birch: 0x8aa84a, dead: null };
@@ -62,16 +62,17 @@ const HOUSES = [['cottage', 'Cottage', {}], ['townhouse', 'Town house', { w: 7, 
 for (const [k, name, o] of HOUSES) ENTRIES.push({ id: `house_${k}`, cls: ['World', 'Houses'], name, notes: 'item', sculpt: propUrl(`house_${k}`), make: (s, m, layer) => { s.add(shapedProp(layer ?? `house_${k}`, buildHouse(o))); return []; } });
 const PROPS = ['barrel', 'crate', 'fence', 'stone_wall', 'ruin_wall', 'bench', 'stall', 'cart', 'well', 'lamp', 'signpost', 'boat', 'pier', 'steps', 'arch', 'column', 'pedestal', 'runestone', 'weeping_stone', 'heap', 'flowers', 'rails', 'mine', 'chimney', 'platform', 'glass_stair', 'umbral_arch', 'umbral_column', 'umbral_spire', 'ancient_door', 'dead_gate', 'flame_gate', 'crucible', 'golem', 'keeper', 'keep', 'citadel', 'glow'];
 ENTRIES.push({ id: 'prop_chest', cls: ['World', 'Props'], name: 'Chest', notes: 'item', sculpt: propUrl('prop_chest'), make: (s, m, layer) => { const g = new THREE.Group(); buildChest(g, 0, 0, 0); s.add(shapedProp(layer ?? 'prop_chest', g)); return []; } });
-const SCULPT_PROPS = new Set(['barrel', 'crate', 'fence', 'stone_wall', 'ruin_wall', 'bench', 'stall', 'cart', 'well', 'lamp', 'signpost', 'boat', 'pier', 'steps', 'arch', 'column', 'pedestal', 'runestone', 'weeping_stone', 'heap', 'flowers', 'rails', 'chimney', 'platform', 'golem', 'keeper', 'crucible']);
-for (const k of PROPS) ENTRIES.push({ id: `prop_${k}`, cls: ['World', 'Props'], name: title(k), notes: 'item', sculpt: SCULPT_PROPS.has(k) ? propUrl(`prop_${k}`) : null, make: (s, m, layer) => { const g = layer ? shapedProp(layer, buildProp(k, { raw: true })) : buildProp(k); if (!g || !g.children?.length) throw new Error('no such prop yet'); s.add(g); return []; } });   /* (layer: a clone's own — 2026-12-02) */
+for (const k of PROPS) ENTRIES.push({ id: `prop_${k}`, cls: ['World', 'Props'], name: title(k), notes: 'item', sculpt: propUrl(`prop_${k}`), make: (s, m, layer) => { const g = layer ? shapedProp(layer, buildProp(k, { raw: true })) : buildProp(k); if (!g || !g.children?.length) throw new Error('no such prop yet'); s.add(g); return []; } });   /* (layer: a clone's own — 2026-12-02) */
 // equipment: weapons on their own; each wearable on a plain figure
 const WEAPONS = ['sword', 'greatsword', 'claymore', 'dagger', 'axe', 'mace', 'spear', 'halberd', 'bo', 'staff', 'rod', 'wand', 'bow', 'crossbow', 'shield', 'torch', 'pickaxe', 'sickle'];
 for (const k of WEAPONS) ENTRIES.push({ id: `weapon_${k}`, cls: ['Equipment', 'Weapons'], name: title(k), notes: 'item', sculpt: propUrl(`weapon_${k}`), make: (s, m, layer) => { const w = layer ? { group: shapedProp(layer, buildWeapon(k, { raw: true }).group) } : buildWeapon(k); const g = w.group ?? w; g.position.y = 1.0; s.add(g); return []; } });
 const PLAIN = Object.fromEntries([...Object.keys(PART_CATALOG), 'left', 'right'].map(k => [k, { id: 'none' }]));
+// the Sculptor's subject for a wearable (2026-12-09): the garments on the new bodies (garment_<slot>_<id>), the rest as pieces (piece_<slot>_<id>)
+const wearSubject = (slot, p) => { const k = p.cloneOf ?? p.id; if (p.id === 'bare') return null; if (slot === 'legs') return p.id === 'skirt' ? 'garment_skirt_skirt' : `garment_legs_${p.id}`; if (slot === 'feet') return `garment_feet_${p.id}`; if ((slot === 'torso' || slot === 'arms') && GARMENT_KINDS[slot].includes(k)) return `garment_${slot}_${p.id}`; return `piece_${slot}_${p.id}`; };
 const SLOT_NAME = { torso: 'Torso', legs: 'Legs', feet: 'Feet', arms: 'Arms', shoulders: 'Shoulders', waist: 'Waist', neck: 'Neck', headgear: 'Headgear', cape: 'Capes', back: 'Back', accessory: 'Accessories' };
 for (const [slot, list] of Object.entries(PART_CATALOG)) for (const p of list ?? []) {
     if (!p?.id || p.id === 'none') continue;
-    ENTRIES.push({ id: `wear_${slot}_${p.id}`, cls: ['Equipment', `Wearables — ${SLOT_NAME[slot] ?? title(slot)}`], name: p.label ?? title(p.id), notes: 'item',
+    ENTRIES.push({ id: `wear_${slot}_${p.id}`, cls: ['Equipment', `Wearables — ${SLOT_NAME[slot] ?? title(slot)}`], name: p.label ?? title(p.id), notes: 'item', sculpt: wearSubject(slot, p) && propUrl(wearSubject(slot, p)),
         make: s => { const c = createCharacter({ body: { preset: 'adult_male', race: 'human', skin: '#e2b590' }, hair: { style: 'short' }, parts: { ...PLAIN, [slot]: { id: p.id } } });   /* (on a plain figure: every other slot empty — not Eldrin's coat) */ s.add(c.root); return [{ update: dt => c.update(dt, { speed: 0, sprinting: false, hopK: null }) }]; } });
 }
 const CLASS_ORDER = ['Creatures', 'People', 'World', 'Equipment'];
@@ -351,7 +352,7 @@ async function loadCast() {
     try {
         for (const c of await (await fetch('api/cast')).json()) {
             if (!c?.id || !c.look) continue;
-            ENTRIES.push(person(`cast_${c.id}`, c.name ?? title(c.id), 'Heroes & cast', c.look, { look: c.look, sculpt: SCULPT_CAST.has(c.id) ? `sculptor.html?a=base_male:new&b=${c.id}:new&edit=1` : null, notes: 'npc', lore: c.lore }));
+            ENTRIES.push(person(`cast_${c.id}`, c.name ?? title(c.id), 'Heroes & cast', c.look, { look: c.look, sculpt: `sculptor.html?a=${c.id}:new&b=base_male:new&edit=0&layer=override`,   /* (every cast member, in its own override — 2026-12-09) */ notes: 'npc', lore: c.lore }));
         }
     } catch { /* no dev API: the built-in people only */ }
 }

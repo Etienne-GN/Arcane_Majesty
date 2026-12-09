@@ -60,9 +60,9 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
     let anyCloth = false;
     const tmp = new THREE.Color();
     const Ct = v => { const c = C3(v); tmp.copy(c); return c; };   // (as tmp.set(v).clone() did: tmp keeps the last flat colour — a ring coloured round itself caps in it)
-    function vert(L, p, w, c, key = null, t = null) {   // key: a derived point's own stable key (its position may follow other points' edits)
+    function vert(L, p, w, c, key = null, t = null, p0 = null) {   /* p0: a derived point's position before any edit (its rest — the layers' offsets are measured from it) */   // key: a derived point's own stable key (its position may follow other points' edits)
         const k = key ?? pointKey(p), q = edits?.[k] ?? share?.(p);
-        if (!pts.has(k)) { const wl = (typeof w === 'function' ? w() : w); let bi = 0, bw = -1; for (const [b, v] of wl) if (v > bw) { bw = v; bi = index.get(b) ?? 0; } pts.set(k, { t: t ?? `${sect}.${calls}.?${pts.size}`, p: p.clone(), bone: bi, derived: !!key }); }
+        if (!pts.has(k)) { const wl = (typeof w === 'function' ? w() : w); let bi = 0, bw = -1; for (const [b, v] of wl) if (v > bw) { bw = v; bi = index.get(b) ?? 0; } pts.set(k, { t: t ?? `${sect}.${calls}.?${pts.size}`, p: (p0 ?? p).clone(), bone: bi, derived: !!key }); }
         L.key.push(k); if (q) L.pos.push(q[0], q[1], q[2]); else L.pos.push(p.x, p.y, p.z); L.col.push(c.r, c.g, c.b);
         if (c.slot) { anyCloth = true; L.cs.push(c.slot); L.cu.push(c.under.r, c.under.g, c.under.b); } else { L.cs.push(0); L.cu.push(c.r, c.g, c.b); }
         const ws = (typeof w === 'function' ? w() : w).slice(0, 4), s = ws.reduce((a, [, v]) => a + v, 0) || 1;
@@ -77,7 +77,7 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
         const m = new THREE.Vector3().addVectors(a.p, b.p).add(c.p).multiplyScalar(1 / 3).sub(centre);
         if ((n.dot(m) < 0) === out) tri(mat, a, c, b, color); else tri(mat, a, b, c, color);
     }
-    function tri(mat, a, b, c, color) { const L = lists[mat]; vert(L, a.p, a.w, color, a.key, a.t); vert(L, b.p, b.w, color, b.key, b.t); vert(L, c.p, c.w, color, c.key, c.t); }
+    function tri(mat, a, b, c, color) { const L = lists[mat]; vert(L, a.p, a.w, color, a.key, a.t, a.p0); vert(L, b.p, b.w, color, b.key, b.t, b.p0); vert(L, c.p, c.w, color, c.key, c.t, c.p0); }
     // A loft: rings [{ c: Vector3, rx, rz, w: [[bone, weight]…] or (θ) => […], col, dy?(θ) }], θ = 0 at the front (+z).
     // opts: seg (sides), from/to (an open sheet between two angles), mat ('front' | 'double'), inward (faces inward),
     // axis 'y' (rings horizontal, the default) or 'z' (rings upright, for feet), shade(k 0…1 down the loft) → colour factor.
