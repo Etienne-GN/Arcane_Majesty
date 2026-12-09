@@ -75,9 +75,17 @@ try {
         const g = []; for (let i = 0; i < c.length - 1; i++) { const [ax, az] = c[i], [bx, bz] = c[i + 1], L = Math.hypot(bx - ax, bz - az) || 1; g.push({ g: Math.abs(H(bx, bz) - H(ax, az)) / L, x: Math.round(ax), z: Math.round(az) }); }
         g.sort((a, b) => b.g - a.g); const top = g.slice(0, 3).map(q => { const n = stamps.map(s => [s.id, edgeDist(s, q.x, q.z)]).sort((a, b) => a[1] - b[1])[0]; return `${Math.round(q.g * 100)}% @${q.x},${q.z} (${n[0]} ${Math.round(n[1])} m)`; });
         console.log(`road ${ri} (${c.length} pts): ${top.join(' · ')}`);
+        const outside = g.filter(q => stamps.every(st => edgeDist(st, q.x, q.z) > 2)).slice(0, 2).map(q => `${Math.round(q.g * 100)}% @${q.x},${q.z}`);   // (in a place the player walks its own streets)
+        console.log(`        outside places: ${outside.join(' · ')}`);
     });
     else if (cmd === 'road') { const G0 = S.stampHeights(E.eldoriaHeight, stamps, 60); const ri = +args[0], c = E.ROAD_CURVES[ri], b = H.beds[ri], [i0, i1] = (args[1] ?? '0-40').split('-').map(Number);
         for (let i = i0; i <= Math.min(i1, c.length - 1); i++) { const [x, z] = c[i], nr = stamps.map(s => [s.id, edgeDist(s, x, z)]).sort((p, q) => p[1] - q[1])[0]; console.log(`${i} ${Math.round(x)},${Math.round(z)} bed ${b[i].toFixed(1)} placed ${G0(x, z).toFixed(1)} ground ${H(x, z).toFixed(1)} land ${E.eldoriaHeight(x, z).toFixed(1)} (${nr[0]} ${Math.round(nr[1])})`); } }
+    else if (cmd === 'stampsat') for (const a of args) {   // every stamp whose blending reaches a point: its edge distance, blend, ring
+        const [x, z] = a.split(',').map(Number);
+        console.log(a, stamps.map(st => [st.id, Math.round(edgeDist(st, x, z)), st.blend, st.ringMax, st.blendUp]).filter(q => q[1] < (q[2] ?? 60) + (q[3] ?? 0) + 300).map(q => q.join(':')).join('  '));
+        const all = S.stampHeights(E.eldoriaHeight, stamps, 60)(x, z), land = E.eldoriaHeight(x, z);
+        console.log(`   placed ${all.toFixed(2)} land ${land.toFixed(2)}; raising it:`, stamps.map(st => [st.id, S.stampHeights(E.eldoriaHeight, [st], 60)(x, z) - land]).filter(q => Math.abs(q[1]) > 0.05).map(q => `${q[0]} ${q[1].toFixed(2)}`).join(', '));
+    }
     else if (cmd === 'survey') {   // the whole land: lowland cliffs, isolated flooded pits, places in water
         const S2 = 16, out = { cliff: [], pit: [] }, inPlace = (x, z) => stamps.some(st => edgeDist(st, x, z) < 0);
         for (let x = -5500; x < 5500; x += S2) for (let z = -5500; z < 5500; z += S2) {

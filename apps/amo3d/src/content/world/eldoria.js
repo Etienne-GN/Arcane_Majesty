@@ -17,7 +17,7 @@ import { fbm } from '../../engine/lib.js';
 import { createStreamWorld, prepStamp, stampHeights, edgeDist } from '../../engine/stream.js';
 import { createThaloriaCity, cityGround } from '../thaloriaCity.js';
 import { createOutdoor } from '../glade.js';
-import { createEastRoad, EAST_ROAD_OUTER } from '../eastRoad.js';
+import { createEastRoad, EAST_ROAD_OUTER, EAST_ROAD_SCALE } from '../eastRoad.js';
 import { createMountain } from '../mountain.js';
 import { createSanctuary } from '../sanctuary.js';
 import { createAnimals, NAMES as ANIMAL_NAMES } from '../actors/animals.js';
@@ -369,7 +369,7 @@ function landHeight(x, z) {
 // Roads are laid like real ones: each a smooth curve (Catmull-Rom through the layout's points — no sharp bends), its bed
 // a profile of the land beneath smoothed and held to a 10% grade, the land cut into hillsides and built up over hollows
 // along it (graded() below). A grid of 32 m cells finds the nearest road point fast.
-const ROAD_STEP = 8, ROAD_GRADE = 0.13, ROAD_CELL = 32;   // (13%: the steepest approach — off the hill into the Lower Town — needs ~12%)
+const ROAD_STEP = 8, ROAD_GRADE = 0.10, ROAD_CELL = 32;   // (0.61, the user: "make sure the road is NEVER too steep — real and natural": 13% → 10%, a real road's grade)   // (13%: the steepest approach — off the hill into the Lower Town — needs ~12%)
 function curve(pts) {
     const out = [];
     for (let i = 0; i < pts.length - 1; i++) {
@@ -388,10 +388,11 @@ export const ROAD_CURVES = ROADS.map(curve);
 const roadGrid = new Map();   // cell → [[roadIndex, pointIndex]]
 ROAD_CURVES.forEach((c, ri) => c.forEach(([x, z], pi) => { const k = `${Math.floor(x / ROAD_CELL)},${Math.floor(z / ROAD_CELL)}`; (roadGrid.get(k) ?? roadGrid.set(k, []).get(k)).push([ri, pi]); }));
 // The nearest road point within reach: { d, ri, pi, t } (t: along the segment pi → pi+1).
-function nearestRoad(x, z, reach = 20) {
+function nearestRoad(x, z, reach = 20, below = Infinity) {   // (below: only roads listed before that one)
     let best = null;
     const cx = Math.floor(x / ROAD_CELL), cz = Math.floor(z / ROAD_CELL), n = Math.ceil(reach / ROAD_CELL);
     for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) for (const [ri, pi] of roadGrid.get(`${cx + dx},${cz + dz}`) ?? []) {
+        if (ri >= below) continue;
         const c = ROAD_CURVES[ri];
         for (const j of [pi - 1, pi]) {
             if (j < 0 || j >= c.length - 1) continue;
@@ -426,7 +427,8 @@ export { riverDist, WATER };
 function graded(ground, stamps) {
     stamps = stamps.filter(st => !st.overlay);   // (overlay places — camps, farms, cairns — sit on the land as it is)
     const inPlace = (x, z) => stamps.some(st => x > st.X0 - 4 && x < st.X1 + 4 && z > st.Z0 - 4 && z < st.Z1 + 4 && edgeDist(st, x, z) < 2);
-    const beds = ROAD_CURVES.map(c => {
+    const beds = [];
+    ROAD_CURVES.forEach((c, ci) => {
         let h = c.map(([x, z]) => ground(x, z));
         const W = 6;   // ±48 m smoothing
         h = h.map((_, i) => { let s0 = 0, n = 0; for (let k = -W; k <= W; k++) { const v = h[i + k]; if (v !== undefined) { s0 += v; n++; } } return s0 / n; });
@@ -434,6 +436,8 @@ function graded(ground, stamps) {
         const nearPlace = (x, z) => stamps.some(st => x > st.X0 - 44 && x < st.X1 + 44 && z > st.Z0 - 44 && z < st.Z1 + 44 && edgeDist(st, x, z) < 40);
         for (const e of [0, c.length - 1]) if (nearPlace(...c[e])) pin[e] = true;   // a road ending by a place: its end at the ground there (the grade works back from it)
         c.forEach(([x, z], i) => { if (pin[i]) h[i] = ground(x, z); });
+        // where it runs on an earlier road (a shared trunk: tools/route_roads.mjs), it is that road: the same bed, pinned
+        c.forEach(([x, z], i) => { if (pin[i]) return; const r = nearestRoad(x, z, 6, ci); if (r && r.d < 5) { const b = beds[r.ri]; h[i] = b[r.pi] + (b[r.pi + 1] - b[r.pi]) * r.t; pin[i] = true; } });
         const gs = c.map(([x, z], i) => i ? ROAD_GRADE * Math.hypot(x - c[i - 1][0], z - c[i - 1][1]) : 0);   // (the rise allowed between two points: by their real distance)
         const g0 = c.map(([x, z]) => ground(x, z));   // never cut deeper than 14 m (a cutting) nor raised more than 7 m (an embankment)
         const bound = i => { if (!pin[i]) h[i] = Math.max(WATER + 0.6, Math.min(g0[i] + 7, Math.max(g0[i] - 14, h[i]))); };   // (a causeway over water)
@@ -442,7 +446,11 @@ function graded(ground, stamps) {
             for (let i = h.length - 2; i >= 0; i--) if (!pin[i]) h[i] = Math.max(h[i + 1] - gs[i + 1], Math.min(h[i + 1] + gs[i + 1], h[i]));
             for (let i = 0; i < h.length; i++) bound(i);
         }
-        return h;
+        // last, the grade once more: where the bounds and the grade disagree (a road leaving a place set high above the
+        // land) the grade wins — a taller embankment or a deeper cutting, never a steep road (0.61)
+        for (let i = 1; i < h.length; i++) if (!pin[i]) h[i] = Math.max(h[i - 1] - gs[i], Math.min(h[i - 1] + gs[i], h[i]));
+        for (let i = h.length - 2; i >= 0; i--) if (!pin[i]) h[i] = Math.max(h[i + 1] - gs[i + 1], Math.min(h[i + 1] + gs[i + 1], h[i]));
+        beds.push(h);
     });
     const placeEdge = (x, z) => { let d = Infinity; for (const st of stamps) if (x > st.X0 - 30 && x < st.X1 + 30 && z > st.Z0 - 30 && z < st.Z1 + 30) d = Math.min(d, edgeDist(st, x, z)); return d; };
     const fn = (x, z) => {
@@ -559,7 +567,7 @@ export function makeStamps(quality) {
         // [id, build, where, rect (cropped inside the old map's border walls), dropped exits, anchor: the local point set
         //  at the land's height]
         ['outdoor', () => createOutdoor({ quality }), GLADE, [-118, -118, 118, 118], ['thaloria'], null, 3],   // the whole vale: its cliffs, ridges and the waterfall
-        ['east_road', () => createEastRoad({ quality }), EAST_ROAD, [-94, -78, 94, 78], ['thaloria', 'the_summit'], null],
+        ['east_road', () => createEastRoad({ quality }), EAST_ROAD, [-94, -78, 94, 78].map(v => v * EAST_ROAD_SCALE),   /* (0.61: the place 1.6× bigger) */ ['thaloria', 'the_summit'], null],
         ['sylvan_sanctuary', () => createSanctuary({ quality }), SANCT, [-55, -55, 55, 55], [], [0, 0]],
     ];
     for (const [id, make, at, rect, drop, anchor, minOy = -Infinity] of more) {

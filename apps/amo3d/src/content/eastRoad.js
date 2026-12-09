@@ -21,9 +21,13 @@ import { createCharacter } from './models/character.js';
 
 const D = eastRoadMap.default;
 const W = D.width, H = D.height;
+// Bigger (0.61, 2026-12-09, the user: "make the East Road bigger" — "the place itself grows so the whole roster fits
+// inside"): amo's tile map drawn at SC metres a tile (190 × 160 m → ~304 × 256 m), every creature back inside it
+export const EAST_ROAD_SCALE = 1.6;
+const SC = EAST_ROAD_SCALE;
 import DOORS from '../../../../packages/rules/src/data/maps/interiors/doors.json';
 const HOLLOW_DOORS = DOORS.east_road ?? [];
-export const EAST_ROAD_GATES = (D.spawns.riftGates ?? []).map(g => ({ id: g.id, label: g.label, x: g.x - W / 2 + 0.5, z: g.y - H / 2 + 0.5 }));
+export const EAST_ROAD_GATES = (D.spawns.riftGates ?? []).map(g => ({ id: g.id, label: g.label, x: (g.x - W / 2 + 0.5) * SC, z: (g.y - H / 2 + 0.5) * SC }));
 
 // Spread out (2026-12-06): amo's 43 creatures in 190 × 160 m was a 2D map's crowd — 23 within 60 m of the middle, 5 fps on
 // a phone. A post stays in the place when no kept one lies within 18 m (22 with the Pack-Leader; the Sentinel and the
@@ -31,8 +35,8 @@ export const EAST_ROAD_GATES = (D.spawns.riftGates ?? []).map(g => ({ id: g.id, 
 function splitPosts() {
     const all = D.spawns.enemies ?? [], must = e => e.type === 'corrupted_sentinel' || (e.type === 'void_stalker' && Math.hypot(e.x - 36, e.y - 111) < 16);
     const kept = all.filter(must), outer = [];
-    for (const e of all) if (!must(e)) (kept.every(k => Math.hypot(e.x - k.x, e.y - k.y) >= 18) ? kept : outer).push(e);
-    return { kept, outer: outer.map(e => ({ type: e.type, x: e.x - W / 2 + 0.5, z: e.y - H / 2 + 0.5 })) };
+    for (const e of all) if (!must(e)) kept.push(e);   /* (0.61: the place grown — every post inside again; none haunt the forest round it) */
+    return { kept, outer: outer.map(e => ({ type: e.type, x: (e.x - W / 2 + 0.5) * SC, z: (e.y - H / 2 + 0.5) * SC })) };
 }
 export const EAST_ROAD_OUTER = splitPosts().outer;
 
@@ -40,7 +44,7 @@ export function createEastRoad({ quality }) {
     const scene = new THREE.Scene();
     const rng = mulberry32(77);
     const grid = regionFormat.decodeGrid(D.tiles, W, H);
-    const wx = x => x - W / 2 + 0.5, wz = y => y - H / 2 + 0.5;
+    const wx = x => (x - W / 2 + 0.5) * SC, wz = y => (y - H / 2 + 0.5) * SC;
     const colliders = [], collNear = collGrid(colliders);   /* (looked up by grid cell: engine/lib.js) */
     const add = (c, y1 = 4) => colliders.push({ y0: -3, y1, ...c });
     const pieces = [];
@@ -55,11 +59,11 @@ export function createEastRoad({ quality }) {
     }
     const tH = (x, y) => tileH[Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x))];
     function heightAt(px, pz) {
-        const fx = px + W / 2 - 0.5, fz = pz + H / 2 - 0.5, x0 = Math.floor(fx), z0 = Math.floor(fz), u = fx - x0, v = fz - z0;
+        const fx = px / SC + W / 2 - 0.5, fz = pz / SC + H / 2 - 0.5, x0 = Math.floor(fx), z0 = Math.floor(fz), u = fx - x0, v = fz - z0;
         return (tH(x0, z0) * (1 - u) + tH(x0 + 1, z0) * u) * (1 - v) + (tH(x0, z0 + 1) * (1 - u) + tH(x0 + 1, z0 + 1) * u) * v;
     }
-    const tileAt = (px, pz) => { const x = Math.floor(px + W / 2), y = Math.floor(pz + H / 2); return x >= 0 && y >= 0 && x < W && y < H ? grid[y][x] : 1; };
-    const ground = new THREE.PlaneGeometry(W, H, W, H).rotateX(-Math.PI / 2).toNonIndexed();
+    const tileAt = (px, pz) => { const x = Math.floor(px / SC + W / 2), y = Math.floor(pz / SC + H / 2); return x >= 0 && y >= 0 && x < W && y < H ? grid[y][x] : 1; };
+    const ground = new THREE.PlaneGeometry(W * SC, H * SC, W, H).rotateX(-Math.PI / 2).toNonIndexed();
     const gp = ground.attributes.position, gc = new Float32Array(gp.count * 3), col = new THREE.Color();
     const C = { frost: new THREE.Color(0x8a9a7a), frost2: new THREE.Color(0xa8b49a), road: new THREE.Color(0x8a7a62), forest: new THREE.Color(0x5a6a4a), bank: new THREE.Color(0x6a6250) };
     for (let i = 0; i < gp.count; i += 3) {
@@ -76,7 +80,7 @@ export function createEastRoad({ quality }) {
     const gm = new THREE.Mesh(ground, flat(0xffffff, { vertexColors: true }));
     gm.receiveShadow = true;
     scene.add(gm);
-    const waterPlane = new THREE.Mesh(new THREE.PlaneGeometry(W, H).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x3a6070, transparent: true, opacity: 0.85, roughness: 0.15, metalness: 0.2 }));
+    const waterPlane = new THREE.Mesh(new THREE.PlaneGeometry(W * SC, H * SC).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x3a6070, transparent: true, opacity: 0.85, roughness: 0.15, metalness: 0.2 }));
     waterPlane.position.y = -0.7;
     scene.add(waterPlane);
 
@@ -84,9 +88,9 @@ export function createEastRoad({ quality }) {
     const K = treeKinds();
     const trees = [];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        if (grid[y][x] !== 1 || rng() > 0.3) continue;
+        if (grid[y][x] !== 1 || rng() > 0.4) continue;   /* (0.3 → 0.4: a little more a tile on the bigger ground, not ×2.6 — the frame budget) */
         const r = rng(), kind = r < 0.45 ? 'pine' : r < 0.7 ? 'dead' : r < 0.9 ? 'birch' : 'broad';
-        trees.push({ x: wx(x) + (rng() - 0.5) * 0.8, z: wz(y) + (rng() - 0.5) * 0.8, kind, s: 0.75 + rng() * 0.6, rot: rng() * 6.28, tint: rng() });
+        trees.push({ x: wx(x) + (rng() - 0.5) * 0.8 * SC, z: wz(y) + (rng() - 0.5) * 0.8 * SC, kind, s: 0.75 + rng() * 0.6, rot: rng() * 6.28, tint: rng() });
     }
     // amo's own bare trees and dark bushy trees in the open.
     for (const p of pieces) if (p.n === 'tree_bare_branches' || p.n === 'tree_dead_bare_green') trees.push({ x: wx(p.x), z: wz(p.y), kind: 'dead', s: 0.7 + rng() * 0.4, rot: rng() * 6.28, tint: rng() });
@@ -119,7 +123,7 @@ export function createEastRoad({ quality }) {
     inst(new THREE.IcosahedronGeometry(0.42, (quality.treeDetail ?? 2) === 0 ? 0 : 1).translate(0, 0.32, 0), 0x4a6a3a,   /* (low: as many bushes, 20 faces each) */ pieces.filter(p => p.n.startsWith('bush')), p => at(p, 0, 0.6 + rng() * 0.4));
     inst(new THREE.OctahedronGeometry(0.08, 0).translate(0, 0.2, 0), 0xf2f0e6, pieces.filter(p => p.n.startsWith('flower')), p => at(p, 0, 1));
     inst(new THREE.DodecahedronGeometry(0.3, 0), 0x9a8a72, pieces.filter(p => p.n.startsWith('rock') || p.n.startsWith('rocks')), p => at(p, 0.1, p.n.includes('medium') ? 1.6 : 0.6 + rng() * 0.4));
-    inst(new THREE.BoxGeometry(1, 2.6, 1).translate(0, 1.1, 0), 0x7e7a72, pieces.filter(p => p.n === 'wall_stone_circular_gray'), p => at(p, 0, 1, 0), 0.6, false);
+    inst(new THREE.BoxGeometry(SC, 2.6, SC).translate(0, 1.1, 0), 0x7e7a72, pieces.filter(p => p.n === 'wall_stone_circular_gray'), p => at(p, 0, 1, 0), 0.6 * SC, false);   /* (a stone a tile: as wide as the tile, no gaps) */
     for (const g of pieces.filter(p => p.n.startsWith('gargoyle'))) {
         const st = new THREE.Group();
         const box = (w, h, d, y) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), flat(0x7a7a7e)); o.position.y = y; o.castShadow = true; st.add(o); };
@@ -135,9 +139,9 @@ export function createEastRoad({ quality }) {
         camera: { maxDist: 22, pitch: 0.4, dist: 8.5 },
         groundAt: (x, z) => heightAt(x, z),
         wading: (x, z) => heightAt(x, z) < -0.75,
-        blockedAt(x, z, r, y = heightAt(x, z)) { const c = colliderAt(collNear(x, z, r), x, z, r, y); if (c) return c.kind; return heightAt(x, z) < -1.2 || Math.abs(x) > W / 2 - 1 || Math.abs(z) > H / 2 - 1 ? 'wall' : null; },
+        blockedAt(x, z, r, y = heightAt(x, z)) { const c = colliderAt(collNear(x, z, r), x, z, r, y); if (c) return c.kind; return heightAt(x, z) < -1.2 || Math.abs(x) > W * SC / 2 - 1 || Math.abs(z) > H * SC / 2 - 1 ? 'wall' : null; },
         resolve: (pos, r) => pushOut([...collNear(pos.x, pos.z, r + 1)], pos, r),
-        passable: (x, z) => heightAt(x, z) >= -1.2 && Math.abs(x) <= W / 2 - 1 && Math.abs(z) <= H / 2 - 1,
+        passable: (x, z) => heightAt(x, z) >= -1.2 && Math.abs(x) <= W * SC / 2 - 1 && Math.abs(z) <= H * SC / 2 - 1,
         projectileHit(p) { if (p.y < heightAt(p.x, p.z) + 0.05) return 'ground'; const c = colliderAt(colliders, p.x, p.z, 0.15, p.y); return c && p.y >= c.y0 + 0.5 ? 'object' : null; },
         groundNormal(x, z) { const e = 0.3; return new THREE.Vector3(heightAt(x - e, z) - heightAt(x + e, z), 2 * e, heightAt(x, z - e) - heightAt(x, z + e)).normalize(); },
         triggers: [], spawns: {}, stations: [], hittables: [], gatherSpots: [], gates: [],

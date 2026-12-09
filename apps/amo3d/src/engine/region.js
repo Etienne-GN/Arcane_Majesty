@@ -198,7 +198,8 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
     const reserved = (x, z, m = 0) => links.some(l => archClear(l, x, z, m)) || (trailDist(x, z) < 2.2 + m)
         || indexOf(def).buildings(x, z).some(b => rectDist(b, x, z) < 3 + m) || (def.roads ?? []).some(r => segDist(x, z, r.pts) < (r.w ?? 3) / 2 + 1.5 + m)
         || props.some(pr => Math.hypot(pr.x - x, pr.z - z) < (pr.clear ?? 2) + m)   // clear: keep trees back from a prop (a pier's view)
-        || (def.features ?? []).some(f => f.type === 'clearing' && Math.hypot(f.x - x, f.z - z) < f.r * 0.6);
+        || (def.features ?? []).some(f => f.type === 'clearing' && Math.hypot(f.x - x, f.z - z) < f.r * 0.6)
+        || (def.gates ?? []).some(g => Math.hypot(g.x - x, g.z - z) < 12 + m);   // a monolith stands in a clearing: no crown where the camera sets you down (Duskmeet, 0.61)
     const addCollider = (c, height) => { const y0 = heightAt(c.x, c.z); colliders.push({ ...c, y0: y0 - 0.5, y1: y0 + height }); };
 
     // ---------- trees ----------
@@ -389,7 +390,7 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
     const monoliths = map.gates.map(g => {
         addCollider({ x: g.x, z: g.z, r: 0.55, kind: 'wall' }, 3.2);
         map.stations.push({ mode: 'gate', key: g.id, pos: new THREE.Vector3(g.x, heightAt(g.x, g.z), g.z) });
-        map.spawns[`gate:${g.id}`] = gateSpawn(g, undefined, (x, z, r) => !colliderAt(colliders, x, z, r, heightAt(x, z) + 1));
+        map.spawns[`gate:${g.id}`] = gateSpawn(g, undefined, (x, z, r) => !colliderAt(colliders, x, z, r, heightAt(x, z) + 1), (x, z) => !trees.some(t => t.kind !== 'dead' && Math.hypot(t.x - x, t.z - z) < 1.8 * t.s));
         return { g, m: buildMonolith(scene, g, heightAt(g.x, g.z)) };
     });
 

@@ -94,21 +94,28 @@ export function stampHeights(worldH, stamps, B = 60, keepAt = null, forceAt = nu
     };
     function rawStamp(x, z) {
         for (const st of stamps) if (inShape(st, x, z)) return hOf(st)(x - st.ox, z - st.oz) + st.oy;   // inside a place: its own ground
-        let best = null, bd = Infinity;   // in the ring round places: blend from the nearest one's edge to the land
+        // in the rings round places: each place within reach pulls the land toward its edge's height, as strongly as its ring
+        // is near (1 at its edge, 0 at the ring's end); the pulls shared, so where two rings meet there is no step
+        // (0.61: the nearest place alone used to decide — a 6 m step on the East Road's road where Thaloria's ring gave way to its)
+        let w = null, pull = 0, sum = 0, tot = 0, bd = Infinity;
         for (const st of stamps) {
-            if (!inRect(st, x, z, RING_MAX)) continue;
+            if (!inRect(st, x, z, RING_MAX * Math.max(st.ha, st.hb) / Math.min(st.ha, st.hb))) continue;   // (edgeDist counts in the place's short half-axis: a long place's ring reaches farther than a plain margin)
             const d = edgeDist(st, x, z);
-            if (d < RING_MAX && d < bd) { bd = d; best = st; }
+            if (d >= RING_MAX) continue;
+            if (w === null) w = worldH(x, z);
+            // the place's ground at the nearest edge point (stepped back along the line to its middle)
+            const L = Math.hypot(x - st.cx, z - st.cz) || 1, back = Math.min(L, d + 0.05), ex = x - (x - st.cx) / L * back, ez = z - (z - st.cz) / L * back;
+            const edge = hOf(st)(ex - st.ox, ez - st.oz) + st.oy;
+            // the ring as wide as the difference needs (~7 m of ring a metre of height, at least the place's own blend): a
+            // gentle bank wherever the place sits above or below the land, never a steep one
+            const Bb = Math.min(st.ringMax ?? RING_MAX, Math.max(st.blend ?? B, Math.abs(w - edge) * 7));   // (ringMax: a place at a mountain's foot — the Summit's Approach — lets the mountain stand close)
+            if (d >= Bb) continue;
+            const p = 1 - sm(0, Bb, d);
+            pull = Math.max(pull, p); const k = p * p / ((d + 2) * (d + 2)); sum += k * (edge - w); tot += k;   /* (the nearer place weighs more, and at its edge alone: no step at the edge) */ bd = Math.min(bd, d);
         }
-        if (!best) return worldH(x, z);
-        // the place's ground at the nearest edge point (stepped back along the line to its middle)
-        const st = best, L = Math.hypot(x - st.cx, z - st.cz) || 1, back = Math.min(L, bd + 0.05), ex = x - (x - st.cx) / L * back, ez = z - (z - st.cz) / L * back;
-        const edge = hOf(st)(ex - st.ox, ez - st.oz) + st.oy, w = worldH(x, z);
-        // the ring as wide as the difference needs (~7 m of ring a metre of height, at least the place's own blend): a
-        // gentle bank wherever the place sits above or below the land, never a steep one
-        const Bb = Math.min(st.ringMax ?? RING_MAX, Math.max(st.blend ?? B, Math.abs(w - edge) * 7));   // (ringMax: a place at a mountain's foot — the Summit's Approach — lets the mountain stand close)
-        if (bd >= Bb) return w;
-        const ring = edge + (w - edge) * sm(0, Bb, bd), keep = keepAt ? keepAt(x, z, w) * sm(4, 40, bd) : 0;   // (at the edge the ring wins: no cliff into the water)
+        if (w === null) return worldH(x, z);
+        if (!pull) return w;
+        const ring = w + sum / tot * pull, keep = keepAt ? keepAt(x, z, w) * sm(4, 40, bd) : 0;   // (each place's pull weighted by its strength; the strongest sets how far the land goes toward them)
         const out = keep > 0 ? ring + (w - ring) * keep : ring, f = forceAt ? forceAt(x, z) : 0;
         return f > 0 ? out + (w - out) * f : out;   // (where the land is lower the ramp only adds — a mountain's flanks; where it is higher it comes down to the edge: never a step)
     }
