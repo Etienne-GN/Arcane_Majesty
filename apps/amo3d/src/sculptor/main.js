@@ -13,6 +13,8 @@ import { RIGID_SLOTS, GARMENT_KINDS } from '../content/models/v2/wardrobe.js';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createPointEditor } from './pointEditor.js';
+import { createDressTab, lookDiff } from './dressTab.js';
+import { normalizeLook } from '../content/models/look.js';
 import { settings } from '../engine/settings.js';
 import { V2_MODELS } from '../content/models/v2/index.js';
 import { DRESSES } from '../content/models/v2/dress.js';
@@ -232,7 +234,7 @@ for (const [id, c] of Object.entries(CAST)) SUBJECTS[id] = { name: c.name, vers:
     look: () => { const lk = JSON.parse(JSON.stringify(c.look)); if (id === 'seraphina') lk.parts.right = { id: 'spear' }; return lk; } };   // (the Queen of Carnage's glaive; the Rebel holds her daggers)
 // The villagers, Thaloria's residents and the story's people (2026-12-09, the user: "I want them all editable"): each the
 // base, its body type and its own character layer (content/people/<id>.json: look.sculpt.points, body.shape…)
-for (const p of npcCast()) SUBJECTS[`person_${p.id}`] = { name: `${p.name} (${p.group})`, person: p.id, vers: ['new'], look: () => JSON.parse(JSON.stringify(p.look)) };
+for (const p of npcCast()) SUBJECTS[`person_${p.id}`] = { name: `${p.name} (${p.group})`, person: p.id, base: p.base ?? null, vers: ['new'], look: () => JSON.parse(JSON.stringify(p.look)) };
 const VER = { new: '', classic: 'classic' };   // (2026-11-27, the user: no 'v2' in the models' names — only the classic ones say so)
 const verTag = v => (VER[v] ? ` — ${VER[v]}` : '');
 const parseSlot = v => { const [id, ver] = (v ?? '').split(':'); const S = SUBJECTS[id]; return S ? { id, ver: S.vers.includes(ver) ? ver : S.vers.at(-1) } : null; };
@@ -302,7 +304,7 @@ if (slots.some(sl => SUBJECTS[sl.id].sex) || LINEUP) {   // dress the base bodie
 }
 document.body.append(top);
 const topBtn = (t, fn, hot = false) => { const b = document.createElement('button'); b.textContent = t; b.style.cssText = `font:14px Georgia,serif;padding:6px 12px;border-radius:9px;border:1px solid ${hot ? '#f3d88b' : '#c8963a88'};background:${hot ? '#8a6a2a' : '#2e1e12'};color:#f1e4c4;cursor:pointer`; b.onclick = fn; top.append(b); return b; };
-{ const a = document.createElement('a'); a.id = 'lnkForge'; a.href = 'forge.html'; a.textContent = 'The Forge →'; a.style.cssText = 'position:fixed;left:92px;bottom:8px;z-index:50;padding:5px 10px;font:14px Georgia,serif;color:#f3e2b0;background:#120a06d8;border:1px solid #f3d88b66;border-radius:4px;text-decoration:none'; document.body.append(a); }
+{ const a = document.createElement('a'); a.id = 'lnkForge'; a.href = 'library.html'; a.textContent = 'The Library →'; a.style.cssText = 'position:fixed;left:92px;bottom:8px;z-index:50;padding:5px 10px;font:14px Georgia,serif;color:#f3e2b0;background:#120a06d8;border:1px solid #f3d88b66;border-radius:4px;text-decoration:none'; document.body.append(a); }
 { const a = document.createElement('a'); a.id = 'lnkGame'; a.href = 'index.html'; a.textContent = '← Game'; a.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:50;padding:5px 10px;font:14px Georgia,serif;color:#f3e2b0;background:#120a06d8;border:1px solid #f3d88b66;border-radius:4px;text-decoration:none'; document.body.append(a); }
 const bar = document.getElementById('bar');
 for (const [id, label] of [['apose', 'A-pose'], ['idle', 'Idle'], ['walk', 'Walk'], ['run', 'Run'], ['strike', 'Strike'], ['spin', 'Turn']]) {
@@ -459,7 +461,7 @@ let cmpIdx = 1;
 const split = () => !!(editor?.on && editor.showCompare);
 const BODY_REF_ALIAS = { male_elder: 'male', male_elder_fat: 'male', male_elder_skinny: 'male', male_fat: 'male', male_kid: 'male', male_skinny: 'male', female_elder: 'female', female_elder_fat: 'female', female_elder_skinny: 'female', female_fat: 'female', female_kid: 'female', female_skinny: 'female' };
 const BODY_TYPES = Object.values(SUBJECTS).filter(S => S.cloneAs?.body && S.look?.().body?.shape).map(S => [S.look().body.shape, S.name.replace(/ \(body\)$/, ''), S.sex]);   /* [layer, name, sex] */
-const editor = EDITABLE.length && !LINEUP ? createPointEditor({ bodyTypes: BODY_TYPES, refAlias: { ...Object.fromEntries(LIBRARY.filter(c => c.base && CLONE_LAYER_OF[c.base]).map(c => [c.id, CLONE_LAYER_OF[c.base]])), ...BODY_REF_ALIAS }, THREE, scene, hairless: HAIRLESS, camera, renderer, bodies: EDITABLE, alts: ALTS,
+const editor = EDITABLE.length && !LINEUP ? createPointEditor({ bodyTypes: BODY_TYPES, onDress: i => openDress(i), refAlias: { ...Object.fromEntries(LIBRARY.filter(c => c.base && CLONE_LAYER_OF[c.base]).map(c => [c.id, CLONE_LAYER_OF[c.base]])), ...BODY_REF_ALIAS }, THREE, scene, hairless: HAIRLESS, camera, renderer, bodies: EDITABLE, alts: ALTS,
     dresses: Object.entries(DRESSES).map(([id, d]) => [id, d.label]), dressOf, slotOf: i => `${slots[i].id}:${slots[i].ver}`,
     subjects: Object.entries(SUBJECTS).flatMap(([id, S]) => S.vers.map(ver => [`${id}:${ver}`, `${S.name}${verTag(ver)}`])),
     getBody: i => { cmpIdx = 1 - i; const eb = EDITABLE.find(b => b.id === i), cast = eb?.cast, S = SUBJECTS[slots[i].id]; return { table: posedTable(i), mesh: bodyMesh(i), alt: altOf[i], io: cast ? castIO(cast) : eb?.person ? personIO(eb.person) : null, slotKey: i ? 'b' : 'a', refKey: slots[i].id,
@@ -478,6 +480,54 @@ cmpLabel.style.cssText = 'position:fixed;top:14px;left:50%;right:0;text-align:ce
 const divider = document.createElement('div'); divider.style.cssText = 'position:fixed;top:0;bottom:0;left:50%;width:2px;background:#c8963a66;pointer-events:none;display:none';
 document.body.append(cmpLabel, divider);
 window.__editor = editor;
+// ---- Dress (2026-12-09, the Forge and the Sculptor made one workshop): a hero or anyone of the game dressed here, live ----
+const dressTab = createDressTab();
+const dressable = i => { const sl = slots[i]; if (!sl || LINEUP) return null; if (CAST[sl.id]) return { cast: sl.id }; const S = SUBJECTS[sl.id]; return S?.person ? { person: S.person } : null; };
+let dressSeq = 0;
+async function putModel(i, lk) {   // (the side's model rebuilt dressed so, where it stood)
+    const n = ++dressSeq, m = make(slots[i].ver, lk);
+    if (n !== dressSeq) { scene.remove(m.root); return; }
+    const old = models[i]; m.root.position.copy(old.root.position); m.root.visible = old.root.visible;
+    scene.remove(old.root); old.root.traverse(o => { if (o.isMesh) { o.geometry?.dispose(); } }); models[i] = m;
+}
+async function saveDress(i, lk) {
+    const d = dressable(i), S = SUBJECTS[slots[i].id], post = (api, def) => fetch(api, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(def) });
+    const noSculpt = { ...lk }; delete noSculpt.sculpt;
+    if (d.cast) {
+        const def = (await fetch('/api/cast').then(r => r.json())).find(c => c.id === d.cast); if (!def) return { ok: false, error: 'no cast file' };
+        def.look = { ...noSculpt, ...(def.look?.sculpt ? { sculpt: def.look.sculpt } : {}) };
+        const r = await post('/api/cast', def); if (r.ok) CAST[d.cast].look = JSON.parse(JSON.stringify(def.look)); return r;
+    }
+    const def = (await fetch('/api/people').then(r => r.json())).find(p => p.id === d.person) ?? { id: d.person, look: {} };
+    const own = S.base ? lookDiff(normalizeLook(normalizeLook(JSON.parse(JSON.stringify(S.base)))), noSculpt) : noSculpt;   // (only what differs from the game's look — normalized twice as the look is: a second pass lays the default coat's colour keys on any torso, look.js mergeParts)
+    def.look = { ...own, ...(def.look?.sculpt ? { sculpt: def.look.sculpt } : {}) };
+    const r = await post('/api/people', def);
+    if (r.ok) { const full = { ...lk, ...(def.look.sculpt ? { sculpt: def.look.sculpt } : {}) }; S.look = () => JSON.parse(JSON.stringify(full)); }
+    return r;
+}
+// the model framed in what the panel leaves (beside it on a desktop, above it on a phone), the top bar kept clear of it
+const phoneDress = () => innerWidth <= 700;
+function dressView(on) {
+    top.style.right = on && !phoneDress() ? '372px' : '12px';
+    for (const id of ['labels', ...(phoneDress() ? ['top', 'bar', 'lnkGame', 'lnkForge'] : [])]) { const e = document.getElementById(id); if (e) e.style.display = on ? 'none' : ''; }
+    if (!on) { camera.clearViewOffset(); return; }
+    const W = innerWidth, H = innerHeight; if (phoneDress()) camera.setViewOffset(W, H, 0, Math.round(H * 0.26), W, H); else camera.setViewOffset(W, H, 180, 0, W, H);
+}
+addEventListener('resize', () => { if (dressTab.on) dressView(true); });
+function openDress(i) {
+    const d = dressable(i); if (!d) return;
+    if (editor?.on) editor.exit();
+    const S = SUBJECTS[slots[i].id], other = models[1 - i], x0 = models[i].root.position.x;
+    other.root.visible = false; models[i].root.position.x = 0; spin = false; yaw = 0.35; mode = 'idle';
+    const u = new URL(location.href); u.searchParams.set('tab', 'dress'); u.searchParams.set('edit', String(i)); history.replaceState(null, '', u);   // (a reload — Vite's, when a person's first file appears — comes back here)
+    dressView(true);
+    dressTab.open({ name: S.name, look: S.look(), hint: d.cast ? 'A hero: saved in its cast file.' : 'Saved in their own character layer — only what you change.',
+        bodyShapes: () => LIBRARY.filter(c => c.body), rebuild: lk => putModel(i, lk), save: lk => saveDress(i, lk),
+        onClose: () => { putModel(i, S.look()); models[i].root.position.x = x0; models[1 - i].root.visible = true; dressView(false); const v = new URL(location.href); v.searchParams.delete('tab'); history.replaceState(null, '', v); } });
+}
+for (const i of [0, 1]) if (dressable(i)) topBtn(`👗 Dress ${SUBJECTS[slots[i].id].name}`, () => openDress(i), true);
+if (Q.get('tab') === 'dress') { const i = dressable(+(Q.get('edit') ?? 0)) ? +(Q.get('edit') ?? 0) : 0; setTimeout(() => openDress(i), 80); }
+window.__dress = { open: openDress, tab: dressTab, get models() { return models; } };
 let last = performance.now(), st = 0;
 renderer.setAnimationLoop(now => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now; st = (st + dt) % 1.2;

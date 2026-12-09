@@ -145,7 +145,7 @@ const PREFS_KEY = 'amo3d.sculptor.ui';
 const loadPrefs = () => { try { return JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') ?? {}; } catch { return {}; } };
 const savePrefs = p => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch { /* storage blocked */ } };
 
-export function createPointEditor({ refAlias = {}, hairless = false, THREE, scene, camera, renderer, getBody, bodies = [], alts = {}, viewRect = null, onEnter, onExit, dresses = [], dressOf = () => null, subjects = [], slotOf = () => '', bodyTypes = [] }) {
+export function createPointEditor({ refAlias = {}, hairless = false, THREE, scene, camera, renderer, getBody, bodies = [], alts = {}, viewRect = null, onEnter, onExit, dresses = [], dressOf = () => null, subjects = [], slotOf = () => '', bodyTypes = [], onDress = null }) {
     let loaded = null, bodyMesh = null, on = false, sex = 'male', who = bodies[0]?.id, layer = null, T = null, geo = null, mesh = null, wire = null, dots = null, sel = -1, hover = -1, mirrorOf = [], drag = null;
     let region = 'head', yaw = 0, pitch = 0.05, dist = 0.55, target = new THREE.Vector3(0, 1.66, 0);
     // (2026-11-27, the user: "I can't dezoom more on the model, nor expand the ref further, so I can superpose them")
@@ -410,6 +410,10 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
             }, 'The body type this character is built on (the base, then this, then the character\'s own)');
             let cur = ''; B.io.shape().then(v => { cur = v ?? ''; l.querySelector('select').value = cur; }).catch(() => {});
             dcRow.prepend(l);
+        }
+        if (B.io && onDress) {   // (the clothes, hair, face colours: the Dress tab — the Forge's panels, 2026-12-09)
+            const b = make('button', 'pe-sw wide', dcRow, 'Dress this character…'); b.title = 'Clothes, hair, eyes, skin, body: dressed live, saved in the character\'s file';
+            b.onclick = () => { if (sessionMoves() > 0 && !confirm('Unsaved moves will be lost. Dress anyway?')) return; onDress(who); };
         }
     }
     make('h4', '', panel, 'Reference');

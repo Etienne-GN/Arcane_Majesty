@@ -48,7 +48,7 @@ function v2EditsApi() {
         // (2026-11-27, the user: "make the Sculptor reload less often — live"): a layer written by the Sculptor reloads no
         // page — the Sculptor puts it into the running page itself (models/v2/base.js applyLayer)
         handleHotUpdate(ctx) {   // (the layers and the Library's clones: their cached modules refreshed — a later page load gets the new file — but no page reloaded: the Sculptor and the Library apply them themselves)
-            if (/[\\/]models[\\/]v2[\\/]layers[\\/].*\.json$/.test(ctx.file) || /[\\/]content[\\/](library|people)[\\/].*\.json$/.test(ctx.file)) {
+            if (/[\\/]models[\\/]v2[\\/]layers[\\/].*\.json$/.test(ctx.file) || /[\\/]content[\\/](library|people|cast)[\\/].*\.json$/.test(ctx.file)) {
                 const G = ctx.server.moduleGraph, owners = [join(v2Dir, 'base.js'), fileURLToPath(new URL('./src/content/clones.js', import.meta.url)), fileURLToPath(new URL('./src/content/people.js', import.meta.url))];   // (the files that list them: their glob re-read — a new file too)
                 for (const m of [...ctx.modules, ...owners.flatMap(f => [...(G.getModulesByFile(f) ?? [])])]) { G.invalidateModule(m); for (const imp of m.importers) G.invalidateModule(imp); }
                 return [];

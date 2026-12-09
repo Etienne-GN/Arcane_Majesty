@@ -33,6 +33,7 @@ description: Build and refine Arcane Majesty's 3D models in apps/amo3d — the v
 | Basic outfits for sculpting ("Dress") | `models/v2/dress.js` |
 | The Sculptor (stage, subjects, CREATURES map) / its editor (toolbars, layers, versions, pen) | `src/sculptor/main.js`, `src/sculptor/pointEditor.js` |
 | Layer / alternates / undo APIs (dev server) | `apps/amo3d/vite.config.js` (`/api/v2layer`, `/api/v2alts`, `/api/v2undo`) |
+| Dressing a character (the Forge's panels, shared: body, body type, face, hair, every slot) | `src/forge/dresser.js`; the Sculptor's Dress tab `src/sculptor/dressTab.js` (cast → cast file, anyone else → `content/people/<id>.json`, only what differs); the Forge = the in-game hero creator only (`forge.html?mode=create`) |
 | Plans and progress | `docs/3d/characters/LAYERS_PLAN.md`, `docs/3d/TODO.md` §2 §4 §5 |
 
 ## Recipes
@@ -43,7 +44,7 @@ bones; write `buildXV2(d)` in creatures.js with `buildLayered(root, kind, gen)`;
 sculptor/main.js and a label in `LAYER_LABEL` (pointEditor.js); its sheet → `REF`/`REF_IMG` in pointEditor.js.
 **A character variant** (Seraphina Rebel): its own `models/v2/<id>.js` built on `buildBase(ctx, { sex, skin, hair,
 outfit })`, registered in `models/v2/index.js`, its own cast file `content/cast/<id>.json` (`look.v2 = '<id>'`), added to
-`CAST` in sculptor/main.js and to the Forge's list (forge/main.js, `Sculpt this character`). Face tattoos/paint:
+`CAST` in sculptor/main.js (cast files are listed by the Library and dressed in the Sculptor's Dress tab). Face tattoos/paint:
 `outfit.facePaint({ P, poly, EX, EY, MY, MW })` — marks laid on the face (lift under 0.0012 = behind the eyes).
 
 ## Model v3 (2026-11-27, the second one): v2 copied, to the sheet's proportions

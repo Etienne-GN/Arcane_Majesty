@@ -54,7 +54,7 @@ const ENTRIES = [
 ];
 // people: a character from its look (the game's own builder)
 const person = (id, name, group, look, extra = {}) => ({ id, cls: ['People', group], name, make: s => { const c = createCharacter(look); s.add(c.root); return [{ update: dt => c.update(dt, { speed: 0, sprinting: false, hopK: null }) }]; }, notes: 'npc', ...extra });
-for (const p of npcCast()) ENTRIES.push(person(p.id, p.name, p.group === 'Story' ? 'The story' : p.group === 'Thaloria' ? 'Thaloria' : `Villagers — ${p.group}`, p.look, { look: p.look, sculpt: `sculptor.html?a=person_${p.id}:new&b=base_male:new&edit=0&layer=override` }));   /* (2026-12-09: everyone, in their own character layer) */
+for (const p of npcCast()) ENTRIES.push(person(p.id, p.name, p.group === 'Story' ? 'The story' : p.group === 'Thaloria' ? 'Thaloria' : `Villagers — ${p.group}`, p.look, { look: p.look, sculpt: `sculptor.html?a=person_${p.id}:new&b=base_male:new&edit=0&layer=override`, dress: `sculptor.html?a=person_${p.id}:new&b=base_male:new&edit=0&tab=dress` }));   /* (2026-12-09: everyone, in their own character layer) */
 // world objects
 const TREE_COL = { pine: 0x2f5a34, broad: 0x4a7a3a, birch: 0x8aa84a, dead: null };
 for (const [k] of Object.entries(treeKinds())) ENTRIES.push({ id: `tree_${k}`, cls: ['World', 'Trees'], name: `${title(k)} tree`, notes: 'item', sculpt: propUrl(`tree_${k}`), make: (s, m, layer) => { const K = treeKinds()[k]; const g = new THREE.Group(); const t = new THREE.Mesh(K.trunk, flat(K.trunkColor ?? 0x5e4630)); t.castShadow = true; g.add(t); if (K.crown && TREE_COL[k] !== null) { const c = new THREE.Mesh(K.crown, flat(TREE_COL[k] ?? 0x4a7a3a)); c.castShadow = true; g.add(c); } s.add(shapedProp(layer ?? `tree_${k}`, g)); return []; } });
@@ -192,8 +192,8 @@ function renderSide() {
     const acts = el('div', { className: 'acts' });
     const sculpt = el('a', { className: `btn${e.sculpt ? '' : ' off'}`, href: e.sculpt ?? '#', title: e.sculpt ? (e.clone ? 'Shape this clone in the Sculptor (its own layer: the original stays as it is)' : 'Shape it in the Sculptor') : 'Not in the Sculptor yet (LIBRARY_PLAN phase 3)' }, '✎ Edit in the Sculptor'); acts.append(sculpt);
     if (e.clone && e.layered) sculpt.onclick = async ev => { ev.preventDefault(); status('Preparing its own layer…'); if (await ensureCloneLayer(e.clone)) location.href = e.sculpt; else status('Could not make its layer (is the dev server running?)', true); };
-    if (e.cls[0] === 'People') acts.append(el('a', { className: 'btn', href: e.forge ?? 'forge.html', title: 'Dress and create characters' }, 'Open the Forge'));
-    const cl = el('button', { title: e.cls[0] === 'People' ? 'Copy this person into a new cast member (a cast file: in the Forge and the game)' : 'Copy it into a new entry of its own, to change and use in the game' }, '⧉ Clone'); cl.onclick = () => cloneOf(e); acts.append(cl);
+    if (e.dress) acts.append(el('a', { className: 'btn', href: e.dress, title: 'Clothes, hair, face, body type: dressed live in the Sculptor, saved in their own file (the Forge\'s panels — 2026-12-09)' }, '👗 Dress'));
+    const cl = el('button', { title: e.cls[0] === 'People' ? 'Copy this person into a new cast member (a cast file: dressed in the Sculptor, used in the game)' : 'Copy it into a new entry of its own, to change and use in the game' }, '⧉ Clone'); cl.onclick = () => cloneOf(e); acts.append(cl);
     if (e.clone) { const del = el('button', { title: 'Delete this clone (its file goes)' }, 'Delete'); del.onclick = () => deleteClone(e); acts.append(del); }
     side.append(acts);
     if (e.clone) cloneCard(side, e);
@@ -352,7 +352,7 @@ async function loadCast() {
     try {
         for (const c of await (await fetch('api/cast')).json()) {
             if (!c?.id || !c.look) continue;
-            ENTRIES.push(person(`cast_${c.id}`, c.name ?? title(c.id), 'Heroes & cast', c.look, { look: c.look, sculpt: `sculptor.html?a=${c.id}:new&b=base_male:new&edit=0&layer=override`,   /* (every cast member, in its own override — 2026-12-09) */ notes: 'npc', lore: c.lore }));
+            ENTRIES.push(person(`cast_${c.id}`, c.name ?? title(c.id), 'Heroes & cast', c.look, { look: c.look, sculpt: `sculptor.html?a=${c.id}:new&b=base_male:new&edit=0&layer=override`, dress: `sculptor.html?a=${c.id}:new&b=base_male:new&edit=0&tab=dress`,   /* (every cast member, in its own override — 2026-12-09) */ notes: 'npc', lore: c.lore }));
         }
     } catch { /* no dev API: the built-in people only */ }
 }
