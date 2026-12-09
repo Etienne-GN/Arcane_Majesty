@@ -10,7 +10,8 @@
 - **Free slots** are the user's: whatever they want then (an idea, a detour, a place), numbered when it happens.
 - **Models and the Sculptor first** (the user, 2026-12-09): 0.72's models and 0.75's Sculptor moved to 0.60, with the
   werewolf body from Races; everything else moved down one; phone performance right after the land (0.62) to
-  know as early as possible whether the game moves to Godot (the old 2026-12-06 rule "no model work until 0.72" is gone).
+  know as early as possible whether the game moves to Godot; 0.60 released as it stood (2026-12-09), the part menu, the
+  unified library and the NPC/creature review moved to 0.65 (the old 2026-12-06 rule "no model work until 0.72" is gone).
 - **1.0 holds all of it** (the user, 2026-12-06): the v2 models everywhere, multiplayer, mounts and boats, and races
   are in 1.0.
 - **Added 2026-12-07** (the user): a living world (0.65), models, animations, clothes/hair/garments and the Sculptor
@@ -18,7 +19,7 @@
 - **No land editor** (the user, 2026-12-06: dropped — "it feels complicated"): the land is shaped by Claude from the
   user's screenshots and descriptions. The Sculptor stays: it lets the user fine-tune details that are hard to describe.
 
-## Since 0.59.4 — goes into the next tag (most of the model work now counts toward 0.60)
+## Since 0.59.4 — in 0.60
 Done after the plan was written, outside its milestones (added 2026-12-07, the user):
 - **Run animation** — both arms swing at a walk and a run, wider at a run; an arm holding something swings less
   (the right arm used to barely move, even with empty hands).
@@ -30,12 +31,12 @@ Done after the plan was written, outside its milestones (added 2026-12-07, the u
 
 | Version | Milestone | What is in it (from TODO.md / ROADMAP.md) |
 |---|---|---|
-| **0.60** | **Models and the Sculptor** *(moved up from 0.72 and 0.75, 2026-12-09: the Sculptor work finished first)* | **The Sculptor**: the hero created in the Forge sent to the Sculptor, the part to edit picked from a menu (body, head, hair, a garment, a weapon…; the hair distinct from the body, edited in the same place), and with that part everything the Sculptor does now (clone, variant, edit, undo, work versions → Apply to game); **the unified library**, one codex of every entity, the Sculptor as its editor (§2b). **The models**: every NPC and creature on the new bodies (§2, §4, §5); the bodies, faces and creatures refined; the 4 new body types fitted to the user's sheets (male/female buffed, **male/female werewolf** — the werewolf body, from 0.78, torn shorts included) |
+| **0.60** | **Models and the Sculptor** *(moved up from 0.72, 2026-12-09; released as it stood, the rest in 0.65)* | One base per sex (male_base / female_base) with body types on top (kids, elders, fat/skinny, buffed, werewolf — the game's wolf form); every character editable on its own layer (villagers, Thaloria's residents, the story's people; Nychtoros on the male base); one workshop — the Sculptor dresses everyone (Dress tab: name, lore, notes, a new character from any look), the Forge creates heroes only; the Sculptor: Face panel, references drawn with the live model, compare beside/over, live body types, every save undoable, **work versions** (the game's version never edited; Apply to game keeps a history); the run animation; keyboard and mouse. **0.60.x patches**: the 4 new body types fitted to the user's sheets (male/female buffed, male/female werewolf, torn shorts) |
 | **0.61** | **The land** | Roads that wind through valleys with relief along them (TODO ★NEXT); every place's chart baked into the map, nothing painted in-game; the East Road made bigger (its whole roster inside); Duskmeet's arrival camera; the map rebaked |
 | **0.62** | **Phone performance** *(right after the land, 2026-12-09: the Godot decision as early as possible)* | Measured with the new models in (they change the triangle counts): the high preset within budget (the East Road's ~690 calls); the last place-build hitch; tick spots (Summit approach, Sanctuary); memory after a long flight; Thomas's Note 10+ and a mid-range phone measured. **Decides Godot**: if the phone is JS-bound below ~30 fps with the budget met → the 2–3 day Godot spike |
 | **0.63** | **Trades** | Gathering, cooking, crafting, fishing, chests reviewed as a loop a player lives in (what you gather → what you make → what it is worth); shop prices and the economy balanced; item icons fixed (the fishing rod) |
 | **0.64** | **Controls** | The controller mapping screen (§1); the button mappings reviewed together; ~~keyboard for the class slot~~ (done, since 0.59.4); every menu with gamepad and touch; the Tear map with the D-pad |
-| 0.65 | *Free slot* | |
+| **0.65** | **The Sculptor, part 2** *(from 0.60, 2026-12-09)* | The hero created in the Forge sent to the Sculptor; the part to edit picked from a menu (body, head, hair, a garment, a weapon…; the hair distinct from the body, edited in the same place), and with that part everything the Sculptor does (clone, variant, edit, undo, work versions); **the unified library**, one codex of every entity, the Sculptor as its editor (§2b); every NPC and creature checked on the new bodies and refined |
 | **0.66** | **A living world** *(new, 2026-12-07)* | The world feels alive: townsfolk with daily routines (work, market, tavern, home at night), people on the roads (travellers, carts, patrols), animals and birds about, life in the villages and the wild, sounds of places; to detail with the user |
 | **0.67** | **Act I as a player** | Played through on the phone, not headless: pacing, quests, dialogue, the journal's clarity, the Pack-Leader; the first ten minutes for someone new (what to do, where to go) |
 | **0.68** | **Acts II–III as a player** | The same for the rest of the campaign, to the end of Eldoria's Prophecy |
