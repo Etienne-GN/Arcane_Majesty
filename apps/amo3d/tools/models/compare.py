@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""python3 tools/models/compare.py <subject> [male|female] — after shots.mjs <subject>: the sheet's front, side and back
+"""python3 tools/models/compare.py <subject> [male|female|<sheet.jpg>] — after shots.mjs <subject>: the sheet's front, side and back
 views (docs/3d/characters/base_mesh_reference.jpg) each beside the model's own, cropped to the figure, same height:
 tools/.out/models/compare_<subject>.png. Look at it before showing a body to the user."""
 import sys
@@ -8,9 +8,12 @@ from PIL import Image
 app = Path(__file__).resolve().parents[2]
 subject, sex = sys.argv[1], (sys.argv[2] if len(sys.argv) > 2 else 'male')
 D = app / 'tools/.out/models'
-sheet = Image.open(app.parents[1] / 'docs/3d/characters/base_mesh_reference.jpg').convert('RGB')
-y0, y1 = (70, 610) if sex == 'male' else (650, 1195)
-crops = {'front': (20, y0, 370, y1), 'side': (380, y0, 560, y1), 'back': (560, y0, 890, y1)}
+if sex.endswith('.jpg'):   # a body type's own sheet (2026-12-09: buffed, werewolf — front, side, back across the top)
+    sheet = Image.open(sex).convert('RGB'); crops = {'front': (10, 95, 350, 585), 'side': (345, 95, 560, 585), 'back': (525, 95, 860, 585)}
+else:
+    sheet = Image.open(app.parents[1] / 'docs/3d/characters/base_mesh_reference.jpg').convert('RGB')
+    y0, y1 = (70, 610) if sex == 'male' else (650, 1195)
+    crops = {'front': (20, y0, 370, y1), 'side': (380, y0, 560, y1), 'back': (560, y0, 890, y1)}
 H = 1000
 parts = []
 for v, box in crops.items():
