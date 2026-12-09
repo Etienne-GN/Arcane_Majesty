@@ -13,6 +13,9 @@ description: Build and refine Arcane Majesty's 3D models in apps/amo3d — the v
   deltoid, calf). A ring-by-ring tube with thin sliver faces looks worse, whatever its count.
 - **Clothes and hair are not body shape.** Layers shape the body; garments and hair dress it (outfits, wardrobe.js).
 - **Every save undoable** (Undo last save, layers/history/). Never lose the user's sculpting.
+- **The game's version is never edited** (2026-12-09): a shared layer opens on a work version (`layers/alt/<layer>/`,
+  the newest, else `wip` made from the game's); "In the game" is view only; ⇧ Apply to game copies the work version in
+  and keeps the replaced one as `game_<time>` (`/api/v2alts` create/apply). Character overrides save directly (with history).
 - **The user works on a Galaxy S25 Ultra with the S Pen**, in the phone's browser on the dev server
   (http://192.168.0.153:5190/sculptor.html). Every Sculptor feature must work with pen + touch, at phone width.
 - **Anatomy he has corrected (do not repeat):** four-legged animals' hind legs carry the big thigh (haunch), forelegs

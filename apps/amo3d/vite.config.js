@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import { fileURLToPath } from 'node:url';
-import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync, unlinkSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync, unlinkSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { networkInterfaces } from 'node:os';
 
@@ -185,12 +185,13 @@ function v2EditsApi() {
             });
             // Alternates (the Sculptor): other versions of a layer to work on — layers/alt/<layer>/<name>.json, never built into
             // the game until made active. GET → { layer: [names] }; POST { action: 'activate' | 'delete', layer, alt }:
-            // activate puts the alternate in the layer's place and keeps what was active as an alternate (was_active_<time>).
+            // activate puts the alternate in the layer's place and keeps what was active as an alternate (was_active_<time>);
+            // create and apply: below (the Sculptor's work versions, 2026-12-09).
             server.middlewares.use('/api/v2alts', (req, res) => {
                 const send = (code, body) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(body)); };
                 const ok = own();
                 if (!ok.has(hostOf(req.headers.host))) return send(403, { error: 'only when reached as this machine' });
-                const list = () => Object.fromEntries(LAYER_NAMES.map(l => { const d = join(v2Dir, 'layers', 'alt', l); return [l, existsSync(d) ? readdirSync(d).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)).sort() : []]; }));
+                const list = () => Object.fromEntries(LAYER_NAMES.map(l => { const d = join(v2Dir, 'layers', 'alt', l); return [l, existsSync(d) ? readdirSync(d).filter(f => f.endsWith('.json')).map(f => [f.slice(0, -5), statSync(join(d, f)).mtimeMs]).sort((x, y) => y[1] - x[1]).map(x => x[0]) : []]; }));   /* (newest first: the last worked on opens by default) */
                 if (req.method === 'GET') return send(200, list());
                 if (req.method !== 'POST') return send(405, { error: 'GET or POST' });
                 const origin = req.headers.origin;
@@ -202,7 +203,23 @@ function v2EditsApi() {
                     try {
                         const { action, layer, alt } = JSON.parse(raw);
                         if (!LAYER_NAMES.includes(layer) || !ALT_RE.test(alt ?? '')) return send(400, { error: 'bad body' });
+                        const stamp = () => { const t = new Date(), pad = n => String(n).padStart(2, '0'); return `${t.getFullYear()}${pad(t.getMonth() + 1)}${pad(t.getDate())}_${pad(t.getHours())}${pad(t.getMinutes())}${pad(t.getSeconds())}`; };
+                        // (2026-12-09, the user: "the active must NEVER be the edited variant") create: a work version made from what
+                        // the game uses (if it has none of that name); apply: the work version COPIED into the game's place (it stays
+                        // the work version), the game's previous one kept as game_<time> — every model's history of what the game used
+                        if (action === 'create') {
+                            const f0 = layerFile(layer, alt); if (existsSync(f0)) return send(200, { ok: true, existed: true, alts: list() });
+                            mkdirSync(join(v2Dir, 'layers', 'alt', layer), { recursive: true });
+                            writeFileSync(f0, existsSync(layerFile(layer)) ? readFileSync(layerFile(layer), 'utf8') : '{}\n');
+                            return send(200, { ok: true, alts: list() });
+                        }
                         const f = layerFile(layer, alt); if (!existsSync(f)) return send(404, { error: 'no such alternate' });
+                        if (action === 'apply') {
+                            const keep = `game_${stamp()}`;
+                            if (existsSync(layerFile(layer))) writeFileSync(layerFile(layer, keep), readFileSync(layerFile(layer), 'utf8'));
+                            writeFileSync(layerFile(layer), readFileSync(f, 'utf8'));
+                            return send(200, { ok: true, kept: keep, alts: list() });
+                        }
                         if (action === 'delete') { unlinkSync(f); return send(200, { ok: true, alts: list() }); }
                         if (action !== 'activate') return send(400, { error: 'action' });
                         const t = new Date(), pad = n => String(n).padStart(2, '0');

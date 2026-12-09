@@ -324,15 +324,18 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     for (const b of bodies) { const o = make('option', '', bodySel, b.name); o.value = String(b.id); }
     bodySel.onchange = () => load(bodies.find(b => String(b.id) === bodySel.value)?.id ?? who);
     const layerSel = make('select', '', bar); layerSel.title = 'Save into this layer (only the difference from the others is written)';
-    layerSel.onchange = () => { layer = layerSel.value; showLayers(); describe(); showFace(); };
+    layerSel.onchange = () => { layer = layerSel.value; showLayers(); describe(); showFace(); toWork(); };
     const verSel = make('select', '', bar); verSel.title = 'The version of the layer: the active one, or an alternate';
-    verSel.onchange = () => B.go({ alt: verSel.value ? `${layer}:${verSel.value}` : null, edit: who, layer });
+    verSel.onchange = () => { if (verSel.value && !/^(game|was_active)_/.test(verSel.value)) try { localStorage.setItem(`sculptor.wip.${layer}`, verSel.value); } catch {} B.go({ alt: verSel.value ? `${layer}:${verSel.value}` : null, edit: who, layer, view: verSel.value ? null : layer }); };
     const verMenu = button(bar, UI.more, () => versionMenu(), 'Versions: save as new, make active, delete');
     const barAnchor = sep(bar); make('div', 'pe-break', bar);   // (a phone: the file's actions on a second row)
     button(bar, UI.undo, () => doUndo(), 'Undo move (Ctrl+Z)');
     button(bar, UI.redo, () => doRedo(), 'Redo move (Ctrl+Shift+Z or Ctrl+Y)');
     const saveBtn = button(bar, `${UI.save}<span>Save</span>`, () => save(), 'Save into the layer'); saveBtn.classList.add('primary');
     const undoSave = button(bar, `${UI.unsave}<span class="lbl">Undo save</span><span class="n">0</span>`, () => undoLastSave(), 'Undo last save (each save keeps the version it replaced)');
+    // Apply to game (2026-12-09, the user: "the active must NEVER be the edited variant"): the work version copied into the
+    // game's place — it stays the work version; what the game used before is kept (game_<time>, in the version list)
+    const applyBtn = button(bar, `<b style="font-size:15px">⇧</b><span class="lbl">Apply to game</span>`, () => applyToGame(), 'Apply this work version to the game (the game\'s current version is kept in the version list)');
     make('div', 'pe-grow', bar);
     const refBtn = button(bar, UI.image, () => { prefs.refOn = !prefs.refOn; keep(); layoutRef(); }, 'Show or hide the reference');
     const panelBtn = button(bar, UI.panel, () => { prefs.panel = !prefs.panel; keep(); layout(); }, 'Properties panel');
@@ -414,7 +417,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
             info.textContent = 'Changing the compare…'; if (cmpMode === 'off') setCompare('beside'); const ok = await onCompare(other, v, dress === undefined ? dressOf(other) : dress); info.textContent = ok ? `Comparing with ${subjects.find(o => o[0] === v)?.[1] ?? v}.` : 'That one cannot be compared.'; showDress(); };
         const cmpBox = make('div', 'pe-cmp', dcRow);
         const mine = slotOf(who), baseOf = sex === 'female' ? 'base_female:new' : 'base_male:new', typeLayer = (bodyMesh?.userData.layers ?? []).find(n => /^(male|female)_/.test(n) && !/_base$/.test(n));
-        const quick = [[mine, 'This one, as saved', 'The same body built from its saved layers: your unsaved moves show as the difference'], [baseOf, 'The base', 'The base body of its sex'],
+        const quick = [[mine, B.alt ? 'The game\'s version' : 'This one, as saved', B.alt ? 'The same body as the game has it: what your work version changes shows as the difference' : 'The same body built from its saved layers: your unsaved moves show as the difference'], [baseOf, 'The base', 'The base body of its sex'],
             ...(typeLayer && subjects.some(o => o[0] === `${typeLayer}:new`) ? [[`${typeLayer}:new`, 'Its body type', 'Its body type alone, as saved']] : [])].filter(([v], i, a) => subjects.some(o => o[0] === v) && a.findIndex(q => q[0] === v) === i);
         const qRow = make('div', 'pe-row', cmpBox); for (const [v, t, tt] of quick) { const b = button(qRow, t, () => swap(v), tt); b.classList.add('pe-sw'); b.classList.toggle('on', slotOf(other) === v); }
         const find = make('input', 'pe-find', cmpBox); Object.assign(find, { type: 'search', placeholder: 'Find a body, a creature, a character…' });
@@ -785,24 +788,49 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         layerSel.value = layer;
         verSel.replaceChildren();
         const noVer = !B || layer === 'override'; verSel.style.display = verMenu.style.display = noVer ? 'none' : '';
-        if (!noVer) { for (const [v, t] of [['', 'Active'], ...(alts[layer] ?? []).map(a => [a, a])]) { const o = make('option', '', verSel, t); o.value = v; } verSel.value = B.alt?.layer === layer ? B.alt.name : ''; }
+        if (!noVer) {   // the work versions, the game's own (view only), then what the game used before (newest first)
+            const all = alts[layer] ?? [], old = all.filter(a => /^(game|was_active)_/.test(a)).sort().reverse(), work = all.filter(a => !old.includes(a));
+            for (const a of work) { const o = make('option', '', verSel, `${a} (work)`); o.value = a; }
+            { const o = make('option', '', verSel, 'In the game (view only)'); o.value = ''; }
+            if (old.length) { const g = make('optgroup', '', verSel); g.label = 'The game before'; for (const a of old) { const o = make('option', '', g, a.replace(/^(game|was_active)_(\d{4})(\d\d)(\d\d)_(\d\d)(\d\d)\d*$/, '$2-$3-$4 $5:$6')); o.value = a; } }
+            verSel.value = B.alt?.layer === layer ? B.alt.name : '';
+        }
+        applyBtn.style.display = !noVer && B.alt?.layer === layer ? '' : 'none';
         countSaves();
     }
     async function versionMenu() {
         const cur = B?.alt?.layer === layer ? B.alt.name : '';
         const nm = LAYER_LABEL[layer] ?? layer, canClone = !!B?.clone && layer !== 'override';   // (a base body: cloned as a new body shape, whatever layer is chosen)
-        const what = prompt(`Versions of the ${nm} layer${cur ? ` (showing the variant "${cur}")` : ''}:\n1 — save the work as a new variant${cur ? '\n2 — make this variant the active one (the game uses it)\n3 — delete this variant' : ''}${canClone ? (B.clone.body ? '\n4 — clone this body (a new body shape — fat, skinny… — of its own, on top of this one)' : '\n4 — save the work as a clone (a new thing of its own, in the Library)') : ''}`, '1');
+        const what = prompt(`Versions of the ${nm} layer${cur ? ` (showing the variant "${cur}")` : ''}:\n1 — save the work as a new variant${cur ? '\n2 — apply this version to the game (it stays your work version; the game\'s current one is kept)\n3 — delete this variant' : ''}${canClone ? (B.clone.body ? '\n4 — clone this body (a new body shape — fat, skinny… — of its own, on top of this one)' : '\n4 — save the work as a clone (a new thing of its own, in the Library)') : ''}`, '1');
         if (what === '1') { const name = (prompt('Name of the new variant (a-z, 0-9, _ or -):') ?? '').trim().toLowerCase(); if (name) await saveTo(name); }
         else if (what === '4' && canClone) await saveAsClone();
-        else if (what === '2' && cur) {
-            if (sessionMoves() > 0 && !confirm('Unsaved moves will be lost. Make it active anyway?')) return;
-            const r = await fetch('/api/v2alts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'activate', layer, alt: cur }) });
-            const j = await r.json().catch(() => ({})); info.textContent = r.ok ? `"${cur}" is now the ${LAYER_LABEL[layer]} layer (the old one kept as "${j.kept}")` : `Refused: ${j.error ?? r.status}`;
-            if (r.ok) setTimeout(() => B.go({ alt: null, edit: who, layer }), 900);
+        else if (what === '2' && cur) { await applyToGame();
         } else if (what === '3' && cur && confirm(`Delete the alternate "${cur}"?`)) {
             const r = await fetch('/api/v2alts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'delete', layer, alt: cur }) });
             if (r.ok) B.go({ alt: null, edit: who, layer });
         }
+    }
+    // Work versions (2026-12-09, the user: "if I mess up male_base, don't break the game's models — the active must NEVER be
+    // the variant edited by default"): a shared layer opens on a work version — the last one worked on, else "wip" (made
+    // from the game's if missing); the game's own is shown only when asked for (?view=game) and never saved into
+    function toWork() {
+        if (!B?.go || layer === 'override' || B.alt?.layer === layer || B.viewGame?.(layer)) return false;
+        let name = (alts[layer] ?? []).find(a => !/^(game|was_active)_/.test(a)) ?? 'wip'; try { const p = localStorage.getItem(`sculptor.wip.${layer}`); if (p && (alts[layer] ?? []).includes(p)) name = p; } catch {}
+        info.textContent = `Opening the work version "${name}" (the game's stays as it is)…`;
+        fetch('/api/v2alts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'create', layer, alt: name }) })
+            .then(r => { if (r.ok) B.go({ alt: `${layer}:${name}`, edit: who, layer, view: null }); else info.textContent = 'No work version could be made: this layer is the game\'s — saving is off.'; });
+        return true;
+    }
+    async function applyToGame() {
+        const cur = B?.alt?.layer === layer ? B.alt.name : null; if (!cur) return;
+        if (sessionMoves() > 0) { if (!confirm('Save your unsaved moves first, then apply?')) return; await save(); }
+        if (!confirm(`Put "${cur}" in the game as the ${LAYER_LABEL[layer] ?? layer} layer?\nEvery model built on it changes. What the game uses now is kept in the version list.`)) return;
+        const r = await fetch('/api/v2alts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'apply', layer, alt: cur }) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) { info.textContent = `Not applied: ${j.error ?? r.status}`; return; }
+        if (j.alts) Object.assign(alts, j.alts);
+        await B.refreshGame?.(layer); showLayers();
+        info.textContent = `"${cur}" is in the game now — the game's previous version is kept (${j.kept}). You are still on "${cur}".`;
     }
     // Undo last save: every save keeps the version it replaced on the dev server; this puts it back, one save at a time
     async function undoLastSave() {
@@ -819,7 +847,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         const r = await fetch('/api/v2undo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ layer, alt }) });
         const j = await r.json().catch(() => ({}));
         info.textContent = r.ok ? `The ${LAYER_LABEL[layer] ?? layer} layer is back as it was before its last save (${j.count} more to undo).` : `Nothing to undo: ${j.error ?? r.status}`;
-        if (r.ok) { if (!alt && await B.live?.(layer)) countSaves(); else setTimeout(() => B.go({ edit: who, layer, alt: alt ? `${layer}:${alt}` : null }), 700); }
+        if (r.ok) { if (await (alt ? B.liveAlt?.(layer, alt) : B.live?.(layer))) countSaves(); else setTimeout(() => B.go({ edit: who, layer, alt: alt ? `${layer}:${alt}` : null }), 700); }
     }
     async function countSaves() {
         if (layer === 'override' && B?.io?.saves) { const n = await B.io.saves(); undoSave.querySelector('.n').textContent = String(n); undoSave.disabled = !n; undoSave.title = `Undo this character's last save (${n} kept)`; return; }
@@ -895,6 +923,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         { const go0 = B.go; B.go = ch => { stashView(); go0(ch); }; }   /* (every reload keeps the view and the settings: restored below) */ bodyMesh = B.mesh; sex = bodyMesh.userData.editSex ?? 'male'; refKey = B.refKey ?? sex; sel = -1; hover = -1; undo.length = 0; redo.length = 0; paintEdits = {};
         bodySel.value = String(s); showDress();
         const Ls = stackOf(); if (!Ls.includes(layer)) layer = Ls.at(-1); showLayers(); showSize(); showFace();   // (by default the body's own: its age layer, else its sex)
+        if (toWork()) return;   /* (on its way to the work version: the page reloads with it) */
         group.clear();
         geo = new THREE.BufferGeometry();
         bind = Float32Array.from(T.P); loaded = Float32Array.from(T.P);   // (loaded: as it came — what was moved here, at saving)   // the rest shape (what is saved); the view shows it posed (T.L, T.t: the A-pose)
@@ -1093,6 +1122,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         // of its stack already give, is the chosen layer's entry. Merged into the layer as this body has it (a new alternate
         // starts as a copy of it): entries the table cannot show (the chin's hidden corners) stay, and only what was moved
         // in this session is written — a point derived from others (the chin's rounded tip) keeps following unless moved.
+        if (!alt && !into && layer !== 'override') { info.textContent = 'This is the game\'s version (view only) — pick a work version to save into; Apply to game puts it in the game.'; return false; }
         const stack = stackOf(), others = {};
         for (const n of stack) if (n !== layer) others[n] = await readL(n);
         const points = await readL(layer), pm = bodyMesh.userData.points;
@@ -1114,7 +1144,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         if (into) { if (!r.ok) info.textContent = `Save refused: ${(await r.json().catch(() => ({}))).error ?? r.status}`; return r.ok; }
         const where = `the ${LAYER_LABEL[layer] ?? layer} layer` + (alt ? ` (variant "${alt}")` : '');
         info.textContent = r.ok ? `Saved ${changed} moved points into ${where}…` : `Save refused: ${(await r.json().catch(() => ({}))).error ?? r.status}`;
-        if (r.ok) { if (!alt && await B.live?.(layer)) { info.textContent = `Saved ${changed} moved points into ${where} — applied live.`; countSaves(); } else setTimeout(() => B.go({ edit: who, layer, alt: alt ? `${layer}:${alt}` : null }), 700); }
+        if (r.ok) { if (await (alt ? B.liveAlt?.(layer, alt) : B.live?.(layer))) { info.textContent = `Saved ${changed} moved points into ${where} — applied live.`; countSaves(); } else setTimeout(() => B.go({ edit: who, layer, alt: alt ? `${layer}:${alt}` : null }), 700); }
     }
 
     // ---- input ----
