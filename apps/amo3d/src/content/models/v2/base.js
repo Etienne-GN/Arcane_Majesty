@@ -184,7 +184,11 @@ function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair 
     const F = sex === 'female';
     const { root, body, hips, spine, head, arms, legs } = ctx;
     const HAIR = hair ?? (F ? '#151922' : '#2a1d16');
-    const BALD = bald ?? ctx.look?.hair?.style === 'bald';   // (bald: true under a covering hat — the wardrobe)
+    // a werewolf (2026-12-09, the user's sheets: a wolf's head, digitigrade legs, a tail, fur all over): the body types
+    // male_werewolf / female_werewolf — the base's torso and arms (its edits reach them), a head, legs and tail of their own
+    const WOLF = /_werewolf$/.test(shapeOf(ctx) ?? '');
+    if (WOLF) skin = ctx.look?.body?.fur ?? RACES.werewolf?.fur ?? '#6a5e54';
+    const BALD = WOLF || (bald ?? ctx.look?.hair?.style === 'bald');   // (bald: true under a covering hat — the wardrobe)
     //   // no hair (2026-11-23: hair will be interchangeable; the hairless reference sheet)
     const bones = [hips, spine, head, arms.L.upper, arms.L.fore, arms.R.upper, arms.R.fore, legs.L.thigh, legs.L.shin, legs.R.thigh, legs.R.shin];
     const HV = 0.82 * (v3 ? 1.23 : 1);   // (v3: ×1.23 — with hk ×1.08, the head a third taller, as the sheet's)   // the head's height (2026-11-23: it was ~25% too long for its width against the reference; the female's the same since — "almost the same head as the male")
@@ -318,14 +322,29 @@ function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair 
             R(thigh, 0.0, F ? -0.16 : -0.23, 0.068, 0.073, 0.072, [[thigh, 1]], skin, [{ th: 0, amp: 0.006, wd: 0.5 }]),
             R(thigh, 0.004, -0.3, 0.066, 0.072, 0.066, [[thigh, 1]], skin, [{ th: -s * 0.9, amp: 0.006, wd: 0.5 }]),
             R(thigh, 0.0, -0.4, 0.054, 0.06, 0.054, [[thigh, 1]]),
-            R(shin, 0.0, 0.0, 0.052, 0.06, 0.052, blend(thigh, shin, 0.5), skin, [{ th: 0, amp: 0.008, wd: 0.4 }]),   // the kneecap
+            ...(WOLF ? [] : [R(shin, 0.0, 0.0, 0.052, 0.06, 0.052, blend(thigh, shin, 0.5), skin, [{ th: 0, amp: 0.008, wd: 0.4 }]),   // the kneecap
             R(shin, 0.0, -0.06, 0.05, 0.052, 0.054, [[shin, 1]]),
             R(shin, 0.0, -0.14, 0.053, 0.05, v3 ? 0.082 : 0.066,   /* (v3: the calf deeper behind) */ [[shin, 1]], skin, [{ th: Math.PI - s * 0.4, amp: 0.008, wd: 0.5 }]),   // the calf
             R(shin, 0.0, -0.25, 0.042, 0.043, v3 ? 0.058 : 0.05, [[shin, 1]]),
             R(shin, 0.0, fl + 0.13, 0.031, 0.032, 0.034, [[shin, 1]]),
             R(shin, 0.0, fl + 0.09, 0.03, 0.034, 0.032, [[shin, 1]]),   // the ankle
-            R(shin, 0.0, fl + 0.05, 0.034, 0.04, 0.034, [[shin, 1]]),   // (down into the foot: no gap)
+            R(shin, 0.0, fl + 0.05, 0.034, 0.04, 0.034, [[shin, 1]])]),   // (down into the foot: no gap)
+            // the werewolf's leg: the shin swept back to a high hock, then the long foot down and forward to the toes
+            ...(WOLF ? [[0, 0.01, 0, 0.054, 0.062, 0.054, blend(thigh, shin, 0.5)], [-0.06, -0.035, 0, 0.052, 0.05, 0.062], [-0.12, -0.08, 0, 0.05, 0.048, 0.07], [-0.18, -0.125, 0, 0.04, 0.04, 0.052],
+                [fl + 0.21, -0.155, 0, 0.032, 0.034, 0.038], [fl + 0.14, -0.105, 0, 0.027, 0.03, 0.03], [fl + 0.075, -0.045, 0, 0.029, 0.032, 0.03], [fl + 0.035, 0.012, 0, 0.034, 0.036, 0.032]]   /* (y, z: the knee, the calf, the hock high behind, the long foot) */
+                .map(([y, z, _, w, df, db, wts]) => { const r = R(shin, 0.0, y, w, df, db, wts ?? [[shin, 1]]); r.c = V(shin, 0, y, z); return r; }) : []),
         ], { seg: 7 });
+        if (WOLF) {   // a paw: the pad, the toes forward, three claws
+            sk.loft([
+                { c: V(shin, 0, fl + 0.036, 0.0), rx: 0.034 * kl, rz: 0.036, w: [[shin, 1]], col: skin },
+                { c: V(shin, s * 0.004, fl + 0.032, 0.05), rx: 0.044 * kl, rz: 0.032, w: [[shin, 1]], col: skin },
+                { c: V(shin, s * 0.006, fl + 0.022, 0.095), rx: 0.046 * kl, rz: 0.022, w: [[shin, 1]], col: skin },
+                { c: V(shin, s * 0.006, fl + 0.012, 0.125), rx: 0.034 * kl, rz: 0.012, w: [[shin, 1]], col: skin },
+            ], { seg: 6, axis: 'z', cap: true, capStart: true });
+            const pc = V(shin, 0, fl + 0.02, 0.08);
+            for (const dx of [-0.03, 0, 0.03]) { const x = s * 0.006 + dx * kl, P = (y, z, ox = 0) => ({ p: V(shin, x + ox, fl + y, z), w: [[shin, 1]] }); sk.poly([P(0.018, 0.12, -0.008), P(0.018, 0.12, 0.008), P(0.004, 0.158)], '#1c1814', pc); sk.poly([P(0.004, 0.12, -0.008), P(0.018, 0.12, -0.008), P(0.004, 0.158)], '#1c1814', pc); sk.poly([P(0.018, 0.12, 0.008), P(0.004, 0.12, 0.008), P(0.004, 0.158)], '#1c1814', pc); }
+            continue;
+        }
         sk.loft([   // the foot, from the heel to the toes (rings upright along +z)
             { c: V(shin, 0, fl + 0.03 * footK, -0.068 * footK), rx: 0.012 * kl * footK, rz: 0.022 * footK, w: [[shin, 1]], col: outfit?.foot ?? skin },   // the heel's back, closed
             { c: V(shin, 0, fl + 0.036 * footK, -0.045 * footK), rx: 0.03 * kl * footK, rz: 0.036 * footK, w: [[shin, 1]], col: outfit?.foot ?? skin },   // (every ring's underside on the floor: the sole flat at y = 0)
@@ -338,7 +357,20 @@ function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair 
 
     // ---- the head: chin, jaw angle, cheekbones, eye sockets, the brow ridge, forehead, crown ----
     sk.section('head');
-    hk = (F ? 0.97 : 1.03) * headK * (v3 ? 1.08 : 1);   // (v3: ×1.08 — the sheet's head is bigger)   // (smaller: 2026-11-23, "the head is too big")   // (the reference's head is ~40% of the shoulders' width)
+    hk = (F ? 0.97 : 1.03) * headK * (v3 ? 1.08 : 1);   // (v3: ×1.08 — the sheet's head is bigger)
+    if (WOLF) {   // the werewolf's head: a wolf's — the skull, a long muzzle tapering to a black nose, the lower jaw, tall ears, amber eyes
+        const H = (x, y, z) => sk.at(head, x * hk, y * hk, z * hk), hc = H(0, 0.17, 0.02), dark = new THREE.Color(skin).multiplyScalar(0.62).getStyle(), pale = new THREE.Color(skin).lerp(new THREE.Color('#d8ccb8'), 0.45).getStyle();
+        sk.loft([[0.0, 0.0, 0.05, 0.052], [0.07, -0.01, 0.07, 0.075], [0.13, -0.03, 0.08, 0.085]].map(([y, z, rx, rz]) => ({ c: H(0, y, z), rx: rx * hk, rz: rz * hk, w: y < 0.02 ? [[head, 0.8], [spine, 0.2]] : [[head, 1]], col: skin })), { seg: 8 });   // the throat, up into the skull
+        sk.loft([[-0.095, 0.175, 0.06, 0.07], [-0.05, 0.18, 0.09, 0.098], [0.015, 0.18, 0.1, 0.094], [0.08, 0.165, 0.074, 0.068], [0.14, 0.14, 0.046, 0.05], [0.2, 0.124, 0.036, 0.04], [0.245, 0.118, 0.024, 0.026]]
+            .map(([z, y, rx, rz], i, a) => ({ c: H(0, y, z), rx: rx * hk, rz: rz * hk, w: [[head, 1]], col: i === a.length - 1 ? '#1a1414' : skin })), { seg: 8, axis: 'z', cap: true, capStart: true });
+        sk.loft([[0.0, 0.098, 0.068, 0.03], [0.1, 0.088, 0.044, 0.022], [0.2, 0.078, 0.026, 0.014]].map(([z, y, rx, rz]) => ({ c: H(0, y, z), rx: rx * hk, rz: rz * hk, w: [[head, 1]], col: pale })), { seg: 6, axis: 'z', cap: true });   // the lower jaw
+        for (const sd of [-1, 1]) {
+            const a = H(sd * 0.04, 0.255, -0.02), b = H(sd * 0.085, 0.235, -0.04), c = H(sd * 0.055, 0.25, -0.075), tip = H(sd * 0.085, 0.37, -0.075), P = p => ({ p, w: [[head, 1]] });
+            sk.poly([P(a), P(b), P(tip)], skin, hc); sk.poly([P(b), P(c), P(tip)], dark, hc); sk.poly([P(c), P(a), P(tip)], dark, hc);   // a tall ear
+            const eye = ctx.look?.face?.eyes ?? RACES.werewolf?.eyes ?? '#e8a830', E = (dx, dy) => P(H(sd * (0.056 + dx), 0.19 + dy, 0.088 - dx * 0.9));
+            sk.poly([E(-0.012, 0.0), E(0.0, 0.008), E(0.014, 0.003), E(0.0, -0.006)], eye, hc);   // the eye, slanted
+        }
+    } else {   // (smaller: 2026-11-23, "the head is too big")   // (the reference's head is ~40% of the shoulders' width)
     // the head, hand-placed: the face's centre line, the cheek's front, the cheekbone, the side (the ear), the back's side,
     // the back — big planes: the brow overhanging the eyes, the cheekbones, the jaw's angle, the chin
     // The head (2026-11-23): each ring's points placed by hand at their own heights — the jawline slants from the chin up to
@@ -451,6 +483,12 @@ function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair 
             sk.poly([Ep(A(a)), Ep(tip), Ep(A(c))], back, ec); sk.poly([Ep(a), Ep(tip), Ep(A(a))], back, ec); sk.poly([Ep(c), Ep(A(c)), Ep(tip)], back, ec);
         }
     }
+    }
+    if (WOLF) {   // the tail: thick and bushy, from the base of the spine, hanging back and down
+        sk.section('tail');
+        const T = [[0, 0.03, -0.1, 0.035], [0, 0.0, -0.17, 0.05], [0, -0.08, -0.25, 0.064], [0, -0.2, -0.31, 0.062], [0, -0.33, -0.33, 0.048], [0, -0.44, -0.32, 0.014]];
+        sk.tube(T.map(([x, y, z, r], i) => ({ c: sk.at(hips, x, y, z), r: r * 1.3, rz: r * 1.15, w: [[hips, 1]], col: i >= T.length - 2 ? new THREE.Color(skin).multiplyScalar(0.7).getStyle() : skin })), { seg: 7, mat: 'double' });
+    }
     // ---- the ponytail (2026-12-07, the user: "edit the ponytail on the model — tied to the hair, not a separate thing"): part
     // of the body's own mesh, its points shaped in the layers as the hair's are; its own section, made before the hair's so
     // no saved hair point changes key (the Sculptor counts it as the hair) ----
@@ -513,7 +551,7 @@ function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair 
     // an almond white, the iris (the look's eye colour), a black pupil, a tiny highlight, a dark upper lash line; brows of the
     // hair's colour, thick at the inner end, arching, thinning toward the temple. Each point is projected onto the head as
     // built (the point editor's edits applied), so they sit on the visible face whatever shape it is given.
-    {
+    if (!WOLF) {
         // (the probe: the head's faces only — those with a point on the head bone (2); 2026-11-26, a third of the rays' cost)
         const pg = (() => {
             const g = mesh.geometry, pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, keep = [];

@@ -67,6 +67,10 @@ const SUBJECTS = {
     male_fat: bodyVariant('male_fat', 'Male fat', 'male', 'adult_male', 'base_male'),
     male_kid: bodyVariant('male_kid', 'Male kid', 'male', 'child_male', 'base_male'),
     male_skinny: bodyVariant('male_skinny', 'Male skinny', 'male', 'adult_male', 'base_male'),
+    male_buff: bodyVariant('male_buff', 'Male buffed', 'male', 'adult_male', 'base_male'),
+    female_buff: bodyVariant('female_buff', 'Female buffed', 'female', 'adult_female', 'base_female'),
+    male_werewolf: bodyVariant('male_werewolf', 'Male werewolf', 'male', 'adult_male', 'base_male'),
+    female_werewolf: bodyVariant('female_werewolf', 'Female werewolf', 'female', 'adult_female', 'base_female'),
 };
 // Body clones (2026-12-02, the user: "I'll create fat male, skinny male and so on — I need to clone the human bodies"): a
 // base body cloned is a body shape of its own — a Library entry { id, name, body: { preset, v2, sex } } whose layer (its
@@ -459,7 +463,7 @@ const castIO = id => ({
 });
 let cmpIdx = 1;
 const split = () => !!(editor?.on && editor.showCompare);
-const BODY_REF_ALIAS = { male_elder: 'male', male_elder_fat: 'male', male_elder_skinny: 'male', male_fat: 'male', male_kid: 'male', male_skinny: 'male', female_elder: 'female', female_elder_fat: 'female', female_elder_skinny: 'female', female_fat: 'female', female_kid: 'female', female_skinny: 'female' };
+const BODY_REF_ALIAS = { male_elder: 'male', male_elder_fat: 'male', male_elder_skinny: 'male', male_fat: 'male', male_kid: 'male', male_skinny: 'male', female_elder: 'female', female_elder_fat: 'female', female_elder_skinny: 'female', female_fat: 'female', female_kid: 'female', female_skinny: 'female', male_buff: 'male', male_werewolf: 'male', female_buff: 'female', female_werewolf: 'female' };
 const BODY_TYPES = Object.values(SUBJECTS).filter(S => S.cloneAs?.body && S.look?.().body?.shape).map(S => [S.look().body.shape, S.name.replace(/ \(body\)$/, ''), S.sex]);   /* [layer, name, sex] */
 const editor = EDITABLE.length && !LINEUP ? createPointEditor({ bodyTypes: BODY_TYPES, onDress: i => openDress(i), refAlias: { ...Object.fromEntries(LIBRARY.filter(c => c.base && CLONE_LAYER_OF[c.base]).map(c => [c.id, CLONE_LAYER_OF[c.base]])), ...BODY_REF_ALIAS }, THREE, scene, hairless: HAIRLESS, camera, renderer, bodies: EDITABLE, alts: ALTS,
     dresses: Object.entries(DRESSES).map(([id, d]) => [id, d.label]), dressOf, slotOf: i => `${slots[i].id}:${slots[i].ver}`,
