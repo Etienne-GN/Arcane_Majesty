@@ -428,7 +428,9 @@ body.title-on #minimap { display: none; }
     // A baked world's map has fixed zoom levels (2026-11-21, the user: "static zoom levels, pre-generated — it does not have
     // to render in-game"): the whole map, then ¼ ½ 1 2 px a metre, drawn from the baked ⅛ ½ 1 px/m images; wheel, pinch
     // and − + step between them. A map without baked tiles (a region, an interior) zooms freely.
-    const levels = () => art?.baked ? [fitZoom(), ...[0.25, 0.5, 1, 2].filter(v => v > fitZoom() * 1.3)] : null;
+    // (2026-12-10, the user: "the full map is very zoomed out and the next level too zoomed in") even steps, about 1.6× each,
+    // from the whole map to 2 px a metre — the baked tiles draw at any scale, so the steps need no levels of their own.
+    const levels = () => { if (!art?.baked) return null; const f = fitZoom(), n = Math.max(1, Math.round(Math.log(2 / f) / Math.log(1.6))), r = Math.pow(2 / f, 1 / n); return Array.from({ length: n + 1 }, (_, i) => f * r ** i); };
     function zoomStep(d) {
         const L = levels(); view.zoom ||= fitZoom();
         if (!L) { view.zoom = Math.max(fitZoom() * 0.8, Math.min(maxZoom(), view.zoom * (d > 0 ? 1.6 : 1 / 1.6))); return; }
