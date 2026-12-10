@@ -71,6 +71,7 @@ function riverThroughGorge(pts) {
     return i < 0 ? pts : [...pts.slice(0, i + 1), [1150, -2086], ...pts.slice(i + 1)];
 }
 const landTmp = new THREE.Color();
+const roadTmp = new THREE.Color();   /* (the ground a dirt road crosses: groundColor) */
 const RIDGE = feat('ranges', /Summit/).world, FIREMT = feat('ranges', /Fire Gate/).world, RIVER = smoothCourse(riverThroughGorge(feat('rivers', /gorge/).world));
 // The river's distance, fast: its segments bucketed in 64 m cells (it is hundreds of points once smoothed).
 const RIV_GRID = new Map(), RIV_CELL = 64, RIV_REACH = 260;
@@ -705,12 +706,18 @@ export function createEldoriaWorld({ quality } = {}) {
         },
         chart: { pxPerM: 0.04, tileM: 4, detail: true, baked: 'eldoria', biomeLabels: biomeLabels(stamps), groundAt: (x, z) => (roadDist(x, z) < 6 ? 'road' : null) },
         clearAt: (x, z) => roadDist(x, z) < 5 || Math.hypot(x - RELIQUARY.x, z - RELIQUARY.z) < 13 || (() => { const L = lakeInfo(x, z); return (L.beach > 0.3 && L.inside > -45) || (L.marsh > 0.4 && L.inside > -120 && fbm(x * 0.05, z * 0.05, 2) > 0.45); })() || Math.hypot(x - GLADE.x, z - GLADE.z) < 70 || riverDist(x, z) < 9 || (() => { const r = nearestRiver(riverProfiles(landHeight), x, z, 24); return !!r && r.d < r.w + 4; })() || polyDist(RIFT, x, z) < 34 || Math.hypot(x - OGATE.x, z - OGATE.z) < 26,   // (nothing grows in the Rift, nor on the Gate's pad)
-        groundColor: (x, z, h, col) => {
+        groundColor: function gc(x, z, h, col, noRoad) {
             if (h < WATER + 1.6 && h > WATER - 0.6) { const L = lakeInfo(x, z); if (L.marsh > 0.1 && L.inside > -220 && L.inside < 140) { const n = fbm(x * 0.09, z * 0.09, 2); col.set(n > 0.56 ? '#3e5a2a' : n > 0.44 ? '#4a5a30' : '#4a4630'); return true; } }   // the marsh: mud, rushes, sedge
             if (h < WATER + 0.8) return false;
-            if (roadDist(x, z) < 3.2) {   // the roads: cobbled near the towns, dirt beyond
+            if (!noRoad && roadDist(x, z) < 3.2) {   // the roads: cobbled near the towns, dirt beyond
                 if (cobbleAt(x, z)) { const n = (Math.floor(x * 1.4) + Math.floor(z * 1.4)) & 1; col.set(n ? '#8a8680' : '#7a766e'); return true; }
-                col.set('#8a7454'); return true;
+                // dirt: the usual brown — but where the land round it is as light (the Red Canyons' sand, dry plains) a darker
+                // packed earth, so the road always reads (2026-12-09, the user: "make the road different on the dirt"); its edges a
+                // little darker still, a worn verge
+                const g = gc(x, z, h, roadTmp, true) ? roadTmp : (() => { const b = biomeAt(x, z); return roadTmp.copy(b.gA).lerp(b.gB, 0.5); })(), lum = c => 0.3 * c.r + 0.59 * c.g + 0.11 * c.b;   // (the ground the road crosses, as drawn)
+                col.set('#8a7454'); if (Math.abs(lum(col) - lum(g)) < 0.12) col.set(lum(g) > lum(col) ? '#4e4034' : '#b09670');
+                if (roadDist(x, z) > 2.4) col.multiplyScalar(0.86);
+                return true;
             }
             { const f = fieldAt(x, z); if (f) { const c = FIELD_COLOURS[f.f.kind]; col.set(c[f.row & 1]); return true; } }   // the farms' fields, in rows
             { const L = lakeInfo(x, z); if (L.inside > -260) {   // round the great lake: its beach, its marsh
