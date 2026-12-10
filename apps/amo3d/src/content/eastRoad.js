@@ -104,7 +104,7 @@ export function createEastRoad({ quality }) {
         list.forEach((t, i) => {
             m4.compose(v.set(t.x, heightAt(t.x, t.z) - 0.1, t.z), q.setFromAxisAngle(Y, t.rot), s.setScalar(t.s));
             trunks.setMatrixAt(i, m4);
-            if (crowns) { crowns.setMatrixAt(i, m4); crowns.setColorAt(i, kind === 'pine' ? col.setHSL(0.36, 0.25, 0.22 + t.tint * 0.06) : kind === 'birch' ? col.setHSL(0.14, 0.45, 0.5) : col.setHSL(0.22, 0.3, 0.3)); }
+            if (crowns) { crowns.setMatrixAt(i, m4); crowns.setColorAt(i, kind === 'pine' ? col.setHSL(0.36, 0.25, 0.22 + t.tint * 0.06) : kind === 'birch' ? col.setHSL(0.25 + t.tint * 0.03, 0.4, 0.4) : col.setHSL(0.25 + t.tint * 0.04, 0.32, 0.29)); }
             add({ x: t.x, z: t.z, r: K[kind].r * t.s, kind: 'wall' }, 5);
         });
         for (const im of [trunks, crowns]) if (im) { im.castShadow = im.receiveShadow = true; im.userData.tree = true; scene.add(im); }   /* (tree: 96 m blocks, near / far by block — stream.js treeLod) */

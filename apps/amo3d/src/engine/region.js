@@ -219,7 +219,7 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
     const crownColor = (t) => {
         const c = def.trees?.colors?.[t.kind];
         if (c) return col.set(c).offsetHSL(0, 0, (t.tint - 0.5) * 0.08);
-        return t.kind === 'pine' ? col.setHSL(0.33, 0.4, 0.18 + t.tint * 0.06) : t.kind === 'birch' ? col.setHSL(0.18, 0.5, 0.4) : col.setHSL(0.25 + t.tint * 0.05, 0.45, 0.25);
+        return t.kind === 'pine' ? col.setHSL(0.33, 0.4, 0.18 + t.tint * 0.06) : t.kind === 'birch' ? col.setHSL(0.25 + t.tint * 0.03, 0.42, 0.38) : col.setHSL(0.25 + t.tint * 0.05, 0.45, 0.25);
     };
     for (const kind of Object.keys(K)) {
         const list = trees.filter(t => t.kind === kind);

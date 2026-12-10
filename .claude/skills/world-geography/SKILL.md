@@ -36,6 +36,12 @@ Coordinates: x east, z south (north is −z); metres; 1 DB unit = 5.5 m; world ~
   the glade's `out` mask) **and** the place's own terrain notched (see passes).
 - The open world has **no slope limit**: the player walks up anything. Gate with colliders, not slopes.
 
+- **Nature is coherent; no hard biome edges** (user, 2026-12-10: "a straight line where the trees suddenly stop and snow
+  makes no sense"). Ground: `naturalGround()` / `naturalLines()` in stream.js — the biome's grass → rock (~92 m) → snow
+  (~128 m), heights wandering ±20–40 m, steep faces bare; any landform that paints its own ground blends into it with
+  a ragged weight (never a distance or height cut-off). Trees: chosen tree by tree (`biomeAt().mix`, weights sharpened),
+  thinning over 16 m below a tree line that follows the rock line; none on painted snow/bare rock (frost pines
+  excepted). One season: summer greens, no orange/autumn trees in a green land; each region keeps its biome.
 - **No right angles, ever.** No rectangular valleys, plateaus or pits. Place footprints are rounded, wobbling
   superellipses (`round`, `wobble` on the stamp; squarer only for a walled city); outlines and blends follow
   `edgeDist`, never a rect.

@@ -1,5 +1,5 @@
 // Outdoor map: a procedural Eldoria glade — noise terrain, lake, mixed forest (oak, birch,
-// autumn maple, pine), standing stones, Eldrin's Tower in its vale across the lake (eldrin.js),
+// maple, pine), standing stones, Eldrin's Tower in its vale across the lake (eldrin.js),
 // a fenced pen, deer, and a mountain rim.
 // Colliders: 'wall' blocks everything, 'hop' blocks walking but a hop clears it
 // (the vocabulary of amo's movementRules.hopLanding).
@@ -278,8 +278,8 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
             crowns.setMatrixAt(i, m4);
             if (t.kind === 'pine') col.setHSL(0.33 + t.tint * 0.04, 0.45, 0.2 + t.tint * 0.08);
             else if (t.kind === 'oak') col.setHSL(0.24 + t.tint * 0.07, 0.55, 0.3 + t.tint * 0.1);
-            else if (t.kind === 'birch') col.setHSL(0.19 + t.tint * 0.04, 0.6, 0.42 + t.tint * 0.08);
-            else col.setHSL(0.02 + t.tint * 0.08, 0.78, 0.42 + t.tint * 0.08);   // autumn maple
+            else if (t.kind === 'birch') col.setHSL(0.24 + t.tint * 0.03, 0.5, 0.38 + t.tint * 0.06);
+            else col.setHSL(0.29 + t.tint * 0.04, 0.5, 0.27 + t.tint * 0.07);   // maple, in its summer green (2026-12-10, the user: no orange trees in a green forest — one season, each land its own)
             crowns.setColorAt(i, col);
             addCollider({ x: t.x, z: t.z, r: g.r * t.s, kind: 'wall' }, (5.5 + g.lift) * t.s);
         });

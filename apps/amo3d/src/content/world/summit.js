@@ -177,8 +177,15 @@ export function summitLand(h, x, z, dW) {
 }
 
 // The massif's colours: snow on the heights (not on the cliffs), grey-violet rock, scree lower down, the road.
-export function summitColor(x, z, h, steep, col) {
-    if (!nearSummit(x, z) || hornsAt(x, z) < 15) return false;
+export function summitColor(x, z, h, steep, col, base = null) {   // (base(col): the land round it — 2026-12-10: the massif's colours fade into it, no line where its horns rise)
+    if (!nearSummit(x, z)) return false;
+    const hz = hornsAt(x, z), k = Math.min(1, Math.max(0, (hz - 4 + (fbm(x * 0.02 - 6, z * 0.02 + 3, 2) - 0.5) * 16) / 30));
+    if (k <= 0 || (!base && hz < 15)) return false;
+    if (!summitPaint(x, z, h, steep, col)) return false;
+    if (k < 1 && base) { const c = col.clone(); base(col); col.lerp(c, k * k * (3 - 2 * k)); }
+    return true;
+}
+function summitPaint(x, z, h, steep, col) {
     const t = nearTrail(x, z, 6); if (t && t.d < TRAIL_HALF + 0.4) { col.set(t.h > 215 + fbm(x * 0.05, z * 0.05, 2) * 40 ? '#c8ccd2' : '#8a8274'); return true; }   /* (high up: trodden snow) */
     const n = fbm(x * 0.03, z * 0.03, 2), sl = steep();
     if (h > 240 + n * 70 && sl < 2.4) { col.set(sl > 1.6 ? '#cfd3da' : '#e6eaee'); return true; }   // snow-clad above ~250 m, as the horn behind the Citadel (only the sheerest faces bare)

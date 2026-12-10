@@ -68,6 +68,23 @@ const SMALL_I = LITE ? 80 : 140;   /* scattered small things (rocks, bushes, flo
 const SMALL_M = LITE ? 120 : 170;   // small static props (bounding radius < 1.6 m) are drawn only this close   // a lazy place is built when you come this near its footprint
 const inRect = (st, x, z, m = 0) => x >= st.X0 - m && x <= st.X1 + m && z >= st.Z0 - m && z <= st.Z1 + m;
 const sm = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+// Natural ground (2026-12-10, the user: "no straight line where the trees suddenly stop and snow — a world coherent with
+// nature"): the land's grass gives way to bare rock, then to snow, over wide ragged bands whose heights wander from slope
+// to slope (never a contour line); steep faces bare, snow only where it can lie. lines(x, z) is shared with the trees, so
+// a forest thins out and stops below the rock, never on it.
+const NG_SNOW = new THREE.Color('#e8ecf0'), NG_ROCK = new THREE.Color('#77726b');
+export function naturalLines(x, z) {
+    const big = fbm(x * 0.004 + 7, z * 0.004 - 3, 2) - 0.5, fine = fbm(x * 0.07 + 1, z * 0.07 + 2, 2) - 0.5;
+    return { rock: 92 + big * 36 + fine * 10, snow: 128 + big * 40 + fine * 14 };   // (mountain heights: a forest plateau at 50 m stays a forest — it was rock from 40 m, snow from 62)
+}
+export function naturalGround(b, x, z, h, slope, col, L = naturalLines(x, z)) {
+    if (b) col.copy(b.gA).lerp(b.gB, fbm(x * 0.02, z * 0.02, 2)); else col.setRGB(0.36, 0.52, 0.25);
+    const r = Math.max(sm(L.rock - 10, L.rock + 8, h), sm(0.6, 0.95, slope));
+    if (r > 0) col.lerp(b ? b.rock : NG_ROCK, r);
+    const sn = sm(L.snow - 7, L.snow + 8, h) * (1 - sm(0.9, 1.4, slope));
+    if (sn > 0) col.lerp(NG_SNOW, sn);
+    return col;
+}
 // A stamp's paths [[ax, az, bx, bz, halfWidth]] (local): a trail cut through an old map's border, from a (inside) out
 // to b (in the blend ring), its floor running straight from the place's ground at a to the land's at b.
 function cutPaths(st, worldH, x, z, h) {
@@ -497,10 +514,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             const nz = fbm((x0 + i * step) * 0.02, (z0 + j * step) * 0.02, 2);
             if (groundColor && groundColor(x0 + i * step, z0 + j * step, h, col)) { /* painted by the world */ }
             else if (h < WATER + 0.8) col.copy(cSand);
-            else if (h > 62 + nz * 10) col.copy(cSnow);
-            else if (slope > 0.75 || h > 40 + nz * 8) col.copy(biomeAt ? biomeAt(x0 + i * step, z0 + j * step).rock : cRock);
-            else if (biomeAt) { const b = biomeAt(x0 + i * step, z0 + j * step); col.copy(b.gA).lerp(b.gB, nz); }   // the land's biome (a place's, spreading and blending)
-            else col.copy(cGrassA).lerp(cGrassB, nz);
+            else naturalGround(biomeAt ? biomeAt(x0 + i * step, z0 + j * step) : null, x0 + i * step, z0 + j * step, h, slope, col);   // the land's biome (a place's, spreading and blending), rock and snow above it in ragged bands
             const xw = x0 + i * step, zw = z0 + j * step;
             for (const st of stamps) {   // near a place: its own ground's colours, faded out over ~30 m (no clean line where it was set in)
                 if (!st.edgeCol || !inRect(st, xw, zw, 34)) continue;
@@ -544,22 +558,34 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         const rng = mulberry32(seed + t.tx * 7919 + t.tz * 104729);
         const x0 = t.tx * TILE - half, z0 = t.tz * TILE - half;
         const byKind = Object.fromEntries(KIND_ORDER.map(k => [k, []]));
-        const B = biomeAt ? biomeAt(x0 + TILE / 2, z0 + TILE / 2) : null;   // the tile's biome: how many trees, which kinds, their colours
-        // (2026-12-06) a biome may grow denser woods (density up to 2.4, fewer clearings), trees higher up (its tree line:
-        // the snowy highlands' pines) and its own kinds (palms and bananas on the isles, cacti in the desert)
-        const tries = Math.round(220 * Math.min(2.4, B ? B.density : 1)), kinds = B ? B.kinds : { pine: 0.4, broad: 0.6 };
-        const treeLine = B?.treeLine ?? 38, clearing = B?.clearing ?? 0.5, alpine = !(kinds.palm || kinds.banana || kinds.cactus || kinds.bush);
-        const pick = (h, r) => { if (alpine && h > 18 && r < 0.6) return kinds.dead > 0.3 && r < kinds.dead ? 'dead' : 'pine'; let acc = 0; for (const k of KIND_ORDER) { acc += kinds[k] ?? 0; if (r < acc) return k; } return 'broad'; };
+        const B = biomeAt ? biomeAt(x0 + TILE / 2, z0 + TILE / 2) : null;   // the tile's biome (its trunks' colours)
+        // (2026-12-10, the user: "no straight line where the trees suddenly stop"; "a lush green forest with orange trees feels
+        // weird") each tree asks the land where it stands, not the tile: how dense the woods are there, and which land's tree
+        // it is — one of the biomes mixed there, by weight, so two forests interleave over a wide band and each keeps its own
+        // kinds and colours. Below the rock they thin out (the same ragged lines as the ground), never one height for all;
+        // high up only pines, smaller; none where the ground is painted snow or bare rock.
+        const MAXD = 2.4, tries = Math.round(220 * MAXD);
+        const pickIn = (Bk, h, r) => { const kinds = Bk?.vegetation?.kinds ?? { pine: 0.4, broad: 0.6 }, alpine = !(kinds.palm || kinds.banana || kinds.cactus || kinds.bush);
+            if (alpine && h > 18 && r < 0.6) return (kinds.dead ?? 0) > 0.3 && r < kinds.dead ? 'dead' : 'pine';
+            let acc = 0, sum = 0; for (const k of KIND_ORDER) sum += kinds[k] ?? 0; for (const k of KIND_ORDER) { acc += (kinds[k] ?? 0) / (sum || 1); if (r < acc) return k; } return 'broad'; };
+        const tcol = new THREE.Color();
         for (let i = 0; i < tries; i++) {
-            const x = x0 + rng() * TILE, z = z0 + rng() * TILE, h = heightAt(x, z);
-            if (h < WATER + 1 || h > treeLine) continue;
-            if (fbm(x * 0.012 + 3, z * 0.012 + 9, 3) < clearing) continue;   // woods and clearings
-            if (B?.biome?.vegetation?.slopeMax && Math.abs(heightAt(x + 2, z) - h) + Math.abs(heightAt(x, z + 2) - h) > B.biome.vegetation.slopeMax) continue;   // (no trees on the canyons' walls)
+            const x = x0 + rng() * TILE, z = z0 + rng() * TILE, b = biomeAt ? biomeAt(x, z) : null;
+            if (rng() * MAXD > Math.min(MAXD, b ? b.density : 1)) continue;
+            const h = heightAt(x, z);
+            if (h < WATER + 1) continue;
+            const L = naturalLines(x, z), top = (b?.treeLine ?? 86) + (L.rock - 92), up = h - top;   // (the tree line wanders as the rock line does)
+            if (up > 0 || (up > -16 && rng() < (up + 16) / 16)) continue;   // thinning out over 16 m below it
+            if (fbm(x * 0.012 + 3, z * 0.012 + 9, 3) < (b?.clearing ?? 0.5)) continue;   // woods and clearings
+            let Bk = b?.biome ?? null; if (b?.mix) { let r = rng(); for (const [B2, w] of b.mix) { Bk = B2; if ((r -= w) <= 0) break; } }
+            if (Bk?.vegetation?.slopeMax && Math.abs(heightAt(x + 2, z) - h) + Math.abs(heightAt(x, z + 2) - h) > Bk.vegetation.slopeMax) continue;   // (no trees on the canyons' walls)
             if (clearAt && clearAt(x, z)) continue;   // roads, a town's ground
             if (stamped(x, z, 1)) continue;   // a stamped place brings its own (the land's forest runs right up to its edge)
             if (nearForest(x, z)) continue;   // (round a place's forest the ring below plants instead)
-            const kind = pick(h, rng());
-            byKind[kind].push({ x, z, h, s: 0.8 + rng() * 0.6, r: rng() * 6.28, tint: rng() });
+            if (groundColor && groundColor(x, z, h, tcol)) { const hsl = tcol.getHSL({}); if ((hsl.s < 0.16 && hsl.l > 0.62 && top < 80) || (hsl.s < 0.12 && hsl.l > 0.33 && rng() < 0.85)) continue; }   // painted snow (but the frosted pines of a snow land) or bare rock (not the ash lands' dark ground: their dead trees stand)
+            const high = up > -8, kind = high ? (rng() < 0.85 ? 'pine' : 'dead') : pickIn(Bk, h, rng());
+            const tc = Bk?.vegetation?.colors?.[kind] ?? null;
+            byKind[kind].push({ x, z, h, s: (0.8 + rng() * 0.6) * (high ? 0.7 : 1), r: rng() * 6.28, tint: rng(), tc });
             (t.treePts ??= []).push([x, z, kind === 'pine' || kind === 'dead' || kind === 'cactus']);   // (the minimap draws them)
         }
         // a place's forest carries on past its edge: within 40 m, the land's trees as dense as the place's own there, thinning out
@@ -571,7 +597,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
                 if (d < 1 || d > 40) continue;
                 const q = st.edgeTrees[((Math.round((Math.atan2(z - st.cz, x - st.cx) + Math.PI) / (Math.PI * 2) * 72) % 72) + 72) % 72];
                 if (!q || r > q.dens * aTry * (1 - sm(0, 40, d + (fbm(x * 0.05, z * 0.05, 2) - 0.5) * 16))) continue;
-                const h = heightAt(x, z); if (h < WATER + 1 || h > 38 || (clearAt && clearAt(x, z)) || stamped(x, z, 1)) continue;
+                const h = heightAt(x, z); if (h < WATER + 1 || h > naturalLines(x, z).rock - 2 - rng() * 14 || (clearAt && clearAt(x, z)) || stamped(x, z, 1)) continue;
                 const k2 = rng(), kind = k2 < q.kinds.pine ? 'pine' : k2 < q.kinds.pine + q.kinds.birch ? 'birch' : 'broad';
                 byKind[kind].push({ x, z, h, s: 0.8 + rng() * 0.6, r: rng() * 6.28, tint: rng() });
                 (t.treePts ??= []).push([x, z, kind === 'pine']);
@@ -584,8 +610,8 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
                 const im = new THREE.InstancedMesh(CHEAP[g], flat(0xffffff), list.length);
                 list.forEach(([tr, kind], i) => {
                     q.setFromAxisAngle(Y, tr.r); m4.compose(v.set(tr.x, tr.h - 0.1, tr.z), q, sc.setScalar(tr.s * (kind === 'dead' || kind === 'cactus' ? 0.7 : kind === 'banana' ? 0.6 : 1))); im.setMatrixAt(i, m4);
-                    const tc = B?.colors?.[kind];
-                    im.setColorAt(i, kind === 'dead' ? col.setHex(0x4a4038) : kind === 'cactus' ? col.setHex(0x4e7a3a) : tc ? col.set(tc) : kind === 'pine' ? col.setHSL(0.33, 0.4, 0.18 + tr.tint * 0.06) : kind === 'birch' ? col.setHSL(0.2, 0.5, 0.36) : col.setHSL(0.25 + tr.tint * 0.05, 0.45, 0.25));
+                    const tc = tr.tc;
+                    im.setColorAt(i, kind === 'dead' ? col.setHex(0x4a4038) : kind === 'cactus' ? col.setHex(0x4e7a3a) : tc ? col.set(tc) : kind === 'pine' ? col.setHSL(0.33, 0.4, 0.18 + tr.tint * 0.06) : kind === 'birch' ? col.setHSL(0.25, 0.42, 0.38) : col.setHSL(0.25 + tr.tint * 0.05, 0.45, 0.25));
                     t.colliders.push({ x: tr.x, z: tr.z, r: K[kind].r * tr.s, kind: 'wall', y0: tr.h - 0.5, y1: tr.h + 5 * tr.s, tree: true });
                 });
                 im.userData.dynamic = true; scene.add(im); t.trees.push(im);
@@ -597,11 +623,10 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             const Kd = K[kind], noCrown = !Kd.crown.attributes.position;
             const loTrunk = LO_TRUNK[kind] && (TREE_DETAIL === 0 || (TREE_DETAIL === 1 && mid)), crownGeo = TREE_DETAIL === 0 ? (mid ? LO[kind] : MID[kind]) ?? Kd.crown : mid && MID[kind] ? MID[kind] : Kd.crown;
             const trunks = cheap && !noCrown ? null : new THREE.InstancedMesh(loTrunk ? LO_TRUNK[kind] : Kd.trunk, flat(B?.trunk?.[kind] ?? Kd.trunkColor), list.length), crowns = noCrown ? null : new THREE.InstancedMesh(crownGeo, flat(0xffffff), list.length);
-            const tint = B?.colors?.[kind] ? new THREE.Color(B.colors[kind]) : null;
             list.forEach((tr, i) => {
                 q.setFromAxisAngle(Y, tr.r); m4.compose(v.set(tr.x, tr.h - 0.1, tr.z), q, sc.setScalar(tr.s));
                 trunks?.setMatrixAt(i, m4); crowns?.setMatrixAt(i, m4);
-                if (crowns) crowns.setColorAt(i, tint ? col.copy(tint).offsetHSL(0, 0, (tr.tint - 0.5) * 0.06) : kind === 'pine' ? col.setHSL(0.33, 0.4, 0.18 + tr.tint * 0.06) : kind === 'birch' ? col.setHSL(0.2 + tr.tint * 0.04, 0.5, 0.36) : col.setHSL(0.25 + tr.tint * 0.05, 0.45, 0.25));
+                if (crowns) crowns.setColorAt(i, tr.tc ? col.set(tr.tc).offsetHSL(0, 0, (tr.tint - 0.5) * 0.06) : kind === 'pine' ? col.setHSL(0.33, 0.4, 0.18 + tr.tint * 0.06) : kind === 'birch' ? col.setHSL(0.25 + tr.tint * 0.03, 0.42, 0.38) : col.setHSL(0.25 + tr.tint * 0.05, 0.45, 0.25));
                 if (kind !== 'bush') t.colliders.push({ x: tr.x, z: tr.z, r: Kd.r * tr.s, kind: 'wall', y0: tr.h - 0.5, y1: tr.h + 5 * tr.s, tree: true });   /* (you walk through a shrub) */
             });
             for (const im of [trunks, crowns]) { if (!im) continue; im.castShadow = !cheap; im.receiveShadow = !cheap; im.userData.dynamic = true; scene.add(im); t.trees.push(im); }
@@ -841,7 +866,8 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     // the world's places and every stamped place's own, moved into world coordinates.
     if (chart) {
         const landmarks = [];   // (each place's own join when it is built; the world's places are mapInfo.places)
-        map.mapInfo = { half, water: WATER, snowH: 62, rockH: 40, ...chart, landmarks, stamps, places: places.map(p => ({ x: p.x, z: p.z, name: p.name })), biomeAt };
+        map.groundColor = groundColor;   /* (checks) */
+        map.mapInfo = { half, water: WATER, snowH: 128, rockH: 92, ...chart, landmarks, stamps, places: places.map(p => ({ x: p.x, z: p.z, name: p.name })), biomeAt };
     }
     // The townsfolk of every stamped place, as one town (main.js talks to map.town.nearestPerson).
     const personProxy = (st, p) => new Proxy(p, { get(t, k) { if (k === 'pos') return t.pos.clone().add(st.off); const v = Reflect.get(t, k); return typeof v === 'function' ? v.bind(t) : v; } });
