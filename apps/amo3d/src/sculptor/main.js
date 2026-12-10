@@ -301,7 +301,7 @@ const catOf = (id, S) => {
     return S.cloneAs?.cls?.[1] ?? 'Other';
 };
 const byName = (x, y) => x.localeCompare(y, undefined, { numeric: true, sensitivity: 'base' });
-const ALL_SUBJ = Object.entries(SUBJECTS).flatMap(([id, S]) => S.vers.map(ver => ({ v: `${id}:${ver}`, t: `${S.name}${verTag(ver)}`, id, c: catOf(id, S) }))).sort((x, y) => byName(x.c, y.c) || byName(x.t, y.t));
+const ALL_SUBJ = Object.entries(SUBJECTS).flatMap(([id, S]) => S.vers.map(ver => ({ v: `${id}:${ver}`, t: `${S.name}${verTag(ver)}`, id, c: catOf(id, S) }))).sort((x, y) => (y.c === 'Bodies') - (x.c === 'Bodies') || byName(x.c, y.c) || byName(x.t, y.t));   /* (the bodies first: 2026-12-09, the user) */
 const fillSel = (sel, q, cur) => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean), hit = o => words.every(w => o.t.toLowerCase().includes(w) || o.id.includes(w) || o.c.toLowerCase().includes(w));
     const list = ALL_SUBJ.filter(o => o.v === cur || hit(o)), groups = new Map();
