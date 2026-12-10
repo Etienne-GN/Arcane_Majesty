@@ -383,6 +383,7 @@ const world = createMapManager({
             map._animals = true;
             for (const st of map.stamps) if (st.built && ANIMALS[st.id]) populate(st.map, st.group, ANIMALS[st.id], dailyRng);
             map.refreshLife?.();
+            map.warmOne = o => { const n = renderer.info.programs?.length ?? 0; renderer.compile(o, camera, map.scene); return (renderer.info.programs?.length ?? 0) - n; };   // (one piece's shader, compiled now: engine/stream.js spreads a place's over its build steps)
             map.warmStamp = g => {   // (hidden pieces too — small props, far trees, gear: three compiles only what is visible, and those compiled on their first draw, a hitch each; 2026-12-10)
                 const hid = []; g.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true; } });
                 try { return renderer.compileAsync?.(g, camera, map.scene); } finally { for (const o of hid) o.visible = false; }

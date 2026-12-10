@@ -18,7 +18,7 @@ const browser = process.env.HL_BROWSER ?? ['google-chrome', 'chromium', 'chromiu
 if (!browser) { console.error('No Chrome or Chromium found (set HL_BROWSER)'); process.exit(1); }
 const chrome = spawn(browser, [
     '--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,
-    `--window-size=${W},${H}`, '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
+    `--window-size=${W},${H}`, ...(process.env.HL_GPU === '1' ? ['--use-angle=vulkan', '--enable-features=Vulkan', '--enable-gpu', '--enable-gpu-rasterization'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist',   // (HL_GPU=1: the real graphics card — frame times like a player's)
     'about:blank',
 ], { stdio: 'ignore', detached: true });   // (its own process group: killed whole, renderers and GPU process too)
 // Chrome never outlives this script (2026-11-28, the user: stray headless Chromes left spinning — a run that threw
@@ -79,4 +79,4 @@ for (const [op, arg] of script) {
 }
 ws.close();
 reap();
-process.exit(0);
+process.stdout.write('', () => process.exit(0));   // (after stdout is flushed: a long result piped out was cut at 64 KB)

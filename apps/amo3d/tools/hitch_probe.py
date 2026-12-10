@@ -35,8 +35,9 @@ return JSON.stringify({id:st.id,frames:fr.length,secs:+T.toFixed(1),median:+med.
     steps += [['eval', js]]
 r = subprocess.run(['node', 'tools/headless.mjs', out, json.dumps(steps)], cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                    env={**os.environ, 'HL_MAX_MS': str(int(opt.get('--max', 900000)))}, capture_output=True, text=True)
+open(os.path.join(out, 'raw.txt'), 'w').write(r.stdout + r.stderr)
 res = []
-for line in (r.stdout + r.stderr).splitlines():
+for line in (r.stdout + r.stderr).split("\n"):
     if line.startswith('[eval] "{'):
         res.append(json.loads(json.loads(line[7:])))
     elif 'error' in line.lower() and 'favicon' not in line: print(line[:300])

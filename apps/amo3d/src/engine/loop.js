@@ -10,8 +10,9 @@ export function startLoop({ renderer, tick, render }) {
         const H = globalThis.__hitch;
         if (!H?.on) { tick(Math.max(0, Math.min(timer.getDelta(), 0.05))); render(); return; }   // the first delta can be negative
         // the hitch recorder (tools/hitch_probe.mjs): each frame's tick and render, what streamed in, shaders and buffers new
+        if (!H.wrapped) { H.wrapped = true; for (const fn of ['render', 'compile']) { const f0 = renderer[fn].bind(renderer); renderer[fn] = (...a) => { const n = renderer.info.programs?.length ?? 0, r = f0(...a); const d = (renderer.info.programs?.length ?? 0) - n; if (d && H.inTick) H.ev.push(['progsrc', fn + '+' + d, (new Error().stack ?? '').split('\n').slice(2, 6).map(l => l.trim().replace(/^at /, '').replace(/https?:\/\/[^/]+\/src\//, '').replace(/\?t=\d+/, '')).join(' < ')]); return r; }; } }
         const t0 = performance.now(), gap = t0 - (H.last ?? t0);
-        tick(Math.max(0, Math.min(timer.getDelta(), 0.05)));
+        H.inTick = true; tick(Math.max(0, Math.min(timer.getDelta(), 0.05))); H.inTick = false;
         const t1 = performance.now(); render(); const t2 = performance.now(), inf = renderer.info;
         const pr = inf.programs?.length ?? 0, ge = inf.memory.geometries, tx = inf.memory.textures;
         H.frames.push({ f: H.n = (H.n ?? 0) + 1, gap: Math.round(gap), tick: +(t1 - t0).toFixed(1), render: +(t2 - t1).toFixed(1), prog: pr - (H.pr ?? pr), geo: ge - (H.ge ?? ge), tex: tx - (H.tx ?? tx), calls: inf.render.calls, ev: H.ev.splice(0) });

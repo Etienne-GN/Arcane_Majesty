@@ -294,7 +294,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     // A lazy place with steps (region.js buildRegionSteps): built a few ms a frame, then integrated (2026-12-06: old
     // Ravenspire built in one frame took ~1.6 s on a PC, seconds on a phone).
     function buildStep(st) {
-        const t0 = performance.now();
+        const t0 = performance.now(); st.stepped = true;
         st.iter ??= (function* () { if (!st.map && st.steps) st.map = yield* st.steps(); return yield* integrateSteps(st); })();   /* (no steps: integrateSteps makes it, then joins it a step at a time) */
         setLevelContext(levelAt ? (x, z) => levelAt(x + st.ox, z + st.oz) : null);
         try { for (;;) { const t1 = performance.now(), r = st.iter.next(), dt = performance.now() - t1; st.stepN = (st.stepN ?? 0) + 1; if (dt > 30) hev('slow', st.id, Math.round(dt), st.lastLabel ?? 'start'); st.lastLabel = r.value; if (dt > (st.stepMax?.[1] ?? 0)) st.stepMax = [st.stepN, Math.round(dt)]; if (r.done) { st.iter = null; warm(st); break; } if (performance.now() - t0 > STEP_MS) break; } }
@@ -421,6 +421,11 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         for (const s2 of st.map.stations ?? []) if (s2.pos) map.stations.push({ ...s2, pos: s2.pos.clone().add(new THREE.Vector3(st.ox, st.oy, st.oz)) });
         for (const [k, sp] of Object.entries(st.map.spawns ?? {})) map.spawns[`${st.id}:${k}`] = { ...sp, x: sp.x + st.ox, z: sp.z + st.oz };
         if (map.mapInfo) map.mapInfo.landmarks.push(...(st.map.mapInfo?.landmarks ?? []).map(l => ({ ...l, x: l.x + st.ox, z: l.z + st.oz })));
+        // its shaders, one new program a step, while it is still hidden (2026-12-10: compiled all at once when it showed —
+        // 11 to 26 programs in one frame, ~150 ms on a PC's graphics card, worse on a phone)
+        if (map.warmOne) { const seen = new Set(), objs = [];
+            st.group.traverse(o => { if (!(o.isMesh || o.isPoints || o.isLine) || !o.material) return; const key = [].concat(o.material).map(m => m.uuid).join() + (o.isInstancedMesh ? 'I' : '') + (o.isSkinnedMesh ? 'S' : '') + (o.receiveShadow ? 'R' : ''); if (!seen.has(key)) { seen.add(key); objs.push(o); } });
+            for (const o of objs) { const v = o.visible; o.visible = true; let n = 0; try { n = map.warmOne(o); } finally { o.visible = v; } if (n) yield 'shader'; } }
         { const still = []; st.group.traverse(o => { if (!(o.isInstancedMesh || o.userData.merged || o.name === 'baked' || o.userData.ground)) return; for (let p = o; p && p !== st.group; p = p.parent) if (p.userData.dynamic) return; still.push(o); }); for (const o of still) freeze(o); }   // (what never moves: merged pieces, ground, forests and rocks)
         st.built = true;
         st.map.scene = st.group;   // anything added to the place later (a chapter's actors) joins it in the world
@@ -433,6 +438,10 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         st.onBuilt?.(st.map);
         map.onStampBuilt?.(st);
         st.buildMs = Math.round(performance.now() - t0);
+        // its pieces handed to the screen a few a frame the first time it shows (2026-12-10: hundreds of buffers uploaded to
+        // the graphics card in one frame — most of a place's first-frame hitch): held aside till then, back in order of size
+        if (st.stepped) { const sz = o => { let b = 0; o.traverse(m => { const g2 = m.geometry; if (!g2) return; for (const a2 of Object.values(g2.attributes)) b += a2.array.byteLength; if (g2.index) b += g2.index.array.byteLength; }); return b; };
+            st.hold = st.group.children.map(c => [c, sz(c)]); st.holdAt = st.hold.map(([c], i) => i); for (const [c] of st.hold) st.group.remove(c); }
         st.group.visible = true;
         hev('built', st.id, st.buildMs);
         return st;
@@ -838,6 +847,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             for (const st of stamps) {   // a stamped place's creatures, while the player is within reach of it
                 if (!st.built) { if (!building && inRect(st, P.x, P.z, BUILD_R)) { building = true; if ((st.steps || st.make) && (!st.map || st.iter)) { buildStep(st); continue; } integrate(st); warm(st); } continue; }   /* its shaders compile in the background while it stays hidden (it is in the fog at this range): a phone froze for seconds compiling old Ravenspire on its first draw */   // a lazy place: built as you come near (one a frame)
                 st.group.visible = !st.warming && (PLACE_R ? Math.hypot(Math.max(st.X0 - P.x, P.x - st.X1, 0), Math.max(st.Z0 - P.z, P.z - st.Z1, 0)) < PLACE_R : inRect(st, P.x, P.z, 450));   // far places are hidden (they are in the fog by then; a phone draws only what is near)
+                if (st.group.visible && st.hold?.length) { let b = 0; while (st.hold.length && (b === 0 || b + st.hold[0][1] < 2.5e6)) { const [c, n] = st.hold.shift(); b += n; st.group.add(c); } if (!st.hold.length) { st.hold = null; st.wasAwake = undefined; } }   /* (its pieces back, ~2.5 MB of buffers a frame) */
                 if (st.group.visible && st.treeLod?.length && (frame + st.treeLod.length) % 10 === 0) for (const e of st.treeLod) { const near = Math.hypot(e.x - P.x, e.z - P.z) - e.r * 0.5 < TREE_NEAR; e.o.visible = near; if (e.far) e.far.visible = !near; }   /* (its forest: near as it is, far a low-poly crown) */
                 if (st.group.visible && st.small?.length && (frame + st.small.length) % 12 === 0) { const R2 = SMALL_M * SMALL_M; for (const e of st.small) e.o.visible = e.r ? Math.hypot(e.x - P.x, e.z - P.z) - e.r * 0.5 < SMALL_I : (e.x - P.x) ** 2 + (e.z - P.z) ** 2 < R2; }   // small things: only near
                 const inside = inRect(st, P.x, P.z, 4);

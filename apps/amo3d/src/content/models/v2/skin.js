@@ -8,6 +8,7 @@ import { LITE } from '../../../engine/lib.js';
 
 // edits (optional): { "x,y,z" (a point's generated position, root-local, 4 decimals): [x, y, z] } — positions moved by hand
 // in Blender (docs/3d/characters/BLENDER.md); every generated point keeps its key so the edits find it again.
+const PK = new WeakMap();   // (a point's key while it stays where it was: skin.js vert)
 export const pointKey = p => `${p.x.toFixed(4)},${p.y.toFixed(4)},${p.z.toFixed(4)}`;
 // share (optional): (p) → an edited position or null — for points with no edit of their own (the female head takes
 // the male's head edits this way: base.js)
@@ -61,11 +62,14 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
     const tmp = new THREE.Color();
     const Ct = v => { const c = C3(v); tmp.copy(c); return c; };   // (as tmp.set(v).clone() did: tmp keeps the last flat colour — a ring coloured round itself caps in it)
     function vert(L, p, w, c, key = null, t = null, p0 = null) {   /* p0: a derived point's position before any edit (its rest — the layers' offsets are measured from it) */   // key: a derived point's own stable key (its position may follow other points' edits)
-        const k = key ?? pointKey(p), q = edits?.[k] ?? share?.(p);
-        if (!pts.has(k)) { const wl = (typeof w === 'function' ? w() : w); let bi = 0, bw = -1; for (const [b, v] of wl) if (v > bw) { bw = v; bi = index.get(b) ?? 0; } pts.set(k, { t: t ?? `${sect}.${calls}.?${pts.size}`, p: (p0 ?? p).clone(), bone: bi, derived: !!key }); }
+        // (2026-12-10: a point is met by ~6 faces — its key kept on it while it stays put, its weights read once: half a villager's build was here)
+        let k = key; if (k == null) { const m = PK.get(p); if (m && m.x === p.x && m.y === p.y && m.z === p.z) k = m.k; else { k = pointKey(p); PK.set(p, { x: p.x, y: p.y, z: p.z, k }); } }
+        const q = edits?.[k] ?? share?.(p);
+        const wl = (typeof w === 'function' ? w() : w);
+        if (!pts.has(k)) { let bi = 0, bw = -1; for (const [b, v] of wl) if (v > bw) { bw = v; bi = index.get(b) ?? 0; } pts.set(k, { t: t ?? `${sect}.${calls}.?${pts.size}`, p: (p0 ?? p).clone(), bone: bi, derived: !!key }); }
         L.key.push(k); if (q) L.pos.push(q[0], q[1], q[2]); else L.pos.push(p.x, p.y, p.z); L.col.push(c.r, c.g, c.b);
         if (c.slot) { anyCloth = true; L.cs.push(c.slot); L.cu.push(c.under.r, c.under.g, c.under.b); } else { L.cs.push(0); L.cu.push(c.r, c.g, c.b); }
-        const ws = (typeof w === 'function' ? w() : w).slice(0, 4), s = ws.reduce((a, [, v]) => a + v, 0) || 1;
+        const ws = wl.slice(0, 4), s = ws.reduce((a, [, v]) => a + v, 0) || 1;
         for (let i = 0; i < 4; i++) { const e = ws[i]; L.si.push(e ? index.get(e[0]) ?? 0 : 0); L.sw.push(e ? e[1] / s : 0); }
     }
     // (2026-11-27, the user: "the horse's legs render inside out in the Sculptor — make sure it is solved everywhere"):
