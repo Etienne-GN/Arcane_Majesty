@@ -74,9 +74,11 @@ export function createOptions({ quality, onQuality, onApply, onFps, onOnline, on
             p.append(seg('Preset', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], custom ? null : preset, v => { preset = v; tw = {}; dirty = true; }));
             p.append(el('div', 'note', custom ? `Custom — based on ${PRESETS[preset].name}. Pick a preset to reset every setting below.` : 'A preset sets everything below; change any one of them to make it your own.'));
             p.append(el('h3', null, 'Detail'));
-            p.append(seg('Resolution', [[0.75, 'Low'], [1, 'Normal'], [1.5, 'Sharp'], [2, 'Sharpest']], cur('pixelRatio'), v => tweak({ pixelRatio: v })));
+            p.append(seg('Resolution', [[0.75, 'Low'], [1, 'Normal'], [1.25, 'Clear'], [1.5, 'Sharp'], [2, 'Sharpest']], (r => r <= 0.85 ? 0.75 : r <= 1.12 ? 1 : r <= 1.37 ? 1.25 : r <= 1.75 ? 1.5 : 2)(+cur('pixelRatio')), v => tweak({ pixelRatio: v })));
             p.append(seg('View distance', [[0.6, 'Short'], [0.8, 'Medium'], [1, 'Far'], [1.3, 'Farthest']], cur('fogFar') <= 0.65 ? 0.6 : cur('fogFar') <= 0.85 ? 0.8 : cur('fogFar') <= 1.05 ? 1 : 1.3, v => tweak({ fogFar: v, ...(v <= 0.6 ? { view: 4, fogCap: 480, placeR: 480 } : v <= 0.8 ? { view: 5, fogCap: 620, placeR: 620 } : { view: 6, fogCap: null, placeR: null }) })));   /* (the land streams as far as the fog lets you see) */
-            p.append(seg('Vegetation', [[0.2, 'Sparse'], [0.4, 'Light'], [0.7, 'Lush'], [1, 'Full']], cur('foliage') <= 0.25 ? 0.2 : cur('foliage') <= 0.5 ? 0.4 : cur('foliage') <= 0.8 ? 0.7 : 1, v => tweak({ foliage: v })));
+            /* (2026-12-10: was "Vegetation" (foliage) — it showed Full on low, yet only thinned the glade's bushes; what low really lowers is the trees' detail) */
+            p.append(seg('Tree detail', [[0, 'Simple'], [1, 'Plain'], [2, 'Detailed']], cur('treeDetail') ?? 2, v => tweak({ treeDetail: v })));
+            p.append(el('div', 'note', 'Every tree stays — the woods keep their look; lower detail draws them with fewer faces.'));
             { const d = cur('decor'), dn = d === true ? 1 : d === false ? 0 : +d; p.append(seg('Flowers & grass', [[0, 'None'], [0.35, 'Few'], [0.65, 'Some'], [1, 'Full']], dn <= 0 ? 0 : dn <= 0.45 ? 0.35 : dn <= 0.8 ? 0.65 : 1, v => tweak({ decor: v }))); }
             p.append(el('div', 'note', 'Flowers, grass tufts and little plants.'));
             p.append(el('h3', null, 'Light and shadow'));
