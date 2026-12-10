@@ -306,7 +306,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     function warm(st) { const t0 = performance.now(), w = map.warmStamp?.(st.group); hev('warm', st.id, Math.round(performance.now() - t0)); if (w?.then) { st.warming = true; w.finally(() => { st.warming = false; }); } }
     // Built at once (a door or a save arriving there; eager places) — or, begun in steps, finished now.
     function integrate(st) {
-        if (st.built) return st;
+        if (st.built && !st.iter) return st;   /* (built, its last steps — its animals — still running: finished now) */
         const it = st.iter ?? integrateSteps(st); st.iter = null;
         setLevelContext(levelAt ? (x, z) => levelAt(x + st.ox, z + st.oz) : null);
         const t0 = performance.now();
@@ -445,12 +445,12 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         lap('tiles');
         refreshLife(); lap('life');
         st.onBuilt?.(st.map); lap('onBuilt');
-        map.onStampBuilt?.(st); lap('onStampBuilt');
+        if (map.onStampBuiltSteps) yield* map.onStampBuiltSteps(st); else map.onStampBuilt?.(st); lap('onStampBuilt');   /* (its animals an animal a step: main.js) */
         st.buildMs = Math.round(performance.now() - t0);
         // its pieces handed to the screen a few a frame the first time it shows (2026-12-10: hundreds of buffers uploaded to
         // the graphics card in one frame — most of a place's first-frame hitch): held aside till then, back in order of size
-        if (st.stepped) { const sz = o => { let b = 0; o.traverse(m => { const g2 = m.geometry; if (!g2) return; for (const a2 of Object.values(g2.attributes)) b += a2.array.byteLength; if (g2.index) b += g2.index.array.byteLength; }); return b; };
-            st.hold = st.group.children.map(c => [c, sz(c)]); st.holdAt = st.hold.map(([c], i) => i); for (const [c] of st.hold) st.group.remove(c); }
+        if (st.stepped) { const sz = o => { let b = 0, n = 0; o.traverse(m => { const g2 = m.geometry; if (!g2) return; n++; for (const a2 of Object.values(g2.attributes)) b += a2.array.byteLength; if (g2.index) b += g2.index.array.byteLength; }); return [b, n]; };
+            st.hold = st.group.children.map(c => [c, ...sz(c)]); st.holdAt = st.hold.map(([c], i) => i); for (const [c] of st.hold) st.group.remove(c); }
         lap('hold');
         st.group.visible = true;
         hev('built', st.id, st.buildMs);
@@ -864,9 +864,9 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             stream(P.x, P.z);
             let building = false;
             for (const st of stamps) {   // a stamped place's creatures, while the player is within reach of it
-                if (!st.built) { if (!building && inRect(st, P.x, P.z, BUILD_R)) { building = true; if ((st.steps || st.make) && (!st.map || st.iter)) { buildStep(st); continue; } integrate(st); warm(st); } continue; }   /* its shaders compile in the background while it stays hidden (it is in the fog at this range): a phone froze for seconds compiling old Ravenspire on its first draw */   // a lazy place: built as you come near (one a frame)
+                if (!st.built || st.iter) { if (!building && inRect(st, P.x, P.z, BUILD_R)) { building = true; if ((st.steps || st.make) && (!st.map || st.iter)) { buildStep(st); continue; } integrate(st); warm(st); } continue; }   /* its shaders compile in the background while it stays hidden (it is in the fog at this range): a phone froze for seconds compiling old Ravenspire on its first draw */   // a lazy place: built as you come near (one a frame)
                 st.group.visible = !st.warming && (PLACE_R ? Math.hypot(Math.max(st.X0 - P.x, P.x - st.X1, 0), Math.max(st.Z0 - P.z, P.z - st.Z1, 0)) < PLACE_R : inRect(st, P.x, P.z, 450));   // far places are hidden (they are in the fog by then; a phone draws only what is near)
-                if (st.group.visible && st.hold?.length) { let b = 0; while (st.hold.length && (b === 0 || b + st.hold[0][1] < 2.5e6)) { const [c, n] = st.hold.shift(); b += n; st.group.add(c); } if (!st.hold.length) { st.hold = null; st.wasAwake = undefined; } }   /* (its pieces back, ~2.5 MB of buffers a frame) */
+                if (st.group.visible && st.hold?.length) { let b = 0, g = 0; while (st.hold.length && (b === 0 || (b + st.hold[0][1] < 2.5e6 && g + st.hold[0][2] <= 40))) { const [c, n, k] = st.hold.shift(); b += n; g += k; st.group.add(c); } if (!st.hold.length) { st.hold = null; st.wasAwake = undefined; } }   /* (its pieces back, ~2.5 MB and ~40 buffers a frame: Whisper-Wood's 17 animals were 276 small ones in one frame) */
                 if (st.group.visible && st.treeLod?.length && (frame + st.treeLod.length) % 10 === 0) for (const e of st.treeLod) { const near = Math.hypot(e.x - P.x, e.z - P.z) - e.r * 0.5 < TREE_NEAR; e.o.visible = near; if (e.far) e.far.visible = !near; }   /* (its forest: near as it is, far a low-poly crown) */
                 if (st.group.visible && st.small?.length && (frame + st.small.length) % 12 === 0) { const R2 = SMALL_M * SMALL_M; for (const e of st.small) e.o.visible = e.r ? Math.hypot(e.x - P.x, e.z - P.z) - e.r * 0.5 < SMALL_I : (e.x - P.x) ** 2 + (e.z - P.z) ** 2 < R2; }   // small things: only near
                 const inside = inRect(st, P.x, P.z, 4);

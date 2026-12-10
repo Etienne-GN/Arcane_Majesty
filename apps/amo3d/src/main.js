@@ -79,7 +79,7 @@ import { createSanctuary, registerSanctuaryQuests } from './content/sanctuary.js
 import { createChapters, registerChapterQuests } from './content/chapters.js';
 import { createPrologue, registerPrologueQuests } from './content/prologue.js';
 import { createVision } from './content/vision.js';
-import { populate } from './content/actors/animals.js';
+import { populate, populateSteps } from './content/actors/animals.js';
 import { dailyRng } from './content/actors/beast.js';
 // Animals per map (amo ENEMY_TYPES): [type, count, near (landmark or point), radius].
 const ANIMALS = {
@@ -388,6 +388,7 @@ const world = createMapManager({
                 const hid = []; g.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true; } });
                 try { return renderer.compileAsync?.(g, camera, map.scene); } finally { for (const o of hid) o.visible = false; }
             };   // a place built as you come near: compiled off the frame before it shows (engine/stream.js)
+            map.onStampBuiltSteps = function* (st) { if (ANIMALS[st.id]) { yield* populateSteps(st.map, st.group, ANIMALS[st.id], dailyRng); map.refreshLife(); } if (world.current === map) gathering?.setMap(map); };   // (the same, an animal a step: engine/stream.js)
             map.onStampBuilt = st => { if (ANIMALS[st.id]) { populate(st.map, st.group, ANIMALS[st.id], dailyRng); map.refreshLife(); } if (world.current === map) gathering?.setMap(map); };   // (its gather spots too)   // a place built as you come near: its animals too
         }
         player.place(sp);

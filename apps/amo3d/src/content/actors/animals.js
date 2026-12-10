@@ -311,7 +311,10 @@ function createAnimal({ scene, map, rng, type, home, layer = type }) {
 
 // Scatter a map's animals: [type, count, near?: landmark name or {x,z}, radius] — seeded by map and species so
 // every client builds the same ones; only on open, walkable ground, clear of the map's spawn.
-export function populate(map, scene, specs, seedFn) {
+export function populate(map, scene, specs, seedFn) { const it = populateSteps(map, scene, specs, seedFn); let r; while (!(r = it.next()).done); return r.value; }
+// The same, an animal a step (2026-12-10: Whisper-Wood's 17 built in one frame as the place finished — a 38 ms hitch;
+// engine/stream.js runs it within its build steps)
+export function* populateSteps(map, scene, specs, seedFn) {
     const half = (map.mapInfo?.half ?? 60) - 8, start = map.spawns?.start ?? { x: 0, z: 0 };
     const out = [];
     for (const [type, count, near, radius, pen] of specs) {   // (pen: kept within the radius round the landmark — a farmyard's animals)
@@ -326,7 +329,7 @@ export function populate(map, scene, specs, seedFn) {
             if (map.wading?.(x, z)) continue;
             posts.push(pen ? { x, z, pen: { x: c.x, z: c.z, r: R } } : { x, z });
         }
-        out.push(...createAnimals({ scene, map, rng, type, posts }));
+        for (const home of posts) { out.push(...createAnimals({ scene, map, rng, type, posts: [home] })); yield 'animal'; }
     }
     for (const a of out) a.root.userData.dynamic = true;
     map.hittables.push(...out);

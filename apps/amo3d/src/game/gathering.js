@@ -63,10 +63,12 @@ export function createGathering({ stats, hud, onGather, onWork = null }) {
 
     // 2026-12-10: called again each time an open-world place is built — it rebuilt every node of the world (~21 ms a
     // place); now the nodes of spots already placed stay, only the new spots get one
-    let bySpot = new Map();
+    // (2026-12-10) and a place's new nodes join the scene three a frame (Whisper-Wood's 26, ~11 parts each: 276 buffers sent to
+    // the graphics card in the frame it finished, a ~25 ms hitch); a new map's all at once (it arrives behind the black)
+    let bySpot = new Map(), waiting = [];
     function setMap(map) {
-        const spots = map.gatherSpots ?? [], keep = new Set(spots), next = new Map();
-        if (map.scene !== scene) { for (const n of nodes) n.mesh.parent?.remove(n.mesh); nodes = []; bySpot = new Map(); }
+        const spots = map.gatherSpots ?? [], keep = new Set(spots), next = new Map(), fresh = map.scene !== scene;
+        if (fresh) { for (const n of nodes) n.mesh.parent?.remove(n.mesh); nodes = []; bySpot = new Map(); waiting = []; }
         else for (const [sp, n] of bySpot) if (!keep.has(sp)) n.mesh.parent?.remove(n.mesh); else next.set(sp, n);
         nodes = [...next.values()]; bySpot = next;
         scene = map.scene;
@@ -76,7 +78,7 @@ export function createGathering({ stats, hud, onGather, onWork = null }) {
             const y = map.groundAt(spot.x, spot.z, 1e3), wl = map.waterAt?.(spot.x, spot.z) ?? map.waterLevel ?? -1.2;
             mesh.position.set(spot.x, spot.type === 'shallows' ? Math.max(y, wl) : spot.type === 'fishing' ? wl : y, spot.z);
             mesh.rotation.y = rng() * 6.28;
-            scene.add(mesh);
+            if (fresh) scene.add(mesh); else waiting.push([mesh, spot]);
             const node = { def: { type: spot.type, ...(spot.yields ? { yields: spot.yields } : {}) }, mesh, pos: mesh.position, readyAt: 0 };
             nodes.push(node); bySpot.set(spot, node);
         }
@@ -104,6 +106,7 @@ export function createGathering({ stats, hud, onGather, onWork = null }) {
     }
 
     function update(now, player) {
+        for (let k = 0; k < 3 && waiting.length; k++) { const [m, sp] = waiting.shift(); if (bySpot.get(sp)?.mesh === m && scene) scene.add(m); }   /* (a place's new nodes, three a frame) */
         nearest = null;
         let best = Infinity;
         for (const n of nodes) {
