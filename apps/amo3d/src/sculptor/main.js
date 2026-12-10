@@ -284,12 +284,29 @@ const top = document.createElement('div'); top.id = 'top';
 top.style.cssText = 'position:fixed;top:10px;left:12px;right:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font:14px Georgia,serif;color:#e8dcb8;z-index:5';
 const go = changes => { const u = new URL(location.href); u.searchParams.delete('who'); for (const [k, v] of Object.entries(changes)) { if (v == null) u.searchParams.delete(k); else u.searchParams.set(k, v); } location.href = u; };
 const topSel = [];
+// (2026-12-09, the user: "I'd like it alpha sorted in the list of the Sculptor and I want a search there to find my things")
+// every subject by name, A to Z; the Find box narrows both lists to the names (or ids) holding what is typed — Enter puts the
+// first match on the left
+const ALL_SUBJ = Object.entries(SUBJECTS).flatMap(([id, S]) => S.vers.map(ver => ({ v: `${id}:${ver}`, t: `${S.name}${verTag(ver)}`, id }))).sort((x, y) => x.t.localeCompare(y.t, undefined, { numeric: true, sensitivity: 'base' }));
+const fillSel = (sel, q, cur) => {
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean), hit = o => words.every(w => o.t.toLowerCase().includes(w) || o.id.includes(w));
+    const list = ALL_SUBJ.filter(o => o.v === cur || hit(o));
+    sel.replaceChildren(...list.map(o => { const op = document.createElement('option'); op.value = o.v; op.textContent = o.t; return op; })); sel.value = cur;
+    return list.filter(o => o.v !== cur || hit(o)).length;
+};
+if (!LINEUP) {
+    const find = document.createElement('input'); find.type = 'search'; find.placeholder = '🔍 Find…'; find.title = 'Find a model, a creature, a weapon, a clone… (both lists show only what matches; Enter: the first one, on the left)';
+    find.style.cssText = 'font:14px Georgia,serif;padding:5px 8px;border-radius:8px;border:1px solid #c8963a88;background:#2e1e12;color:#f1e4c4;width:9em';
+    const count = document.createElement('span'); count.style.cssText = 'font-size:12px;opacity:0.75';
+    find.oninput = () => { let n = 0; topSel.forEach((sel, i) => { n = fillSel(sel, find.value, `${slots[i].id}:${slots[i].ver}`); }); count.textContent = find.value.trim() ? `${n} found` : ''; };
+    find.onkeydown = e => { if (e.key !== 'Enter' || !find.value.trim()) return; const words = find.value.toLowerCase().split(/\s+/).filter(Boolean), m = ALL_SUBJ.find(o => words.every(w => o.t.toLowerCase().includes(w) || o.id.includes(w))); if (m) go({ a: m.v, b: `${slots[1].id}:${slots[1].ver}`, edit: null, alt0: null }); };
+    top.append(find, count);
+}
 if (LINEUP) { const a = document.createElement('a'); a.textContent = '← Two sides'; a.href = '?'; a.style.cssText = 'color:#f3d88b'; top.append(a); }
 else slots.forEach((sl, i) => {
     const lab = document.createElement('label'); lab.textContent = i ? 'Right ' : 'Left ';
     const sel = document.createElement('select'); sel.style.cssText = 'font:14px Georgia,serif;padding:5px 8px;border-radius:8px;border:1px solid #c8963a88;background:#2e1e12;color:#f1e4c4';
-    for (const [id, S] of Object.entries(SUBJECTS)) for (const ver of S.vers) { const o = document.createElement('option'); o.value = `${id}:${ver}`; o.textContent = `${S.name}${verTag(ver)}`; sel.append(o); }
-    sel.value = `${sl.id}:${sl.ver}`; topSel[i] = sel;
+    fillSel(sel, '', `${sl.id}:${sl.ver}`); topSel[i] = sel;
     sel.onchange = () => go({ a: i ? `${slots[0].id}:${slots[0].ver}` : sel.value, b: i ? sel.value : `${slots[1].id}:${slots[1].ver}`, edit: null, [`alt${i}`]: null });
     lab.append(sel); top.append(lab);
 });
@@ -586,6 +603,18 @@ function openDress(i) {
         onClose: () => { putModel(i, S.look()); models[i].root.position.x = x0; models[1 - i].root.visible = true; dressView(false); const v = new URL(location.href); v.searchParams.delete('tab'); history.replaceState(null, '', v); } });
 }
 for (const i of [0, 1]) if (dressable(i)) topBtn(`👗 Dress ${SUBJECTS[slots[i].id].name}`, () => openDress(i), true);
+// a clone on stage: deletable here too (2026-12-09, the user: "if I clone a weapon I can't delete it") — its Library entry goes
+// (as the Library's Delete does; its layer file stays, and git has it), the side then shows what it was cloned from
+for (const i of [0, 1]) {
+    const c = !LINEUP && LIBRARY.find(e => e.id === slots[i]?.id); if (!c) continue;
+    topBtn(`🗑 Delete ${c.name}`, async () => {
+        if (!confirm(`Delete the clone "${c.name}"? It leaves the Library and this list (its shape's file stays; git has it if it was committed).`)) return;
+        const r = await fetch('/api/library', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: c.id }) });
+        if (!r.ok) { alert(`Not deleted: ${(await r.json().catch(() => ({}))).error ?? r.status}`); return; }
+        const back = SUBJECTS[c.sculpt] ? `${c.sculpt}:new` : SUBJECTS[c.base] ? `${c.base}:new` : 'base_male:new', other = `${slots[1 - i].id}:${slots[1 - i].ver}`;
+        go({ a: i ? other : back, b: i ? back : other, edit: null, alt0: null, alt1: null, layer: null });
+    });
+}
 if (!LINEUP) topBtn('+ New character', async () => { const name = prompt('The new character\'s name:'); if (!name?.trim()) return; const r = await newCharacter(name, DEFAULT_LOOK); if (!r.ok) alert(`Not made: ${r.error}`); });
 if (Q.get('tab') === 'dress') { const i = dressable(+(Q.get('edit') ?? 0)) ? +(Q.get('edit') ?? 0) : 0; setTimeout(() => openDress(i), 80); }
 window.__dress = { open: openDress, tab: dressTab, get models() { return models; } };
