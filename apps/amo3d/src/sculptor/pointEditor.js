@@ -396,6 +396,15 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     toggle('paintbox', 'Paint box', () => prefs.paintBox ?? true, v => { prefs.paintBox = v; keep(); layout(); }, 'The paint box (colour, brush, eraser, eyedropper) — floating at the bottom left on a phone');
     toggle('pad', 'Pad', () => prefs.padOn, v => { prefs.padOn = v; keep(); layout(); }, 'The navigation pad (turn, move, zoom with buttons)');
     toggle('polish', 'Polish', () => polish, v => setPolish(v), 'The model as in the game: no points, no wireframe');
+    // Spotlight (2026-12-10, the user: "a 'my face is a spotlight' option — the back of the crotch is really dark"): a light
+    // that sits on the camera and shines where it looks, no shadow — whatever is in view is lit, under the legs included
+    const headlight = new THREE.PointLight(0xffffff, 0, 0, 0);
+    scene.add(headlight);
+    const prevBR = scene.onBeforeRender;
+    scene.onBeforeRender = (...a) => { prevBR?.(...a); if (headlight.intensity) headlight.position.copy(a[2]?.isCamera ? a[2].getWorldPosition(new THREE.Vector3()) : camera.position); };
+    const setHeadlight = v => { headlight.intensity = v ? 2.4 : 0; };
+    setHeadlight(!!prefs.headlight);
+    toggle('headlight', 'Spotlight', () => !!prefs.headlight, v => { prefs.headlight = v; keep(); setHeadlight(v); }, 'My face is a spotlight: a light on the camera, shining where you look (dark corners like under the legs)');
     // Parts (2026-12-02, the user: "make each body part togglable — human models AND animals and mobs"): one switch per
     // part the loaded body is built from (its sections: head, face, ears, arms, legs, tail, wings…; an object: each piece),
     // rebuilt whenever another body is loaded (fillParts) — a hidden part's points can't be picked
