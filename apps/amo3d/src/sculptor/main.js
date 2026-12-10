@@ -238,7 +238,11 @@ if (!slots[0] || !slots[1]) {
 }
 const make = (mode, lk) => { settings.charModels = mode; const c = createCharacter(lk); scene.add(c.root); return c; };
 // a creature on stage: its built body, still (the editor shows its rest shape; the stage turns it)
-const makeCreature = async S => { settings.charModels = 'new'; const d = await S.creature.build(); scene.add(d.root); return { root: d.root, update: () => {}, creature: true }; };
+const makeCreature = async S => { settings.charModels = 'new'; const d = await S.creature.build(); scene.add(d.root);
+    // (2026-12-09, the user: "the items displayed are sinking in the floor") an object built round its middle — a sword by
+    // its grip, a barrel by its centre — stands on the floor on the stage (lifted by its lowest point); the editor keeps it where it is built
+    d.root.updateMatrixWorld(true); const low = new THREE.Box3().setFromObject(d.root).min.y, lift = S.buildWith && Number.isFinite(low) && low < 0 ? -low - d.root.position.y : 0;
+    return { root: d.root, update: () => {}, creature: true, lift }; };
 // Alternates (other versions of a layer, layers/alt/): ?alt0=boy:round shows the left side's body with its boy layer
 // replaced by the alternate "round", ?alt1=… the right side's — the same body on both sides compares two versions
 const ALTS = await fetch('/api/v2alts').then(r => r.json()).catch(() => ({}));
@@ -592,6 +596,7 @@ renderer.setAnimationLoop(now => {
     const pose = editor?.on ? 'apose' : mode;   // (editing: the compare stands in the editor's A-pose)
     const speed = pose === 'walk' ? 1.8 : pose === 'run' ? 5.5 : 0;
     for (const m of models) {
+        if (m.lift) m.root.position.y = editor?.on ? 0 : m.lift;
         m.root.rotation.y = yaw; m.update(dt, { speed, sprinting: pose === 'run', strikeK: pose === 'strike' ? Math.min(1, st / 0.6) : null, strikeHand: 'R' });
         if (pose === 'apose' && m.rig) {   // the reference sheet's pose: arms out and down, legs a little apart, standing straight
             const { arms, legs, spine, head, hips } = m.rig;

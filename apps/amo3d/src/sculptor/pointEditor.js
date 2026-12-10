@@ -152,6 +152,7 @@ const savePrefs = p => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)
 export function createPointEditor({ refAlias = {}, hairless = false, THREE, scene, camera, renderer, getBody, bodies = [], alts = {}, viewRect = null, onEnter, onExit, dresses = [], dressOf = () => null, subjects = [], slotOf = () => '', bodyTypes = [], onDress = null, onCompare = null }) {
     let loaded = null, bodyMesh = null, on = false, sex = 'male', who = bodies[0]?.id, layer = null, T = null, geo = null, mesh = null, wire = null, dots = null, sel = -1, hover = -1, mirrorOf = [], drag = null;
     let region = 'head', yaw = 0, pitch = 0.05, dist = 0.55, target = new THREE.Vector3(0, 1.66, 0);
+    const orbitQ = new THREE.Quaternion(), orbitE = new THREE.Euler(), orbitV = new THREE.Vector3(), wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
     // (2026-11-27, the user: "I can't dezoom more on the model, nor expand the ref further, so I can superpose them")
     const MAX_DIST = 12, MAX_REF = 4000;
     const SHEET_OF = { mob_cinder_hawk: 'hawk', mob_giant_spider: 'spider', mob_spider_queen: 'spider', mob_gloom_beak: 'hawk', cinder_hawk: 'hawk', gloom_beak: 'hawk', giant_spider: 'spider', spider_queen: 'spider', mob_deer: 'deer', mob_doe: 'deer' };   /* (2026-12-02: their v2 bodies' layers too) */   // (a mob drawn after an animal's sheet)
@@ -1247,7 +1248,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         if (drag.kind === 'box') { showBox(drag.x0, drag.y0, e.clientX, e.clientY); return; }
         if (drag.kind === 'gpoint' && !drag.live) { if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < (e.pointerType === 'pen' ? 3 : 8)) return; drag.live = true; }
         if (drag.kind === 'point' && !drag.live) { if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < (e.pointerType === 'pen' ? 3 : 8)) return; drag.live = true; }   // (a tap selects; the point moves once the pen or finger does)
-        if (drag.kind === 'orbit') { yaw -= (e.clientX - drag.x) * 0.01; pitch = Math.max(-1.3, Math.min(1.3, pitch + (e.clientY - drag.y) * 0.01)); drag.x = e.clientX; drag.y = e.clientY; return; }
+        if (drag.kind === 'orbit') { yaw -= (e.clientX - drag.x) * 0.01; yaw += Math.cos(pitch) < 0 ? 2 * (e.clientX - drag.x) * 0.01 : 0; pitch = wrapA(pitch + (e.clientY - drag.y) * 0.01);   /* (all the way round, over the top and under: upside down the left-right turn keeps its feel) */ drag.x = e.clientX; drag.y = e.clientY; return; }
         if (drag.kind === 'pan') { panBy(e.clientX - drag.x, e.clientY - drag.y); drag.x = e.clientX; drag.y = e.clientY; return; }
         const r = area(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
         ray.setFromCamera(ndc, camera); const hit = new THREE.Vector3();
@@ -1310,12 +1311,15 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     }
 
     function show() { on = true; group.visible = true; setTool(prefs.tool); showLive(); labelPad(); for (const f of Object.values(toggles)) f(); hairBtn.classList.toggle('on', hairOn); sheetBtn.classList.toggle('on', refMode === 'sheet'); layout(); onEnter?.(); describe(); }
-    function exit() { on = false; lens = null; if (camera.view?.enabled) camera.clearViewOffset(); group.visible = false; layout(); onExit?.(); }
+    function exit() { camera.up.set(0, 1, 0); on = false; lens = null; if (camera.view?.enabled) camera.clearViewOffset(); group.visible = false; layout(); onExit?.(); }
     return {
         enter: (s, l, keepView = false) => { if (l) layer = l; load(s ?? who, keepView); }, exit, get on() { return on; }, get showCompare() { return cmpMode === 'beside'; }, get ghostCompare() { return cmpMode === 'over'; }, setCompare, group,
         frame() {
             if (!on) return; drawRef(); drawLive(); const dk = dist * Math.max(1, 0.8 / camera.aspect);   // (a tall narrow screen: further back, so the region fits across)
-            camera.position.set(target.x + Math.sin(yaw) * Math.cos(pitch) * dk, target.y + Math.sin(pitch) * dk, target.z + Math.cos(yaw) * Math.cos(pitch) * dk); camera.lookAt(target);
+            // (2026-12-09, the user: "make it possible to fully turn 360 degrees what I edit") the view turned by a yaw then a
+            // pitch as one rotation — no pole to stop at: over the top and under, a sword seen point down
+            orbitQ.setFromEuler(orbitE.set(-pitch, yaw, 0, 'YXZ')); camera.quaternion.copy(orbitQ); camera.up.set(0, 1, 0).applyQuaternion(orbitQ);
+            camera.position.copy(target).add(orbitV.set(0, 0, dk).applyQuaternion(orbitQ));
             if (lens) { const r = area(); camera.setViewOffset(r.width, r.height, -lens.x, -lens.y, r.width, r.height); } else if (camera.view?.enabled) camera.clearViewOffset();
         },
         state: () => ({ who, sex, layer, sel, region, tool: prefs.tool, points: T?.keys.length ?? 0 }), _move: (i, dx, dy, dz) => { sel = i; snapshot(); movePoint(i, dx, dy, dz); }, _mirror: () => ({ mirrorOf, keys: T?.keys ?? [], t: (T?.keys ?? []).map(k => bodyMesh?.userData.points?.get(k)?.t ?? '') }), _save: save, _saveAs: saveTo, _topo: topoOp, _neighbours: i => neighbours(i), _pad: padAct, _target: () => target.toArray(), _paintAround: (i, hex) => { const I = geo.index.array; let n = 0; for (let f = 0; f < I.length / 3; f++) { const ids = [I[f * 3], I[f * 3 + 1], I[f * 3 + 2]]; if (!ids.includes(i)) continue; const k = keyOfFace(ids); if (k) { paintEdits[k] = hex; n++; } } drawPaint(); describe(); return n; },
