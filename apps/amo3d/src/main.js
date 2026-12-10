@@ -963,10 +963,12 @@ function tick(dt) {
     let station = (map.stations ?? []).filter(st => Math.hypot(st.pos.x - pp.x, st.pos.z - pp.z) < 2.3 && Math.abs(st.pos.y - pp.y) < 1.6)
         .reduce((b, st) => (!b || Math.hypot(st.pos.x - pp.x, st.pos.z - pp.z) < Math.hypot(b.pos.x - pp.x, b.pos.z - pp.z) ? st : b), null);   // the nearest, when two are close
     let person = map.town ? map.town.nearestPerson(pp) : null;
+    const aloft = !!player.state.drift;   /* (in the Aether Drift you are light and smoke in the sky: no one to talk to, nothing to read or pick — 2026-12-10) */
+    if (aloft) { station = null; person = null; }
     // Whichever is closer wins: a person standing by a chest or sign is still someone to talk to.
     if (station && person) { if (Math.hypot(person.pos.x - pp.x, person.pos.z - pp.z) < Math.hypot(station.pos.x - pp.x, station.pos.z - pp.z)) station = null; else person = null; }
     const personName = person?.r.npc ? person.r.npc.name.replace(/^./, c => c.toUpperCase()) : null;
-    const gatherPrompt = gathering.update(simT * 1000, player.state);   // (every frame: it also hides far nodes)
+    const gatherPrompt = (g => (aloft ? null : g))(gathering.update(simT * 1000, player.state));   // (every frame: it also hides far nodes)
     const gatherText = fishFromBoat ? gatherPrompt : player.state.mounted ? (player.state.mounted.kind === 'boat' ? 'G — Step ashore' : 'G — Get down') : station ? STATION_PROMPT[station.mode] : person ? `G — Talk${personName ? ` to the ${personName}` : ''}` : gatherPrompt;
     if (gatherText && (act.gather || (act.hop && input.device === 'gamepad'))) {
         if (station?.mode === 'chest') { seedChest(station); chests.toggle(station.key, station.title); }

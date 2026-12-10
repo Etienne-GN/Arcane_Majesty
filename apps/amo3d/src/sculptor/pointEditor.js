@@ -1197,7 +1197,12 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
             topoOp('remove', from, i);
             return null;
         }
-        if (t === 'edge') {   // turn a line: its two ends, one after the other
+        if (t === 'edge') return { kind: 'tap', x0: e.clientX, y0: e.clientY, pt: e.pointerType };   /* (2026-12-10, the user: turn the model with this tool — a tap picks a line's end, a drag turns the view: edgeTap on lift) */
+        return useTool2(e, t, i);
+    }
+    function edgeTap(e) {
+        const i = pick(e, reachOf(e));
+        {   // turn a line: its two ends, one after the other
             if (i < 0) return null;
             if (edgeFrom < 0) { edgeFrom = i; sel = i; placeDots(); info.textContent = 'Turn a line: now the point at its other end.'; return null; }
             const from = edgeFrom; edgeFrom = -1; let shared = 0;
@@ -1205,6 +1210,8 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
             if (i !== from && shared === 2) topoOp('flip', from, i); else { info.textContent = shared ? 'That line borders only one face — it cannot turn. Pick its first end again.' : 'No line joins these two points — pick the first end again.'; placeDots(); }
             return null;
         }
+    }
+    function useTool2(e, t, i) {
         if (t === 'group') {
             if (i < 0) return { kind: 'box', x0: e.clientX, y0: e.clientY };   // a box round the points to take
             const had = groupSel.has(i); groupSel.add(i); sel = i; snapshotIds([...groupSel]);
@@ -1253,6 +1260,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
             return;
         }
         e.stopImmediatePropagation();
+        if (drag.kind === 'tap') { if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < (e.pointerType === 'touch' ? 8 : 4)) return; drag = { kind: 'orbit', x: drag.x0, y: drag.y0 }; }   /* (moved: it turns the view, nothing picked) */
         if (drag.kind === 'paint') { paintAt(e); return; }
         if (drag.kind === 'box') { showBox(drag.x0, drag.y0, e.clientX, e.clientY); return; }
         if (drag.kind === 'gpoint' && !drag.live) { if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < (e.pointerType === 'pen' ? 3 : 8)) return; drag.live = true; }
@@ -1289,6 +1297,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     const lift = e => {
         if (on && paintStroke) { if (paintStroke.size) { undo.push({ paint: [...paintStroke] }); redo.length = 0; } paintStroke = null; }
         if (on) endGroupDrag(e);
+        if (on && drag?.kind === 'tap' && e.type === 'pointerup') edgeTap({ clientX: drag.x0, clientY: drag.y0, pointerType: drag.pt });
         if (e.pointerType === 'pen') penDown = false;
         touches.delete(e.pointerId); if (touches.size < 2) pinch = null;
         if (on) { e.stopImmediatePropagation(); drag = null; }
