@@ -287,11 +287,26 @@ const topSel = [];
 // (2026-12-09, the user: "I'd like it alpha sorted in the list of the Sculptor and I want a search there to find my things")
 // every subject by name, A to Z; the Find box narrows both lists to the names (or ids) holding what is typed — Enter puts the
 // first match on the left
-const ALL_SUBJ = Object.entries(SUBJECTS).flatMap(([id, S]) => S.vers.map(ver => ({ v: `${id}:${ver}`, t: `${S.name}${verTag(ver)}`, id }))).sort((x, y) => x.t.localeCompare(y.t, undefined, { numeric: true, sensitivity: 'base' }));
+// (and kept in categories, A to Z inside each — "so all weapons are together")
+const GEAR = new Set(['Accessory', 'Arms', 'Back', 'Cape', 'Ears', 'Feet', 'Headgear', 'Legs', 'Neck', 'Shoulders', 'Torso', 'Waist']);
+const PLURAL = { Weapon: 'Weapons', Prop: 'Props', Tree: 'Trees', House: 'Houses', Mob: 'Mobs', Garment: 'Garments', Beard: 'Beards', Hair: 'Hair' };
+const catOf = (id, S) => {
+    const p = S.name.match(/^([^·]+?) · /)?.[1];
+    if (p) return GEAR.has(p) ? 'Gear' : CAST[p.toLowerCase()] ? 'Heroes' : PLURAL[p] ?? p;   /* (Nychtoros · rags: with the heroes) */
+    if (id.startsWith('person_')) return 'People';
+    if (CAST[id]) return 'Heroes';
+    if (CREATURES[id]) return 'Animals';
+    if (MOBS[id]) return 'Mobs';
+    if (S.look && S.sex) return 'Bodies';
+    return S.cloneAs?.cls?.[1] ?? 'Other';
+};
+const byName = (x, y) => x.localeCompare(y, undefined, { numeric: true, sensitivity: 'base' });
+const ALL_SUBJ = Object.entries(SUBJECTS).flatMap(([id, S]) => S.vers.map(ver => ({ v: `${id}:${ver}`, t: `${S.name}${verTag(ver)}`, id, c: catOf(id, S) }))).sort((x, y) => byName(x.c, y.c) || byName(x.t, y.t));
 const fillSel = (sel, q, cur) => {
-    const words = q.toLowerCase().split(/\s+/).filter(Boolean), hit = o => words.every(w => o.t.toLowerCase().includes(w) || o.id.includes(w));
-    const list = ALL_SUBJ.filter(o => o.v === cur || hit(o));
-    sel.replaceChildren(...list.map(o => { const op = document.createElement('option'); op.value = o.v; op.textContent = o.t; return op; })); sel.value = cur;
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean), hit = o => words.every(w => o.t.toLowerCase().includes(w) || o.id.includes(w) || o.c.toLowerCase().includes(w));
+    const list = ALL_SUBJ.filter(o => o.v === cur || hit(o)), groups = new Map();
+    for (const o of list) { let g = groups.get(o.c); if (!g) { g = document.createElement('optgroup'); g.label = o.c; groups.set(o.c, g); } const op = document.createElement('option'); op.value = o.v; op.textContent = o.t; g.append(op); }
+    sel.replaceChildren(...groups.values()); sel.value = cur;
     return list.filter(o => o.v !== cur || hit(o)).length;
 };
 if (!LINEUP) {
@@ -299,7 +314,7 @@ if (!LINEUP) {
     find.style.cssText = 'font:14px Georgia,serif;padding:5px 8px;border-radius:8px;border:1px solid #c8963a88;background:#2e1e12;color:#f1e4c4;width:9em';
     const count = document.createElement('span'); count.style.cssText = 'font-size:12px;opacity:0.75';
     find.oninput = () => { let n = 0; topSel.forEach((sel, i) => { n = fillSel(sel, find.value, `${slots[i].id}:${slots[i].ver}`); }); count.textContent = find.value.trim() ? `${n} found` : ''; };
-    find.onkeydown = e => { if (e.key !== 'Enter' || !find.value.trim()) return; const words = find.value.toLowerCase().split(/\s+/).filter(Boolean), m = ALL_SUBJ.find(o => words.every(w => o.t.toLowerCase().includes(w) || o.id.includes(w))); if (m) go({ a: m.v, b: `${slots[1].id}:${slots[1].ver}`, edit: null, alt0: null }); };
+    find.onkeydown = e => { if (e.key !== 'Enter' || !find.value.trim()) return; const words = find.value.toLowerCase().split(/\s+/).filter(Boolean), m = ALL_SUBJ.find(o => words.every(w => o.t.toLowerCase().includes(w) || o.id.includes(w) || o.c.toLowerCase().includes(w))); if (m) go({ a: m.v, b: `${slots[1].id}:${slots[1].ver}`, edit: null, alt0: null }); };
     top.append(find, count);
 }
 if (LINEUP) { const a = document.createElement('a'); a.textContent = '← Two sides'; a.href = '?'; a.style.cssText = 'color:#f3d88b'; top.append(a); }
