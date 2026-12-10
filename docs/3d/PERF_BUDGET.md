@@ -116,8 +116,11 @@ big places, walk a town.
 **Results, 2026-12-10** (probe, `HL_GPU=1`, low): before, multi-second hangs near towns; after, median 5–7 ms, p95
 ~13 ms, worst frames 24–34 ms over New Ravenspire, Duskmeet, Port Silver, the Crossroads, the Citadel, Whisper-Wood,
 Emerald Fields (Whisper-Wood 65–78 → 30 ms). The user drifted Thaloria and the East Road: "0 stutter, flawless".
-**Next targets** (the remaining ~25–30 ms steps): a villager built in one step (~13 ms each), Whisper-Wood's shadow
-soldiers (`createShadows`, the `actor` step, ~25 ms), New Ravenspire's `nav` steps (~25 ms); the phone not yet measured.
+Then (0.61.1): a person or a shadow soldier built over several steps (`createCharacterSteps` → `buildBaseSteps` →
+`genBaseSteps`), the nav grid yielding by time, shaped weapons reused (props.js `SHAPED`), topo ops touching only the
+faces they change — worst build step 14–18 ms, worst frames 18–28 ms. Check after such a change: the meshes byte-identical
+(a hash of every villager's geometry before and after, built in Node through Vite — `createVillagers` and the stepped
+path). **Next targets:** the wayside farms (`farm_4`: `start>i1` ~32 ms, built in one go); the phone not yet measured.
 
 ## Results
 (the latest whole-world survey; update after each release)
