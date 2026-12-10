@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { flat, mulberry32, colliderAt, pushOut, fbm, smoothstep, radialTexture, NO_DECOR, DECOR, collGrid } from './lib.js';
 import { createOutdoorShell } from './outdoor.js';
-import { createNav } from './nav.js';
+import { createNav, createNavSteps } from './nav.js';
 import { bakeStatic } from './batch.js';
 import { treeKinds, treeLods } from '../content/models/flora.js';
 import { createWolves } from '../content/actors/wolf.js';
@@ -15,7 +15,7 @@ import { buildMonolith } from '../game/travel.js';
 import { gateSpawn } from './gates.js';
 import { createBeasts } from '../content/actors/beast.js';
 import { createWerewolves } from '../content/actors/werewolf.js';
-import { createVillagers } from '../content/actors/villagers.js';
+import { createVillagers, createVillagersSteps } from '../content/actors/villagers.js';
 import { buildHouse, buildProp, PROP_R } from '../content/models/buildings.js';
 
 const segDist = (x, z, pts) => {
@@ -152,7 +152,7 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
     const terrain = new THREE.Mesh(tGeo, terrainMat);
     terrain.receiveShadow = true; terrain.userData.ground = true;
     scene.add(terrain);
-    yield;
+    yield 'r155';
     }
     if ((def.features ?? []).some(f => f.type === 'lake')) {
         const water = new THREE.Mesh(new THREE.PlaneGeometry(SIZE, SIZE).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: P.water ?? 0x24485a, transparent: true, opacity: def.waterLook?.opacity ?? 0.85, roughness: def.waterLook?.roughness ?? 0.1, metalness: def.waterLook?.metalness ?? 0.2, emissive: def.waterLook?.emissive ?? 0x000000, emissiveIntensity: def.waterLook?.glow ?? 0 }));   // emissive: lava   // waterLook: a still, mirror-like lake
@@ -176,7 +176,7 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
         }
     }
 
-    yield;
+    yield 'r179';
     // ---------- mist lying on the water and the low ground (mood.mist) ----------
     let mist = null;
     if ((def.mood ?? {}).mist) {
@@ -236,10 +236,10 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
             addCollider({ x: t.x, z: t.z, r: Kd.r * t.s, kind: 'wall' }, 5 * t.s);
         });
         for (const im of [trunks, crowns]) if (im) { im.castShadow = im.receiveShadow = true; scene.add(im); }
-        yield;
+        yield 'r239';
     }
 
-    yield;
+    yield 'r242';
     // ---------- rocks and undergrowth ----------
     const rockList = [];
     for (let i = 0; i < 600 && rockList.length < (def.rocks ?? 60); i++) {
@@ -256,7 +256,7 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
     });
     rocks.castShadow = rocks.receiveShadow = true;
     scene.add(rocks);
-    yield;
+    yield 'r259';
     const ferns = [];
     for (let i = 0; i < (NO_DECOR ? 0 : 6000) && ferns.length < 2500 * DECOR * (def.undergrowth ?? 1); i++) {   // (low graphics: no undergrowth)   // undergrowth: 0 for barren places
         const x = (rng() - 0.5) * SIZE * 0.9, z = (rng() - 0.5) * SIZE * 0.9, h = heightAt(x, z);
@@ -273,7 +273,7 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
     fern.receiveShadow = true;
     scene.add(fern);
 
-    yield;
+    yield 'r276';
     // Glowing motes where the veil is thin (mood.motes).
     let motes = null;
     if (M.motes) {
@@ -336,9 +336,9 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
     for (const [k, sp] of Object.entries(def.spawns ?? {})) map.spawns[k] = { ...sp };   // named arrival points (a starter village…)
     for (const d of def.doors ?? []) { map.triggers.push({ x: d.x, z: d.z, r: d.r ?? 1.4, label: d.label, to: d.to, spawn: d.toSpawn, requires: d.requires, lockedLabel: d.lockedLabel }); if (d.spawn) map.spawns[d.spawn] = { x: d.x, z: d.z + (d.out ?? 3), facing: d.facing ?? 0 }; }
     // Settlement buildings and street props.
-    yield;
+    yield 'r339';
     for (const [bi, b] of (def.buildings ?? []).entries()) {
-        if (bi % 4 === 3) yield;
+        if (bi % 4 === 3) yield 'r341';
         const g = buildHouse(b), y = heightAt(b.x, b.z);
         g.position.set(b.x, y, b.z); g.rotation.y = b.ry ?? 0; scene.add(g);
         const c = Math.cos(b.ry ?? 0), sn = Math.sin(b.ry ?? 0), hw = (b.w ?? 6) / 2, hd = (b.d ?? 5) / 2;
@@ -353,9 +353,9 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
         }
     }
     let propLights = 0, nProp = 0;
-    yield;
+    yield 'r356';
     for (const pr of props) {
-        if (++nProp % 8 === 0) yield;
+        if (++nProp % 8 === 0) yield 'r358';
         const g = buildProp(pr.type, pr), y = pr.float ? Math.max(heightAt(pr.x, pr.z), WATER - 0.3) : heightAt(pr.x, pr.z);   // float: boats ride the water
         g.position.set(pr.x, y, pr.z); g.rotation.y = pr.ry ?? 0; if (pr.scale) g.scale.setScalar(pr.scale); scene.add(g);   // scale: a prop made grand (the palace spires)
         if (g.userData.light && propLights < 10) {   // lamps, lava stairs, braziers light their surroundings (a few per map)
@@ -376,7 +376,7 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
         else if (PROP_R[pr.type]) addCollider({ x: pr.x, z: pr.z, r: PROP_R[pr.type], kind: 'wall' }, 2.5);
     }
 
-    yield;
+    yield 'r379';
     // Signs to read (amo spawns.signs).
     for (const sg of def.signs ?? []) {
         const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.35, 0.08), flat(0x8a7a5a)); post.position.set(sg.x, heightAt(sg.x, sg.z) + 0.5, sg.z); post.castShadow = true; scene.add(post);
@@ -394,7 +394,7 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
         return { g, m: buildMonolith(scene, g, heightAt(g.x, g.z)) };
     });
 
-    yield;
+    yield 'r397';
     // Actors.
     for (const a of def.actors ?? []) {
         if (a.type === 'wolves') map.hittables.push(...createWolves({ scene, map, rng, den: a.den, count: a.count ?? 3 }));
@@ -402,13 +402,14 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
         else if (a.type === 'shadows') { map.shadows = createShadows({ scene, map, rng, posts: a.posts }); map.hittables.push(...map.shadows.list); }
         else if (a.type === 'werewolves') map.hittables.push(...createWerewolves({ scene, map, rng, den: a.den, count: a.count ?? 4 }));
         else if (a.type === 'beasts') map.hittables.push(...createBeasts({ scene, map, rng, type: a.kind, posts: a.posts }));
+        yield 'actor';   // (a pack at a time: Duskmeet's in one go were ~0.4 s)
     }
     for (const h of map.hittables) if (h.root) h.root.userData.dynamic = true;
-    yield;
+    yield 'r407';
     map.batch = bakeStatic(scene);
-    yield;
-    map.nav = createNav({ colliders, passable: map.passable, half });
-    yield;
+    yield 'r409';
+    map.nav = yield* createNavSteps({ colliders, passable: map.passable, half });
+    yield 'r411';
     map.mapInfo = {
         half, water: WATER, ground: [1, 3, 5].map(i => parseInt((P.grassA ?? '#4d7a35').slice(i, i + 2), 16)), trees: trees.map(t => [t.x, t.z, t.kind === 'pine' || t.kind === 'dead' ? 1 : 0]),
         groundAt: (x, z) => roadInfo(def, x, z)?.kind ?? null,
@@ -416,8 +417,8 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
         landmarks: [...(def.landmarks ?? []), ...(def.buildings ?? []).filter(b => b.name).map(b => ({ name: b.name, x: b.x, z: b.z, icon: 'house' })), ...links.map(l => ({ name: l.label.replace(/^To /, '→ '), x: l.x, z: l.z, icon: 'gate' })), ...map.gates.map(g => ({ name: g.label, x: g.x, z: g.z, icon: 'stones' }))],
     };
 
-    yield;
-    if (def.people?.length) map.town = createVillagers({ scene, map, people: def.people, rng });   // townsfolk: merchants, innkeepers, villagers
+    yield 'r419';
+    if (def.people?.length) map.town = yield* createVillagersSteps({ scene, map, people: def.people, rng });   // townsfolk: merchants, innkeepers, villagers
     map.update = (t, dt, ctx) => {
         map.town?.update?.(dt, ctx);
         for (const h of map.hittables) h.update(dt, ctx);

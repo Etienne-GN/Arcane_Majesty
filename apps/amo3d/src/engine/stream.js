@@ -62,6 +62,7 @@ export function edgeDist(st, x, z) {
 const inShape = (st, x, z, m = 0) => inRect(st, x, z, m) && edgeDist(st, x, z) <= m;
 const hOf = st => st.heightAt ?? st.map.heightAt;
 const BUILD_R = 450;
+const hev = (...e) => { const H = globalThis.__hitch; if (H?.on) H.ev.push(e); };   // (the hitch recorder: engine/loop.js)
 const STEP_MS = 6;   // a lazy place's building per frame (buildStep)
 const TREE_NEAR = LITE ? 100 : 220;   /* (a place's trees at their own detail this close: farther, low-poly crowns) */
 const SMALL_I = LITE ? 80 : 140;   /* scattered small things (rocks, bushes, flowers, ferns), by 64 m block */
@@ -180,7 +181,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     // A material cut to a place's rounded footprint (fragments outside it are discarded) — same shape as edgeDist.
     function shapeClip(m, st) {
         if (m.userData.shapeClip) return; m.userData.shapeClip = true;
-        const prev = m.onBeforeCompile;
+        const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey?.bind(m);
         m.onBeforeCompile = (sh, r) => {
             prev?.(sh, r);
             Object.assign(sh.uniforms, { uSC: { value: new THREE.Vector4(st.cx, st.cz, st.ha, st.hb) }, uSP: { value: new THREE.Vector3(st.round, st.wobble, st.seedA) } });
@@ -198,7 +199,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
                 float rag = 0.5 + 0.25 * sin(vSW.x * 0.37 + vSW.z * 0.11) + 0.15 * sin(vSW.z * 0.83 - vSW.x * 0.29) + 0.1 * sin((vSW.x + vSW.z) * 1.7);
                 if (dEdge > -2.5 * rag) discard;`);
         };
-        m.customProgramCacheKey = () => 'shapeClip:' + st.id;
+        m.customProgramCacheKey = () => 'shapeClip|' + (prevKey?.() ?? '');   // (the same code for every place — its shape is in uniforms: one program for all, not one per place; 2026-12-10)
         m.needsUpdate = true;
     }
     // A built place's unchanging pieces merged by material (a region map is hundreds of small meshes: one draw call each
@@ -279,17 +280,20 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         const t0 = performance.now();
         st.iter ??= (function* () { if (!st.map) st.map = yield* st.steps(); return yield* integrateSteps(st); })();
         setLevelContext(levelAt ? (x, z) => levelAt(x + st.ox, z + st.oz) : null);
-        try { for (;;) { const t1 = performance.now(), r = st.iter.next(), dt = performance.now() - t1; st.stepN = (st.stepN ?? 0) + 1; if (dt > (st.stepMax?.[1] ?? 0)) st.stepMax = [st.stepN, Math.round(dt)]; if (r.done) { st.iter = null; warm(st); break; } if (performance.now() - t0 > STEP_MS) break; } }
+        try { for (;;) { const t1 = performance.now(), r = st.iter.next(), dt = performance.now() - t1; st.stepN = (st.stepN ?? 0) + 1; if (dt > 30) hev('slow', st.id, Math.round(dt), st.lastLabel ?? 'start'); st.lastLabel = r.value; if (dt > (st.stepMax?.[1] ?? 0)) st.stepMax = [st.stepN, Math.round(dt)]; if (r.done) { st.iter = null; warm(st); break; } if (performance.now() - t0 > STEP_MS) break; } }
         finally { setLevelContext(null); }
         st.stepMs = (st.stepMs ?? 0) + performance.now() - t0; st.stepFrames = (st.stepFrames ?? 0) + 1;
+        hev('step', st.id, Math.round(performance.now() - t0));
     }
-    function warm(st) { const w = map.warmStamp?.(st.group); if (w?.then) { st.warming = true; w.finally(() => { st.warming = false; }); } }
+    function warm(st) { const t0 = performance.now(), w = map.warmStamp?.(st.group); hev('warm', st.id, Math.round(performance.now() - t0)); if (w?.then) { st.warming = true; w.finally(() => { st.warming = false; }); } }
     // Built at once (a door or a save arriving there; eager places) — or, begun in steps, finished now.
     function integrate(st) {
         if (st.built) return st;
         const it = st.iter ?? integrateSteps(st); st.iter = null;
         setLevelContext(levelAt ? (x, z) => levelAt(x + st.ox, z + st.oz) : null);
+        const t0 = performance.now();
         try { while (!it.next().done); } finally { setLevelContext(null); }
+        hev('integrate', st.id, Math.round(performance.now() - t0));
         return st;
     }
     function* integrateSteps(st) {
@@ -299,7 +303,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         st.group = g; st.off = new THREE.Vector3(st.ox, st.oy, st.oz); st.lpos = new THREE.Vector3(); st.lcam = new THREE.PerspectiveCamera();
         for (const o of [...st.map.scene.children]) if (!o.userData.shell) g.add(o);
         scene.add(g); g.updateMatrixWorld(true); g.visible = false;   /* (shown once it is all in: tick) */
-        yield;
+        yield 'i1';
         // what the place adds to its own scene later (a townsperson's full body when you come near, a creature that comes
         // back…) goes into the world with the rest: its old scene is no longer drawn (2026-11-27: Thaloria's people were
         // invisible up close — you could still talk to an unseen merchant)
@@ -320,7 +324,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             if (box.min.x < st.X0 - 0.5 || box.max.x > st.X1 + 0.5 || box.min.z < st.Z0 - 0.5 || box.max.z > st.Z1 + 0.5 || o.userData.ground || (box.max.x - box.min.x) * (box.max.z - box.min.z) > st.ha * st.hb)
                 for (const m of mats) { if (m.isShaderMaterial) { m.clippingPlanes = planes; m.needsUpdate = true; } else shapeClip(m, st); }   // its ground cut to the rounded footprint
         });
-        yield;
+        yield 'i2';
         // whatever lives and moves is never batched nor trimmed: creatures, townsfolk (their roots tagged)
         for (const h of st.map.hittables ?? []) if (h.root) h.root.userData.dynamic = true;
         for (const p of st.map.town?.people ?? st.map.people ?? []) for (const o of [p.root, p.model?.root, p.far, p.group, p.mesh]) if (o?.userData) o.userData.dynamic = true;
@@ -330,10 +334,10 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
               const mats = Array.isArray(o.material) ? o.material : [o.material]; if (mats.some(m => m.userData?.shapeClip || m.clippingPlanes?.length)) return;
               bx.setFromObject(o).getCenter(c); if (edgeDist(st, c.x, c.z) > 0) drop.push(o); }); }
         for (const o of drop) o.parent?.remove(o);
-        yield;
+        yield 'i3';
         // whatever lives and moves is never batched: creatures, townsfolk (their roots tagged)
         if (st.batch !== false) staticBatch(g, st);
-        yield;
+        yield 'i4';
         g.updateMatrixWorld(true);
         // small static things (posts, lamps, crates, barrels…) are drawn only near you (detail culling, 2026-11-25:
         // from the glade, Thaloria's small props were ~300 draw calls)
@@ -345,7 +349,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
               if (sp.radius < 1.6) { o.getWorldPosition(wp); st.small.push({ o, x: sp.center.x, z: sp.center.z }); } });
           /* scattered small things (rocks, bushes, flowers, ferns: userData.small), in 64 m blocks (batch.js splitBig), only near too */
           g.traverse(o => { if (!o.isInstancedMesh || !o.userData.small) return; o.computeBoundingSphere(); sp.copy(o.boundingSphere).applyMatrix4(o.matrixWorld); st.small.push({ o, x: sp.center.x, z: sp.center.z, r: sp.radius }); }); }
-        yield;
+        yield 'i5';
         const im4 = new THREE.Matrix4(), ip = new THREE.Vector3(), zero = new THREE.Matrix4().makeScale(0, 0, 0);
         g.traverse(o => {   // a place's own forest at middle detail (its full crowns are three times the triangles)
             if (!o.isInstancedMesh) return;
@@ -358,7 +362,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         // a place's forest by distance, as the world's own (2026-12-06, docs/3d/PERF_BUDGET.md: the East Road's thousands of
         // trees were drawn whole at middle detail from the glade): each block of trees (batch.js splitBig) near you as it
         // is; farther, a low-poly crown only (a twin sharing its instances), no trunk
-        yield;
+        yield 'i6';
         st.treeLod = [];
         { const L = treeLods(), found = [];
           g.traverse(o => { if (!o.isInstancedMesh || o.userData.lodFar) return;
@@ -380,7 +384,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
           } }
         if (st.map.colliders) st.map.colliders = st.map.colliders.filter(c => c.ax !== undefined || c.r > 1.6 || edgeDist(st, c.x + st.ox, c.z + st.oz) <= -2.5);   // (their trunks go with them)
         rebucket(st);
-        yield;
+        yield 'i7';
         if (!st.overlay) sampleEdgeColours(st);
     const gone = [], kept = [];
         for (const t of st.map.triggers ?? []) {
@@ -411,6 +415,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         map.onStampBuilt?.(st);
         st.buildMs = Math.round(performance.now() - t0);
         st.group.visible = true;
+        hev('built', st.id, st.buildMs);
         return st;
     }
     // Life in a stamped place (W2.3): its creatures keep living in the place's own coordinates (their bodies ride the
@@ -680,6 +685,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             stats.lastMs = ms; stats.maxMs = Math.max(stats.maxMs * 0.995, ms);
             if (r.done) active = null;
         } while (performance.now() - s0 < SLICE_MS);
+        { const ms = performance.now() - s0; if (ms > 2) hev('tiles', null, Math.round(ms)); }
         water.position.set(px, WATER, pz);
     }
 

@@ -7,8 +7,17 @@ export function startLoop({ renderer, tick, render }) {
     const timer = new THREE.Timer();
     renderer.setAnimationLoop(now => {
         timer.update(now);
-        tick(Math.max(0, Math.min(timer.getDelta(), 0.05)));   // the first delta can be negative
-        render();
+        const H = globalThis.__hitch;
+        if (!H?.on) { tick(Math.max(0, Math.min(timer.getDelta(), 0.05))); render(); return; }   // the first delta can be negative
+        // the hitch recorder (tools/hitch_probe.mjs): each frame's tick and render, what streamed in, shaders and buffers new
+        const t0 = performance.now(), gap = t0 - (H.last ?? t0);
+        tick(Math.max(0, Math.min(timer.getDelta(), 0.05)));
+        const t1 = performance.now(); render(); const t2 = performance.now(), inf = renderer.info;
+        const pr = inf.programs?.length ?? 0, ge = inf.memory.geometries, tx = inf.memory.textures;
+        H.frames.push({ f: H.n = (H.n ?? 0) + 1, gap: Math.round(gap), tick: +(t1 - t0).toFixed(1), render: +(t2 - t1).toFixed(1), prog: pr - (H.pr ?? pr), geo: ge - (H.ge ?? ge), tex: tx - (H.tx ?? tx), calls: inf.render.calls, ev: H.ev.splice(0) });
+        if (pr > (H.pr ?? pr)) H.frames.at(-1).ev.push(['progs', inf.programs.slice(H.pr).map(p => (p.cacheKey ?? '').split(',')[0] + (/shapeClip/.test(p.cacheKey ?? '') ? '+clip' : '')).join(',')]);
+        H.pr = pr; H.ge = ge; H.tx = tx; H.last = performance.now();
+        if (H.frames.length > 4000) H.frames.shift();
     });
     return {
         advance(seconds) {

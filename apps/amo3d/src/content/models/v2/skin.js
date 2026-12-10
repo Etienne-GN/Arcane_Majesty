@@ -143,13 +143,30 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
     }
     // ---- the added and removed points (topo) ----
     const rec = (L, i) => ({ pos: L.pos.slice(i * 3, i * 3 + 3), col: L.col.slice(i * 3, i * 3 + 3), si: L.si.slice(i * 4, i * 4 + 4), sw: L.sw.slice(i * 4, i * 4 + 4), key: L.key[i], cs: L.cs[i], cu: L.cu.slice(i * 3, i * 3 + 3) });
-    function rewrite(L, fn) {   // each face (three vertices) → the faces it becomes
+    // each face (three vertices) → the faces it becomes. With `match` (keys → bool), only the faces it picks go through fn;
+    // the rest are copied as they are, and a list with none is left untouched (2026-12-10: every topo op rebuilt every
+    // list vertex by vertex — ~0.2 s a villager, 3 s for New Ravenspire's townsfolk)
+    function rewrite(L, fn, match = null) {
+        const K = L.key, n = K.length;
+        if (match) { let any = false; for (let i = 0; i < n; i += 3) if (match(K[i], K[i + 1], K[i + 2])) { any = true; break; } if (!any) return; }
         const out = { pos: [], col: [], si: [], sw: [], key: [], cs: [], cu: [] };
-        for (let i = 0; i < L.key.length; i += 3) for (const tr of fn([rec(L, i), rec(L, i + 1), rec(L, i + 2)])) for (const v of tr) { out.pos.push(...v.pos); out.col.push(...v.col); out.si.push(...v.si); out.sw.push(...v.sw); out.key.push(v.key); out.cs.push(v.cs); out.cu.push(...v.cu); }
+        const raw = v => { for (let c = 0; c < 3; c++) { out.pos.push(L.pos[v * 3 + c]); out.col.push(L.col[v * 3 + c]); out.cu.push(L.cu[v * 3 + c]); } for (let c = 0; c < 4; c++) { out.si.push(L.si[v * 4 + c]); out.sw.push(L.sw[v * 4 + c]); } out.key.push(K[v]); out.cs.push(L.cs[v]); };
+        for (let i = 0; i < n; i += 3) {
+            if (match && !match(K[i], K[i + 1], K[i + 2])) { raw(i); raw(i + 1); raw(i + 2); continue; }
+            for (const tr of fn([rec(L, i), rec(L, i + 1), rec(L, i + 2)])) for (const v of tr) { out.pos.push(...v.pos); out.col.push(...v.col); out.si.push(...v.si); out.sw.push(...v.sw); out.key.push(v.key); out.cs.push(v.cs); out.cu.push(...v.cu); }
+        }
         Object.assign(L, out);
     }
+    // The topo ops on the faces in place (2026-12-10: each op used to copy every list whole — ~0.2 s a villager): each list
+    // as slots of triangles (a slot is a face as it was, holding the faces it became, in order) and an index from a point's
+    // key to the slots using it; flattened back once at the end, in the same order as before.
     function applyTopo() {
         const byT = new Map(); for (const [k, r] of pts) byT.set(r.t, k);
+        const S = {};
+        const load = () => { for (const [nm, L] of Object.entries(lists)) { const slots = [], ix = new Map(); for (let i = 0; i < L.key.length; i += 3) { const s0 = slots.length; slots.push([[rec(L, i), rec(L, i + 1), rec(L, i + 2)]]); for (let n = 0; n < 3; n++) { const k = L.key[i + n]; (ix.get(k) ?? ix.set(k, new Set()).get(k)).add(s0); } } S[nm] = { slots, ix }; } };
+        const flush = () => { for (const [nm, L] of Object.entries(lists)) { const out = { pos: [], col: [], si: [], sw: [], key: [], cs: [], cu: [] }; for (const sl of S[nm].slots) for (const tr of sl) for (const v of tr) { out.pos.push(...v.pos); out.col.push(...v.col); out.si.push(...v.si); out.sw.push(...v.sw); out.key.push(v.key); out.cs.push(v.cs); out.cu.push(...v.cu); } Object.assign(L, out); } };
+        const setSlot = (T, si, tris) => { for (const tr of T.slots[si]) for (const v of tr) T.ix.get(v.key)?.delete(si); T.slots[si] = tris; for (const tr of tris) for (const v of tr) (T.ix.get(v.key) ?? T.ix.set(v.key, new Set()).get(v.key)).add(si); };
+        load();
         for (const op of topo ?? []) {
             if (!Array.isArray(op)) continue;
             const [kind, tA, tB] = op, ka = byT.get(tA), kb = byT.get(tB); if (!ka || !kb || ka === kb) continue;
@@ -158,7 +175,7 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
                 const ra = pts.get(ka), rb = pts.get(kb), pm = ra.p.clone().add(rb.p).multiplyScalar(0.5), km = pointKey(pm); if (pts.has(km)) continue;
                 pts.set(km, { t, p: pm, bone: ra.bone, derived: false }); byT.set(t, km);
                 const q = edits?.[km];   // (moved by a layer: where the layer puts it, like any point; else halfway, as the ends are shaped)
-                for (const L of Object.values(lists)) rewrite(L, tr => {
+                const split = tr => {
                     for (let i = 0; i < 3; i++) {
                         const j = (i + 1) % 3, o = (i + 2) % 3, a = tr[i], b = tr[j];
                         if (!((a.key === ka && b.key === kb) || (a.key === kb && b.key === ka))) continue;
@@ -168,29 +185,39 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
                         return [[a, m, tr[o]], [m, b, tr[o]]];
                     }
                     return [tr];
-                });
+                };
+                for (const T of Object.values(S)) {
+                    const A = T.ix.get(ka), B = T.ix.get(kb); if (!A?.size || !B?.size) continue;
+                    for (const si of [...A].filter(x => B.has(x))) { const tris = []; for (const tr of T.slots[si]) tris.push(...split(tr)); setSlot(T, si, tris); }
+                }
             } else if (kind === 'flip') {   // (2026-11-27) turn the line tA–tB between its two triangles to join their other two corners
-                for (const L of Object.values(lists)) {
-                    const hits = []; for (let i = 0; i < L.key.length; i += 3) { const ks = [L.key[i], L.key[i + 1], L.key[i + 2]]; if (ks.includes(ka) && ks.includes(kb)) hits.push(i / 3); }
+                for (const T of Object.values(S)) {
+                    const A = T.ix.get(ka), B = T.ix.get(kb); if (!A?.size || !B?.size) continue;
+                    const hits = []; for (const si of [...A].filter(x => B.has(x)).sort((x, y) => x - y)) T.slots[si].forEach((tr, ti) => { if (tr.some(v => v.key === ka) && tr.some(v => v.key === kb)) hits.push([si, ti]); });
                     if (hits.length !== 2) continue;   // (not a line between two faces of this list: nothing to turn)
-                    const T1 = [0, 1, 2].map(n => rec(L, hits[0] * 3 + n)), T2 = [0, 1, 2].map(n => rec(L, hits[1] * 3 + n));
+                    const T1 = T.slots[hits[0][0]][hits[0][1]], T2 = T.slots[hits[1][0]][hits[1][1]];
                     const rot = (Tr, x, y) => { for (let r = 0; r < 3; r++) { const t = [Tr[r], Tr[(r + 1) % 3], Tr[(r + 2) % 3]]; if (t[0].key === x && t[1].key === y) return t; } return null; };
                     let t1 = rot(T1, ka, kb), t2 = t1 && rot(T2, kb, ka); if (!t1 || !t2) { t1 = rot(T1, kb, ka); t2 = t1 && rot(T2, ka, kb); }
                     if (!t1 || !t2) continue;
                     const [a, b, c] = t1, d = t2[2];   // (a→b→c and b→a→d: the quad a, d, b, c — its other diagonal c–d, the faces kept turned outward)
-                    let n = 0; rewrite(L, tr => { const m = n++; if (m === hits[0]) return [[a, d, c]]; if (m === hits[1]) return [[d, b, c]]; return [tr]; });
+                    for (const [[si, ti], tri] of [[hits[0], [a, d, c]], [hits[1], [d, b, c]]]) { const tris = T.slots[si].slice(); tris[ti] = tri; setSlot(T, si, tris); }
                 }
             } else if (kind === 'remove') {
-                let to = null; for (const L of Object.values(lists)) { const i = L.key.indexOf(kb); if (i >= 0) { to = rec(L, i); break; } }
+                let to = null;
+                for (const T of Object.values(S)) { const B = T.ix.get(kb); if (!B?.size) continue; const si = Math.min(...B); for (const tr of T.slots[si]) { to = tr.find(v => v.key === kb); if (to) break; } if (to) { to = { ...to }; break; } }
                 if (!to) continue;
-                for (const L of Object.values(lists)) rewrite(L, tr => {
-                    const hasA = tr.some(v => v.key === ka); if (!hasA) return [tr];
-                    if (tr.some(v => v.key === kb)) return [];   // (the faces between the two go)
-                    return [tr.map(v => v.key === ka ? { ...to, col: v.col, cs: v.cs, cu: v.cu } : v)];
-                });
+                for (const T of Object.values(S)) {
+                    const A = T.ix.get(ka); if (!A?.size) continue;
+                    for (const si of [...A]) {
+                        const tris = [];
+                        for (const tr of T.slots[si]) { if (!tr.some(v => v.key === ka)) { tris.push(tr); continue; } if (tr.some(v => v.key === kb)) continue; tris.push(tr.map(v => v.key === ka ? { ...to, col: v.col, cs: v.cs, cu: v.cu } : v)); }
+                        setSlot(T, si, tris);
+                    }
+                }
                 pts.delete(ka); byT.delete(tA);
             }
         }
+        flush();
     }
     function build() {
         if (topo?.length) applyTopo();

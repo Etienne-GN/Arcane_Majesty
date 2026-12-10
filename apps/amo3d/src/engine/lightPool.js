@@ -5,12 +5,31 @@
 // pool.update(dt, playerPos) — every frame (it notices new lights by itself every couple of seconds).
 import * as THREE from 'three';
 
+// A light added to a pooled scene is taken into the pool before the next frame is drawn (2026-12-10: the scan below ran
+// every 2 s — a place's lamps, a campfire, a spell's glow were real lights till then: the light count changed and every
+// material in view recompiled, twice — when it came and when the scan hid it — a hitch of most of a second each time).
+const pendingLights = [];
+const baseAdd = THREE.Object3D.prototype.add;
+THREE.Object3D.prototype.add = function (...objs) {
+    const r = baseAdd.apply(this, objs);
+    for (const o of objs) if (o?.isObject3D) { if (o.isPointLight) pendingLights.push(o); else if (o.children.length) o.traverse(c => { if (c.isPointLight) pendingLights.push(c); }); }
+    return r;
+};
+const rootOf = o => { while (o.parent) o = o.parent; return o; };
+
 export function createLightPool(scene, K = 4) {
     const pool = [], sources = [], v = new THREE.Vector3();
+    const adopt = o => { if (o.userData.pooled || o.userData.pooledSource) return; o.userData.pooledSource = true; o.userData.wasVisible = o.visible; o.visible = false; sources.push(o); };
+    scene.userData.lightPool = true;
+    const prevBR = scene.onBeforeRender;
+    scene.onBeforeRender = (...a) => {   // (before three counts the scene's lights)
+        if (pendingLights.length) for (let i = pendingLights.length - 1; i >= 0; i--) { const o = pendingLights[i], root = rootOf(o); if (root === scene) { adopt(o); pendingLights.splice(i, 1); } else if (!root.isScene || !root.userData.lightPool) pendingLights.splice(i, 1); }   /* (not in a scene yet: found again when its group is added) */
+        prevBR?.apply(scene, a);
+    };
     for (let i = 0; i < K; i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 2); l.userData.pooled = true; l.userData.dynamic = true; scene.add(l); pool.push({ l, src: null }); }
     let scanT = 0, pickT = 0;
     function scan() {
-        scene.traverse(o => { if (o.isPointLight && !o.userData.pooled && !o.userData.pooledSource) { o.userData.pooledSource = true; o.userData.wasVisible = o.visible; o.visible = false; sources.push(o); } });
+        scene.traverse(o => { if (o.isPointLight && !o.userData.pooled) adopt(o); });
     }
     function shown(o) { let p = o; while (p) { if (p !== o && p.visible === false) return false; p = p.parent; } return o.userData.wasVisible !== false && o.parent; }
     return {

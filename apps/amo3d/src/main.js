@@ -383,7 +383,10 @@ const world = createMapManager({
             map._animals = true;
             for (const st of map.stamps) if (st.built && ANIMALS[st.id]) populate(st.map, st.group, ANIMALS[st.id], dailyRng);
             map.refreshLife?.();
-            map.warmStamp = g => renderer.compileAsync?.(g, camera, map.scene);   // a place built as you come near: compiled off the frame before it shows (engine/stream.js)
+            map.warmStamp = g => {   // (hidden pieces too — small props, far trees, gear: three compiles only what is visible, and those compiled on their first draw, a hitch each; 2026-12-10)
+                const hid = []; g.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true; } });
+                try { return renderer.compileAsync?.(g, camera, map.scene); } finally { for (const o of hid) o.visible = false; }
+            };   // a place built as you come near: compiled off the frame before it shows (engine/stream.js)
             map.onStampBuilt = st => { if (ANIMALS[st.id]) { populate(st.map, st.group, ANIMALS[st.id], dailyRng); map.refreshLife(); } if (world.current === map) gathering?.setMap(map); };   // (its gather spots too)   // a place built as you come near: its animals too
         }
         player.place(sp);

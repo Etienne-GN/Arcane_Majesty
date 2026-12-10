@@ -23,8 +23,17 @@ export function lookFor(p, i) {   // (the Forge's cast list reads it too)
     return base;
 }
 
-export function createVillagers({ scene, map, people: defs, rng = Math.random }) {
-    const people = defs.map((d, i) => {
+// Built a person at a time (engine/region.js yields between them: 59 bodies in one go were a 3 s hang on a PC when you
+// came near New Ravenspire, 2026-12-10): the townsfolk list fills as they are made.
+export function* createVillagersSteps(args) {
+    const v = createVillagers({ ...args, defer: true });
+    while (v.addNext()) yield 'villager';
+    return v;
+}
+
+export function createVillagers({ scene, map, people: defs, rng = Math.random, defer = false }) {
+    const people = [];
+    const makePerson = (d, i) => {
         const model = createCharacter(personLook(villagerId(map.id, defs, i), lookFor(d, i)));   /* (their own layer, if they have one: content/people.js) */
         const y = map.heightAt(d.x, d.z);
         model.root.position.set(d.x, y, d.z);
@@ -52,7 +61,10 @@ export function createVillagers({ scene, map, people: defs, rng = Math.random })
         else if (d.role === 'merchant') person.r.onTalk = api => { if (!questTalk(api)) api.talk?.(); };
         else person.r.onTalk = api => { if (questTalk(api)) return; const L = d.lines?.length ? d.lines : ['Good day.']; api.start([{ speaker: d.name, text: L[person.line++ % L.length] }]); };
         return person;
-    });
+    };
+    let next = 0;
+    const addNext = () => { if (next >= defs.length) return false; people.push(makePerson(defs[next], next)); next++; return true; };
+    if (!defer) while (addNext());
 
     function innTalk(api, d) {
         const price = d.price ?? 8, s = api.stats;
@@ -71,7 +83,7 @@ export function createVillagers({ scene, map, people: defs, rng = Math.random })
     }
 
     return {
-        people,
+        people, addNext,
         update(dt, ctx = null) {
             const me = ctx?.player?.pos;
             for (const p of people) {

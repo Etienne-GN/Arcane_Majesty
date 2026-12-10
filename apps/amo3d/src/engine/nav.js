@@ -6,13 +6,17 @@ import { pathfind } from '@rules';
 
 const { findPath } = pathfind;
 
-export function createNav({ colliders, passable, half = 100, cell = 1, clearance = 0.45 }) {
+export function createNav(opts) { const it = createNavSteps(opts); let r; while (!(r = it.next()).done); return r.value; }
+// The same, a few rows at a time (engine/region.js yields between: a 200 m place's grid in one go was ~0.25 s; 2026-12-10)
+export function* createNavSteps({ colliders, passable, half = 100, cell = 1, clearance = 0.45 }) {
     const n = Math.round((half * 2) / cell);
     const mask = new Uint8Array(n * n);
     const toCell = v => Math.floor((v + half) / cell);
     const centre = i => i * cell - half + cell / 2;
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) mask[y * n + x] = passable(centre(x), centre(y)) ? 1 : 0;
+    for (let y = 0; y < n; y++) { for (let x = 0; x < n; x++) mask[y * n + x] = passable(centre(x), centre(y)) ? 1 : 0; if (y % 16 === 15) yield 'nav'; }
+    let ci = 0;
     for (const c of colliders) {   // circles and segments, grown by the walker's clearance
+        if (++ci % 400 === 0) yield 'nav';
         if (c.kind !== 'wall' && c.kind !== 'hop') continue;
         let pts = [[c.x, c.z]];
         if (c.ax !== undefined) {   // a segment: sample it every half metre
