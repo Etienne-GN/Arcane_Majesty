@@ -55,6 +55,70 @@ Run it **under the CPU cap** (25%, the user's machine; one headless Chrome at a 
 6. Before a release: the whole survey on low (`perf_survey.py <outdir> --q low`, no `--places`) — no flag anywhere.
    Keep the `perf_low.json` of the release to compare with the next one.
 
+## Hunting stutters — the hitch pass (2026-12-10; run it again after adding content)
+The frame budget above is about a steady view. This is about the **single long frames** when something new streams in
+(drifting toward a big place, a place finishing its build). The user's bar: **60 fps target, 30 fps floor**, no stutter
+drifting over Thaloria, the East Road, the towns. When to run it: after adding a place, people, creatures, props, a new
+kind of thing built in a place, or before a release.
+
+**1. Measure: `tools/hitch_probe.py`.** It drifts the player in real time from 650 m out to the middle of each place and
+records every frame (`globalThis.__hitch`, engine/loop.js + stream.js), then prints the median, the p95, the max, and
+the worst frames with what happened in them:
+```
+cd apps/amo3d   # dev server on :5190; one headless Chrome at a time
+HL_GPU=1 systemd-run --user --scope -q -p CPUQuota=400% nice -n 19 python3 tools/hitch_probe.py <outdir> \
+    --places "new_ravenspire,duskmeet,port_silver,the_crossroads,citadel_plateau,whisper_wood,emerald_fields"
+```
+`HL_GPU=1` uses the real graphics card (render times like a player's; without it, software rendering: compare runs only
+with each other). Reading a worst frame:
+- `tick` = CPU (game + streaming), `render` = drawing. `prog+N` = N shaders compiled that frame, `geo+N` = N buffers
+  sent to the graphics card.
+- `slow:<place>:<ms>:<from>><to>` = one build step that took over 8 ms, between the yields labelled `from` and `to` —
+  find the labels in the code (`yield 'r397'` in region.js, `'villager'`, `'nav'`, `'actor'`…).
+- `tail:<place>.<part>:<ms>` = the end of a place's build (links, shaders, freeze, tiles, life, onStampBuilt, hold).
+  A tail's ms runs across yields, so a big number there may be spread over frames: trust the frame's own tick.
+- `progsrc` = where shaders were compiled; `warm (main.js…) < maps.js step` is a map change (a door), behind the
+  black loading screen — not felt.
+- A frame with **no event** but a big tick: profile it (step 3).
+- Always run the same probe **without your change** to compare (`git stash push -- <your files>` only, never the
+  user's uncommitted model layers), so you know whether a spike is new.
+
+**2. Fix by kind** (the causes found so far; the fix kept as a rule):
+| What the probe shows | Cause found | Fix |
+|---|---|---|
+| `slow:…` with a build label | one piece of a place built in one go | split it: a generator that yields every ~1.5–4 ms (`tileGeometryGen`, `tileFloraGen`, `staticBatch`/`splitBigSteps`, `integrateSteps`, `createVillagersSteps`, `populateSteps`) |
+| `tail:<place>.onStampBuilt` big | the place's animals all created at once | `populateSteps`: an animal a step (`map.onStampBuiltSteps`) |
+| `geo+200…` on the frame a place shows | hundreds of buffers uploaded at once | its pieces held and given back ~2.5 MB **and ~40 buffers** a frame (`st.hold`); things added outside the place's group too (gather nodes: three a frame, gathering.js) |
+| `prog+10…` | shaders compiled on first draw | compiled one a step while the place is hidden (`map.warmOne`), never at show time; a light count that never changes (lightPool, torchLight) |
+| every place built → a fixed cost | a system rebuilt whole each time (gathering.setMap rebuilt every node, ~21 ms) | incremental: keep what is there, add only the new |
+| villagers / townsfolk ticks | everyone routed or updated each frame | time-budget the update (~3 ms) with a rotating start (townsfolk.js) |
+| no event, big tick | — | CPU profile (step 3); found this way: skin.js weights normalised per vertex (cached per weight list), sound starting mid-drift |
+
+Rule kept for every new builder: **no piece of work over a few ms in one frame** — anything that builds a place's
+content is a generator, or is given back over several frames.
+
+**3. Profile a spike with no label.** The probe takes a CPU profile of the whole drift (one place):
+```
+HL_GPU=1 systemd-run … python3 tools/hitch_probe.py <outdir> --places whisper_wood --profile 60000
+python3 tools/cpu_spikes.py <outdir>/cpu.json 3       # the 3 longest busy runs (= long frames) and what was on the stack
+python3 tools/cpu_under.py <outdir>/cpu.json createCharacter   # inside a known culprit: self and inclusive time
+```
+In `cpu_spikes.py` read from the top: the frame loop, then the system (`world.update`, `stream.js update`), then the
+function that ate the frame.
+
+**4. Check the look didn't break** (a stepped build can leave a place half done): the probe's `build N ms over M frames`
+must print for each place (a missing build time = the build never finished); look at the place
+(`tools/world_survey.py --place <id>`), and `perf_survey.py` for the steady budget.
+
+**5. Confirm on the phone** — the probe is a PC: a phone is ~3–5× slower on the CPU. Wireless adb build, drift over the
+big places, walk a town.
+
+**Results, 2026-12-10** (probe, `HL_GPU=1`, low): before, multi-second hangs near towns; after, median 5–7 ms, p95
+~13 ms, worst frames 24–34 ms over New Ravenspire, Duskmeet, Port Silver, the Crossroads, the Citadel, Whisper-Wood,
+Emerald Fields (Whisper-Wood 65–78 → 30 ms). The user drifted Thaloria and the East Road: "0 stutter, flawless".
+**Next targets** (the remaining ~25–30 ms steps): a villager built in one step (~13 ms each), Whisper-Wood's shadow
+soldiers (`createShadows`, the `actor` step, ~25 ms), New Ravenspire's `nav` steps (~25 ms); the phone not yet measured.
+
 ## Results
 (the latest whole-world survey; update after each release)
 

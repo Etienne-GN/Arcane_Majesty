@@ -3,6 +3,7 @@
 during each (engine/loop.js + engine/stream.js record it when globalThis.__hitch.on).
 
 usage: python3 tools/hitch_probe.py <outdir> [--places "new_ravenspire,duskmeet"] [--speed 14] [--from 650] [--q low]
+                                         [--profile ms]   (one place: a CPU profile of the drift → <outdir>/cpu.json)
   needs the dev server on :5190; run it under the CPU cap (systemd-run --user --scope -p CPUQuota=400% nice -n 19 ...).
 Headless renders in software: compare runs with each other, not with a phone. A frame's 'tick' (CPU: game + streaming)
 is the reliable part; 'render' includes software rasterising, so watch its spikes (prog = shaders compiled that frame,
@@ -32,7 +33,10 @@ await new Promise(r=>setTimeout(r,2500));
 H.on=false;const fr=H.frames,tot=x=>x.tick+x.render,s=[...fr].map(tot).sort((a,b)=>a-b),med=s[s.length>>1]??0;
 const worst=[...fr].sort((a,b)=>tot(b)-tot(a)).slice(0,12);
 return JSON.stringify({id:st.id,frames:fr.length,secs:+T.toFixed(1),median:+med.toFixed(1),p95:+(s[Math.floor(s.length*0.95)]??0).toFixed(1),max:+(s[s.length-1]??0).toFixed(1),built:st.built,buildMs:st.buildMs,stepFrames:st.stepFrames,stepMax:st.stepMax,worst,all:fr.map(x=>[x.f,x.tick,x.render,x.prog,x.geo,x.ev.map(e=>e.join(':')).join(' ')])});})()""" % (pid, pid, start, speed)
-    steps += [['eval', js]]
+    if '--profile' in opt:   # a CPU profile over the whole drift (one place): <outdir>/cpu.json → tools/cpu_spikes.py
+        steps += [['eval', "(window.__drift=%s,'started')" % js], ['profile', int(opt['--profile'])], ['eval', 'window.__drift']]
+    else:
+        steps += [['eval', js]]
 r = subprocess.run(['node', 'tools/headless.mjs', out, json.dumps(steps)], cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                    env={**os.environ, 'HL_MAX_MS': str(int(opt.get('--max', 900000)))}, capture_output=True, text=True)
 open(os.path.join(out, 'raw.txt'), 'w').write(r.stdout + r.stderr)
