@@ -62,6 +62,9 @@ export function edgeDist(st, x, z) {
 const inShape = (st, x, z, m = 0) => inRect(st, x, z, m) && edgeDist(st, x, z) <= m;
 const hOf = st => st.heightAt ?? st.map.heightAt;
 const BUILD_R = 450;
+// A piece that never moves leaves three's per-frame matrix pass (2026-12-10: ~6,500 objects in the open world, every
+// matrix recomputed every frame — ~1.4 ms on a PC, several on a phone): its matrices computed once, then left alone.
+const freeze = o => { o.updateMatrix(); o.updateMatrixWorld(true); o.matrixAutoUpdate = false; o.matrixWorldAutoUpdate = false; };
 const hev = (...e) => { const H = globalThis.__hitch; if (H?.on) H.ev.push(e); };   // (the hitch recorder: engine/loop.js)
 const STEP_MS = 6;   // a lazy place's building per frame (buildStep)
 const TREE_NEAR = LITE ? 100 : 220;   /* (a place's trees at their own detail this close: farther, low-poly crowns) */
@@ -144,6 +147,18 @@ export function stampHeights(worldH, stamps, B = 60, keepAt = null, forceAt = nu
 // standing where a place will be built (W2.1), named when you come near.
 export function createStreamWorld({ id = 'stream_test', name = 'Open world test', size = 4096, seed = 4242, heightAt = continentHeight(size), spawn = null, clearAt = null, groundColor = null, places = [], stamps = [], chart = null, mood = null, biomeAt = null, spawnWild = null, extraGather = [], haunts = [], walls = [], levelAt = null, steep = Infinity, steepOff = null, quality = { foliage: 1, shadows: true, shadowMap: 2048, shadowRange: 48, fogFar: 1, particles: 1 } } = {}) {
     const scene = new THREE.Scene();
+    // (2026-12-10) the per-frame matrix pass walks only what is shown: ~85% of the world's objects are hidden at any time
+    // (sleeping places, far people, small props past their reach) and three updated them all. A hidden branch whose
+    // parent moved is marked, and catches up the frame it shows again.
+    const baseUMW = THREE.Object3D.prototype.updateMatrixWorld;
+    const visibleWorld = (o, force) => {
+        if (o.updateMatrixWorld !== baseUMW && o !== scene) { o.updateMatrixWorld(force); return; }   // (a skinned mesh, a camera: their own, which keep their extra matrices in step)
+        if (o.matrixAutoUpdate) o.updateMatrix();
+        if (o.matrixWorldNeedsUpdate || force) { if (o.parent) o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix); else o.matrixWorld.copy(o.matrix); o.matrixWorldNeedsUpdate = false; force = true; }
+        const ch = o.children;
+        for (let i = 0; i < ch.length; i++) { const c = ch[i]; if (c.visible) { if (c.matrixWorldAutoUpdate || force) visibleWorld(c, force); } else if (force) c.matrixWorldNeedsUpdate = true; }
+    };
+    scene.updateMatrixWorld = function (force) { visibleWorld(this, force); };
     const shell = createOutdoorShell(scene, { quality, mood: mood ?? { fog: '#c8d4d8', fogNear: 160, fogFar: 700, fogMix: 0.55 } });
     const VIEWQ = quality.view ?? VIEW, TREE_DETAIL = quality.treeDetail ?? 2, PLACE_R = quality.placeR ?? null;   /* (the quality's reach: engine/quality.js) */
     const lights = createLightPool(scene, quality.lights ?? (quality.name === 'low' ? 4 : 8));   // only the nearest lamps really light (a phone can't afford them all on every pixel)
@@ -205,7 +220,8 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     // A built place's unchanging pieces merged by material (a region map is hundreds of small meshes: one draw call each
     // on a phone). Left alone: anything dynamic (tagged, or under a tagged group), instanced, skinned, transparent, or
     // a material used by fewer than four meshes (most things that animate have their own).
-    function staticBatch(g, st = null) {
+    function* staticBatch(g, st = null) {   // (a generator: yields every few ms — New Ravenspire's merge was ~0.1 s in one go; 2026-12-10)
+        let ty = performance.now();
         splitBig(g);   /* (a hand-built place's one ground sheet, cut into 64 m pieces: engine/batch.js) */
         const groups = new Map(), m4 = new THREE.Matrix4(), inv = new THREE.Matrix4().copy(g.matrixWorld).invert();
         g.updateMatrixWorld(true);
@@ -251,9 +267,10 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
                 mat = plainMats.get(mk) ?? plainMats.set(mk, LITE ? new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: list[0].material.flatShading, side: list[0].material.side }) : new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: list[0].material.flatShading, side: list[0].material.side, roughness: list[0].material.roughness, metalness: list[0].material.metalness })).get(mk);   // (Lambert on phones: LITE)
                 if (st && list[0].material.userData.shapeClip) shapeClip(mat, st);   // the merged ground still cut to the outline (it showed beyond it, floating, at every place's edge)
             }
-            const m = new THREE.Mesh(merged, mat); m.castShadow = list.some(o => o.castShadow); m.receiveShadow = list.some(o => o.receiveShadow);
+            const m = new THREE.Mesh(merged, mat); m.castShadow = list.some(o => o.castShadow); m.receiveShadow = list.some(o => o.receiveShadow); m.userData.merged = true;
             for (const o of list) o.parent?.remove(o);
             g.add(m);
+            if (performance.now() - ty > 4) { yield 'batch'; ty = performance.now(); }
         }
     }
     // A stamp joins the world (at once, or — a lazy one — when you come near): its content moved in; its ground and water
@@ -278,7 +295,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     // Ravenspire built in one frame took ~1.6 s on a PC, seconds on a phone).
     function buildStep(st) {
         const t0 = performance.now();
-        st.iter ??= (function* () { if (!st.map) st.map = yield* st.steps(); return yield* integrateSteps(st); })();
+        st.iter ??= (function* () { if (!st.map && st.steps) st.map = yield* st.steps(); return yield* integrateSteps(st); })();   /* (no steps: integrateSteps makes it, then joins it a step at a time) */
         setLevelContext(levelAt ? (x, z) => levelAt(x + st.ox, z + st.oz) : null);
         try { for (;;) { const t1 = performance.now(), r = st.iter.next(), dt = performance.now() - t1; st.stepN = (st.stepN ?? 0) + 1; if (dt > 30) hev('slow', st.id, Math.round(dt), st.lastLabel ?? 'start'); st.lastLabel = r.value; if (dt > (st.stepMax?.[1] ?? 0)) st.stepMax = [st.stepN, Math.round(dt)]; if (r.done) { st.iter = null; warm(st); break; } if (performance.now() - t0 > STEP_MS) break; } }
         finally { setLevelContext(null); }
@@ -336,7 +353,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         for (const o of drop) o.parent?.remove(o);
         yield 'i3';
         // whatever lives and moves is never batched: creatures, townsfolk (their roots tagged)
-        if (st.batch !== false) staticBatch(g, st);
+        if (st.batch !== false) yield* staticBatch(g, st);
         yield 'i4';
         g.updateMatrixWorld(true);
         // small static things (posts, lamps, crates, barrels…) are drawn only near you (detail culling, 2026-11-25:
@@ -385,7 +402,8 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         if (st.map.colliders) st.map.colliders = st.map.colliders.filter(c => c.ax !== undefined || c.r > 1.6 || edgeDist(st, c.x + st.ox, c.z + st.oz) <= -2.5);   // (their trunks go with them)
         rebucket(st);
         yield 'i7';
-        if (!st.overlay) sampleEdgeColours(st);
+        if (!st.overlay) yield* sampleEdgeColours(st);
+        yield 'edge';
     const gone = [], kept = [];
         for (const t of st.map.triggers ?? []) {
             if (st.drop?.has(t.to) || st.dropIf?.(t)) { gone.push(t); continue; }   // exits to places now in the world are gone: you walk
@@ -403,6 +421,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         for (const s2 of st.map.stations ?? []) if (s2.pos) map.stations.push({ ...s2, pos: s2.pos.clone().add(new THREE.Vector3(st.ox, st.oy, st.oz)) });
         for (const [k, sp] of Object.entries(st.map.spawns ?? {})) map.spawns[`${st.id}:${k}`] = { ...sp, x: sp.x + st.ox, z: sp.z + st.oz };
         if (map.mapInfo) map.mapInfo.landmarks.push(...(st.map.mapInfo?.landmarks ?? []).map(l => ({ ...l, x: l.x + st.ox, z: l.z + st.oz })));
+        { const still = []; st.group.traverse(o => { if (!(o.isInstancedMesh || o.userData.merged || o.name === 'baked' || o.userData.ground)) return; for (let p = o; p && p !== st.group; p = p.parent) if (p.userData.dynamic) return; still.push(o); }); for (const o of still) freeze(o); }   // (what never moves: merged pieces, ground, forests and rocks)
         st.built = true;
         st.map.scene = st.group;   // anything added to the place later (a chapter's actors) joins it in the world
         st.hitN = (st.map.hittables ?? []).length;
@@ -619,7 +638,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
                     im.setColorAt(i, kind === 'dead' ? col.setHex(0x4a4038) : kind === 'cactus' ? col.setHex(0x4e7a3a) : tc ? col.set(tc) : kind === 'pine' ? col.setHSL(0.33, 0.4, 0.18 + tr.tint * 0.06) : kind === 'birch' ? col.setHSL(0.25, 0.42, 0.38) : col.setHSL(0.25 + tr.tint * 0.05, 0.45, 0.25));
                     t.colliders.push({ x: tr.x, z: tr.z, r: K[kind].r * tr.s, kind: 'wall', y0: tr.h - 0.5, y1: tr.h + 5 * tr.s, tree: true });
                 });
-                im.userData.dynamic = true; scene.add(im); t.trees.push(im);
+                im.userData.dynamic = true; scene.add(im); freeze(im); t.trees.push(im);
             }
             return;
         }
@@ -634,7 +653,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
                 if (crowns) crowns.setColorAt(i, tr.tc ? col.set(tr.tc).offsetHSL(0, 0, (tr.tint - 0.5) * 0.06) : kind === 'pine' ? col.setHSL(0.33, 0.4, 0.18 + tr.tint * 0.06) : kind === 'birch' ? col.setHSL(0.25 + tr.tint * 0.03, 0.42, 0.38) : col.setHSL(0.25 + tr.tint * 0.05, 0.45, 0.25));
                 if (kind !== 'bush') t.colliders.push({ x: tr.x, z: tr.z, r: Kd.r * tr.s, kind: 'wall', y0: tr.h - 0.5, y1: tr.h + 5 * tr.s, tree: true });   /* (you walk through a shrub) */
             });
-            for (const im of [trunks, crowns]) { if (!im) continue; im.castShadow = !cheap; im.receiveShadow = !cheap; im.userData.dynamic = true; scene.add(im); t.trees.push(im); }
+            for (const im of [trunks, crowns]) { if (!im) continue; im.castShadow = !cheap; im.receiveShadow = !cheap; im.userData.dynamic = true; scene.add(im); freeze(im); t.trees.push(im); }
         }
     }
 
@@ -645,7 +664,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         if (t.mesh) { scene.remove(t.mesh); t.mesh.geometry.dispose(); }
         t.mesh = new THREE.Mesh(geo, terrainMat);
         t.mesh.receiveShadow = lod <= 1; t.mesh.userData.dynamic = true;
-        scene.add(t.mesh);
+        scene.add(t.mesh); freeze(t.mesh);
         const wantTrees = lod <= 2, cheap = lod >= 2, mid = lod === 1;
         if (wantTrees && t.trees.length && (t.cheap !== cheap || t.mid !== mid || t.reflora)) dropFlora(t);
         t.reflora = false;   // near ↔ middle ↔ far: rebuilt at the other detail
@@ -708,33 +727,38 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     const tmpC = new THREE.Color();
     const nearForest = (x, z) => stamps.some(st => st.edgeTrees && inRect(st, x, z, 40) && (() => { const d = edgeDist(st, x, z); if (d > 30) return false; const q = st.edgeTrees[((Math.round((Math.atan2(z - st.cz, x - st.cx) + Math.PI) / (Math.PI * 2) * 72) % 72) + 72) % 72]; return !!q && q.dens > 0.002; })());
     // A place's ground colours along its edge (72 sectors round it), from its own ground meshes' vertex colours just inside the outline
-    function sampleEdgeColours(st) {
+    function* sampleEdgeColours(st) {   // (a generator: yields every few ms — ~0.1 s for New Ravenspire in one go; 2026-12-10)
+        let ty = performance.now(); const pace = function* () { if (performance.now() - ty > 4) { yield 'edgecol'; ty = performance.now(); } };
         const acc = Array.from({ length: 72 }, () => [0, 0, 0, 0]), v = new THREE.Vector3(), c = new THREE.Color();
         const trees = Array.from({ length: 72 }, () => ({ n: 0, pine: 0, broad: 0, birch: 0 })), im = new THREE.Matrix4();
         const sector = (x, z) => ((Math.round((Math.atan2(z - st.cz, x - st.cx) + Math.PI) / (Math.PI * 2) * 72) % 72) + 72) % 72;
         st.group.updateMatrixWorld(true);
-        st.group.traverse(o => {
+        const objs = []; st.group.traverse(o => objs.push(o));
+        for (const o of objs) {
+            yield* pace();
             if (o.isInstancedMesh) {   // its trees just inside the outline: how many, which kinds
-                const kind = ['pine', 'broad', 'birch'].find(k => o.geometry === K[k]?.crown || o.geometry === MID[k]); if (!kind) return;
+                const kind = ['pine', 'broad', 'birch'].find(k => o.geometry === K[k]?.crown || o.geometry === MID[k]); if (!kind) continue;
                 for (let i = 0; i < o.count; i++) {
+                    if ((i & 1023) === 1023) yield* pace();
                     o.getMatrixAt(i, im); if (im.elements[0] === 0 && im.elements[5] === 0) continue;   // (taken away on the outline)
                     v.setFromMatrixPosition(im).applyMatrix4(o.matrixWorld); const d = edgeDist(st, v.x, v.z); if (d > -2 || d < -27) continue;
                     const q = trees[sector(v.x, v.z)]; q.n++; q[kind]++;
                 }
-                return;
+                continue;
             }
-            if (!o.isMesh) return;
+            if (!o.isMesh) continue;
             const m = Array.isArray(o.material) ? o.material[0] : o.material, ca = o.geometry.attributes.color, pa = o.geometry.attributes.position;
-            if (!m?.userData?.shapeClip || !pa) return;
+            if (!m?.userData?.shapeClip || !pa) continue;
             const step = Math.max(1, Math.floor(pa.count / 40000));
-            for (let i = 0; i < pa.count; i += step) {
+            for (let i = 0, ni = 0; i < pa.count; i += step) {
+                if ((++ni & 2047) === 0) yield* pace();
                 v.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld);
                 const d = edgeDist(st, v.x, v.z); if (d > -1 || d < -12) continue;
                 if (ca) c.setRGB(ca.getX(i), ca.getY(i), ca.getZ(i)).multiply(m.color ?? c.set(1, 1, 1)); else c.copy(m.color ?? tmpC.set(0.4, 0.5, 0.3));
                 const k = ((Math.round((Math.atan2(v.z - st.cz, v.x - st.cx) + Math.PI) / (Math.PI * 2) * 72) % 72) + 72) % 72, a = acc[k];
                 a[0] += c.r; a[1] += c.g; a[2] += c.b; a[3]++;
             }
-        });
+        }
         const out = acc.map(a => a[3] ? [a[0] / a[3], a[1] / a[3], a[2] / a[3]] : null);
         for (let pass = 0; pass < 72 && out.some(q => !q); pass++) for (let k = 0; k < 72; k++) if (!out[k]) out[k] = out[(k + 71) % 72] ?? out[(k + 1) % 72];   // gaps from their neighbours
         st.edgeCol = out.some(q => q) ? out : null;
@@ -812,7 +836,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             stream(P.x, P.z);
             let building = false;
             for (const st of stamps) {   // a stamped place's creatures, while the player is within reach of it
-                if (!st.built) { if (!building && inRect(st, P.x, P.z, BUILD_R)) { building = true; if (st.steps && (!st.map || st.iter)) { buildStep(st); continue; } integrate(st); warm(st); } continue; }   /* its shaders compile in the background while it stays hidden (it is in the fog at this range): a phone froze for seconds compiling old Ravenspire on its first draw */   // a lazy place: built as you come near (one a frame)
+                if (!st.built) { if (!building && inRect(st, P.x, P.z, BUILD_R)) { building = true; if ((st.steps || st.make) && (!st.map || st.iter)) { buildStep(st); continue; } integrate(st); warm(st); } continue; }   /* its shaders compile in the background while it stays hidden (it is in the fog at this range): a phone froze for seconds compiling old Ravenspire on its first draw */   // a lazy place: built as you come near (one a frame)
                 st.group.visible = !st.warming && (PLACE_R ? Math.hypot(Math.max(st.X0 - P.x, P.x - st.X1, 0), Math.max(st.Z0 - P.z, P.z - st.Z1, 0)) < PLACE_R : inRect(st, P.x, P.z, 450));   // far places are hidden (they are in the fog by then; a phone draws only what is near)
                 if (st.group.visible && st.treeLod?.length && (frame + st.treeLod.length) % 10 === 0) for (const e of st.treeLod) { const near = Math.hypot(e.x - P.x, e.z - P.z) - e.r * 0.5 < TREE_NEAR; e.o.visible = near; if (e.far) e.far.visible = !near; }   /* (its forest: near as it is, far a low-poly crown) */
                 if (st.group.visible && st.small?.length && (frame + st.small.length) % 12 === 0) { const R2 = SMALL_M * SMALL_M; for (const e of st.small) e.o.visible = e.r ? Math.hypot(e.x - P.x, e.z - P.z) - e.r * 0.5 < SMALL_I : (e.x - P.x) ** 2 + (e.z - P.z) ** 2 < R2; }   // small things: only near

@@ -97,7 +97,10 @@ export function splitBig(root, size = 64, minR = 80, instSize = 192) {
 }
 
 const BLOCK = 128;
-export function bakeStatic(root) {
+export function bakeStatic(root) { const it = bakeStaticSteps(root); let r; while (!(r = it.next()).done); return r.value; }
+// The same, yielding every few ms (engine/region.js: a place built as you come near; ~0.18 s in one go — 2026-12-10)
+export function* bakeStaticSteps(root) {
+    let ty = performance.now();
     splitBig(root);
     root.updateMatrixWorld(true);
     const buckets = new Map();
@@ -135,6 +138,7 @@ export function bakeStatic(root) {
         for (const o of taken) o.parent.remove(o);
         root.add(mesh);
         after += 1 + (b.items.length - taken.length);
+        if (performance.now() - ty > 4) { yield 'bake'; ty = performance.now(); }
     }
     return { before, after };
 }

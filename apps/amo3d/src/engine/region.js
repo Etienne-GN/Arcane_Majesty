@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { flat, mulberry32, colliderAt, pushOut, fbm, smoothstep, radialTexture, NO_DECOR, DECOR, collGrid } from './lib.js';
 import { createOutdoorShell } from './outdoor.js';
 import { createNav, createNavSteps } from './nav.js';
-import { bakeStatic } from './batch.js';
+import { bakeStatic, bakeStaticSteps } from './batch.js';
 import { treeKinds, treeLods } from '../content/models/flora.js';
 import { createWolves } from '../content/actors/wolf.js';
 import { createShadows } from '../content/actors/shadowSoldier.js';
@@ -406,7 +406,7 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
     }
     for (const h of map.hittables) if (h.root) h.root.userData.dynamic = true;
     yield 'r407';
-    map.batch = bakeStatic(scene);
+    map.batch = yield* bakeStaticSteps(scene);
     yield 'r409';
     map.nav = yield* createNavSteps({ colliders, passable: map.passable, half });
     yield 'r411';

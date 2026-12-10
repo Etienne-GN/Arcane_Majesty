@@ -246,11 +246,19 @@ body.title-on #minimap { display: none; }
         return F.decodeFog(stats.explored[id], tiles, tiles);
     }
     // The fog as one small image (a pixel per fog cell) of blank parchment, scaled up with smoothing.
-    let fogImg = null, godShown = false;
+    let fogImg = null, godShown = false, fogData = null, fogEnc = 0;
+    // (2026-12-10) newly seen cells only: the whole fog image (and its save string) was rebuilt each time a cell was
+    // uncovered — every few steps on the road, ~2% of the game's time
+    function revealCells(cells) {
+        if (!fogImg || !fogData || fogImg.width !== fog.cw) { refreshFog(); return; }
+        let x0 = Infinity, y0 = Infinity, x1 = -1, y1 = -1;
+        for (const [x, z] of cells) { fogData.data[(z * fog.cw + x) * 4 + 3] = 0; x0 = Math.min(x0, x); y0 = Math.min(y0, z); x1 = Math.max(x1, x); y1 = Math.max(y1, z); }
+        if (x1 >= 0) fogImg.getContext('2d').putImageData(fogData, 0, 0, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+    }
     function refreshFog() {
         fogImg ??= document.createElement('canvas');
         fogImg.width = fog.cw; fogImg.height = fog.ch;
-        const g = fogImg.getContext('2d'), img = g.createImageData(fog.cw, fog.ch);
+        const g = fogImg.getContext('2d'), img = fogData = g.createImageData(fog.cw, fog.ch);
         for (let z = 0; z < fog.ch; z++) for (let x = 0; x < fog.cw; x++) {
             const i = (z * fog.cw + x) * 4;
             img.data[i] = PARCH[0] - 10; img.data[i + 1] = PARCH[1] - 12; img.data[i + 2] = PARCH[2] - 14;
@@ -282,6 +290,7 @@ body.title-on #minimap { display: none; }
     function setWaypoint(w) { if (w) wps()[mapId] = w; else delete wps()[mapId]; wpLabel.textContent = w ? `⚑ ${w.name}` : ''; clearBtn.style.display = w ? '' : 'none'; }
 
     function setMap(map, id) {
+        if (fogEnc && fog && mapId) { stats.explored[mapId] = F.encodeFog(fog); fogEnc = 0; }   // (the last cells seen before leaving)
         mapRef = map; mapId = id;
         mini.style.display = map.mapInfo ? '' : 'none';
         if (!map.mapInfo) { art = null; fog = null; return; }
@@ -370,7 +379,8 @@ body.title-on #minimap { display: none; }
         lastPlayer = player;
         if (!fog || !art) return;
         const tiles = x => (x + art.half) / TILE;
-        if (F.revealAround(fog, tiles(player.pos.x), tiles(player.pos.z), REVEAL_M / TILE).length) { stats.explored[mapId] = F.encodeFog(fog); refreshFog(); }
+        { const nu = F.revealAround(fog, tiles(player.pos.x), tiles(player.pos.z), REVEAL_M / TILE); if (nu.length) { fogEnc ||= performance.now(); if (!settings.god) revealCells(nu); } }
+        if (fogEnc && performance.now() - fogEnc > 2000) { fogEnc = 0; stats.explored[mapId] = F.encodeFog(fog); }   // (the save's copy, at most every 2 s)
         if (!!settings.god !== godShown) { godShown = !!settings.god; refreshFog(); }   // god mode switched: uncover / cover again
         const g = mini.getContext('2d'), S = mini.width, c = S / 2, scale = S / (MINI_R * 2);
         const look = Math.atan2(-Math.cos(camYaw), -Math.sin(camYaw));   // the camera's forward on the north-up chart

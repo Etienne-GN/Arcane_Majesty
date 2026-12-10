@@ -8,6 +8,7 @@ export function createRenderer(quality) {
     const CAP = { low: 2.1e6, medium: 3.7e6 }[quality.name] ?? Infinity;
     const fit = () => { const r = Math.min(devicePixelRatio, quality.pixelRatio), k = Math.min(1, Math.sqrt(CAP / (innerWidth * innerHeight * r * r))); renderer.setPixelRatio(r * k); renderer.setSize(innerWidth, innerHeight); };
     fit();
+    renderer.debug.checkShaderErrors = /[?&]shaderdebug/.test(location.search);   // (its check after each compile is a synchronous wait on the driver: it stalls the frame and spoils parallel compiling — 2026-12-10; ?shaderdebug to see errors)
     renderer.localClippingEnabled = true;   // the open world clips a stamped place's ground to its footprint
     renderer.shadowMap.enabled = quality.shadows;
     renderer.shadowMap.type = THREE.PCFShadowMap;
