@@ -31,7 +31,7 @@ import { buildRegion, buildRegionSteps, regionHeight, buildArch } from '../../en
 import { settings } from '../../engine/settings.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { thaloriaLand, thaloriaColor, gorgeSteep, GORGE_PTS, CITADEL as CIT, CITADEL_ROAD } from './thaloriaGorge.js';
+import { thaloriaLand, thaloriaColor, gorgeSteep, GORGE_PTS, CITADEL as CIT, CITADEL_ROAD, bluffForce, bluffLand, BLUFF } from './thaloriaGorge.js';
 import { summitLand, summitColor, nearTrail, setNaturalLand, TRAIL_HALF, PASS as SUMMIT_PASS } from './summit.js';
 import { shapeLands, landColor, riverProfiles, carveRivers, nearestRiver, VILLAGE, VILLAGE_ROAD, HIGHLANDS } from './landforms.js';
 // A region joins the open world without the square wall of hills that hid its old map's edge (its terrain.rim).
@@ -81,8 +81,8 @@ const chainTmp = new THREE.Color(), CH = Object.fromEntries(Object.entries({ mea
 // headland, past the Lower Town's docks — south through a gorge in the glade range's western saddle, round the range,
 // then east across the plains to an estuary on the east coast. Navigable: wide and deep (MAIN below, cut last).
 // [x, z, half-width, bank steepness on the left, on the right (going downstream)]
-const MAIN_EAST = [[715, -1458, 18, 0.25, 0.25, 2], [950, -1575, 40, 0.4, 0.4, 5.5], [1130, -1600, 44, 2.5, 0.6, 5.5], [1250, -1597, 40, 8, 0.8, 5.5], [1380, -1592, 42, 0.35, 1.5, 5.5],
-    [1500, -1585, 40, 0.5, 4, 5.5], [1505, -1480, 36, 0.5, 3.5, 5.5], [1465, -1360, 36, 0.6, 3, 5.5], [1462, -1185, 40, 0.8, 1, 5.5], [1480, -1020, 45, 0.3, 0.3, 5.5], [1650, -905, 50, 0.15, 0.15, 5.5],
+const MAIN_EAST = [[715, -1458, 18, 0.25, 0.25, 2], [950, -1575, 40, 0.4, 0.4, 5.5], [1130, -1600, 44, 2.5, 0.6, 5.5], [1250, -1597, 40, 8, 0.8, 5.5], [1380, -1592, 42, 0.35, 5, 5.5],
+    [1462, -1588, 40, 0.45, 4.5, 5.5], [1500, -1566, 40, 0.5, 4, 5.5], [1515, -1528, 38, 0.5, 4, 5.5], [1505, -1480, 36, 0.5, 3.5, 5.5], [1465, -1360, 36, 0.6, 3, 5.5], [1462, -1185, 40, 0.8, 1, 5.5], [1480, -1020, 45, 0.3, 0.3, 5.5], [1650, -905, 50, 0.15, 0.15, 5.5],
     [1950, -860, 52, 0.15, 0.15, 5.5], [2400, -850, 55, 0.15, 0.15, 5.5], [2950, -870, 60, 0.15, 0.15, 5.5], [3550, -910, 80, 0.15, 0.15, 6], [4150, -960, 150, 0.15, 0.15, 6]];   /* (+ the depth of its bed under the water: a boat's river from the sea to the Lower Town; the reach upstream of the junction shallow, fordable) */
 // the glade road (Plan B): from the glade's pass west below the range, then north up the gorge's gentle east bank to the
 // Lower Town — on the river's left bank all the way, no bridge (it ran down the new river's bed before)
@@ -365,6 +365,7 @@ function landHeight(x, z) {
     let h = thaloriaLand(x, z, landPre(x, z));
     // the lands (landforms.js): the Frost Highlands, the Middle Range, the Sand Wastes, the Red Canyons
     h = shapeLands(h, x, z, roadNear(x, z));
+    h = bluffLand(x, z, h);   // the cover's camera bluff, over the lands
     // Lake Aethera: the lake bed, the shore graded to it (a sandy beach, a reed marsh of pools and mud), its islands
     { const L = lakeInfo(x, z);
       if (L.inside > -260) {
@@ -738,7 +739,7 @@ function lateStreams(base) {
         return Math.min(h, r.s - 0.1 + (r.d - r.w) * 0.9);   // its banks
     };
 }
-export function worldHeights(stamps) { return lateStreams(graded(stampHeights(eldoriaHeight, stamps, 60, keepWater, (x, z) => Math.max(mainForce(x, z), 1 - smooth(TRAIL_HALF + 1, TRAIL_HALF + 7, nearTrail(x, z, 12)?.d ?? 99))), stamps)); }   // (the Summit's road keeps its own height right out of the Approach)
+export function worldHeights(stamps) { return lateStreams(graded(stampHeights(eldoriaHeight, stamps, 60, keepWater, (x, z) => Math.max(mainForce(x, z), bluffForce(x, z), 1 - smooth(TRAIL_HALF + 1, TRAIL_HALF + 7, nearTrail(x, z, 12)?.d ?? 99))), stamps)); }   // (the Summit's road keeps its own height right out of the Approach)
 // The roads' places (wayside.js), set on the land as it stands; pushed onto stamps (also tools/node_world.mjs wayside)
 export function roadLife(stamps, heightAt) {
     const solid = stamps.filter(st => !st.overlay);

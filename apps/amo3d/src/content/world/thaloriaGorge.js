@@ -60,7 +60,18 @@ function rimHalf(n, x) {   // the canyon's half-width, never past the city's nor
 export const CITADEL = { x: 1250, z: -1677, top: 38 };   // the keep's middle (the region's prop at its local z -10)
 const HEAD = { x: 1250, z: -1676, rx: 74, rz: 50 };
 export const CITADEL_ROAD = [[1205, -1878], [1160, -1830], [1145, -1770], [1160, -1720], [1200, -1692]];   // (the West Gate → the terrace's west end)
-const RIDGE = [[1205, -1878, 14], [1160, -1830, 19], [1145, -1770, 25], [1160, -1720, 31], [1200, -1692, CITADEL.top - 1], [1240, -1680, CITADEL.top]];
+// the ridge follows the road's own smooth curve (as eldoria.js's curve() draws it), climbing evenly from the city's edge
+// (~12 m) to the terrace — the road then lies on its back, never cutting its shoulders
+const RIDGE = (() => {
+    const pts = [...CITADEL_ROAD, [1240, -1680]], out = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)], n = Math.max(1, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 4));
+        for (let k = 0; k < n; k++) { const t = k / n, f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t * t * t); out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]); }
+    }
+    out.push(pts[pts.length - 1]);
+    let L = 0; const acc = out.map((p, i) => (L += i ? Math.hypot(p[0] - out[i - 1][0], p[1] - out[i - 1][1]) : 0));
+    return out.map((p, i) => [p[0], p[1], 12 + (CITADEL.top - 12) * Math.min(1, acc[i] / (L - 30))]);
+})();
 function headEdge(x, z) {   // metres outside (+) / inside (−) its wobbling outline
     const dx = (x - HEAD.x) / HEAD.rx, dz = (z - HEAD.z) / HEAD.rz, a = Math.atan2(dz, dx);
     const r = Math.hypot(dx, dz) / (1 + 0.07 * Math.sin(3 * a + 0.6) + 0.05 * Math.sin(5 * a + 2.1));
@@ -74,6 +85,11 @@ function ridgeAt(x, z) {   // → [distance, height along it]
     }
     return [best, bh];
 }
+// the cover's camera bluff: across the river from the Lower Town, a wooded bluff ~85 m high whose faces drop sheer to
+// the water (the river's channel cuts them); from its top the cover's view, upstream to the Citadel
+export const BLUFF = { x: 1415, z: -1512, rx: 82, rz: 62, top: 58 };   // (below the tree line: green and wooded on top, sandstone faces)
+function bluffEdge(x, z) { const dx = (x - BLUFF.x) / BLUFF.rx, dz = (z - BLUFF.z) / BLUFF.rz, a = Math.atan2(dz, dx); return (Math.hypot(dx, dz) / (1 + 0.08 * Math.sin(3 * a + 1.3) + 0.05 * Math.sin(5 * a + 0.4)) - 1) * Math.min(BLUFF.rx, BLUFF.rz) + (fbm(x * 0.03 - 6, z * 0.03 + 3, 2) - 0.5) * 10; }
+export const bluffForce = (x, z) => (Math.abs(x - BLUFF.x) > 300 || Math.abs(z - BLUFF.z) > 300 ? 0 : 1 - sm(20, 70, bluffEdge(x, z)));   // (the places' rings never flatten it)
 const NEAR = (x, z) => Math.abs(x - HEAD.x) < 260 && Math.abs(z - HEAD.z + 100) < 260;
 function headland(x, z, h) {
     if (!NEAR(x, z)) return h;
@@ -81,7 +97,7 @@ function headland(x, z, h) {
     const rock = 1.5 + 0.6 * fbm(x * 0.04 + 9, z * 0.04, 2);   // its flanks: steep rock, a little uneven
     h = Math.max(h, top - Math.max(0, e) * rock);
     const [d, rh] = ridgeAt(x, z);
-    if (d < 90) h = Math.max(h, rh - Math.max(0, d - 9) ** 2 * 0.011);   // the ridge: a flat back 18 m wide (the road), green shoulders
+    if (d < 120) h = Math.max(h, rh - Math.max(0, d - 8) ** 2 * 0.0045 - Math.max(0, d - 8) * 0.08);   // the ridge: a flat back 16 m wide (the road), broad green shoulders
     return h;
 }
 
@@ -107,9 +123,18 @@ export function thaloriaLand(x, z, h) {
 // Its ground's colours: the canyon's walls in bands of sandstone, warm ochre and grey (as the cover); green on its ledges;
 // the headland's rock flanks the same. Returns true when painted. slope(): the slope there.
 const BANDS = ['#b0906a', '#c8a87e', '#9a7a58', '#bca080', '#a08868'];
+// the bluff after the lands (the hill under it was ~80 m: its crown is set, not raised)
+export function bluffLand(x, z, h) {
+    if (Math.abs(x - BLUFF.x) > 300 || Math.abs(z - BLUFF.z) > 300) return h;
+    const e = bluffEdge(x, z); if (e >= 140) return h;
+    { const top = BLUFF.top - Math.max(0, -e) * 0.06 + (fbm(x * 0.025 + 2, z * 0.025, 2) - 0.5) * 8;   // a rounded crown, its flanks falling ~1:1 into the hills round it
+        const fl = top - Math.max(0, e) * (0.9 + 0.4 * fbm(x * 0.05, z * 0.05 + 4, 2)), k = sm(30, 140, e);   // its own crown (the hill under it was higher: set, not raised)
+        h = e < 30 ? Math.max(fl, Math.min(h, top)) * (1 - k) + Math.max(h, fl) * k : Math.max(h, fl) * (1 - k) + h * k; }
+    return h;
+}
 export function thaloriaColor(x, z, h, slope, col) {
     if (Math.abs(x - CITY.x) > 700 || z < CITY.z - 460 || z > CITY.z + 520 || h < WATER + 0.4) return false;
-    const n = nearest(x, z), inGorge = n && n.d < halfWidth(n.s) + 10 && depthK(n.s) > 0.2, onHead = NEAR(x, z) && headEdge(x, z) < 40;
+    const n = nearest(x, z), inGorge = n && n.d < halfWidth(n.s) + 10 && depthK(n.s) > 0.2, onHead = NEAR(x, z) && (headEdge(x, z) < 40 || bluffEdge(x, z) < 40);
     if (!inGorge && !onHead) return false;
     const sl = slope();
     if (h < WATER + 1.6 && inGorge) { col.set('#6e6252'); return true; }   // wet stone at the water

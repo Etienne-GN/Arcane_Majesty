@@ -71,6 +71,10 @@ floor for streams, foam instead of mist puffs, a ribbon always reaching the wate
   range's western peak, cascading to the river (eldoria.js `LATE_STREAMS`: streams laid on the finished ground, so no
   floating water).
 - Water: no mist puffs (flat foam at a fall's foot, on water only); a ribbon always reaches the water.
-- Open: the ridge road's ragged cut banks, a 3 m dip at the West Gate's edge; the cover camera's cliff higher (~90 m);
-  the DB positions of the Citadel and the Lower Town (canon check first); then S4 (cover shot, trees), S5 (water map,
-  crisp road ribbons).
+- **S4 begun**: the Citadel's ridge follows its road's curve (thaloriaGorge.js `RIDGE`, 12 → 38 m, road ≤10%); the
+  cover's camera bluff across the river (`BLUFF`, ~58 m: green and wooded on top, under the tree line; sandstone faces
+  sheer to the river; set over the hill that was there, after the lands — `bluffLand`); the river's bend round it rounded.
+  The cover view: from the bluff top (~1395,−1528) toward the Citadel.
+- Open: a ~5 m step where the Citadel road leaves the West Gate (road 8, 61% over 2 m); trees on the cliffs (pines, red
+  shrubs); perf at q=low; the DB positions of the Citadel and the Lower Town (canon check first); S5 (water map, crisp
+  road ribbons).
