@@ -1,7 +1,7 @@
 {
   "id": "citadel_plateau",
   "name": "The Citadel of Thaloria",
-  "lore": "The terrace of the Citadel, the great library-palace of Thaloria \u2014 the scholarly kingdom of libraries and archives (lore DB: Thaloria) \u2014 on its cliff above the river gorge, after the Eldoria's Prophecy cover. Inside: the Great Library, and the Forbidden Archive.",
+  "lore": "The terrace of the Citadel, the great library-palace of Thaloria — the scholarly kingdom of libraries and archives (lore DB: Thaloria) — on its rock headland over the Silverrun, the city behind it, after the Eldoria's Prophecy cover. Its spring rises in a fountain before the doors and falls over the cliff to the river. Inside: the Great Library, and the Forbidden Archive.",
   "seed": 13131,
   "half": 70,
   "water": -30,
@@ -10,7 +10,7 @@
     "relief": 3,
     "base": 0.6,
     "rim": 24,
-    "openSouth": true
+    "openSouth": false
   },
   "palette": {
     "grassA": "#5a8a3c",
@@ -42,30 +42,24 @@
     {
       "pts": [
         [
-          0,
-          58
+          -46,
+          -25
+        ],
+        [
+          -34,
+          -20
+        ],
+        [
+          -31,
+          10
+        ],
+        [
+          -6,
+          15
         ],
         [
           0,
-          30
-        ],
-        [
-          0,
-          12
-        ]
-      ],
-      "w": 6,
-      "kind": "paved"
-    },
-    {
-      "pts": [
-        [
-          -30,
-          20
-        ],
-        [
-          30,
-          20
+          9
         ]
       ],
       "w": 5,
@@ -81,57 +75,52 @@
     },
     {
       "type": "stone_wall",
-      "x": -33,
-      "z": 52,
-      "len": 58
+      "x": -20,
+      "z": 21,
+      "len": 46
     },
     {
       "type": "stone_wall",
-      "x": 33,
-      "z": 52,
-      "len": 58
+      "x": 29,
+      "z": 21,
+      "len": 30
     },
     {
       "type": "lamp",
-      "x": -4,
-      "z": 40
+      "x": -36,
+      "z": -10
     },
     {
       "type": "lamp",
-      "x": 4,
-      "z": 40
+      "x": -36,
+      "z": 8
     },
     {
       "type": "lamp",
-      "x": -4,
-      "z": 24
+      "x": -8,
+      "z": 18
     },
     {
       "type": "lamp",
-      "x": 4,
-      "z": 24
+      "x": -3,
+      "z": 11
     },
     {
       "type": "bench",
-      "x": -12,
-      "z": 22
-    },
-    {
-      "type": "bench",
-      "x": 12,
-      "z": 22
+      "x": -20,
+      "z": 18
     },
     {
       "type": "signpost",
-      "x": 6,
-      "z": 50
+      "x": -40,
+      "z": -19
     }
   ],
   "signs": [
     {
-      "x": 6.5,
-      "z": 50.6,
-      "text": "THE CITADEL OF THALORIA \u2014 the Great Library within. Readers welcome from the first bell to the last. Below: the cliff stair and the bridge to the city."
+      "x": -39.5,
+      "z": -19.4,
+      "text": "THE CITADEL OF THALORIA — the Great Library within. Readers welcome from the first bell to the last. The road behind: the ridge down to the city's West Gate."
     }
   ],
   "doors": [
@@ -162,14 +151,14 @@
     {
       "id": "citadel_monolith",
       "label": "Monolith of the Citadel",
-      "x": -20,
-      "z": 34
+      "x": -42,
+      "z": 2
     }
   ],
   "actors": [],
   "landmarks": [
     {
-      "name": "The Citadel \u2014 the College of Thaloria",
+      "name": "The Citadel — the College of Thaloria",
       "x": 0,
       "z": -10,
       "icon": "tower"
@@ -183,18 +172,18 @@
   ],
   "links": [
     {
-      "label": "Down the cliff stair \u2014 Thaloria",
-      "x": 0,
-      "z": 58,
-      "facing": 3.1416,
+      "label": "Down the ridge road — Thaloria's West Gate",
+      "x": -45,
+      "z": -25,
+      "facing": -1.5708,
       "spawn": "from_thaloria",
       "to": "thaloria",
       "toSpawn": "from_citadel"
     }
   ],
   "start": {
-    "x": 0,
-    "z": 52,
-    "facing": 3.1416
+    "x": -40,
+    "z": -22,
+    "facing": 1.5708
   }
 }

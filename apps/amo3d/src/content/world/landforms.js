@@ -54,6 +54,7 @@ const RIVER_PTS = {
 };
 export const RIVER_COURSES = Object.fromEntries(Object.entries(RIVER_PTS).map(([k, p]) => [k, course(p)]));
 const RIVER_W = { highland: 7, canyon: 9 };
+const RIVER_EXACT = {};   // (a river whose bed a place cuts itself, flat: its water lies 0.35 m deep on it, no trench or banks carved here)
 
 const wob = (x, z, k, a) => 1 + a * (fbm(x * k + 17, z * k - 9, 2) - 0.5) * 2;
 // a land's outline: lobes and bays round its middle (never a circle), as a distance scaled by the outline's radius there
@@ -171,8 +172,8 @@ export function riverProfiles(baseH) {
     for (const [id, pts] of Object.entries(RIVER_COURSES)) {
         let s = Infinity; const prof = [];
         for (const [x, z] of pts) {
-            const g = Math.min(baseH(x, z), baseH(x + 4, z), baseH(x - 4, z), baseH(x, z + 4), baseH(x, z - 4));
-            s = Math.min(s, g - 1.2);
+            const g = RIVER_EXACT[id] ? baseH(x, z) : Math.min(baseH(x, z), baseH(x + 4, z), baseH(x - 4, z), baseH(x, z + 4), baseH(x, z - 4));
+            s = Math.min(s, RIVER_EXACT[id] ? g + 0.35 : g - 1.2);
             prof.push([x, z, Math.max(-2.2, s)]);
         }
         // smooth the gentle stretches (not the falls): a few passes of a running mean held under the running minimum
@@ -208,7 +209,7 @@ export function nearestRiver(P, x, z, reach = 70) {
 // carve a river's bed and banks into the land: the bed ~1.1 m under the surface across its width, banks rising beyond
 export function carveRivers(P, h, x, z) {
     const r = nearestRiver(P, x, z, 60);
-    if (!r || r.s < -2.1) return h;
+    if (!r || r.s < -2.1 || RIVER_EXACT[r.id]) return h;
     const w = r.w * (0.85 + 0.3 * fbm(x * 0.02, z * 0.02, 2)), bed = r.s - 1.1;
     if (r.d < w) return Math.min(h, bed + (r.d / w) ** 2 * 0.9);
     return Math.min(h, r.s - 0.2 + (r.d - w) * 0.42);   // its banks, sloping gently up out of the water

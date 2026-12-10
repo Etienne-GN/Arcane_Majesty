@@ -15,6 +15,7 @@ import { createOutdoorShell } from '../engine/outdoor.js';
 import { createTownsfolk, lookFor } from './actors/townsfolk.js';
 import { createCharacter } from './models/character.js';
 import { INTERIOR_IDS } from './thaloria.js';
+import { thaloriaLand, thaloriaColor, CITY as GC } from './world/thaloriaGorge.js';
 import DOORS from '../../../../packages/rules/src/data/maps/interiors/doors.json';
 import { thaloriaMap, bounties as BOUNTIES } from '@rules';
 
@@ -103,13 +104,11 @@ const insideWall = (x, z, m = 0) => { const w = ringR(x, z); return w.d < w.r - 
 // The gorge on the north: the hill breaks off in a cliff to the river, the far side rises as the Citadel's cliff to
 // its plateau (28 m above the city's base); the North Gate's bridge spans it.
 const NORTH = -48, RIVER = -6, CIT_H = 34, GW = 72, BRIDGE_X = PLAN.gates.north.x;   // GW: the gorge's width (the cover's wide river between the cliffs)
-function gorge(x, z, h) {
+function gorge(x, z, h) {   // (2026-12-10, after the cover) the canyon, the headland and the cliff stair: one shape with the open world's (world/thaloriaGorge.js)
     const gN = NORTH - z;   // metres north of the wall's line
-    if (gN <= -2) return h;
-    const fall = sm(-2, 6, gN), rise = sm(GW - 8, GW, gN);
-    let g = h * (1 - fall) + RIVER * fall;
-    g = g * (1 - rise) + (CIT_H + 1.5 * vnoise(x * 0.08, 3)) * rise;
-    return g;
+    if (gN <= -10) return h;
+    if (gN > GW * 0.55) h = CIT_H;   // the far bank's ground (the headland raises it)
+    return thaloriaLand(x + GC.x, z + GC.z, h + 2) - 2;   // (the city stands 2 m up in the world)
 }
 const BRIDGE = { x: BRIDGE_X, z0: NORTH + 2, z1: NORTH - GW - 2, h: cityGround(BRIDGE_X, NORTH + 6) };
 
@@ -134,11 +133,11 @@ export function createThaloriaCity({ quality }) {
             if (n.d < 0.2) kind = 1;
         }
         for (const q of PLAN.squares) { const d = Math.hypot(x - q.x, z - q.z); if (d < q.r) { kind = 2; h = h + (cityGround(q.x, q.z) - h) * sm(q.r, q.r * 0.5, d); } }
-        if (Math.abs(x - BRIDGE.x) < 2.6 && z < BRIDGE.z0 && z > BRIDGE.z1) return { h: BRIDGE.h, kind: 3 };
         return { h: gorge(x, z, h), kind };
     };
     for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) { const r = raw(X0 + i * STEP, Z0 + j * STEP); HF[j * (NX + 1) + i] = r.h; KIND[j * (NX + 1) + i] = r.kind; }
     function heightAt(x, z) {
+        if (Math.abs(x - BRIDGE.x) < 2.6 && z < BRIDGE.z0 && z > BRIDGE.z1) return BRIDGE.h;   // the bridge's deck (2026-12-10: walked on, no longer a wall of ground under it — the canyon shows between its piers)
         const fx = (x - X0) / STEP, fz = (z - Z0) / STEP;
         if (fx < 0 || fz < 0 || fx >= NX || fz >= NZ) return gorge(x, z, cityGround(x, z));
         const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, k = j * (NX + 1) + i;
@@ -158,7 +157,7 @@ export function createThaloriaCity({ quality }) {
             const kind = KIND[k], n = vnoise(x * 0.4, z * 0.4);
             if (kind === 1 || kind === 3) c.copy(COB).multiplyScalar(0.9 + n * 0.2);
             else if (kind === 2) c.copy(PAVE).multiplyScalar(0.92 + ((Math.floor(x) + Math.floor(z)) % 2) * 0.06);
-            else if (z < NORTH - 1) c.copy(h < RIVER + 2 ? RIVERBANK : ROCK).multiplyScalar(0.85 + n * 0.25);
+            else if (z < NORTH - 1) { if (!thaloriaColor(x + GC.x, z + GC.z, h + 2, () => Math.hypot(HF[j * (NX + 1) + Math.min(NX, i + 1)] - HF[j * (NX + 1) + Math.max(0, i - 1)], HF[Math.min(NZ, j + 1) * (NX + 1) + i] - HF[Math.max(0, j - 1) * (NX + 1) + i]) / (2 * STEP), c)) c.copy(h < RIVER + 2 ? RIVERBANK : GRASS).multiplyScalar(0.85 + n * 0.25); }   // the canyon's sandstone (world/thaloriaGorge.js)
             else if (insideWall(x, z, 2)) c.copy(YARD).lerp(GRASS, n);
             else c.copy(GRASS).multiplyScalar(0.9 + n * 0.2);
             col.set([c.r, c.g, c.b], k * 3);
@@ -373,7 +372,7 @@ export function createThaloriaCity({ quality }) {
     const fallMat = new THREE.MeshStandardMaterial({ color: 0xf0f8fc, map: fallTex, alphaMap: fallTex, emissive: 0xa8d0dc, emissiveIntensity: 0.35, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });   // streaks of falling water, scrolling (a soft glow, not a white panel at night)
     const foamMat = new THREE.MeshBasicMaterial({ color: 0xf4fbff, transparent: true, opacity: 0.7, depthWrite: false });
     const falls = [];
-    for (const [dx, w] of [[-34, 7], [-12, 10], [18, 6], [46, 4.5]]) {
+    for (const [dx, w] of []) {   /* (2026-12-10: the falls now pour off the Citadel's headland — eldoria.js) */
         const x = BRIDGE.x + dx, zc = NORTH - GW + 2.5, top = CIT_H + 0.5, H = top - RIVER;
         const f2 = new THREE.Mesh(new THREE.PlaneGeometry(w, H, 1, 6), fallMat); f2.position.set(x, RIVER + H / 2, zc); f2.rotation.x = -0.1; f2.userData.fall = { w }; f2.userData.dynamic = true; scene.add(f2);
         const foam = new THREE.Mesh(new THREE.CircleGeometry(w * 0.9, 12).rotateX(-Math.PI / 2), foamMat); foam.position.set(x, RIVER + 4.2, zc + 3); foam.userData.foamOf = f2; foam.userData.dynamic = true; scene.add(foam); falls.push(foam);

@@ -30,6 +30,8 @@ import { createBeasts, NAMES as BEAST_NAMES } from '../actors/beast.js';
 import { buildRegion, buildRegionSteps, regionHeight, buildArch } from '../../engine/region.js';
 import { settings } from '../../engine/settings.js';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { thaloriaLand, thaloriaColor, gorgeSteep, GORGE_PTS, CITADEL as CIT, CITADEL_ROAD } from './thaloriaGorge.js';
 import { summitLand, summitColor, nearTrail, setNaturalLand, TRAIL_HALF, PASS as SUMMIT_PASS } from './summit.js';
 import { shapeLands, landColor, riverProfiles, carveRivers, nearestRiver, VILLAGE, VILLAGE_ROAD, HIGHLANDS } from './landforms.js';
 // A region joins the open world without the square wall of hills that hid its old map's edge (its terrain.rim).
@@ -66,20 +68,40 @@ function smoothCourse(pts, step = 12) {
 }
 // The river leaves Thaloria by the gorge's mouth (the city's own river comes out there, ~z -2085 on its west side): a point
 // just outside it, before the course turns south-west (it cut through the city's ground 90 m further south, dammed).
-function riverThroughGorge(pts) {
-    const i = pts.findIndex(([x, z]) => Math.abs(x - 1292) < 2 && Math.abs(z + 2092) < 2);
-    return i < 0 ? pts : [...pts.slice(0, i + 1), [1150, -2086], ...pts.slice(i + 1)];
+function riverThroughGorge(pts) {   // (2026-12-10) the course through the canyon (world/thaloriaGorge.js: the cover's gorge, winding round the Citadel's headland)
+    const a = pts.findIndex(([x, z]) => Math.abs(x - 1870) < 2 && Math.abs(z + 2128) < 2), b = pts.findIndex(([x, z]) => Math.abs(x - 1045) < 2 && Math.abs(z + 1842) < 2);
+    return a < 0 || b < a ? pts : [...pts.slice(0, a), ...GORGE_PTS, ...pts.slice(b + 1)];
 }
 const landTmp = new THREE.Color();
 const roadTmp = new THREE.Color();
 const chainTmp = new THREE.Color(), CH = Object.fromEntries(Object.entries({ meadow: '#5e7444', meadowHi: '#6e7a52', rock: '#7c766c', rockHi: '#6c6862', snow: '#e4e8ec', gRock: '#7d7568', gRockHi: '#6e6862', gSnow: '#e6eaee' }).map(([k, v]) => [k, new THREE.Color(v)]));   /* (the chains' and the glade range's grounds: groundColor) */   /* (the ground a dirt road crosses: groundColor) */
-const RIDGE = feat('ranges', /Summit/).world, FIREMT = feat('ranges', /Fire Gate/).world, RIVER = smoothCourse(riverThroughGorge(feat('rivers', /gorge/).world));
+// Plan B (2026-12-10, docs/3d/CITADEL_COVER_PLAN.md — the cover read from above): the Silverrun runs from Lake Aethera to the
+// sea. The layout's course (the north canyon by the city, then south-west to the lake) stays: its canyon is now a
+// tributary joining at (715, -1458). From there the main river runs EAST along Thaloria's south — round the Citadel's
+// headland, past the Lower Town's docks — south through a gorge in the glade range's western saddle, round the range,
+// then east across the plains to an estuary on the east coast. Navigable: wide and deep (MAIN below, cut last).
+// [x, z, half-width, bank steepness on the left, on the right (going downstream)]
+const MAIN_EAST = [[715, -1458, 18, 0.25, 0.25, 2], [950, -1575, 40, 0.4, 0.4, 5.5], [1130, -1600, 44, 2.5, 0.6, 5.5], [1250, -1597, 40, 8, 0.8, 5.5], [1380, -1592, 42, 0.35, 1.5, 5.5],
+    [1500, -1585, 40, 0.5, 4, 5.5], [1505, -1480, 36, 0.5, 3.5, 5.5], [1465, -1360, 36, 0.6, 3, 5.5], [1462, -1185, 40, 0.8, 1, 5.5], [1480, -1020, 45, 0.3, 0.3, 5.5], [1650, -905, 50, 0.15, 0.15, 5.5],
+    [1950, -860, 52, 0.15, 0.15, 5.5], [2400, -850, 55, 0.15, 0.15, 5.5], [2950, -870, 60, 0.15, 0.15, 5.5], [3550, -910, 80, 0.15, 0.15, 6], [4150, -960, 150, 0.15, 0.15, 6]];   /* (+ the depth of its bed under the water: a boat's river from the sea to the Lower Town; the reach upstream of the junction shallow, fordable) */
+// the glade road (Plan B): from the glade's pass west below the range, then north up the gorge's gentle east bank to the
+// Lower Town — on the river's left bank all the way, no bridge (it ran down the new river's bed before)
+const GLADE_ROAD_B = [[1964, -1260], [1952, -1150], [1826, -1060], [1660, -1075], [1575, -1180], [1556, -1330], [1572, -1480], [1578, -1600], [1520, -1665], [1432, -1684]];
+const RIDGE = feat('ranges', /Summit/).world, FIREMT = feat('ranges', /Fire Gate/).world, RIVER_UP = smoothCourse(riverThroughGorge(feat('rivers', /gorge/).world)), RIVER_DOWN = smoothCourse(MAIN_EAST.map(p => [p[0], p[1]]));
+const RIVER = [...RIVER_UP, ...RIVER_DOWN], RIVER_BREAK = RIVER_UP.length - 1;   // (two courses in one list: no segment across the break)
 // The river's distance, fast: its segments bucketed in 64 m cells (it is hundreds of points once smoothed).
 const RIV_GRID = new Map(), RIV_CELL = 64, RIV_REACH = 260;
 for (let i = 0; i < RIVER.length - 1; i++) {
+    if (i === RIVER_BREAK) continue;
     const [ax, az] = RIVER[i], [bx, bz] = RIVER[i + 1];
     for (let cx = Math.floor((Math.min(ax, bx) - RIV_REACH) / RIV_CELL); cx <= Math.floor((Math.max(ax, bx) + RIV_REACH) / RIV_CELL); cx++)
         for (let cz = Math.floor((Math.min(az, bz) - RIV_REACH) / RIV_CELL); cz <= Math.floor((Math.max(az, bz) + RIV_REACH) / RIV_CELL); cz++) { const k = cx + ',' + cz; (RIV_GRID.get(k) ?? RIV_GRID.set(k, []).get(k)).push(i); }
+}
+function riverDistUp(x, z) {   // the layout's course alone (the north canyon, now a tributary, and the west reach)
+    const list = RIV_GRID.get(Math.floor(x / RIV_CELL) + ',' + Math.floor(z / RIV_CELL)); if (!list) return Infinity;
+    let best = Infinity;
+    for (const i of list) { if (i >= RIVER_BREAK) continue; const [ax, az] = RIVER[i], [bx, bz] = RIVER[i + 1], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t)); }
+    return best;
 }
 function riverDist(x, z) {
     const list = RIV_GRID.get(Math.floor(x / RIV_CELL) + ',' + Math.floor(z / RIV_CELL)); if (!list) return Infinity;
@@ -87,7 +109,7 @@ function riverDist(x, z) {
     for (const i of list) { const [ax, az] = RIVER[i], [bx, bz] = RIVER[i + 1], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t)); }
     return best;
 }
-const COAST = LAYOUT.features.coast.world, ROADS = [...LAYOUT.features.roads.map(r => ROUTED[r.what] ?? r.world), VILLAGE_ROAD];   // (a road routed by tools/route_roads.mjs takes its found course; the others keep the layout's)   // (+ the way up to the highland village: landforms.js)
+const COAST = LAYOUT.features.coast.world, ROADS = [...LAYOUT.features.roads.map(r => /glade's pass/.test(r.what) ? GLADE_ROAD_B : ROUTED[r.what] ?? r.world), VILLAGE_ROAD, CITADEL_ROAD];   /* (+ the Citadel's road: the West Gate → up its ridge → the terrace, Plan B) */   // (a road routed by tools/route_roads.mjs takes its found course; the others keep the layout's)   // (+ the way up to the highland village: landforms.js)
 const SANCT = place('Sylvan Sanctuary'), CITY = place('Thaloria'), CITADEL = place('The Citadel of Thaloria'), GLADE = place("Thaloria Glade (Eldrin's Tower's vale)"), PASS = place('Summit of Despair'), FIRE = place('Fire Gate');
 // The glade's range (offsets from the vale, metres): [x, z, height, radius]. The city lies north-west (~870 m); the road
 // leaves south.
@@ -96,7 +118,7 @@ const GLADE_SADDLES = [[-620, -120], [-430, 40], [-250, -300], [190, -330], [460
 function polyDistLocal(pts, x, z) { return polyDist(pts, x, z); }
 let GLADE_ROAD = null;   // the glade road's course (its smooth curve), the first time it is needed
 function gladeRoadDist(x, z) {
-    if (!GLADE_ROAD) { const r = LAYOUT.features.roads.find(q => /glade/.test(q.what)); GLADE_ROAD = r ? smoothCourse(r.world, 16) : []; }
+    if (!GLADE_ROAD) GLADE_ROAD = smoothCourse(GLADE_ROAD_B, 16);   /* (Plan B's course) */
     return GLADE_ROAD.length ? polyDist(GLADE_ROAD, x, z) : Infinity;
 }
 const LAB = place('Inferno Labyrinth'), RUINS = place('Ruins of Eldoria');
@@ -219,9 +241,44 @@ function coastX(z) {
 // The land with every landform (landHeight), then the highland rivers carved into it (their surfaces come from the land:
 // landforms.js riverProfiles).
 setNaturalLand((x, z) => landHeight(x, z), (x, z) => riverDist(x, z));   // (the Summit's road is laid on the land as it stands: summit.js)
-export function eldoriaHeight(x, z) { const h = landHeight(x, z); return carveRivers(riverProfiles(landHeight), h, x, z); }
+export function eldoriaHeight(x, z) { const h = landHeight(x, z); return mainChannel(carveRivers(riverProfiles(landHeight), h, x, z), x, z); }
+// The main river's channel (Plan B): its control points' width and banks along a smooth course (the west part, from the
+// lake to the junction, as wide), cut after every landform so nothing refills it: a deep bed (navigable), the banks
+// rising at each side's own steepness — sheer where the cover has cliffs, a soft valley on the plains.
+const MAIN_PTS = (() => {
+    const west = [[-1375, -632, 14, 0.2, 0.2, 1.6], [-825, -742, 14, 0.2, 0.2, 1.6], [0, -908, 16, 0.2, 0.2, 1.6]];
+    const ctl = [...west, ...MAIN_EAST], out = [];
+    for (let i = 0; i < ctl.length - 1; i++) {
+        const p0 = ctl[Math.max(0, i - 1)], p1 = ctl[i], p2 = ctl[i + 1], p3 = ctl[Math.min(ctl.length - 1, i + 2)], n = Math.max(1, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 8));
+        for (let k = 0; k < n; k++) { const t = k / n, cr = j => 0.5 * (2 * p1[j] + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t * t + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t * t * t), li = j => p1[j] + (p2[j] - p1[j]) * (t * t * (3 - 2 * t));
+            out.push([cr(0), cr(1), li(2), li(3), li(4), li(5)]); }
+    }
+    out.push(ctl[ctl.length - 1]); return out;
+})();
+const MAIN_GRID = new Map(), MAIN_CELL = 64, MAIN_REACH = 420;
+for (let i = 0; i < MAIN_PTS.length - 1; i++) { const [ax, az] = MAIN_PTS[i], [bx, bz] = MAIN_PTS[i + 1];
+    for (let cx = Math.floor((Math.min(ax, bx) - MAIN_REACH) / MAIN_CELL); cx <= Math.floor((Math.max(ax, bx) + MAIN_REACH) / MAIN_CELL); cx++)
+        for (let cz = Math.floor((Math.min(az, bz) - MAIN_REACH) / MAIN_CELL); cz <= Math.floor((Math.max(az, bz) + MAIN_REACH) / MAIN_CELL); cz++) { const k = cx + ',' + cz; (MAIN_GRID.get(k) ?? MAIN_GRID.set(k, []).get(k)).push(i); } }
+export function mainRiverAt(x, z) {   // → { d, hw, slope, side } (side > 0: the left bank going downstream) or null
+    const list = MAIN_GRID.get(Math.floor(x / MAIN_CELL) + ',' + Math.floor(z / MAIN_CELL)); if (!list) return null;
+    let best = null;
+    for (const i of list) { const a = MAIN_PTS[i], b = MAIN_PTS[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / L2));
+        const d = Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t);
+        if (!best || d < best.d) { const side = dx * (z - a[1]) - dz * (x - a[0]) < 0 ? 1 : -1; best = { d, hw: a[2] + (b[2] - a[2]) * t, slope: side > 0 ? a[3] + (b[3] - a[3]) * t : a[4] + (b[4] - a[4]) * t, depth: a[5] + (b[5] - a[5]) * t, side }; } }
+    return best;
+}
+function mainChannel(h, x, z) {
+    const r = mainRiverAt(x, z); if (!r) return h;
+    // its valley floor stays dry above the water (old hollows by the new course flooded): not by the lake, the sea, or a
+    // tributary's own channel
+    if (r.d > r.hw + 2 && h < WATER + 0.9 && x > 600 && x < 3700) { const lift = smooth(r.hw + 2, r.hw + 14, r.d) * smooth(40, 70, riverDistUp(x, z)); h = h + (WATER + 0.9 + (fbm(x * 0.03, z * 0.03, 2) - 0.5) * 0.6 - h) * lift; }
+    const wob = (fbm(x * 0.02 + 3, z * 0.02 - 7, 2) - 0.5) * Math.min(10, r.hw * 0.25) / (1 + r.slope), d = r.d + wob;   // (a shore that wanders a little; cliffs stay true)
+    if (d < r.hw) return Math.min(h, WATER - r.depth + (r.depth - 0.1) * (Math.max(0, d) / r.hw) ** 3);
+    const e = d - r.hw;
+    return Math.min(h, WATER - 0.1 + e * r.slope * (1 + 0.15 * (fbm(x * 0.05, z * 0.05, 2) - 0.5)) + Math.max(0, e - 150) ** 2 * 0.004);   // (steepening far out: the cut always meets the land before its reach ends)
+}
 export const highlandRivers = () => riverProfiles(landHeight);   // (for the checks)
-function landHeight(x, z) {
+function landPre(x, z) {
     // gentle land
     // the land between places: broad swells; in some country ridged chains of foothills with valleys between, in other
     // country open plains (a slow mask decides which); rolling ground; the small unevenness underfoot
@@ -298,6 +355,14 @@ function landHeight(x, z) {
         const d = Math.hypot(x - px, z - pz);
         if (d < pr) { const crag = 0.75 + 0.5 * Math.pow(1 - Math.abs(fbm(x * 0.012 + px, z * 0.012 + pz, 3) * 2 - 1), 2); h = Math.max(h, h + ph * Math.pow(1 - d / pr, 1.7) * crag); }
     }
+    return h;
+}
+// The land: the above, then Thaloria's canyon and the Citadel's headland (world/thaloriaGorge.js — the Eldoria's Prophecy
+// cover; the city's ground has the same; it reads landPre along the Citadel's stream to lay its ravine's bed), the lands,
+// the lake, the coast…
+function landHeight(x, z) {
+    const N = v => Math.max(0, Math.min(1, (v - 0.5) * 2.3 + 0.5));
+    let h = thaloriaLand(x, z, landPre(x, z));
     // the lands (landforms.js): the Frost Highlands, the Middle Range, the Sand Wastes, the Red Canyons
     h = shapeLands(h, x, z, roadNear(x, z));
     // Lake Aethera: the lake bed, the shore graded to it (a sandy beach, a reed marsh of pools and mud), its islands
@@ -491,8 +556,9 @@ export function makeStamps(quality) {
     // The Lower Town, out of the South Gate; the Citadel's plateau, at the top of the cliff stair (their own region maps).
     try {
         const lazy = id => ({ steps: () => buildRegionSteps(noRim(REGION_DEFS[id]), { quality }), make: () => buildRegion(noRim(REGION_DEFS[id]), { quality }), heightAt: regionHeight(noRim(REGION_DEFS[id])) });   // built when you come near
-        out.push(prepStamp({ id: 'thaloria_lower', ...lazy('thaloria_lower'), ox: CITY.x, oy: 2, oz: CITY.z + 262 + 56, rect: [-52, -52, 52, 52], drop: new Set(IN_WORLD), round: 4, blend: 120 }));   // (cropped inside its old rim; level with the city)
-        out.push(prepStamp({ id: 'citadel_plateau', ...lazy('citadel_plateau'), ox: CITY.x, oy: 36, oz: CITY.z - 122 - 71, rect: [-52, -52, 52, 70], drop: new Set(IN_WORLD) , round: 4 }));   // (level with the cliff top; its south edge meets it)
+        out.push(prepStamp({ id: 'thaloria_lower', ...lazy('thaloria_lower'), ox: CITY.x + 40, oy: 2, oz: CITY.z + 262 + 56, rect: [-52, -52, 52, 52], drop: new Set(IN_WORLD), round: 4, blend: 120 }));   // (cropped inside its old rim; level with the city)
+        { const cH = regionHeight(noRim(REGION_DEFS.citadel_plateau));   /* (Plan B, 2026-12-10: on its headland over the main river, south of the city; its terrace at the headland's top, its front to the river) */
+          out.push(prepStamp({ id: 'citadel_plateau', ...lazy('citadel_plateau'), ox: CIT.x, oy: CIT.top - cH(0, 0), oz: CIT.z + 10, rect: [-46, -46, 46, 22], drop: new Set(IN_WORLD), round: 4, blend: 24 })); }
     } catch (e) { console.warn('[eldoria] stamp failed (Thaloria\'s neighbours)', e); }
     // The story's three (chapters 6–11 stage their scenes here — content/chapters.js runs them in the place's frame):
     // each keeps its own rim of rock, with a pass cut through it toward each neighbour, an invisible wall along the crest
@@ -642,7 +708,37 @@ OGATE_Y = (() => { const keep = OGATE.x; OGATE.x = 1e9; let m = 0, n = 0; for (l
 // The open world's ground: the land, the places set into it, the roads graded in last (also used by tools/node_world.mjs).
 // (a place's blend ring never fills a river or open water: the land keeps its own height there, fading back over the banks)
 const keepWater = (x, z, h) => Math.max(1 - smooth(8, 34, riverDist(x, z)), smooth(WATER + 0.6, WATER - 1.2, h), 1 - smooth(5, 16, nearTrail(x, z, 18)?.d ?? 99));   // (and the Summit's trail: it keeps its own grade through the Approach's ring)
-export function worldHeights(stamps) { return graded(stampHeights(eldoriaHeight, stamps, 60, keepWater, (x, z) => 1 - smooth(TRAIL_HALF + 1, TRAIL_HALF + 7, nearTrail(x, z, 12)?.d ?? 99)), stamps); }   // (the Summit's road keeps its own height right out of the Approach)
+const mainForce = (x, z) => { const r = mainRiverAt(x, z); return r ? 1 - smooth(r.hw + 14, r.hw + 40, r.d) : 0; };   // (the main river's channel and its cliffs: never pulled toward a place's edge)
+// Streams laid on the finished ground (Plan B, 2026-12-10): a highland river (landforms.js) follows the land before the
+// places are set in, and a place's ring can lower a slope under it by 20 m — its water then floats. These follow the
+// ground as it is at the end (places, rings, roads): their surface is its running minimum along the course, their small
+// bed cut after everything. Fall 2 of the cover: a spring on the glade range's western peak, down its flank in
+// cascades to the river east of the Lower Town.
+export const LATE_STREAMS = { lowerfall: { pts: smoothCourse([[1693, -1656], [1668, -1646], [1640, -1636], [1612, -1625], [1588, -1615], [1566, -1606], [1548, -1600], [1528, -1596]], 5), w: 2.2 } };
+let LATE_PROF = null;
+const lateDist = (x, z) => { if (x < 1500 || x > 1720 || z < -1680 || z > -1570) return 99; return polyDist(LATE_STREAMS.lowerfall.pts, x, z); };
+export const lateProfiles = () => LATE_PROF;
+function lateStreams(base) {
+    const build = () => {
+        LATE_PROF = {};
+        for (const [id, S] of Object.entries(LATE_STREAMS)) {
+            let sv = Infinity; const pts = S.pts.map(([x, z]) => { const g = Math.min(base(x, z), base(x + 2, z), base(x - 2, z), base(x, z + 2), base(x, z - 2)); sv = Math.min(sv, g - 0.45); return [x, z, sv]; });
+            const falls = []; for (let i = 1; i < pts.length; i++) { const drop = pts[i - 1][2] - pts[i][2]; if (drop > 2.2) { const f = falls[falls.length - 1]; if (f && f.i1 >= i - 2) { f.i1 = i; f.bottom = pts[i][2]; } else falls.push({ i0: i - 1, i1: i, top: pts[i - 1][2], bottom: pts[i][2] }); } }
+            LATE_PROF[id] = { pts, falls, w: S.w };
+        }
+    };
+    const near = (x, z) => { let best = null; for (const R of Object.values(LATE_PROF)) for (let i = 0; i < R.pts.length - 1; i++) { const a = R.pts[i], b = R.pts[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / L2)), d = Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); if (!best || d < best.d) best = { d, s: a[2] + (b[2] - a[2]) * t, w: R.w }; } return best; };
+    const box = Object.values(LATE_STREAMS).map(S => { const xs = S.pts.map(p => p[0]), zs = S.pts.map(p => p[1]); return [Math.min(...xs) - 20, Math.min(...zs) - 20, Math.max(...xs) + 20, Math.max(...zs) + 20]; });
+    return (x, z) => {
+        const h = base(x, z);
+        if (!box.some(([a, b, c, d]) => x > a && x < c && z > b && z < d)) return h;
+        if (!LATE_PROF) build();
+        const r = near(x, z); if (!r || r.d > r.w + 8) return h;
+        if (r.d < r.w) return Math.min(h, r.s - 0.7 + (r.d / r.w) ** 2 * 0.5);   // its bed, the water ~0.5 m deep
+        return Math.min(h, r.s - 0.1 + (r.d - r.w) * 0.9);   // its banks
+    };
+}
+export function worldHeights(stamps) { return lateStreams(graded(stampHeights(eldoriaHeight, stamps, 60, keepWater, (x, z) => Math.max(mainForce(x, z), 1 - smooth(TRAIL_HALF + 1, TRAIL_HALF + 7, nearTrail(x, z, 12)?.d ?? 99))), stamps)); }   // (the Summit's road keeps its own height right out of the Approach)
 // The roads' places (wayside.js), set on the land as it stands; pushed onto stamps (also tools/node_world.mjs wayside)
 export function roadLife(stamps, heightAt) {
     const solid = stamps.filter(st => !st.overlay);
@@ -696,7 +792,7 @@ export function createEldoriaWorld({ quality } = {}) {
         // fishing along the river: a spot of shallows every ~220 m of its course, on the water's edge
         extraGather: (() => { const out = [];
             for (let k = 0; k < 110; k++) { const th = MARSH.th + (k / 110 - 0.5) * MARSH.w * 1.7, r = lakeShoreR(th) - 80 + (k * 37 % 170); const x = LAKE.x + Math.cos(th) * r, z = LAKE.z + Math.sin(th) * r; const hh = eldoriaHeight(x, z); if (hh > WATER - 0.8 && hh < WATER + 1) out.push({ type: k % 7 === 0 ? 'shallows' : 'reeds', x, z }); }
-            /* (above: the marsh's reeds, and fish in its pools) */ let acc = 0; for (let i = 1; i < RIVER.length; i++) { const [ax, az] = RIVER[i - 1], [bx, bz] = RIVER[i]; acc += Math.hypot(bx - ax, bz - az); if (acc < 220) continue; acc = 0; const L = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / L, nz = (bx - ax) / L; for (const side of [1, -1]) { const x = bx + nx * side * 10, z = bz + nz * side * 10; if (heightAt(x, z) > WATER - 0.9 && heightAt(x, z) < WATER + 1.5) { out.push({ type: 'shallows', x, z }); break; } } } return out; })(),
+            /* (above: the marsh's reeds, and fish in its pools) */ let acc = 0; for (let i = 1; i < RIVER.length; i++) { if (i - 1 === RIVER_BREAK) continue; const [ax, az] = RIVER[i - 1], [bx, bz] = RIVER[i]; acc += Math.hypot(bx - ax, bz - az); if (acc < 220) continue; acc = 0; const L = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / L, nz = (bx - ax) / L; for (const side of [1, -1]) { const x = bx + nx * side * 10, z = bz + nz * side * 10; if (heightAt(x, z) > WATER - 0.9 && heightAt(x, z) < WATER + 1.5) { out.push({ type: 'shallows', x, z }); break; } } } return out; })(),
         // the open land's wildlife (engine/stream.js wildStep): animals and creatures the game knows, into the world's scene
         haunts,
         spawnWild: (kind, type, posts, rng) => {
@@ -709,7 +805,7 @@ export function createEldoriaWorld({ quality } = {}) {
             return [];
         },
         chart: { pxPerM: 0.04, tileM: 4, detail: true, baked: 'eldoria', biomeLabels: biomeLabels(stamps), groundAt: (x, z) => (roadDist(x, z) < 6 ? 'road' : null) },
-        clearAt: (x, z) => roadDist(x, z) < 5 || Math.hypot(x - RELIQUARY.x, z - RELIQUARY.z) < 13 || (() => { const L = lakeInfo(x, z); return (L.beach > 0.3 && L.inside > -45) || (L.marsh > 0.4 && L.inside > -120 && fbm(x * 0.05, z * 0.05, 2) > 0.45); })() || Math.hypot(x - GLADE.x, z - GLADE.z) < 70 || riverDist(x, z) < 9 || (() => { const r = nearestRiver(riverProfiles(landHeight), x, z, 24); return !!r && r.d < r.w + 4; })() || polyDist(RIFT, x, z) < 34 || Math.hypot(x - OGATE.x, z - OGATE.z) < 26,   // (nothing grows in the Rift, nor on the Gate's pad)
+        clearAt: (x, z) => roadDist(x, z) < 5 || lateDist(x, z) < 6 || gorgeSteep(x, z, eldoriaHeight) || Math.hypot(x - RELIQUARY.x, z - RELIQUARY.z) < 13 || (() => { const L = lakeInfo(x, z); return (L.beach > 0.3 && L.inside > -45) || (L.marsh > 0.4 && L.inside > -120 && fbm(x * 0.05, z * 0.05, 2) > 0.45); })() || Math.hypot(x - GLADE.x, z - GLADE.z) < 70 || riverDist(x, z) < 9 || (() => { const r = nearestRiver(riverProfiles(landHeight), x, z, 24); return !!r && r.d < r.w + 4; })() || polyDist(RIFT, x, z) < 34 || Math.hypot(x - OGATE.x, z - OGATE.z) < 26,   // (nothing grows in the Rift, nor on the Gate's pad)
         groundColor: function gc(x, z, h, col, noRoad) {
             const natural = (x, z, h, col) => naturalGround(biomeAt(x, z), x, z, h, Math.hypot(eldoriaHeight(x + 2, z) - h, eldoriaHeight(x, z + 2) - h) / 2, col);   // the land as it would be (grass, rock, snow in ragged bands: stream.js)
             if (h < WATER + 1.6 && h > WATER - 0.6) { const L = lakeInfo(x, z); if (L.marsh > 0.1 && L.inside > -220 && L.inside < 140) { const n = fbm(x * 0.09, z * 0.09, 2); col.set(n > 0.56 ? '#3e5a2a' : n > 0.44 ? '#4a5a30' : '#4a4630'); return true; } }   // the marsh: mud, rushes, sedge
@@ -724,6 +820,7 @@ export function createEldoriaWorld({ quality } = {}) {
                 if (roadDist(x, z) > 2.4) col.multiplyScalar(0.86);
                 return true;
             }
+            if (thaloriaColor(x, z, h, () => Math.hypot(eldoriaHeight(x + 2, z) - h, eldoriaHeight(x, z + 2) - h) / 2, col)) return true;   // the canyon's sandstone, the headland's flanks
             { const f = fieldAt(x, z); if (f) { const c = FIELD_COLOURS[f.f.kind]; col.set(c[f.row & 1]); return true; } }   // the farms' fields, in rows
             { const L = lakeInfo(x, z); if (L.inside > -260) {   // round the great lake: its beach, its marsh
                 if (L.beach > 0.3 && L.inside > -40 && h < WATER + 2.5) { col.set('#d8c89a'); return true; }
@@ -791,22 +888,6 @@ export function createEldoriaWorld({ quality } = {}) {
     // Eldrin's Tower by name (a place's spawn, god mode's travel): at the foot of its stairs, facing it — not on the mountain behind
     { const gl = world.stamps?.find(s2 => s2.id === 'outdoor'); if (gl) { const dx = STAIR_BASE.x - ELDRIN.T.x, dz = STAIR_BASE.z - ELDRIN.T.z, L = Math.hypot(dx, dz) || 1;
         world.spawns["place:Eldrin's Tower"] = { x: gl.ox + STAIR_BASE.x + dx / L * 3, z: gl.oz + STAIR_BASE.z + dz / L * 3, facing: Math.atan2(-dx, -dz) }; } }
-    // ---------- Thaloria's waterfalls hung on the Citadel's real cliff (the gorge was widened and the plateau raised since
-    // they were placed: they stood half in the rock, white panels) — once the city is built, each refitted from rim to water ----------
-    { let done = false; const upd0 = world.update;
-      world.update = (t2, dt, ctx) => { upd0(t2, dt, ctx);
-          if (done) return; const st = world.stamps?.find(s2 => s2.id === 'thaloria'); if (!st?.built) return; done = true;
-          const falls = []; st.group.traverse(o => { if (o.userData?.fall) falls.push(o); });
-          for (const f of falls) {
-              const x = f.position.x + st.ox; let faceZ = null;
-              let wet = false; for (let z = f.position.z + st.oz + 40; z > f.position.z + st.oz - 70; z -= 1) { const hh = world.heightAt(x, z); if (hh < WATER) wet = true; else if (wet && hh > WATER + 8) { faceZ = z; break; } }   // (from the river north to the Citadel's cliff — not the city's own wall)
-              if (faceZ == null) { f.visible = false; continue; }
-              let rim = -Infinity; for (let z = faceZ; z > faceZ - 14; z -= 1) rim = Math.max(rim, world.heightAt(x, z));
-              const H = f.geometry.parameters.height, top = rim + 0.3, bot = WATER - 0.6;
-              f.scale.y = (top - bot) / H; f.position.set(f.position.x, (top + bot) / 2 - st.oy, faceZ + 1.2 - st.oz); f.rotation.x = 0;
-              st.group.traverse(o => { if (o.userData?.foamOf === f) o.position.set(f.position.x, WATER + 0.12 - st.oy, faceZ + 3.5 - st.oz); });
-          }
-      }; }
     // ---------- the Great Rift's glow (light welling up from the depths) and the Obsidian Gate ----------
     { const g = new THREE.Group(), glowMat = new THREE.MeshBasicMaterial({ color: 0x7a2ad8, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
       const pts = []; for (let i = 0; i < RIFT.length - 1; i++) { const [ax, az] = RIFT[i], [bx, bz] = RIFT[i + 1], L = Math.hypot(bx - ax, bz - az); for (let d = 0; d < L; d += 7) pts.push([ax + (bx - ax) * d / L, az + (bz - az) * d / L, Math.atan2(bz - az, bx - ax)]); }
@@ -894,6 +975,28 @@ export function createEldoriaWorld({ quality } = {}) {
     // Each river above the sea carries its own water: a ribbon along its course at its surface, flowing downstream; where
     // the surface falls off a cliff the ribbon falls with it — a waterfall (white water on the steep, mist at its foot).
     { const P = riverProfiles(landHeight), mats = [], mists = [];
+      const foamMat = new THREE.ShaderMaterial({
+          transparent: true, depthWrite: false, fog: true,
+          uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 } }]),
+          vertexShader: `varying vec2 vP;
+              #include <fog_pars_vertex>
+              void main(){ vP = position.xz; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;
+              #include <fog_vertex>
+              }`,
+          fragmentShader: `uniform float uT; varying vec2 vP;
+              #include <fog_pars_fragment>
+              float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+              float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
+              void main(){
+                  float r = length(vP), a = atan(vP.y, vP.x);
+                  vec2 q = vec2(a * 2.5, r * 5.0 - uT * 1.6);
+                  float s = n(q) * 0.55 + n(q * 2.7 + 3.1) * 0.45;
+                  float k = (1.0 - smoothstep(0.25, 1.0, r)) * smoothstep(0.3, 0.7, s + (1.0 - r) * 0.45);
+                  gl_FragColor = vec4(0.93, 0.97, 1.0, k * 0.8);
+                  #include <fog_fragment>
+              }`,
+      });
+      mats.push(foamMat);
       const mat = () => new THREE.ShaderMaterial({
           transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true,
           uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 } }]),
@@ -918,7 +1021,8 @@ export function createEldoriaWorld({ quality } = {}) {
               }`,
       });
       for (const R of Object.values(P)) {
-          const pts = R.pts.filter(p => p[2] > WATER + 0.15);
+          const k0 = R.pts.findIndex(p => p[2] <= WATER + 0.15);   // (down to the river's or the sea's surface: a fall never ends in mid-air)
+          const pts = (k0 < 0 ? R.pts : R.pts.slice(0, k0 + 1)).map((p, i) => i === k0 ? [p[0], p[1], WATER + 0.02] : p);
           if (pts.length < 2) continue;
           const pos = [], uv = [], steep = [], idx = []; let v = 0;
           pts.forEach((p, i) => {
@@ -932,20 +1036,111 @@ export function createEldoriaWorld({ quality } = {}) {
           g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('steep', new THREE.Float32BufferAttribute(steep, 1));
           g.setIndex(idx); g.computeBoundingSphere();
           const m = mat(), mesh = new THREE.Mesh(g, m); mesh.renderOrder = 2; mats.push(m); world.scene.add(mesh);
-          for (const f of R.falls) {   // mist and a churn of white water at each fall's foot
-              const [bx, bz, by] = R.pts[Math.min(R.pts.length - 1, f.i1 + 1)], hgt = f.top - f.bottom;
-              const [ax, az] = R.pts[f.i0], ux = (bx - ax) / (Math.hypot(bx - ax, bz - az) || 1), uz = (bz - az) / (Math.hypot(bx - ax, bz - az) || 1);
-              for (let q = 0; q < 3; q++) {   // a few soft puffs drifting off the foot of the fall
-                  const mist = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.16, depthWrite: false, fog: true }));
-                  mist.position.set(bx + ux * (2 + q * 3) + (q - 1) * uz * 2, by + 1 + q * 0.6, bz + uz * (2 + q * 3) - (q - 1) * ux * 2); mist.scale.set(R.w * (1 - q * 0.2), Math.min(7, 2 + hgt * 0.1), R.w * (1 - q * 0.2));
-                  mist.renderOrder = 3; world.scene.add(mist); mists.push({ m: mist, base: mist.scale.y, ph: bx + q });
-              }
+          for (const f of R.falls) {   // a churn of white water at each fall's foot, flat on the water (2026-12-10: no white puffs)
+              const [bx, bz, by] = R.pts[Math.min(R.pts.length - 1, f.i1)], hgt = f.top - f.bottom, r = R.w * (1.2 + Math.min(1.6, hgt / 18));
+              if (by > WATER + 0.3) { let flatOk = true; for (let q = 0; q < 8 && flatOk; q++) { const y = eldoriaHeight(bx + Math.cos(q * 0.785) * r * 0.8, bz + Math.sin(q * 0.785) * r * 0.8); if (y > by + 0.3 || y < by - 1.2) flatOk = false; } if (!flatOk) continue; }   // (only on water: a pool or the river — never a disc hanging off a slope)
+              const foam = new THREE.Mesh(new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2), foamMat);
+              foam.position.set(bx, Math.max(by, WATER) + 0.07, bz); foam.scale.set(r, 1, r); foam.renderOrder = 3; world.scene.add(foam);
           }
+      }
+      // Fall 1 (Plan B, the cover): the Citadel's spring rises in a fountain before its doors; a stone channel takes its
+      // overflow to the terrace's edge, and it falls sheer down the headland's cliff into the river.
+      { const SPX = CIT.x + 9, BZ = CIT.z + 24, ty = heightAt(SPX, BZ), stone = flat(0x9c9486), g = new THREE.Group(), geos = [];
+        let lip = BZ + 4; while (lip < BZ + 30 && heightAt(SPX, lip + 0.5) > ty - 1.5) lip += 0.5;
+        let foot = lip; while (foot < lip + 40 && heightAt(SPX, foot) > WATER - 0.3) foot += 0.5;
+        const ring = new THREE.CylinderGeometry(2.4, 2.6, 0.7, 20, 1, true).translate(SPX, ty + 0.35, BZ), rim = new THREE.TorusGeometry(2.45, 0.18, 6, 20).rotateX(Math.PI / 2).translate(SPX, ty + 0.7, BZ);
+        const col = new THREE.CylinderGeometry(0.35, 0.5, 1.6, 10).translate(SPX, ty + 0.8, BZ), bowl = new THREE.CylinderGeometry(0.95, 0.35, 0.35, 12).translate(SPX, ty + 1.75, BZ);
+        geos.push(ring, rim, col, bowl);
+        for (const sd of [-1, 1]) geos.push(new THREE.BoxGeometry(0.35, 0.55, lip - BZ - 2.2).translate(SPX + sd * 1.05, ty + 0.2, (BZ + 2.2 + lip) / 2));   // the channel's walls
+        geos.push(new THREE.BoxGeometry(2.4, 0.3, lip - BZ - 2.2).translate(SPX, ty - 0.12, (BZ + 2.2 + lip) / 2));   // its floor
+        const ms = new THREE.Mesh(mergeGeometries(geos.map(q => q.index ? q.toNonIndexed() : q), false), stone); ms.castShadow = ms.receiveShadow = true; g.add(ms);
+        const ribbon = (pts, hw) => { const pos = [], uv = [], st = [], idx = []; let v = 0;
+            pts.forEach((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, nx = -(b[2] - a[2]) / L, nz = (b[0] - a[0]) / L, k = Math.min(1, Math.max(0, (a[1] - b[1]) / (L * 0.9)));
+                if (i) v += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1], p[2] - pts[i - 1][2]);
+                pos.push(p[0] + nx * hw, p[1], p[2] + nz * hw, p[0] - nx * hw, p[1], p[2] - nz * hw); uv.push(0, v, 1, v); st.push(k, k); if (i) { const q = i * 2; idx.push(q - 2, q, q - 1, q - 1, q, q + 1); } });
+            const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('steep', new THREE.Float32BufferAttribute(st, 1)); geo.setIndex(idx); geo.computeBoundingSphere();
+            const m = mat(), o = new THREE.Mesh(geo, m); o.renderOrder = 2; mats.push(m); g.add(o); };
+        const disc = new THREE.Mesh(new THREE.CircleGeometry(2.3, 20).rotateX(-Math.PI / 2).translate(SPX, ty + 0.5, BZ), mat()); disc.geometry.setAttribute('steep', new THREE.Float32BufferAttribute(new Array(disc.geometry.attributes.position.count).fill(0.15), 1)); mats.push(disc.material); disc.renderOrder = 2; g.add(disc);
+        const D = Math.max(foot, lip + 3) + 2 - lip, drop = ty - WATER, fall = [];   // the fall: thrown off the lip, a parabola landing clear of the cliff's foot
+        for (let k = 1; k <= 12; k++) { const u = k / 12; fall.push([SPX, ty - 0.2 - (drop - 0.15) * u * u, lip + D * u]); }
+        ribbon([[SPX, ty + 0.12, BZ + 2.2], [SPX, ty + 0.1, lip - 0.3], [SPX, ty - 0.1, lip], ...fall], 0.95);
+        const fm = new THREE.Mesh(new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), foamMat); fm.position.set(SPX, WATER + 0.07, lip + D); fm.scale.set(5, 1, 5); fm.renderOrder = 3; g.add(fm);
+        world.scene.add(g); world.citadelFall = { x: SPX, top: ty, lip, foot };
+      }
+      // the late streams' water (Fall 2): their profile is made by the ground's first use
+      heightAt(LATE_STREAMS.lowerfall.pts[0][0], LATE_STREAMS.lowerfall.pts[0][1]);
+      for (const R of Object.values(lateProfiles() ?? {})) {
+          const pos = [], uv = [], steep = [], idx = []; let v = 0;
+          R.pts.forEach((p, i) => { const a = R.pts[Math.max(0, i - 1)], b = R.pts[Math.min(R.pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L, y = Math.max(WATER + 0.02, p[2]) + 0.05, st = Math.min(1, Math.max(0, (a[2] - b[2]) / (L * 0.9)));
+              if (i) v += Math.hypot(p[0] - R.pts[i - 1][0], p[1] - R.pts[i - 1][1], p[2] - R.pts[i - 1][2]);
+              pos.push(p[0] + nx * R.w * 1.15, y, p[1] + nz * R.w * 1.15, p[0] - nx * R.w * 1.15, y, p[1] - nz * R.w * 1.15); uv.push(0, v, 1, v); steep.push(st, st); if (i) { const k = i * 2; idx.push(k - 2, k, k - 1, k - 1, k, k + 1); } });
+          const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('steep', new THREE.Float32BufferAttribute(steep, 1)); g.setIndex(idx); g.computeBoundingSphere();
+          const m = mat(), mesh = new THREE.Mesh(g, m); mesh.renderOrder = 2; mats.push(m); world.scene.add(mesh);
+          const last = R.pts[R.pts.length - 1]; const fm = new THREE.Mesh(new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), foamMat); fm.position.set(last[0], WATER + 0.07, last[1]); fm.scale.set(4, 1, 4); fm.renderOrder = 3; world.scene.add(fm);
       }
       world.riverFalls = Object.fromEntries(Object.entries(P).map(([id, R]) => [id, R.falls.map(f => ({ x: R.pts[f.i0][0], z: R.pts[f.i0][1], top: +f.top.toFixed(1), bottom: +f.bottom.toFixed(1) }))]));   // (for the checks)
       const upd = world.update; world.update = (t2, dt, ctx) => { upd(t2, dt, ctx); for (const m of mats) m.uniforms.uT.value = t2; for (const q of mists) q.m.scale.y = q.base * (1 + 0.12 * Math.sin(t2 * 1.7 + q.ph)); };
       // the rivers are water: wading in them, as in the sea's shallows
       const baseWade = world.wading; world.wading = (x, z) => baseWade(x, z) || (() => { const r = nearestRiver(P, x, z, 20); return !!r && r.d < r.w && r.s > WATER; })();
+    }
+    // ---------- the Lower Town's river port (Plan B, the cover's ship): a stone quay along its shore, three wooden piers
+    // into the river, boats moored at them, a sailing ship riding at anchor below the Citadel ----------
+    { const LT = { x: CITY.x + 40, z: CITY.z + 318 }, g0 = new THREE.Group(), wood = flat(0x6a4e32), dark = flat(0x3e2c1c), stone = flat(0x8e877a), geW = [], geD = [], geS = [], piers = [], moored = [];
+      const shore = (x) => { let z = LT.z + 40; while (z < LT.z + 120 && heightAt(x, z) > WATER + 0.3) z += 0.5; return z; };   // the water's edge south of the town
+      for (const dx of [-34, 0, 34]) {
+          const x = LT.x + dx, z0 = shore(x) - 5, y = Math.min(heightAt(x, z0), WATER + 3.2), len = 26;
+          geW.push(new THREE.BoxGeometry(3.2, 0.25, len).translate(x, y - 0.12, z0 + len / 2));
+          for (let k = 2; k <= len; k += 5) for (const sd of [-1.4, 1.4]) geD.push(new THREE.BoxGeometry(0.3, y - (WATER - 3), 0.3).translate(x + sd, (y + WATER - 3) / 2, z0 + k));
+          piers.push({ x, z0, z1: z0 + len, y });
+          const b = buildSailboat({ sail: [0xeee6d2, 0xd8c8a8, 0xc8d8e0][(dx / 34 + 1) | 0], trim: [0x2a4a6a, 0x6a2a2a, 0x2a5a3a][(dx / 34 + 1) | 0] }); b.root.position.set(x + 4.2, WATER + 0.05, z0 + 15); b.root.rotation.y = 0; g0.add(b.root); moored.push(b);
+          if (dx) { const rb = buildBoat(); rb.root.position.set(x - 3.4, WATER + 0.1, z0 + 9); rb.root.rotation.y = 0.15; g0.add(rb.root); moored.push(rb); }
+      }
+      for (let x = LT.x - 60; x <= LT.x + 54; x += 6) { const z = shore(x) - 1.5, y = heightAt(x, z - 4); if (y < WATER + 0.6) continue; geS.push(new THREE.BoxGeometry(6.1, y - (WATER - 2), 1.6).translate(x + 3, (y + WATER - 2) / 2, z)); }   // the quay's wall
+      const ship = buildSailboat({ sail: 0xe8dcc4, hull: 0x4a3020, trim: 0x6a2a2a }); ship.root.position.set(CIT.x - 70, WATER + 0.05, CIT.z + 92); ship.root.rotation.y = 1.9; ship.root.scale.setScalar(2.2); g0.add(ship.root); moored.push(ship);
+      for (const [geos, m] of [[geW, wood], [geD, dark], [geS, stone]]) if (geos.length) { const o = new THREE.Mesh(mergeGeometries(geos, false), m); o.castShadow = o.receiveShadow = true; g0.add(o); }
+      world.scene.add(g0);
+      const portAt = (x, z) => { for (const p2 of piers) if (Math.abs(x - p2.x) < 1.6 && z > p2.z0 && z < p2.z1) return p2.y; return null; };
+      const baseH = world.heightAt, baseG = world.groundAt, baseSwim = world.swimming, baseWade = world.wading;
+      world.heightAt = (x, z) => portAt(x, z) ?? baseH(x, z);
+      world.groundAt = (x, z, y) => { const d = portAt(x, z); return d != null && (y == null || y > d - 1.5) ? d : baseG(x, z, y); };
+      world.swimming = (x, z) => portAt(x, z) == null && baseSwim(x, z);
+      world.wading = (x, z) => portAt(x, z) == null && baseWade(x, z);
+      const upd = world.update; world.update = (t2, dt, ctx) => { upd(t2, dt, ctx); const near = Math.hypot(ctx.player.pos.x - LT.x, ctx.player.pos.z - LT.z) < 600; g0.visible = Math.hypot(ctx.player.pos.x - LT.x, ctx.player.pos.z - LT.z) < 1400; if (near) for (const b of moored) b.update(dt, 0); };
+      world.lowerPort = piers.map(p2 => ({ x: p2.x, z0: Math.round(p2.z0), y: +p2.y.toFixed(1) }));
+    }
+    // ---------- the main river's bridges (Plan B): wherever a road crosses it, a stone bridge from bank to bank — a deck
+    // on piers, parapets either side, walked on (it was a deep wade before) ----------
+    { const stone = flat(0x9a9284), dark = flat(0x7a7266), decks = [], geoA = [], geoB = [];
+      ROAD_CURVES.forEach(c => {
+          let i = 0;
+          while (i < c.length) {
+              if (!(heightAt(c[i][0], c[i][1]) < WATER + 0.2 && (mainRiverAt(c[i][0], c[i][1])?.d ?? 1e9) < (mainRiverAt(c[i][0], c[i][1])?.hw ?? 0) + 6)) { i++; continue; }
+              let j = i; while (j < c.length - 1 && heightAt(c[j + 1][0], c[j + 1][1]) < WATER + 1.2) j++;
+              const a = c[Math.max(0, i - 2)], b = c[Math.min(c.length - 1, j + 2)]; i = j + 3;
+              const ya = heightAt(a[0], a[1]), yb = heightAt(b[0], b[1]), L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 8) continue;
+              const ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, ang = Math.atan2(ux, uz), mid = Math.max(ya, yb, WATER + 3.5);
+              const yAt = t => { const e = Math.min(t, L - t), ramp = Math.min(1, e / 10); return (t < L / 2 ? ya : yb) + (mid - (t < L / 2 ? ya : yb)) * ramp * (2 - ramp); };   // (level over the water, easing down to each bank)
+              const n = Math.ceil(L / 3);
+              for (let k = 0; k < n; k++) { const t0 = k * L / n, t1 = (k + 1) * L / n, y0 = yAt(t0), y1 = yAt(t1), tm = (t0 + t1) / 2, x = a[0] + ux * tm, z = a[1] + uz * tm, len = Math.hypot(t1 - t0, y1 - y0) + 0.05, tilt = Math.atan2(y1 - y0, t1 - t0);
+                  const deck = new THREE.BoxGeometry(6.4, 0.9, len).rotateX(tilt).rotateY(ang).translate(x, (y0 + y1) / 2 - 0.45, z); geoA.push(deck);
+                  for (const sd of [-1, 1]) geoB.push(new THREE.BoxGeometry(0.5, 1.0, len).rotateX(tilt).rotateY(ang).translate(x + Math.cos(ang) * 2.95 * sd, (y0 + y1) / 2 + 0.5, z - Math.sin(ang) * 2.95 * sd)); }
+              for (let t = 10; t < L - 6; t += 13) { const x = a[0] + ux * t, z = a[1] + uz * t, y = yAt(t); if (heightAt(x, z) > y - 2) continue; geoB.push(new THREE.BoxGeometry(5.6, y - 1 - (WATER - 8), 3).rotateY(ang).translate(x, (y - 1 + WATER - 8) / 2, z)); }   // the piers
+              decks.push({ a, ux, uz, L, yAt });
+          }
+      });
+      if (decks.length) {
+          const g = new THREE.Group();
+          for (const [geos, m] of [[geoA, stone], [geoB, dark]]) { const o = new THREE.Mesh(mergeGeometries(geos, false), m); o.castShadow = o.receiveShadow = true; g.add(o); }
+          world.scene.add(g);
+          const deckAt = (x, z) => { for (const D of decks) { const t = (x - D.a[0]) * D.ux + (z - D.a[1]) * D.uz, s2 = -(x - D.a[0]) * D.uz + (z - D.a[1]) * D.ux; if (t > 0 && t < D.L && Math.abs(s2) < 2.9) return D.yAt(t); } return null; };
+          for (const D of decks) for (const sd of [-1, 1]) world.addWall({ ax: D.a[0] - D.uz * 3.1 * sd, az: D.a[1] + D.ux * 3.1 * sd, bx: D.a[0] + D.ux * D.L - D.uz * 3.1 * sd, bz: D.a[1] + D.uz * D.L + D.ux * 3.1 * sd, r: 0.25, kind: 'wall', y0: Math.min(D.yAt(0), D.yAt(D.L)) - 0.5, y1: Math.max(D.yAt(0), D.yAt(D.L), D.yAt(D.L / 2)) + 3 });   /* (the parapets: on the deck only — a swimmer passes under) */
+          const baseH = world.heightAt, baseG = world.groundAt, baseSwim = world.swimming, baseWade = world.wading;
+          world.heightAt = (x, z) => deckAt(x, z) ?? baseH(x, z);
+          world.groundAt = (x, z, y) => { const d = deckAt(x, z); return d != null && (y == null || y > d - 1.5) ? d : baseG(x, z, y); };
+          world.swimming = (x, z) => deckAt(x, z) == null && baseSwim(x, z);
+          world.wading = (x, z) => deckAt(x, z) == null && baseWade(x, z);
+          world.riverBridges = decks.map(D => ({ x: Math.round(D.a[0] + D.ux * D.L / 2), z: Math.round(D.a[1] + D.uz * D.L / 2), len: Math.round(D.L) }));
+      }
     }
     // ---------- the Sunward Isles: a fishing hamlet (huts, a pier with boats, drying racks) and a ruin on the tallest isle ----------
     if (ISLE_HAMLET && ISLE_RUIN) {
