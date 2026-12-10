@@ -138,6 +138,10 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.04;
     scene.add(sun, sun.target);
+    // (2026-12-10, perf: in the open world the world's sun casts the shadows — the glade's own sun only adds its light, the
+    // vale's look kept; casting too, it drew every shadow a second time with a 4096 map: ~375 of ~1,075 draws by Eldrin's
+    // Tower on high, a phone at 30 fps)
+    sun.userData.noShadowInWorld = true;
     const SUN_OFFSET = new THREE.Vector3(40, 60, 25);
 
     // ---------- terrain ----------

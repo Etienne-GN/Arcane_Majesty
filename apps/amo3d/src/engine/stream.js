@@ -319,7 +319,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         if (!st.map) { setLevelContext(levelAt ? (x, z) => levelAt(x + st.ox, z + st.oz) : null); try { st.map = st.make(); } finally { setLevelContext(null); } }   // (its creatures at the level of the land: bands.js)
         const g = new THREE.Group(); g.position.set(st.ox, st.oy, st.oz); g.name = 'stamp:' + st.id;
         st.group = g; st.off = new THREE.Vector3(st.ox, st.oy, st.oz); st.lpos = new THREE.Vector3(); st.lcam = new THREE.PerspectiveCamera();
-        for (const o of [...st.map.scene.children]) if (!o.userData.shell) g.add(o);
+        for (const o of [...st.map.scene.children]) if (!o.userData.shell) { if (o.userData.noShadowInWorld) o.castShadow = false; g.add(o); }   /* (a place's own extra sun: its light, not a second shadow pass — glade.js) */
         scene.add(g); g.updateMatrixWorld(true); g.visible = false;   /* (shown once it is all in: tick) */
         yield 'i1';
         // what the place adds to its own scene later (a townsperson's full body when you come near, a creature that comes
