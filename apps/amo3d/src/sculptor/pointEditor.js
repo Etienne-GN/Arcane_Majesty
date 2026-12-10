@@ -886,6 +886,14 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     function applyHair() {
         if (!T) return;
         const pm = bodyMesh.userData.points; partOf = T.keys.map(k => partId(pm?.get(k)?.t));
+        // an added point belongs to the part round it — the most of its face-neighbours' (2026-12-09, the user: "I can't remove
+        // the head" — points added in the face were their own part, "Add", and kept every face touching them shown)
+        for (let pass = 0; pass < 4 && partOf.includes('add'); pass++) {
+            const votes = new Map();
+            for (let n = 0; n < T.idx.length; n += 3) for (let j = 0; j < 3; j++) { const a = T.idx[n + j]; if (partOf[a] !== 'add') continue; for (let k = 1; k < 3; k++) { const p = partOf[T.idx[n + (j + k) % 3]]; if (p && p !== 'add') { const m = votes.get(a) ?? new Map(); m.set(p, (m.get(p) ?? 0) + 1); votes.set(a, m); } } }
+            if (!votes.size) break;
+            for (const [a, m] of votes) partOf[a] = [...m].sort((x, y) => y[1] - x[1])[0][0];
+        }
         const list = [...new Set(partOf.filter(Boolean))]; if (list.join() !== partList.join()) { partList = list; fillParts(); }
         const any = !hairOn || partList.some(id => showPart[id] === false);
         const idx = !any ? T.idx : T.idx.filter((_, n, a) => { const b = n - (n % 3); return !(hiddenPt(a[b]) && hiddenPt(a[b + 1]) && hiddenPt(a[b + 2])); });
