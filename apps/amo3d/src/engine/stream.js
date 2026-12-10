@@ -611,7 +611,8 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         // it is — one of the biomes mixed there, by weight, so two forests interleave over a wide band and each keeps its own
         // kinds and colours. Below the rock they thin out (the same ragged lines as the ground), never one height for all;
         // high up only pines, smaller; none where the ground is painted snow or bare rock.
-        const MAXD = 2.4, tries = Math.round(220 * MAXD);
+        /* (2026-12-10: a land denser than 2.4 — the eastern forest round the East Road — gets more tries; any other tile as before) */
+        const MAXD = Math.max(2.4, ...(biomeAt ? [[0, 0], [1, 0], [0, 1], [1, 1], [0.5, 0.5]].map(([a, c]) => biomeAt(x0 + a * TILE, z0 + c * TILE)?.density ?? 0) : [0])), tries = Math.round(220 * MAXD);
         const pickIn = (Bk, h, r) => { const kinds = Bk?.vegetation?.kinds ?? { pine: 0.4, broad: 0.6 }, alpine = !(kinds.palm || kinds.banana || kinds.cactus || kinds.bush);
             if (alpine && h > 18 && r < 0.6) return (kinds.dead ?? 0) > 0.3 && r < kinds.dead ? 'dead' : 'pine';
             let acc = 0, sum = 0; for (const k of KIND_ORDER) sum += kinds[k] ?? 0; for (const k of KIND_ORDER) { acc += (kinds[k] ?? 0) / (sum || 1); if (r < acc) return k; } return 'broad'; };

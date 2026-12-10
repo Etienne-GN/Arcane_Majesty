@@ -1,7 +1,7 @@
 {
   "id": "east_forest",
   "name": "Eastern forest",
-  "description": "The Thalorian Wilds along the East Road: thick mixed forest, a few dead trunks, bears and boars.",
+  "description": "The Thalorian Wilds along the East Road: one thick mixed forest over the whole vale (no clearings to speak of), a few dead trunks, bears and boars.",
   "radius": 600,
   "palette": {
     "grassA": "#4a7234",
@@ -10,12 +10,13 @@
     "dirt": "#5e4e36"
   },
   "vegetation": {
-    "density": 1.4,
+    "density": 3.0,
     "kinds": {
       "pine": 0.5,
       "broad": 0.4,
       "dead": 0.1
-    }
+    },
+    "clearing": 0.18
   },
   "creatures": [
     "spider_brown",

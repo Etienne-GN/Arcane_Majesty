@@ -6,7 +6,8 @@
 import { OREN_ROAD } from './storyLooks.js';
 import * as THREE from 'three';
 import { eastRoadMap, regionFormat } from '@rules';
-import { flat, colliderAt, pushOut, fbm, mulberry32, collGrid } from '../engine/lib.js';
+import { flat, colliderAt, pushOut, fbm, mulberry32, collGrid, smoothstep } from '../engine/lib.js';
+import EAST_FOREST from './world/biomes/east_forest.json';
 import { createOutdoorShell } from '../engine/outdoor.js';
 import { createNav } from '../engine/nav.js';
 import { bakeStatic } from '../engine/batch.js';
@@ -51,28 +52,112 @@ export function createEastRoad({ quality }) {
     for (const [, ni, x, y] of D.deco) pieces.push({ n: D.names[ni], x, y });
     const water = new Set(pieces.filter(p => p.n.startsWith('water1')).map(p => `${p.x},${p.y}`));
 
-    // ---------- ground: a height per tile (water sunk, road flat), blended ----------
+    // ---------- the roads (2026-12-10, the user: "remove the square angle paths, make them more natural"): the 2D map's road
+    // tiles traced into lines, their corners rounded into bends (Chaikin), a gentle meander laid over them (none near the
+    // edges, where the world's roads come in) — a distance field the ground, its colour and the trees all read ----------
+    const roadLines = (() => {
+        // the road tiles (two wide, mostly) thinned to their centre lines (Zhang-Suen), then traced junction to junction
+        const S = new Uint8Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) S[y * W + x] = grid[y][x] === 2 ? 1 : 0;
+        const at = (x, y) => (x >= 0 && y >= 0 && x < W && y < H ? S[y * W + x] : 0);
+        for (let changed = true; changed;) { changed = false;
+            for (const pass of [0, 1]) { const del = [];
+                for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (!S[y * W + x]) continue;
+                    const n = [at(x, y - 1), at(x + 1, y - 1), at(x + 1, y), at(x + 1, y + 1), at(x, y + 1), at(x - 1, y + 1), at(x - 1, y), at(x - 1, y - 1)];
+                    const B = n.reduce((a2, v2) => a2 + v2, 0); if (B < 2 || B > 6) continue;
+                    let A = 0; for (let i = 0; i < 8; i++) if (!n[i] && n[(i + 1) % 8]) A++; if (A !== 1) continue;
+                    if (pass === 0 ? (n[0] * n[2] * n[4] || n[2] * n[4] * n[6]) : (n[0] * n[2] * n[6] || n[0] * n[4] * n[6])) continue;
+                    del.push(y * W + x); }
+                for (const k of del) S[k] = 0; if (del.length) changed = true; } }
+        const isR = (x, y) => at(x, y) === 1, key = (x, y) => y * W + x, N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+        const deg = (x, y) => N8.reduce((a2, [dx, dy]) => a2 + (isR(x + dx, y + dy) ? 1 : 0), 0);
+        const seen = new Set(), lines = [], edge = (a2, b2) => a2 < b2 ? a2 + ':' + b2 : b2 + ':' + a2;
+        const walk = (x, y, dx, dy) => {   // from a tile along a neighbour till a junction or an end
+            const pts = [[x, y]]; let px = x, py = y, cx = x + dx, cy = y + dy;
+            for (;;) {
+                if (seen.has(edge(key(px, py), key(cx, cy)))) return pts.length > 1 ? pts : null;
+                seen.add(edge(key(px, py), key(cx, cy))); pts.push([cx, cy]);
+                if (deg(cx, cy) !== 2) break;
+                const nx = N8.map(([ex, ey]) => [cx + ex, cy + ey]).find(([qx, qy]) => isR(qx, qy) && !(qx === px && qy === py));
+                if (!nx) break; px = cx; py = cy; [cx, cy] = nx;
+            }
+            return pts;
+        };
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (isR(x, y) && deg(x, y) !== 2) for (const [dx, dy] of N8) if (isR(x + dx, y + dy)) { const l = walk(x, y, dx, dy); if (l) lines.push(l); }
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (isR(x, y)) for (const [dx, dy] of N8) if (isR(x + dx, y + dy) && !seen.has(edge(key(x, y), key(x + dx, y + dy)))) { const l = walk(x, y, dx, dy); if (l) lines.push(l); }   /* (loops) */
+        const tip = ([x, y]) => deg(x, y) === 1 && x > 2 && y > 2 && x < W - 3 && y < H - 3;   /* (a spur left by the thinning — not a road's end at the edge) */
+        for (let i = lines.length - 1; i >= 0; i--) if (lines[i].length < 5 && (tip(lines[i][0]) || tip(lines[i].at(-1)))) lines.splice(i, 1);
+        // a corner's pixels touch diagonally and all read as junctions: the touching ones are one node (their middle); a line
+        // within one node goes; through a node only two lines meet (a bend, not a fork) they are joined, so the bend is rounded
+        const par = new Map(), find = k => { while (par.get(k) !== k) { par.set(k, par.get(par.get(k))); k = par.get(k); } return k; };
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (isR(x, y) && deg(x, y) !== 2) par.set(key(x, y), key(x, y));
+        for (const k of par.keys()) { const x = k % W, y = (k - x) / W; for (const [dx, dy] of N8) { const k2 = key(x + dx, y + dy); if (par.has(k2)) par.set(find(k), find(k2)); } }
+        const cl = new Map(); for (const k of par.keys()) { const r = find(k), c = cl.get(r) ?? cl.set(r, { x: 0, y: 0, n: 0, lines: [] }).get(r), x = k % W; c.x += x; c.y += (k - x) / W; c.n++; }
+        const nodeOf = ([x, y]) => (par.has(key(x, y)) ? cl.get(find(key(x, y))) : null);
+        let L2 = [];
+        for (const l of lines) {
+            const a2 = nodeOf(l[0]), b2 = nodeOf(l.at(-1));
+            if (a2 && a2 === b2 && l.length < 6) continue;
+            const pts = l.slice(); if (a2) pts.unshift([a2.x / a2.n, a2.y / a2.n]); if (b2) pts.push([b2.x / b2.n, b2.y / b2.n]);
+            const line = { pts, a: a2, b: b2 }; L2.push(line); a2?.lines.push(line); b2?.lines.push(line);
+        }
+        for (const c of cl.values()) {
+            const ls = c.lines.filter(l => L2.includes(l)); if (ls.length !== 2 || ls[0] === ls[1]) continue;
+            const [p1, p2] = ls, A = p1.b === c ? p1.pts : p1.pts.slice().reverse(), B = p2.a === c ? p2.pts : p2.pts.slice().reverse();
+            const from = p1.b === c ? p1.a : p1.b, to = p2.a === c ? p2.b : p2.a;
+            const joined = { pts: [...A, ...B.slice(1)], a: from, b: to };
+            L2 = L2.filter(l => l !== p1 && l !== p2); L2.push(joined);
+            for (const n of [from, to]) if (n) n.lines = n.lines.map(l => (l === p1 || l === p2 ? joined : l));
+        }
+        lines.length = 0; for (const l of L2) lines.push(l.pts);
+        // each line resampled every tile, then smoothed by a wide moving average (its ends held: the junctions, the exits): the
+        // 2D map's staircases become one easy slant, its corners wide bends
+        const resample = P => { const out = [P[0]]; let carry = 0; for (let i = 0; i < P.length - 1; i++) { const [ax, ay] = P[i], [bx, by] = P[i + 1], L = Math.hypot(bx - ax, by - ay); let t = 1 - carry; while (t <= L) { out.push([ax + (bx - ax) * t / L, ay + (by - ay) * t / L]); t += 1; } carry = L - (t - 1); } if (Math.hypot(out.at(-1)[0] - P.at(-1)[0], out.at(-1)[1] - P.at(-1)[1]) > 0.3) out.push(P.at(-1)); return out; };
+        const smoothLine = (P, w, it) => { for (let k = 0; k < it; k++) { const Q = P.map(p2 => p2.slice()); for (let i = 1; i < P.length - 1; i++) { const r = Math.min(w, i, P.length - 1 - i); let sx = 0, sy = 0; for (let j = -r; j <= r; j++) { sx += P[i + j][0]; sy += P[i + j][1]; } Q[i] = [sx / (2 * r + 1), sy / (2 * r + 1)]; } P = Q; } return P; };
+        return lines.map(l => smoothLine(resample(l), 9, 4).map(([x, y]) => [(x - W / 2 + 0.5) * SC, (y - H / 2 + 0.5) * SC]));
+    })();
+    const HW = W * SC / 2, HH = H * SC / 2;
+    const warp = (px, pz) => { const e = smoothstep(8, 45, Math.min(HW - Math.abs(px), HH - Math.abs(pz))) * 10;   /* (a meander of up to ~8 m over ~80 m; none at the edges) */
+        return [px + (fbm(px * 0.012 + 5.3, pz * 0.012, 2) - 0.5) * 2 * e, pz + (fbm(px * 0.012, pz * 0.012 + 11.7, 2) - 0.5) * 2 * e]; };
+    // the distance to the nearest road (capped at RD m), on a 0.8 m grid
+    const RD = 8, RG = 0.8, RW = Math.ceil(W * SC / RG) + 1, RH = Math.ceil(H * SC / RG) + 1, rdist = new Float32Array(RW * RH).fill(RD);
+    for (const P of roadLines) for (let i = 0; i < P.length - 1; i++) {
+        const [ax, az] = P[i], [bx, bz] = P[i + 1], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1e-9;
+        const gx0 = Math.max(0, Math.floor((Math.min(ax, bx) - RD + HW) / RG)), gx1 = Math.min(RW - 1, Math.ceil((Math.max(ax, bx) + RD + HW) / RG));
+        const gz0 = Math.max(0, Math.floor((Math.min(az, bz) - RD + HH) / RG)), gz1 = Math.min(RH - 1, Math.ceil((Math.max(az, bz) + RD + HH) / RG));
+        for (let gz = gz0; gz <= gz1; gz++) for (let gx = gx0; gx <= gx1; gx++) {
+            const px = gx * RG - HW, pz = gz * RG - HH, t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / L2));
+            const d = Math.hypot(px - ax - dx * t, pz - az - dz * t), k = gz * RW + gx; if (d < rdist[k]) rdist[k] = d;
+        }
+    }
+    const roadDist = (px, pz) => { const [wx2, wz2] = warp(px, pz), fx = Math.max(0, Math.min(RW - 1.001, (wx2 + HW) / RG)), fz = Math.max(0, Math.min(RH - 1.001, (wz2 + HH) / RG)), x0 = Math.floor(fx), z0 = Math.floor(fz), u = fx - x0, v = fz - z0, R = (x, z) => rdist[z * RW + x];
+        return (R(x0, z0) * (1 - u) + R(x0 + 1, z0) * u) * (1 - v) + (R(x0, z0 + 1) * (1 - u) + R(x0 + 1, z0 + 1) * u) * v; };
+    const ROAD_W = 2.1;   /* (half its width: ~4 m of beaten earth) */
+
+    // ---------- ground: a height per tile (water sunk), the roads levelled, blended ----------
     const tileH = new Float32Array(W * H);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const t = grid[y][x];
-        tileH[y * W + x] = water.has(`${x},${y}`) ? -1.5 : t === 2 ? 0.25 : 0.4 + fbm(x * 0.05, y * 0.05, 3) * (t === 1 ? 3.2 : 1.6);
+        tileH[y * W + x] = water.has(`${x},${y}`) ? -1.5 : 0.4 + fbm(x * 0.05, y * 0.05, 3) * (t === 1 ? 3.2 : 1.6);
     }
     const tH = (x, y) => tileH[Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x))];
     function heightAt(px, pz) {
         const fx = px / SC + W / 2 - 0.5, fz = pz / SC + H / 2 - 0.5, x0 = Math.floor(fx), z0 = Math.floor(fz), u = fx - x0, v = fz - z0;
-        return (tH(x0, z0) * (1 - u) + tH(x0 + 1, z0) * u) * (1 - v) + (tH(x0, z0 + 1) * (1 - u) + tH(x0 + 1, z0 + 1) * u) * v;
+        const h = (tH(x0, z0) * (1 - u) + tH(x0 + 1, z0) * u) * (1 - v) + (tH(x0, z0 + 1) * (1 - u) + tH(x0 + 1, z0 + 1) * u) * v;
+        if (h < 0) return h;   /* (the stream: a road fords it as it is) */
+        const r = 1 - smoothstep(ROAD_W, ROAD_W + 2.5, roadDist(px, pz));
+        return r > 0 ? h + (Math.min(h, 0.3) - h) * r : h;
     }
     const tileAt = (px, pz) => { const x = Math.floor(px / SC + W / 2), y = Math.floor(pz / SC + H / 2); return x >= 0 && y >= 0 && x < W && y < H ? grid[y][x] : 1; };
     const ground = new THREE.PlaneGeometry(W * SC, H * SC, W, H).rotateX(-Math.PI / 2).toNonIndexed();
     const gp = ground.attributes.position, gc = new Float32Array(gp.count * 3), col = new THREE.Color();
-    const C = { frost: new THREE.Color(0x8a9a7a), frost2: new THREE.Color(0xa8b49a), road: new THREE.Color(0x8a7a62), forest: new THREE.Color(0x5a6a4a), bank: new THREE.Color(0x6a6250) };
+    // (2026-12-10: the land's own greens — the eastern forest's — not a pale frost: no ring where the place was set in)
+    const C = { gA: new THREE.Color(EAST_FOREST.palette.grassA), gB: new THREE.Color(EAST_FOREST.palette.grassB), road: new THREE.Color(0x8a7a62), floor: new THREE.Color(0x4a5a34), bank: new THREE.Color(0x6a6250) };
     for (let i = 0; i < gp.count; i += 3) {
         const cx = (gp.getX(i) + gp.getX(i + 1) + gp.getX(i + 2)) / 3, cz = (gp.getZ(i) + gp.getZ(i + 1) + gp.getZ(i + 2)) / 3;
-        const t = tileAt(cx, cz), h = heightAt(cx, cz);
+        const h = heightAt(cx, cz), rd = roadDist(cx, cz) + (fbm(cx * 0.4, cz * 0.4, 2) - 0.5) * 1.2;   /* (a ragged verge) */
         if (h < -0.4) col.copy(C.bank);
-        else if (t === 2) col.copy(C.road).offsetHSL(0, 0, (fbm(cx * 0.5, cz * 0.5, 2) - 0.5) * 0.06);
-        else if (t === 1) col.copy(C.forest).lerp(C.frost, fbm(cx * 0.1, cz * 0.1, 3) * 0.5);
-        else col.copy(C.frost).lerp(C.frost2, fbm(cx * 0.08, cz * 0.08, 3));
+        else if (rd < ROAD_W) col.copy(C.road).offsetHSL(0, 0, (fbm(cx * 0.5, cz * 0.5, 2) - 0.5) * 0.06);
+        else { col.copy(C.gA).lerp(C.gB, fbm(cx * 0.02, cz * 0.02, 2)).lerp(C.floor, fbm(cx * 0.09 + 4, cz * 0.09, 3) * 0.45); if (rd < ROAD_W + 1.2) col.lerp(C.road, 0.35); }   /* (the forest floor: darker in patches; the verge worn) */
         for (let k = 0; k < 3; k++) { gp.setY(i + k, heightAt(gp.getX(i + k), gp.getZ(i + k))); gc.set([col.r, col.g, col.b], (i + k) * 3); }
     }
     ground.setAttribute('color', new THREE.BufferAttribute(gc, 3));
@@ -84,31 +169,10 @@ export function createEastRoad({ quality }) {
     waterPlane.position.y = -0.7;
     scene.add(waterPlane);
 
-    // ---------- the forest: trees on forest tiles ----------
+    // ---------- the forest: planted last (plantForest, below), round everything else ----------
     const K = treeKinds();
     const trees = [];
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        if (grid[y][x] !== 1 || rng() > 0.4) continue;   /* (0.3 → 0.4: a little more a tile on the bigger ground, not ×2.6 — the frame budget) */
-        const r = rng(), kind = r < 0.45 ? 'pine' : r < 0.7 ? 'dead' : r < 0.9 ? 'birch' : 'broad';
-        trees.push({ x: wx(x) + (rng() - 0.5) * 0.8 * SC, z: wz(y) + (rng() - 0.5) * 0.8 * SC, kind, s: 0.75 + rng() * 0.6, rot: rng() * 6.28, tint: rng() });
-    }
-    // amo's own bare trees and dark bushy trees in the open.
-    for (const p of pieces) if (p.n === 'tree_bare_branches' || p.n === 'tree_dead_bare_green') trees.push({ x: wx(p.x), z: wz(p.y), kind: 'dead', s: 0.7 + rng() * 0.4, rot: rng() * 6.28, tint: rng() });
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
-    for (const kind of Object.keys(K)) {
-        const list = trees.filter(t => t.kind === kind);
-        if (!list.length) continue;
-        const lite = (quality.treeDetail ?? 2) === 0, L = treeLods();   /* (low: as many trees, low-poly — docs/3d/PERF_BUDGET.md) */
-        const trunks = new THREE.InstancedMesh(lite && L.LO_TRUNK[kind] ? L.LO_TRUNK[kind] : K[kind].trunk, flat(kind === 'dead' ? 0x4a4440 : K[kind].trunkColor), list.length);
-        const crowns = kind === 'dead' ? null : new THREE.InstancedMesh(lite && L.LO[kind] ? L.LO[kind] : K[kind].crown,   /* (low: the open world's own near crowns — its forest is the densest place) */ flat(0xffffff), list.length);
-        list.forEach((t, i) => {
-            m4.compose(v.set(t.x, heightAt(t.x, t.z) - 0.1, t.z), q.setFromAxisAngle(Y, t.rot), s.setScalar(t.s));
-            trunks.setMatrixAt(i, m4);
-            if (crowns) { crowns.setMatrixAt(i, m4); crowns.setColorAt(i, kind === 'pine' ? col.setHSL(0.36, 0.25, 0.22 + t.tint * 0.06) : kind === 'birch' ? col.setHSL(0.25 + t.tint * 0.03, 0.4, 0.4) : col.setHSL(0.25 + t.tint * 0.04, 0.32, 0.29)); }
-            add({ x: t.x, z: t.z, r: K[kind].r * t.s, kind: 'wall' }, 5);
-        });
-        for (const im of [trunks, crowns]) if (im) { im.castShadow = im.receiveShadow = true; im.userData.tree = true; scene.add(im); }   /* (tree: 96 m blocks, near / far by block — stream.js treeLod) */
-    }
 
     // ---------- small things: stumps, bushes, flowers, rocks, the ruined wall, gargoyles ----------
     const inst = (geo, color, list, place, collide = 0, small = true) => {
@@ -254,6 +318,50 @@ export function createEastRoad({ quality }) {
         setVisible: () => {},
         nearestPerson(pos, within = 2.4) { let best = null, bd = within; for (const p of map.people) { const d = Math.hypot(p.pos.x - pos.x, p.pos.z - pos.z); if (d < bd) { bd = d; best = p; } } return best; },
     };
+
+    // ---------- the forest (2026-12-10, the user: "the tree spread evenly except on paths or in wet areas or on stones or rock
+    // caps" — the 2D map's forest tiles made a dense patch in a round ring, the open tiles bare): one tree every ~4.8 m, the
+    // eastern forest's own kinds and colours (the land's round it), none on the roads, in or by the stream, on the rocks
+    // and stones, nor where something stands (camps, chests, stones, arches, the Hollow, the creatures' haunts) ----------
+    function plantForest() {
+        const keep = new Map(), KC = 8, put = (x, z, r) => { const k = Math.floor(x / KC) + ',' + Math.floor(z / KC); (keep.get(k) ?? keep.set(k, []).get(k)).push([x, z, r]); };
+        for (const c of colliders) if (c.x !== undefined) put(c.x, c.z, (c.r ?? 0.5) + 1.6);
+        for (const t of map.triggers) put(t.x, t.z, 4);
+        for (const sp of Object.values(map.spawns)) put(sp.x, sp.z, 2.5);
+        for (const st of map.stations) put(st.pos.x, st.pos.z, st.mode === 'campfire' ? 5 : 2.5);
+        for (const g of map.gatherSpots) put(g.x, g.z, 1.5);
+        for (const p of pieces) if (p.n.startsWith('rock')) put(wx(p.x), wz(p.y), p.n.includes('medium') ? 2.4 : 1.1);
+        for (const h of map.hittables) if (h.pos) put(h.pos.x, h.pos.z, 4.5);   /* (room to fight where they haunt) */
+        for (const p of map.people) put(p.pos.x, p.pos.z, 4);
+        const kept = (x, z) => { const cx = Math.floor(x / KC), cz = Math.floor(z / KC); for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) for (const [kx, kz, r] of keep.get((cx + dx) + ',' + (cz + dz)) ?? []) if (Math.hypot(x - kx, z - kz) < r) return true; return false; };
+        const wet = (x, z) => { const tx = Math.floor(x / SC + W / 2), ty = Math.floor(z / SC + H / 2); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (water.has(`${tx + dx},${ty + dy}`)) return true; return heightAt(x, z) < -0.2; };
+        const SP = 4.8, frng = mulberry32(4242);
+        for (let z = -HH + SP / 2; z < HH; z += SP) for (let x = -HW + SP / 2; x < HW; x += SP) {
+            const tx = x + (frng() - 0.5) * SP * 0.9, tz = z + (frng() - 0.5) * SP * 0.9, r = frng(), sz = frng(), rot = frng() * 6.28, tint = frng();
+            if (Math.abs(tx) > HW - 0.5 || Math.abs(tz) > HH - 0.5) continue;
+            if (roadDist(tx, tz) < ROAD_W + 1.4 || wet(tx, tz) || kept(tx, tz)) continue;
+            const kind = r < 0.48 ? 'pine' : r < 0.86 ? 'broad' : r < 0.92 ? 'birch' : 'dead';
+            trees.push({ x: tx, z: tz, kind, s: 0.8 + sz * 0.6, rot, tint });
+        }
+        // amo's own bare trees in the open
+        for (const p of pieces) if (p.n === 'tree_bare_branches' || p.n === 'tree_dead_bare_green') trees.push({ x: wx(p.x), z: wz(p.y), kind: 'dead', s: 0.7 + rng() * 0.4, rot: rng() * 6.28, tint: rng() });
+        for (const kind of Object.keys(K)) {
+            const list = trees.filter(t => t.kind === kind);
+            if (!list.length) continue;
+            const lite = (quality.treeDetail ?? 2) === 0, L = treeLods();   /* (low: as many trees, low-poly — docs/3d/PERF_BUDGET.md) */
+            const trunks = new THREE.InstancedMesh(lite && L.LO_TRUNK[kind] ? L.LO_TRUNK[kind] : K[kind].trunk, flat(kind === 'dead' ? 0x4a4440 : K[kind].trunkColor), list.length);
+            const crowns = kind === 'dead' ? null : new THREE.InstancedMesh(lite && L.LO[kind] ? L.LO[kind] : K[kind].crown, flat(0xffffff), list.length);
+            list.forEach((t, i) => {
+                m4.compose(v.set(t.x, heightAt(t.x, t.z) - 0.1, t.z), q.setFromAxisAngle(Y, t.rot), s.setScalar(t.s));
+                trunks.setMatrixAt(i, m4);
+                /* (the land's colours: stream.js tileFlora) */
+                if (crowns) { crowns.setMatrixAt(i, m4); crowns.setColorAt(i, kind === 'pine' ? col.setHSL(0.33, 0.4, 0.18 + t.tint * 0.06) : kind === 'birch' ? col.setHSL(0.25 + t.tint * 0.03, 0.42, 0.38) : col.setHSL(0.25 + t.tint * 0.05, 0.45, 0.25)); }
+                add({ x: t.x, z: t.z, r: K[kind].r * t.s, kind: 'wall' }, 5);
+            });
+            for (const im of [trunks, crowns]) if (im) { im.castShadow = im.receiveShadow = true; im.userData.tree = true; scene.add(im); }   /* (tree: 96 m blocks, near / far by block — stream.js treeLod) */
+        }
+    }
+    plantForest();
 
     map.nav = createNav({ colliders, passable: map.passable, half: Math.max(W, H) / 2 + 4 });
     map.mapInfo = {

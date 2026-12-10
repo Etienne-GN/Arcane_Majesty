@@ -808,7 +808,10 @@ export function createEldoriaWorld({ quality } = {}) {
         chart: { pxPerM: 0.04, tileM: 4, detail: true, baked: 'eldoria', biomeLabels: biomeLabels(stamps), groundAt: (x, z) => (roadDist(x, z) < 6 ? 'road' : null) },
         clearAt: (x, z) => roadDist(x, z) < 5 || lateDist(x, z) < 6 || gorgeSteep(x, z, eldoriaHeight) || Math.hypot(x - RELIQUARY.x, z - RELIQUARY.z) < 13 || (() => { const L = lakeInfo(x, z); return (L.beach > 0.3 && L.inside > -45) || (L.marsh > 0.4 && L.inside > -120 && fbm(x * 0.05, z * 0.05, 2) > 0.45); })() || Math.hypot(x - GLADE.x, z - GLADE.z) < 70 || riverDist(x, z) < 9 || (() => { const r = nearestRiver(riverProfiles(landHeight), x, z, 24); return !!r && r.d < r.w + 4; })() || polyDist(RIFT, x, z) < 34 || Math.hypot(x - OGATE.x, z - OGATE.z) < 26,   // (nothing grows in the Rift, nor on the Gate's pad)
         groundColor: function gc(x, z, h, col, noRoad) {
-            const natural = (x, z, h, col) => naturalGround(biomeAt(x, z), x, z, h, Math.hypot(eldoriaHeight(x + 2, z) - h, eldoriaHeight(x, z + 2) - h) / 2, col);   // the land as it would be (grass, rock, snow in ragged bands: stream.js)
+            /* (2026-12-10: slopes read from the land as drawn — a place's ground and the ring easing into it — not the raw land under it:
+               round the East Road the raw hills against its levelled floor read as cliffs, and painted it the massif's violet rock) */
+            const HS = (x2, z2) => world?.heightAt ? world.heightAt(x2, z2) : eldoriaHeight(x2, z2);
+            const natural = (x, z, h, col) => naturalGround(biomeAt(x, z), x, z, h, Math.hypot(HS(x + 2, z) - h, HS(x, z + 2) - h) / 2, col);   // the land as it would be (grass, rock, snow in ragged bands: stream.js)
             if (h < WATER + 1.6 && h > WATER - 0.6) { const L = lakeInfo(x, z); if (L.marsh > 0.1 && L.inside > -220 && L.inside < 140) { const n = fbm(x * 0.09, z * 0.09, 2); col.set(n > 0.56 ? '#3e5a2a' : n > 0.44 ? '#4a5a30' : '#4a4630'); return true; } }   // the marsh: mud, rushes, sedge
             if (h < WATER + 0.8) return false;
             if (!noRoad && roadDist(x, z) < 3.2) {   // the roads: cobbled near the towns, dirt beyond
@@ -821,7 +824,7 @@ export function createEldoriaWorld({ quality } = {}) {
                 if (roadDist(x, z) > 2.4) col.multiplyScalar(0.86);
                 return true;
             }
-            if (thaloriaColor(x, z, h, () => Math.hypot(eldoriaHeight(x + 2, z) - h, eldoriaHeight(x, z + 2) - h) / 2, col)) return true;   // the canyon's sandstone, the headland's flanks
+            if (thaloriaColor(x, z, h, () => Math.hypot(HS(x + 2, z) - h, HS(x, z + 2) - h) / 2, col)) return true;   // the canyon's sandstone, the headland's flanks
             { const f = fieldAt(x, z); if (f) { const c = FIELD_COLOURS[f.f.kind]; col.set(c[f.row & 1]); return true; } }   // the farms' fields, in rows
             { const L = lakeInfo(x, z); if (L.inside > -260) {   // round the great lake: its beach, its marsh
                 if (L.beach > 0.3 && L.inside > -40 && h < WATER + 2.5) { col.set('#d8c89a'); return true; }
@@ -833,7 +836,7 @@ export function createEldoriaWorld({ quality } = {}) {
                 if (n * k > 0.32 || dR < 34) { col.set(dR < 34 && fbm(x * 0.2, z * 0.2, 2) > 0.62 ? '#4a2a6a' : n > 0.55 ? '#2a2628' : '#3e3836'); return true; }
             } }
             if (h < WATER + 3.2 && Math.hypot(x - ARCHI.c.x, z - ARCHI.c.z) < 1250) { const n = fbm(x * 0.08, z * 0.08, 2); col.set(n > 0.6 ? '#ecdcb0' : '#f2e6c4'); return true; }   // the isles' pale beaches
-            { const c = landColor(x, z, h, () => (Math.abs(eldoriaHeight(x + 2, z) - h) + Math.abs(eldoriaHeight(x, z + 2) - h)) / 2);   // the lands' own grounds (landforms.js), blended into the country round them
+            { const c = landColor(x, z, h, () => (Math.abs(HS(x + 2, z) - h) + Math.abs(HS(x, z + 2) - h)) / 2);   // the lands' own grounds (landforms.js), blended into the country round them
               if (c) { const b = biomeAt(x, z); col.copy(b.gA).lerp(b.gB, fbm(x * 0.02, z * 0.02, 2)); if (c[1] < 1) { landTmp.set(c[0]); col.lerp(landTmp, c[1]); } else col.set(c[0]); return true; } }
             { const eC = Math.min(x - westFoot(z), z - northFoot(x)) - 60 + (fbm(x * 0.006 + 2, z * 0.006 - 8, 2) - 0.5) * 140;   // the western and northern chains: high meadows, bare rock, snow on their summits —
               const kc = h > 18 ? smooth(170, -50, eC) * smooth(18, 36, h) : 0;   // (2026-12-10) faded into the land round them over a wide ragged band (it was a line along their foot), each band blending into the next
@@ -843,7 +846,7 @@ export function createEldoriaWorld({ quality } = {}) {
                   chainTmp.copy(CH.meadow).lerp(CH.meadowHi, smooth(44, 60, hh)).lerp(CH.rock, smooth(66, 82, hh)).lerp(CH.rockHi, smooth(86, 98, hh)).lerp(CH.snow, smooth(104, 120, hh));
                   col.lerp(chainTmp, kc); return true;
               } }
-            if (summitColor(x, z, h, () => Math.hypot(eldoriaHeight(x + 2, z) - h, eldoriaHeight(x, z + 2) - h) / 2, col, c => natural(x, z, h, c))) return true;   // the Summit's massif and the Divide's horns (summit.js)
+            if (summitColor(x, z, h, () => Math.hypot(HS(x + 2, z) - h, HS(x, z + 2) - h) / 2, col, c => natural(x, z, h, c))) return true;   // the Summit's massif and the Divide's horns (summit.js)
             const dG = Math.hypot(x - GLADE.x, z - GLADE.z);   // the glade's range: snow down to its crater's rim, bare rock below the snow
             if (dG < 1100 && h > 16) {   // the glade's range (2026-12-10: snow on its crater's rim, as the glade's own map, and on its peaks' heads — it was a
                 const lx = x - GLADE.x, lz = z - GLADE.z, wv = fbm(x * 0.01 - 3, z * 0.01 + 5, 2) - 0.5; let pk = 0;   // 1300 m disc, snow from 40 m over the East Road's forest plateau)
@@ -855,7 +858,7 @@ export function createEldoriaWorld({ quality } = {}) {
                     col.lerp(CH.gRock, rock).lerp(CH.gRockHi, rockHi).lerp(CH.gSnow, snow); return true; } }
             const dL = Math.hypot(x - LAB.x, z - LAB.z);   // the fire mountain: a snow-capped volcano
             if (dL < 520 && h > 14) {
-                const nz = fbm(x * 0.04, z * 0.04, 2), steep = Math.abs(eldoriaHeight(x + 3, z) - h) + Math.abs(eldoriaHeight(x, z + 3) - h) > 4.5;
+                const nz = fbm(x * 0.04, z * 0.04, 2), steep = Math.abs(HS(x + 3, z) - h) + Math.abs(HS(x, z + 3) - h) > 4.5;
                 if (dL < 120) { col.set(nz > 0.62 ? '#8a2a12' : nz > 0.5 ? '#4a2a22' : '#3a2a26'); return true; }   // the caldera's inner faces, embers glowing in the cracks
                 if (h > 96 + nz * 18 && !steep) { col.set('#e2e6ea'); return true; }   // snow on the heights (as on the Fire Gate's rim)
                 col.set(steep ? '#2e2a2a' : nz > 0.55 ? '#5a5450' : '#4a4442'); return true;   // basalt on the steep, ash on the slopes
