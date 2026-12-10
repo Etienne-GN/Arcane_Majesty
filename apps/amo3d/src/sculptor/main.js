@@ -296,7 +296,7 @@ const catOf = (id, S) => {
     if (id.startsWith('person_')) return 'People';
     if (CAST[id]) return 'Heroes';
     if (CREATURES[id]) return 'Animals';
-    if (MOBS[id]) return 'Mobs';
+    if (MOBS[id] || id === 'shadow_soldier') return 'Mobs';
     if (S.look && S.sex) return 'Bodies';
     return S.cloneAs?.cls?.[1] ?? 'Other';
 };
