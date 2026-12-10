@@ -226,6 +226,11 @@ function createAnimal({ scene, map, rng, type, home, layer = type }) {
     }
 
     function update(dt, ctx) {
+        // (2026-12-10, perf — a Note 10+ at 16 fps: every animal within 220 m thought and touched the ground every frame):
+        // one far off and not fighting thinks 4 times a second, its time saved up
+        const fp = ctx.player?.pos; ai.far = (ai.far ?? 0) + dt;
+        if (fp && !s.engaged && !s.dead && (fp.x - pos.x) ** 2 + (fp.z - pos.z) ** 2 > 4900 && ai.far < 0.25) return;
+        dt = Math.min(ai.far, 0.5); ai.far = 0;
         ai.t += dt;
         if (!core.tick(dt, ctx)) {
             d.root.rotation.z = Math.min(1, s.deadT / 0.5) * Math.PI / 2;
@@ -263,11 +268,14 @@ function createAnimal({ scene, map, rng, type, home, layer = type }) {
         if (!puppet) {
             s.engaged = fighter && !['idle', 'wander', 'return'].includes(ai.state);
             ai.speed += (want * core.fxMult('speedMult') - ai.speed) * Math.min(1, dt * 6);
+            if (want === 0 && Math.abs(ai.speed) < 0.02) ai.speed = 0;   /* (stopped: truly still, not creeping forever) */
             const px = pos.x, pz = pos.z;
             pos.x += Math.sin(ai.heading) * ai.speed * dt; pos.z += Math.cos(ai.heading) * ai.speed * dt;
             if (home.pen) { const dx = pos.x - home.pen.x, dz = pos.z - home.pen.z, dd = Math.hypot(dx, dz); if (dd > home.pen.r) { pos.x = home.pen.x + dx / dd * home.pen.r; pos.z = home.pen.z + dz / dd * home.pen.r; ai.heading = Math.atan2(-dx, -dz); if (ai.state === 'flee') { ai.state = 'idle'; ai.timer = 1 + rng() * 2; } } }   // (penned: the hens and the cow stay in their yard, even bolting from you)
-            if (!K.flies || K.hover || ai.fly < 0.1) { map.resolve(pos, K.len * 0.4); if (map.blockedAt(pos.x, pos.z, 0.2) === 'wall' && !map.passable(pos.x, pos.z)) { pos.x = px; pos.z = pz; ai.heading += 2; } }
-            pos.y = map.heightAt(pos.x, pos.z);
+            const still = pos.x === px && pos.z === pz && ai.grounded;   /* (standing still: where it stood — no ground to look up again) */
+            if (still) { /* nothing moved */ }
+            else if (!K.flies || K.hover || ai.fly < 0.1) { ai.grounded = true; map.resolve(pos, K.len * 0.4); if (map.blockedAt(pos.x, pos.z, 0.2) === 'wall' && !map.passable(pos.x, pos.z)) { pos.x = px; pos.z = pz; ai.heading += 2; } }
+            if (!still) pos.y = map.heightAt(pos.x, pos.z);
         }
 
         // animate

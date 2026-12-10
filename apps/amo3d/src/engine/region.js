@@ -75,7 +75,7 @@ function indexOf(def) {
     I = {
         warp,
         wayDist: (x, z) => (wSeg.length ? near(tqW, ...warp(x, z), Infinity) : Infinity),   // (the trails and dirt roads only: their colour)
-        trailDist: (x, z) => { if (!anyWays) return Infinity; const [u, v] = wSeg.length ? warp(x, z) : [x, z]; return near(tqF, x, z, near(tqW, u, v, Infinity)); },   // (beyond ~12 m: Infinity — every caller tests less)
+        trailDist: (x, z) => { if (!anyWays) return Infinity; const wq = tqW(x, z); const [u, v] = wq.length ? warp(x, z) : [x, z]; return near(tqF, x, z, wq.length ? near(tqW, u, v, Infinity) : Infinity); },   /* (no trail within ~12 m: no meander to work out — most of the ground; 2026-12-10, perf) */   // (beyond ~12 m: Infinity — every caller tests less)
         // the nearest road and how far its edge is (negative: on it) — within its width + 2 m
         // all three at once, the meander looked up once (the ground's colour, at every point of it)
         ways: (x, z) => { const [u, v] = wSeg.length || dirt.length ? warp(x, z) : [x, z]; return { way: wSeg.length ? near(tqW, u, v, Infinity) : Infinity, re: I.roadEdge(x, z, u, v) }; },
