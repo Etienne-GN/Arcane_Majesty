@@ -9,7 +9,7 @@ import { createNav, createNavSteps } from './nav.js';
 import { bakeStatic, bakeStaticSteps } from './batch.js';
 import { treeKinds, treeLods } from '../content/models/flora.js';
 import { createWolves } from '../content/actors/wolf.js';
-import { createShadows } from '../content/actors/shadowSoldier.js';
+import { createShadowsSteps } from '../content/actors/shadowSoldier.js';
 import { createDeer } from '../content/actors/deer.js';
 import { buildMonolith } from '../game/travel.js';
 import { gateSpawn } from './gates.js';
@@ -434,7 +434,7 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
     for (const a of def.actors ?? []) {
         if (a.type === 'wolves') map.hittables.push(...createWolves({ scene, map, rng, den: a.den, count: a.count ?? 3 }));
         else if (a.type === 'deer') a.homes.forEach((home, i) => { const d = createDeer({ home, stag: i === 0, rng, map }); scene.add(d.root); map.hittables.push(d); });
-        else if (a.type === 'shadows') { map.shadows = createShadows({ scene, map, rng, posts: a.posts }); map.hittables.push(...map.shadows.list); }
+        else if (a.type === 'shadows') { map.shadows = yield* createShadowsSteps({ scene, map, rng, posts: a.posts }); map.hittables.push(...map.shadows.list); }
         else if (a.type === 'werewolves') map.hittables.push(...createWerewolves({ scene, map, rng, den: a.den, count: a.count ?? 4 }));
         else if (a.type === 'beasts') map.hittables.push(...createBeasts({ scene, map, rng, type: a.kind, posts: a.posts }));
         yield 'actor';   // (a pack at a time: Duskmeet's in one go were ~0.4 s)

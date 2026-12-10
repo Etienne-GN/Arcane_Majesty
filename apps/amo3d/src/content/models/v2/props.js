@@ -75,11 +75,29 @@ export function buildPropLayered(layer, make) {
 }
 // the game: the object as its layer shapes it — one plain mesh (batched like any prop) plus its glowing parts; untouched
 // (the very same group) while its layer is empty
+// (2026-12-10, perf: a town's guards and smiths carry the same few weapons — each was shaped from scratch, an eighth of a
+// villager's build): the shaped result kept by its layer and a signature of the pieces it is made from (their shapes,
+// places and colours), and copied — its geometry and materials cloned, so a hit's flash on one never shows on another
+const SHAPED = new Map();
+const sigOf = (layer, group) => { const parts = [layer, LAYERS[layer]]; group.traverse(o => { if (o === group) return; parts.push(o.type, o.geometry?.type ?? '', o.geometry?.parameters ?? null, [o.position.x, o.position.y, o.position.z, o.rotation.x, o.rotation.y, o.rotation.z, o.scale.x, o.scale.y, o.scale.z], [].concat(o.material ?? []).map(m => [m.type, m.color?.getHex(), m.emissive?.getHex(), m.emissiveIntensity, m.opacity, m.side, m.flatShading])); }); return JSON.stringify(parts, (k, v) => (k === 'uuid' ? undefined : v)); };   /* (a Shape carries a fresh id: left out) */
 export function shapedProp(layer, group) {
     const L = LAYERS[layer]; if (!L || !Object.keys(L).length) return group;
     const P = group.position.clone(), R = group.rotation.clone(), S = group.scale.clone();
     const make = () => { const c = group.clone(true); c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); c.scale.set(1, 1, 1); return c; };   // (clones share the materials: a weapon's crystal still glows with it)
-    const { mesh, glows: gl } = buildPropLayered(layer, make);
+    let sig = null; try { sig = sigOf(layer, group); } catch { sig = null; }
+    const hit = sig && SHAPED.get(sig);
+    if (hit) {   // (a copy of the same weapon shaped before; its glowing pieces take the caller's own materials — a crystal's pulse)
+        const out = new THREE.Group(); out.position.copy(P); out.rotation.copy(R); out.scale.copy(S);
+        const plain = new THREE.Mesh(hit.geometry.clone(), Array.isArray(hit.material) ? hit.material.map(m => m.clone()) : hit.material.clone());
+        plain.castShadow = plain.receiveShadow = true; out.add(plain);
+        const kids = []; group.traverse(o => kids.push(o));
+        for (const gw of hit.glows) { const k = kids[gw.i]; if (!k) continue; const o = new THREE.Mesh(gw.geometry.clone(), k.material); o.name = k.name; o.castShadow = k.castShadow; o.receiveShadow = k.receiveShadow; Object.assign(o.userData, k.userData); o.matrix.copy(gw.matrix); o.matrix.decompose(o.position, o.quaternion, o.scale); out.add(o); }
+        for (const o of [...group.children]) if (!o.isMesh) out.add(o);
+        Object.assign(out.userData, group.userData);
+        return out;
+    }
+    let madeList = null; const make2 = () => { const c = make(); madeList = []; c.traverse(o => madeList.push(o)); return c; };   /* (the last copy made is the one kept: its pieces' order, as the caller's) */
+    const { mesh, glows: gl } = buildPropLayered(layer, make2);
     if (!mesh) return group;
     const out = new THREE.Group(); out.position.copy(P); out.rotation.copy(R); out.scale.copy(S);
     const gs = mesh.userData.glowStart; if (gs != null) mesh.geometry.setDrawRange(0, gs);   // (the glowing faces: drawn by their own pieces below)
@@ -95,6 +113,8 @@ export function shapedProp(layer, group) {
     } else for (const { o } of gl) out.add(o);
     for (const o of [...group.children]) if (!o.isMesh) out.add(o);   // (a weapon's tip and the like: the very objects the caller holds)
     Object.assign(out.userData, group.userData);
+    if (sig && madeList) { const glows = gl.map(({ o }) => ({ i: madeList.indexOf(o), geometry: o.geometry.clone(), matrix: o.matrix.clone() }));
+        if (glows.every(g => g.i >= 0)) { if (SHAPED.size > 64) SHAPED.clear(); SHAPED.set(sig, { geometry: plain.geometry.clone(), material: Array.isArray(plain.material) ? plain.material.map(m => m.clone()) : plain.material.clone(), glows }); } }
     return out;
 }
 

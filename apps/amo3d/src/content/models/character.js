@@ -9,7 +9,7 @@ import { DEFAULT_LOOK, normalizeLook, BODY_PRESETS, RACES, handSpec } from './lo
 import { PART_CATALOG, partDef, COVERING_HEADGEAR } from './parts/index.js';
 import { settings } from '../../engine/settings.js';
 import { V2_MODELS } from './v2/index.js';
-import { buildBase } from './v2/base.js';
+import { buildBase, buildBaseSteps } from './v2/base.js';
 import { wardrobeOutfit, RIGID_SLOTS } from './v2/wardrobe.js';
 import { shapeInPlace } from './v2/props.js';
 
@@ -71,7 +71,10 @@ function v2Shoulder(mesh) {
     mesh.parent.updateMatrixWorld(true); const q = spine.worldToLocal(mesh.parent.localToWorld(best.clone()));
     return { x: q.x, y: q.y, up };
 }
-export function createCharacter(lookIn = DEFAULT_LOOK) {
+export function createCharacter(lookIn) { const it = createCharacterSteps(lookIn); let r; while (!(r = it.next()).done); return r.value; }
+// The same in steps (2026-12-10, perf): a v2 body built over a few frames (v2/base.js buildBaseSteps) — a town's people,
+// a place's soldiers (engine/region.js runs them within its build steps)
+export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     const L = normalizeLook(lookIn);
     const bodyDef = L.body;
     const P = BODY_PRESETS[bodyDef.preset] ?? BODY_PRESETS.adult_male;
@@ -224,7 +227,8 @@ export function createCharacter(lookIn = DEFAULT_LOOK) {
     // the hair: the v2 hair for short and tousled; the classic styles (long, ponytail, braids, and the cap under a covering
     // hat) on a bald v2 head, as their meshes were built above on the same head joint; the classic beards likewise
     const ownHair = ['short', 'tousled', 'long', 'ponytail', 'braids', 'bun', 'topknot'].includes(L.hair.style) && !covered;   // (2026-12-02: the v2 hair set — every style drawn by the new head)
-    const V2 = OWN ?? (settings.charModels === 'new' ? (c => buildBase(c, { sex: F2 ? 'female' : 'male', skin: bodyDef.skin, hair: L.hair.color, bald: !ownHair, outfit: wardrobeOutfit(L, F2) })) : null);
+    const V2S = !OWN && settings.charModels === 'new' ? (c => buildBaseSteps(c, { sex: F2 ? 'female' : 'male', skin: bodyDef.skin, hair: L.hair.color, bald: !ownHair, outfit: wardrobeOutfit(L, F2) })) : null;   /* (in steps) */
+    const V2 = OWN ?? (V2S ? (c => buildBase(c, { sex: F2 ? 'female' : 'male', skin: bodyDef.skin, hair: L.hair.color, bald: !ownHair, outfit: wardrobeOutfit(L, F2) })) : null);
     let v2 = null;
     const keepMats = new Set([M.gold, M.steel, M.wood, M.crystal]);   // (the rigid classic parts worn on a v2 body: their materials stay visible)
     if (V2 && !OWN) {
@@ -232,7 +236,7 @@ export function createCharacter(lookIn = DEFAULT_LOOK) {
         if (!ownHair && L.hair.style !== 'bald') keepMats.add(M.hair);
         if (elvenEars.length) { keepMats.add(M.ear); for (const [ear, s] of elvenEars) ear.position.set(s * 0.088, 0.135, -0.03); }   // (the elven points, from the v2 head's own ear)
     }
-    if (V2) { root.traverse(o => { if (o.isMesh) o.visible = false; }); v2 = V2(ctx); if (typeof v2?.update === 'function') hooks.push(v2.update); }
+    if (V2) { root.traverse(o => { if (o.isMesh) o.visible = false; }); v2 = V2S ? yield* V2S(ctx) : V2(ctx); if (typeof v2?.update === 'function') hooks.push(v2.update); }
     if (V2 && !OWN) for (const slot of RIGID_SLOTS) {
         const entry = L.parts[slot];
         if (!entry?.id || entry.id === 'none') continue;

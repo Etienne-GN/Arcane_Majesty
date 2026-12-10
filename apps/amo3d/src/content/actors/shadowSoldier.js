@@ -12,7 +12,7 @@ const { affinityMult, affinityOf } = enemyAffinities;
 const { STATUS_DEFS } = statuses;
 import { Particles } from '../../engine/lib.js';
 import { bakeRig } from '../../engine/batch.js';
-import { buildBase } from '../models/v2/base.js';
+import { buildBaseSteps } from '../models/v2/base.js';
 
 const TYPE = 'mirror_shade';
 const DEF = ENEMY_TYPES[TYPE];
@@ -49,7 +49,10 @@ function limb(len, r0, r1, m) {
 }
 const part = (geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); return o; };
 
-export function buildSoldier() {
+const runSteps = it => { let r; while (!(r = it.next()).done); return r.value; };
+export function buildSoldier() { return runSteps(buildSoldierSteps()); }
+// (2026-12-10, perf: a soldier's v2 body over a few steps — Whisper-Wood's two were a 25 ms frame)
+export function* buildSoldierSteps() {
     const M = {
         body: shadowMaterial(),
         plate: shadowMaterial(),
@@ -190,7 +193,7 @@ export function buildSoldier() {
         for (const j of [hips, head, legs.L.thigh, legs.L.shin, legs.R.thigh, legs.R.shin, arms.L.upper, arms.L.fore, arms.R.upper, arms.R.fore])
             for (const c of j.children) if (c.isMesh && c.material === M.body && c.geometry.type === 'CylinderGeometry') bare.push(c);
         for (const c of bare) { c.parent.remove(c); c.geometry.dispose(); }   // (the limbs' cylinders, the hips' drum, the neck)
-        const out = buildBase({ root, body, hips, spine, head, arms, legs, look: { hair: { style: 'bald' } } }, { sex: 'male', bald: true });
+        const out = yield* buildBaseSteps({ root, body, hips, spine, head, arms, legs, look: { hair: { style: 'bald' } } }, { sex: 'male', bald: true });
         if (out?.mesh) { out.mesh.material = Array.isArray(out.mesh.material) ? out.mesh.material.map(() => M.body) : M.body; out.mesh.userData.keep = true; }
         helm.scale.multiplyScalar(1.12); cheek.scale.multiplyScalar(1.12);
     }
@@ -201,7 +204,8 @@ export function buildSoldier() {
     return { root, body, hips, spine, head, legs, arms, sword, shield, strips, eyes, M, fumeParts, edge };
 }
 
-export function createShadows({ scene, map, rng, posts }) {
+export function createShadows(o) { return runSteps(createShadowsSteps(o)); }
+export function* createShadowsSteps({ scene, map, rng, posts }) {
     const smoke = new Particles(1400, { additive: false });
     const glow = new Particles(400);
     scene.add(smoke.points, glow.points);
@@ -209,10 +213,10 @@ export function createShadows({ scene, map, rng, posts }) {
     plates.style.cssText = 'position:fixed;inset:0;pointer-events:none;overflow:hidden';
     document.body.append(plates);
 
-    const list = posts.map(post => createSoldier(post));
+    const list = []; for (const post of posts) { list.push(yield* createSoldier(post)); yield 'shadow'; }
 
-    function createSoldier(post) {
-        const d = buildSoldier();
+    function* createSoldier(post) {
+        const d = yield* buildSoldierSteps();
         scene.add(d.root);
         const pos = new THREE.Vector3(post.x, map.heightAt(post.x, post.z), post.z);
         const s = {

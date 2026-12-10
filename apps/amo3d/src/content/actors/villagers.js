@@ -6,7 +6,7 @@
 // Region JSON: "people": [{ "name", "role", "x", "z", "facing", "archetype", "colors", "wander", "lines", "catalog", "price" }]
 import { personLook, villagerId } from '../people.js';
 import * as THREE from 'three';
-import { createCharacter } from '../models/character.js';
+import { createCharacter, createCharacterSteps } from '../models/character.js';
 import { ARCHETYPES } from '../models/archetypes.js';
 import { gameClock as clockRules } from '@rules';
 
@@ -27,14 +27,14 @@ export function lookFor(p, i) {   // (the Forge's cast list reads it too)
 // came near New Ravenspire, 2026-12-10): the townsfolk list fills as they are made.
 export function* createVillagersSteps(args) {
     const v = createVillagers({ ...args, defer: true });
-    while (v.addNext()) yield 'villager';
+    while (yield* v.addNextSteps()) yield 'villager';
     return v;
 }
 
 export function createVillagers({ scene, map, people: defs, rng = Math.random, defer = false }) {
     const people = [];
-    const makePerson = (d, i) => {
-        const model = createCharacter(personLook(villagerId(map.id, defs, i), lookFor(d, i)));   /* (their own layer, if they have one: content/people.js) */
+    const lookOf = (d, i) => personLook(villagerId(map.id, defs, i), lookFor(d, i));   /* (their own layer, if they have one: content/people.js) */
+    const makePerson = (d, i, model = createCharacter(lookOf(d, i))) => {
         const y = map.heightAt(d.x, d.z);
         model.root.position.set(d.x, y, d.z);
         model.root.rotation.y = d.facing ?? 0;
@@ -64,6 +64,7 @@ export function createVillagers({ scene, map, people: defs, rng = Math.random, d
     };
     let next = 0;
     const addNext = () => { if (next >= defs.length) return false; people.push(makePerson(defs[next], next)); next++; return true; };
+    function* addNextSteps() { if (next >= defs.length) return false; const i = next++; const model = yield* createCharacterSteps(lookOf(defs[i], i)); people.push(makePerson(defs[i], i, model)); return true; }   // (a person over a few steps: their body's faces, its build, its clothes)
     if (!defer) while (addNext());
 
     function innTalk(api, d) {
@@ -83,7 +84,7 @@ export function createVillagers({ scene, map, people: defs, rng = Math.random, d
     }
 
     return {
-        people, addNext,
+        people, addNext, addNextSteps,
         update(dt, ctx = null) {
             const me = ctx?.player?.pos;
             for (const p of people) {

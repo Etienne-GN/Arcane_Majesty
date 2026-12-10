@@ -170,9 +170,16 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
     function applyTopo() {
         const byT = new Map(); for (const [k, r] of pts) byT.set(r.t, k);
         const S = {};
-        const load = () => { for (const [nm, L] of Object.entries(lists)) { const slots = [], ix = new Map(); for (let i = 0; i < L.key.length; i += 3) { const s0 = slots.length; slots.push([[rec(L, i), rec(L, i + 1), rec(L, i + 2)]]); for (let n = 0; n < 3; n++) { const k = L.key[i + n]; (ix.get(k) ?? ix.set(k, new Set()).get(k)).add(s0); } } S[nm] = { slots, ix }; } };
-        const flush = () => { for (const [nm, L] of Object.entries(lists)) { const out = { pos: [], col: [], si: [], sw: [], key: [], cs: [], cu: [] }; for (const sl of S[nm].slots) for (const tr of sl) for (const v of tr) { out.pos.push(...v.pos); out.col.push(...v.col); out.si.push(...v.si); out.sw.push(...v.sw); out.key.push(v.key); out.cs.push(v.cs); out.cu.push(...v.cu); } Object.assign(L, out); } };
-        const setSlot = (T, si, tris) => { for (const tr of T.slots[si]) for (const v of tr) T.ix.get(v.key)?.delete(si); T.slots[si] = tris; for (const tr of tris) for (const v of tr) (T.ix.get(v.key) ?? T.ix.set(v.key, new Set()).get(v.key)).add(si); };
+        // (2026-12-10, perf: a slot is made into vertex records only when an op touches it — most faces never are — and the
+        // lists are rewritten only if any was; the same faces, in the same order)
+        const load = () => { for (const [nm, L] of Object.entries(lists)) { const ix = new Map(), n = L.key.length / 3; for (let i = 0; i < L.key.length; i++) { const k = L.key[i]; (ix.get(k) ?? ix.set(k, new Set()).get(k)).add((i / 3) | 0); } S[nm] = { slots: new Array(n).fill(null), ix, L, dirty: false }; } };
+        const get = (T, si) => T.slots[si] ?? (T.slots[si] = [[rec(T.L, si * 3), rec(T.L, si * 3 + 1), rec(T.L, si * 3 + 2)]]);
+        const flush = () => { for (const [nm, L] of Object.entries(lists)) { const T = S[nm]; if (!T.dirty) continue; const out = { pos: [], col: [], si: [], sw: [], key: [], cs: [], cu: [] };
+            for (let s2 = 0; s2 < T.slots.length; s2++) { const sl = T.slots[s2];
+                if (!sl) { for (let i = s2 * 3; i < s2 * 3 + 3; i++) { out.pos.push(L.pos[i * 3], L.pos[i * 3 + 1], L.pos[i * 3 + 2]); out.col.push(L.col[i * 3], L.col[i * 3 + 1], L.col[i * 3 + 2]); out.si.push(L.si[i * 4], L.si[i * 4 + 1], L.si[i * 4 + 2], L.si[i * 4 + 3]); out.sw.push(L.sw[i * 4], L.sw[i * 4 + 1], L.sw[i * 4 + 2], L.sw[i * 4 + 3]); out.key.push(L.key[i]); out.cs.push(L.cs[i]); out.cu.push(L.cu[i * 3], L.cu[i * 3 + 1], L.cu[i * 3 + 2]); } continue; }
+                for (const tr of sl) for (const v of tr) { out.pos.push(v.pos[0], v.pos[1], v.pos[2]); out.col.push(v.col[0], v.col[1], v.col[2]); out.si.push(v.si[0], v.si[1], v.si[2], v.si[3]); out.sw.push(v.sw[0], v.sw[1], v.sw[2], v.sw[3]); out.key.push(v.key); out.cs.push(v.cs); out.cu.push(v.cu[0], v.cu[1], v.cu[2]); } }
+            Object.assign(L, out); } };
+        const setSlot = (T, si, tris) => { T.dirty = true; for (const tr of get(T, si)) for (const v of tr) T.ix.get(v.key)?.delete(si); T.slots[si] = tris; for (const tr of tris) for (const v of tr) (T.ix.get(v.key) ?? T.ix.set(v.key, new Set()).get(v.key)).add(si); };
         load();
         for (const op of topo ?? []) {
             if (!Array.isArray(op)) continue;
@@ -195,29 +202,29 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
                 };
                 for (const T of Object.values(S)) {
                     const A = T.ix.get(ka), B = T.ix.get(kb); if (!A?.size || !B?.size) continue;
-                    for (const si of [...A].filter(x => B.has(x))) { const tris = []; for (const tr of T.slots[si]) tris.push(...split(tr)); setSlot(T, si, tris); }
+                    for (const si of [...A].filter(x => B.has(x))) { const tris = []; for (const tr of get(T, si)) tris.push(...split(tr)); setSlot(T, si, tris); }
                 }
             } else if (kind === 'flip') {   // (2026-11-27) turn the line tA–tB between its two triangles to join their other two corners
                 for (const T of Object.values(S)) {
                     const A = T.ix.get(ka), B = T.ix.get(kb); if (!A?.size || !B?.size) continue;
-                    const hits = []; for (const si of [...A].filter(x => B.has(x)).sort((x, y) => x - y)) T.slots[si].forEach((tr, ti) => { if (tr.some(v => v.key === ka) && tr.some(v => v.key === kb)) hits.push([si, ti]); });
+                    const hits = []; for (const si of [...A].filter(x => B.has(x)).sort((x, y) => x - y)) get(T, si).forEach((tr, ti) => { if (tr.some(v => v.key === ka) && tr.some(v => v.key === kb)) hits.push([si, ti]); });
                     if (hits.length !== 2) continue;   // (not a line between two faces of this list: nothing to turn)
-                    const T1 = T.slots[hits[0][0]][hits[0][1]], T2 = T.slots[hits[1][0]][hits[1][1]];
+                    const T1 = get(T, hits[0][0])[hits[0][1]], T2 = get(T, hits[1][0])[hits[1][1]];
                     const rot = (Tr, x, y) => { for (let r = 0; r < 3; r++) { const t = [Tr[r], Tr[(r + 1) % 3], Tr[(r + 2) % 3]]; if (t[0].key === x && t[1].key === y) return t; } return null; };
                     let t1 = rot(T1, ka, kb), t2 = t1 && rot(T2, kb, ka); if (!t1 || !t2) { t1 = rot(T1, kb, ka); t2 = t1 && rot(T2, ka, kb); }
                     if (!t1 || !t2) continue;
                     const [a, b, c] = t1, d = t2[2];   // (a→b→c and b→a→d: the quad a, d, b, c — its other diagonal c–d, the faces kept turned outward)
-                    for (const [[si, ti], tri] of [[hits[0], [a, d, c]], [hits[1], [d, b, c]]]) { const tris = T.slots[si].slice(); tris[ti] = tri; setSlot(T, si, tris); }
+                    for (const [[si, ti], tri] of [[hits[0], [a, d, c]], [hits[1], [d, b, c]]]) { const tris = get(T, si).slice(); tris[ti] = tri; setSlot(T, si, tris); }
                 }
             } else if (kind === 'remove') {
                 let to = null;
-                for (const T of Object.values(S)) { const B = T.ix.get(kb); if (!B?.size) continue; const si = Math.min(...B); for (const tr of T.slots[si]) { to = tr.find(v => v.key === kb); if (to) break; } if (to) { to = { ...to }; break; } }
+                for (const T of Object.values(S)) { const B = T.ix.get(kb); if (!B?.size) continue; const si = Math.min(...B); for (const tr of get(T, si)) { to = tr.find(v => v.key === kb); if (to) break; } if (to) { to = { ...to }; break; } }
                 if (!to) continue;
                 for (const T of Object.values(S)) {
                     const A = T.ix.get(ka); if (!A?.size) continue;
                     for (const si of [...A]) {
                         const tris = [];
-                        for (const tr of T.slots[si]) { if (!tr.some(v => v.key === ka)) { tris.push(tr); continue; } if (tr.some(v => v.key === kb)) continue; tris.push(tr.map(v => v.key === ka ? { ...to, col: v.col, cs: v.cs, cu: v.cu } : v)); }
+                        for (const tr of get(T, si)) { if (!tr.some(v => v.key === ka)) { tris.push(tr); continue; } if (tr.some(v => v.key === kb)) continue; tris.push(tr.map(v => v.key === ka ? { ...to, col: v.col, cs: v.cs, cu: v.cu } : v)); }
                         setSlot(T, si, tris);
                     }
                 }
@@ -234,7 +241,7 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
         let glowStart = null;
         for (const [m, key] of [['front', 0], ['double', 1], ['glow', 2]]) {
             const L = lists[m], start = all.pos.length / 3; if (m === 'glow') glowStart = start;
-            for (const k of Object.keys(all)) all[k].push(...L[k]);
+            for (const k of Object.keys(all)) all[k] = all[k].concat(L[k]);   /* (concat: a spread of a whole list was a sixth of a villager's build) */
             groups.push([start, L.pos.length / 3, key]);
         }
         geo.setAttribute('position', new THREE.Float32BufferAttribute(all.pos, 3));

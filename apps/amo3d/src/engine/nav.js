@@ -13,10 +13,11 @@ export function* createNavSteps({ colliders, passable, half = 100, cell = 1, cle
     const mask = new Uint8Array(n * n);
     const toCell = v => Math.floor((v + half) / cell);
     const centre = i => i * cell - half + cell / 2;
-    for (let y = 0; y < n; y++) { for (let x = 0; x < n; x++) mask[y * n + x] = passable(centre(x), centre(y)) ? 1 : 0; if (y % 16 === 15) yield 'nav'; }
-    let ci = 0;
+    // (2026-12-10: a yield by time, not every 16 rows or 400 colliders — New Ravenspire's were ~25 ms each)
+    let t0 = performance.now(); const due = () => { const t = performance.now(); if (t - t0 < 3) return false; t0 = t; return true; };
+    for (let y = 0; y < n; y++) { for (let x = 0; x < n; x++) mask[y * n + x] = passable(centre(x), centre(y)) ? 1 : 0; if (due()) yield 'nav'; }
     for (const c of colliders) {   // circles and segments, grown by the walker's clearance
-        if (++ci % 400 === 0) yield 'nav';
+        if (due()) yield 'nav';
         if (c.kind !== 'wall' && c.kind !== 'hop') continue;
         let pts = [[c.x, c.z]];
         if (c.ax !== undefined) {   // a segment: sample it every half metre

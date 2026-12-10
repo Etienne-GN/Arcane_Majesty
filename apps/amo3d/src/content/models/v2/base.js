@@ -78,7 +78,11 @@ const tab = (T, v) => { if (v <= T[0][0]) return T[0][1]; for (let i = 1; i < T.
 const FACE_Y = [[0.058, 0.058], [0.098, 0.094], [0.118, 0.107], [0.155, 0.14], [0.182, 0.165], [0.205, 0.178], [0.318, 0.318]];
 const FACE_W = [[0.058, 0.7], [0.098, 0.78], [0.118, 0.8], [0.155, 0.8], [0.182, 0.8], [0.205, 0.84], [0.25, 0.93], [0.3, 1]];   // (and narrower at the eyes: 'the face widens too much at the eyes')
 function faceWarp(x, y, z) { const front = Math.max(0, Math.min(1, (z + 0.03) / 0.05)); return [x * (1 + (tab(FACE_W, y) - 1) * front), tab(FACE_Y, y)]; }
-export function buildBase(ctx, opts = {}) {
+const runSteps = it => { let r; while (!(r = it.next()).done); return r.value; };
+export function buildBase(ctx, opts = {}) { return runSteps(buildBaseSteps(ctx, opts)); }
+// The same in steps (2026-12-10, perf: a villager's body was ~13 ms in one frame): the faces made, then built, then the
+// garments — engine/region.js runs a town's people a step a frame (character.js createCharacterSteps)
+export function* buildBaseSteps(ctx, opts = {}) {
     const { root, head } = ctx;
     if (!ctx._v2Head) { ctx._v2Head = true; head.position.z += 0.024; head.position.y += 0.005; }   // (2026-11-23: lowered 2.5 cm — it sat too high on the neck; carried a little forward of the shoulders, the neck leaning to it, as the reference)
     opts = { ...opts, v3: isV3(ctx, opts.sex) };
@@ -91,8 +95,9 @@ export function buildBase(ctx, opts = {}) {
     const O = opts.outfit, reshapes = !!(O && (O.armTube || O.legTube || O.armLoose || O.legLoose));
     const P = ctx.preset ?? {}, B = ctx.look?.body ?? {};
     const ckey = !ctx.look?.sculpt && !reshapes ? [opts.sex, opts.v3 ? 'v3' : 'v2', ctx.look?.body?.preset, B.height, B.width, P.height, P.width, opts.headK ?? 1, opts.footK ?? 1, ctx.look?.hair?.style === 'bald' || opts.bald ? 1 : 0, ctx.look?.hair?.style ?? 'short', shapeOf(ctx) ?? '', RACES[ctx.look?.body?.race]?.ears ?? ''].join('|') : null;
-    if (ckey && EDIT_CACHE.has(ckey)) { const out = genBase(ctx, opts, { edits: EDIT_CACHE.get(ckey), topo }); if (out?.mesh) { out.mesh.userData.layers = layerNames(ctx, opts.sex); out.shells = garmentShells(ctx, opts, out.mesh); if (out.pieces?.length && !keepGarments) { mergeShells(out.mesh, out.pieces); out.pieces = []; } applyPaint(out.mesh, paintOf(ctx, opts.sex)); } return out; }
+    if (ckey && EDIT_CACHE.has(ckey)) { const out = yield* genBaseSteps(ctx, opts, { edits: EDIT_CACHE.get(ckey), topo }); if (out?.mesh) { yield 'shells'; out.mesh.userData.layers = layerNames(ctx, opts.sex); out.shells = garmentShells(ctx, opts, out.mesh); if (out.pieces?.length && !keepGarments) { mergeShells(out.mesh, out.pieces); out.pieces = []; } applyPaint(out.mesh, paintOf(ctx, opts.sex)); } return out; }
     const plain = genBase(ctx, { ...opts, outfit: null }, { dry: true, topo });
+    yield 'dry';
     const dressed = opts.outfit && reshapes ? genBase(ctx, opts, { dry: true, topo }) : plain;
     const stack = layerStack(ctx, opts.sex), edits = {};
     if (stack.length) {
@@ -109,8 +114,9 @@ export function buildBase(ctx, opts = {}) {
         }
     }
     if (ckey) { if (EDIT_CACHE.size > 64) EDIT_CACHE.clear(); EDIT_CACHE.set(ckey, edits); }
-    const out = genBase(ctx, opts, { edits, topo });
-    if (out?.mesh) out.mesh.userData.layers = layerNames(ctx, opts.sex);
+    yield 'edits';
+    const out = yield* genBaseSteps(ctx, opts, { edits, topo });
+    if (out?.mesh) { yield 'shells'; out.mesh.userData.layers = layerNames(ctx, opts.sex); }
     if (out?.mesh) out.shells = garmentShells(ctx, opts, out.mesh);   // (the clothes lifted off as pieces of their own, the body plain under them)
     if (out?.mesh && out.pieces?.length && !keepGarments) { mergeShells(out.mesh, out.pieces); out.pieces = []; }   // (the hair and beard pieces too: one mesh in the game)
     if (out?.mesh) applyPaint(out.mesh, paintOf(ctx, opts.sex));   // (painted faces: the layers' "@paint", the character's own last)   // (the Sculptor's layer picker: which layers this body stacks)
@@ -184,7 +190,8 @@ function garmentShells(ctx, opts, mesh) {
     if (!keepGarments) { mergeShells(mesh, shells); return []; }
     return shells;
 }
-function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair = null, bald = null, outfit = null, headK = 1, footK = 1, v3 = false } = {}, { edits = null, dry = false, topo = null } = {}) {   // headK: the head's size; footK: the feet (boots are bigger)
+function genBase(...a) { return runSteps(genBaseSteps(...a)); }
+function* genBaseSteps(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair = null, bald = null, outfit = null, headK = 1, footK = 1, v3 = false } = {}, { edits = null, dry = false, topo = null } = {}) {   // headK: the head's size; footK: the feet (boots are bigger)
     const F = sex === 'female';
     const { root, body, hips, spine, head, arms, legs } = ctx;
     const HAIR = hair ?? (F ? '#151922' : '#2a1d16');
@@ -602,6 +609,7 @@ function genBase(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530', hair 
     }
     const extraOut = dry ? null : outfit?.extra?.({ sk, V, root, createSkin, body, hips, spine, head, arms, legs, hk, F });   // the outfit's own pieces (may return { update } for pieces of their own that move, e.g. a coat's tails)
     if (dry) return { points: sk.build().points, bones };   // (the first passes: the map only)
+    yield 'faces';   /* (the faces made: built next frame) */
     const mesh = sk.build(); mesh.userData.editSex = F ? 'female' : 'male';
     { const G = RACES[ctx.look?.body?.race]?.glow; if (G) for (const m of [].concat(mesh.material)) { m.emissive = new THREE.Color(G.color); m.emissiveIntensity = G.k * 1.4; } }   // (an Aurorian's light, a Nythorian's shade) mesh.name = F ? 'base_female' : 'base_male';
     // (2026-12-02, TODO §2: the v2 hair and beard set) the long hair, the braids and the beards are pieces of their own —
