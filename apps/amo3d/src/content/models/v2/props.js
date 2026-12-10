@@ -29,11 +29,14 @@ function gather(group, size) {
         if (mats.some(glows)) { keep.push(o); return; }
         parts.push({ o, n: n++ });
     });
-    return { parts, keep };
+    // the glowing parts numbered after the others (a layer saved before they were points keeps every key): points too, drawn
+    // unlit (2026-12-09, the user: "I wanna be able to edit the purple shits on props")
+    const glowing = keep.map(o => ({ o, n: n++, glow: true }));
+    return { parts: [...parts, ...glowing], keep: glowing };
 }
 function facesOf(parts, bone) {
     const out = [], v = new THREE.Vector3(), c = new THREE.Color();
-    for (const { o, n } of parts) {
+    for (const { o, n, glow } of parts) {
         const g = o.geometry, pos = g.attributes.position, idx = g.index, col = g.attributes.color, mats = [].concat(o.material);
         const count = idx ? idx.count : pos.count, groups = g.groups?.length ? g.groups : [{ start: 0, count, materialIndex: 0 }];
         for (const gr of groups) {
@@ -45,7 +48,7 @@ function facesOf(parts, bone) {
                     return { p: v.clone(), w: [[bone, 1]], t: `prop.${n}.${vi}`, vi };
                 });
                 if (col) c.setRGB(col.getX(tri[0].vi), col.getY(tri[0].vi), col.getZ(tri[0].vi)); else c.copy(m?.color ?? c.set(0xcccccc));
-                out.push([tri[0], tri[1], tri[2], c.getHex()]);
+                out.push([tri[0], tri[1], tri[2], c.getHex(), !!glow]);
             }
         }
     }
@@ -64,9 +67,11 @@ export function buildPropLayered(layer, make) {
         return { mesh: sk.build() };
     };
     const out = buildLayered(root, layer, gen, layer);
-    for (const o of keep) { const m = o.matrixWorld.clone(); o.removeFromParent(); o.matrix.copy(m); o.matrix.decompose(o.position, o.quaternion, o.scale); root.add(o); }
+    // the glowing pieces as they were made (their own materials: a crystal's pulse in the game) — not on the stage, where the
+    // mesh draws them; shapedProp puts them back, at the points' places
+    for (const { o } of keep) { const m = o.matrixWorld.clone(); o.removeFromParent(); o.matrix.copy(m); o.matrix.decompose(o.position, o.quaternion, o.scale); }
     if (out?.mesh) { out.mesh.userData.prop = true; out.mesh.userData.partNames = names; }   // (the Sculptor's Parts switches: each piece by its name, where it has one)
-    return { root, mesh: out?.mesh ?? null };
+    return { root, mesh: out?.mesh ?? null, glows: keep };
 }
 // the game: the object as its layer shapes it — one plain mesh (batched like any prop) plus its glowing parts; untouched
 // (the very same group) while its layer is empty
@@ -74,11 +79,20 @@ export function shapedProp(layer, group) {
     const L = LAYERS[layer]; if (!L || !Object.keys(L).length) return group;
     const P = group.position.clone(), R = group.rotation.clone(), S = group.scale.clone();
     const make = () => { const c = group.clone(true); c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); c.scale.set(1, 1, 1); return c; };   // (clones share the materials: a weapon's crystal still glows with it)
-    const { root, mesh } = buildPropLayered(layer, make);
+    const { mesh, glows: gl } = buildPropLayered(layer, make);
     if (!mesh) return group;
     const out = new THREE.Group(); out.position.copy(P); out.rotation.copy(R); out.scale.copy(S);
-    const plain = new THREE.Mesh(mesh.geometry, mesh.material); plain.castShadow = plain.receiveShadow = true; out.add(plain);
-    for (const o of [...root.children]) if (o !== mesh && o.isMesh) out.add(o);
+    const gs = mesh.userData.glowStart; if (gs != null) mesh.geometry.setDrawRange(0, gs);   // (the glowing faces: drawn by their own pieces below)
+    const plain = new THREE.Mesh(mesh.geometry, gs != null && Array.isArray(mesh.material) ? mesh.material.slice(0, 2) : mesh.material); plain.castShadow = plain.receiveShadow = true; out.add(plain);
+    if (gs != null && gl.length) {   // each glowing piece, its own material kept, its vertices where the layer put its points
+        const pos = mesh.geometry.attributes.position, keys = mesh.userData.editKeys ?? [], pm = mesh.userData.points, at = new Map();
+        for (let v = gs; v < pos.count; v++) { const t = pm?.get(keys[v])?.t; if (t?.startsWith('prop.')) at.set(t, [pos.getX(v), pos.getY(v), pos.getZ(v)]); }
+        for (const { o, n } of gl) {
+            const g = o.geometry.clone(), p = g.attributes.position, back = o.matrix.clone().invert(), q = new THREE.Vector3();
+            for (let vi = 0; vi < p.count; vi++) { const w = at.get(`prop.${n}.${vi}`); if (w) { q.set(w[0], w[1], w[2]).applyMatrix4(back); p.setXYZ(vi, q.x, q.y, q.z); } }
+            g.computeVertexNormals(); g.computeBoundingSphere(); o.geometry = g; out.add(o);
+        }
+    } else for (const { o } of gl) out.add(o);
     for (const o of [...group.children]) if (!o.isMesh) out.add(o);   // (a weapon's tip and the like: the very objects the caller holds)
     Object.assign(out.userData, group.userData);
     return out;
@@ -123,7 +137,7 @@ function rebuildPieces(layer, parts, frames) {
         const pos = mesh.geometry.attributes.position, col = mesh.geometry.attributes.color, keys = mesh.userData.editKeys ?? [], pm = mesh.userData.points;
         const per = parts.map(() => ({ p: [], c: [] }));
         let owner = 0;
-        for (let v = 0; v + 2 < pos.count; v += 3) {
+        for (let v = 0; v + 2 < Math.min(pos.count, mesh.userData.glowStart ?? Infinity); v += 3) {   /* (a piece's glowing faces stay its own glowing mesh) */
             for (let j = 0; j < 3; j++) { const t = pm?.get(keys[v + j])?.t; if (t?.startsWith('prop.')) { const n = +t.split('.')[1]; if (n >= 0 && n < parts.length) { owner = n; break; } } }   // (an added point has a key of its own: its face goes with a corner that has a piece)
             const back = frames[owner].clone().invert(), q = new THREE.Vector3();
             for (let j = 0; j < 3; j++) { q.fromBufferAttribute(pos, v + j).applyMatrix4(back); per[owner].p.push(q.x, q.y, q.z); per[owner].c.push(col.getX(v + j), col.getY(v + j), col.getZ(v + j)); }

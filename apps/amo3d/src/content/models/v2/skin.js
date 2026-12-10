@@ -56,7 +56,7 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
     const tag = (o, t) => { if (o && !o.t) o.t = t; return o; };
     const index = new Map(bones.map((b, i) => [b, i]));
     const at = (group, x = 0, y = 0, z = 0) => root.worldToLocal(group.localToWorld(new THREE.Vector3(x, y, z)));
-    const lists = { front: { pos: [], col: [], si: [], sw: [], key: [], cs: [], cu: [] }, double: { pos: [], col: [], si: [], sw: [], key: [], cs: [], cu: [] } };
+    const lists = { front: { pos: [], col: [], si: [], sw: [], key: [], cs: [], cu: [] }, double: { pos: [], col: [], si: [], sw: [], key: [], cs: [], cu: [] }, glow: { pos: [], col: [], si: [], sw: [], key: [], cs: [], cu: [] } };   // (glow: an object's glowing parts — points like the rest, drawn unlit: 2026-12-09)
     let anyCloth = false;
     const tmp = new THREE.Color();
     const Ct = v => { const c = C3(v); tmp.copy(c); return c; };   // (as tmp.set(v).clone() did: tmp keeps the last flat colour — a ring coloured round itself caps in it)
@@ -197,8 +197,9 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
         if (dry) return { points: pts };   // (the first pass: the map only)
         const geo = new THREE.BufferGeometry(), all = { pos: [], col: [], si: [], sw: [], key: [], cs: [], cu: [] };
         const groups = [];
-        for (const [m, key] of [['front', 0], ['double', 1]]) {
-            const L = lists[m], start = all.pos.length / 3;
+        let glowStart = null;
+        for (const [m, key] of [['front', 0], ['double', 1], ['glow', 2]]) {
+            const L = lists[m], start = all.pos.length / 3; if (m === 'glow') glowStart = start;
             for (const k of Object.keys(all)) all[k].push(...L[k]);
             groups.push([start, L.pos.length / 3, key]);
         }
@@ -210,17 +211,18 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
         for (const [s, c, m] of groups) if (c) geo.addGroup(s, c, m);
         geo.computeVertexNormals();
         const Mat = LITE ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial, extra = LITE ? {} : { roughness: 0.85, metalness: 0.05 };
-        const mats = [new Mat({ vertexColors: true, flatShading: true, ...extra }), new Mat({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, ...extra })];
+        const mats = [new Mat({ vertexColors: true, flatShading: true, ...extra }), new Mat({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, ...extra }), ];
+        const glowN = lists.glow.pos.length; if (glowN) mats.push(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));   // (only an object with glowing parts: a creature's hit flash reads every material's emissive)
         /* low: one double-sided material, one draw (2026-12-06: two groups = two draws for every creature and person; a single
            material draws the whole geometry, its groups ignored) */
-        const mesh = new THREE.SkinnedMesh(geo, LITE ? mats[1] : mats);
+        const mesh = new THREE.SkinnedMesh(geo, LITE ? (glowN ? [mats[1], mats[1], mats[2]] : mats[1]) : mats);
         mesh.castShadow = mesh.receiveShadow = true; mesh.userData.keep = mesh.userData.v2 = true;
         root.add(mesh); root.updateMatrixWorld(true);
         mesh.bind(new THREE.Skeleton(bones));
         /* culled by its rest pose's sphere, grown so a swing, a lunge or a wing never leaves it (2026-12-06: drawn always, every
            creature within reach cost its draws behind the camera too — the East Road's 36 creatures, 72 draws) */
         mesh.computeBoundingSphere(); mesh.boundingSphere.radius = mesh.boundingSphere.radius * 1.6 + 0.3; mesh.frustumCulled = true;
-        mesh.userData.editKeys = all.key;   // (per vertex: the point's generated key — the Blender round trip)
+        mesh.userData.editKeys = all.key; if (glowN) mesh.userData.glowStart = glowStart;   // (where the glowing faces begin: props.js shapedProp)   // (per vertex: the point's generated key — the Blender round trip)
         mesh.userData.points = pts;   // (position key → structural key, rest position, bone: the layers)
         return mesh;
     }
@@ -229,7 +231,7 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
     function note(o, t) { const k = pointKey(o.p); if (!pts.has(k)) { const wl = typeof o.w === 'function' ? o.w() : o.w; let bi = 0, bw = -1; for (const [b, v] of wl ?? []) if (v > bw) { bw = v; bi = index.get(b) ?? 0; } pts.set(k, { t, p: o.p.clone(), bone: bi, derived: false }); } return o; }
     // Ready-made faces (2026-11-28, LIBRARY_PLAN phase 3 — props and weapons in the Sculptor): [[a, b, c, colour]…], each
     // corner { p, w, t } with its own structural key t, kept as given (already turned outward by the model they come from)
-    function faces(list) { for (const [a, b, c, col] of list) tri('double', a, b, c, Ct(col)); }
+    function faces(list) { for (const [a, b, c, col, glow] of list) tri(glow ? 'glow' : 'double', a, b, c, Ct(col)); }
     return { at, loft, tube, poly, faces, build, section, note, get points() { return pts; } };
 }
 

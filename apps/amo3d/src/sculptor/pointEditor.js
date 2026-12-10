@@ -817,6 +817,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     function toWork() {
         if (!B?.go || layer === 'override' || B.alt?.layer === layer || B.viewGame?.(layer)) return false;
         let name = (alts[layer] ?? []).find(a => !/^(game|was_active)_/.test(a)) ?? 'wip'; try { const p = localStorage.getItem(`sculptor.wip.${layer}`); if (p && (alts[layer] ?? []).includes(p)) name = p; } catch {}
+        if (decodeURIComponent(location.search).includes(`${layer}:${name}`)) { info.textContent = `The work version "${name}" did not open — saving is off (reload the page; tell Claude if it stays so).`; return false; }   /* (never a reload loop: already sent here once) */
         info.textContent = `Opening the work version "${name}" (the game's stays as it is)…`;
         fetch('/api/v2alts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'create', layer, alt: name }) })
             .then(r => { if (r.ok) B.go({ alt: `${layer}:${name}`, edit: who, layer, view: null }); else info.textContent = 'No work version could be made: this layer is the game\'s — saving is off.'; });
