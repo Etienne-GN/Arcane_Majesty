@@ -814,14 +814,22 @@ export function createEldoriaWorld({ quality } = {}) {
             const natural = (x, z, h, col) => naturalGround(biomeAt(x, z), x, z, h, Math.hypot(HS(x + 2, z) - h, HS(x, z + 2) - h) / 2, col);   // the land as it would be (grass, rock, snow in ragged bands: stream.js)
             if (h < WATER + 1.6 && h > WATER - 0.6) { const L = lakeInfo(x, z); if (L.marsh > 0.1 && L.inside > -220 && L.inside < 140) { const n = fbm(x * 0.09, z * 0.09, 2); col.set(n > 0.56 ? '#3e5a2a' : n > 0.44 ? '#4a5a30' : '#4a4630'); return true; } }   // the marsh: mud, rushes, sedge
             if (h < WATER + 0.8) return false;
-            if (!noRoad && roadDist(x, z) < 3.2) {   // the roads: cobbled near the towns, dirt beyond
-                if (cobbleAt(x, z)) { const n = (Math.floor(x * 1.4) + Math.floor(z * 1.4)) & 1; col.set(n ? '#8a8680' : '#7a766e'); return true; }
+            const rD = noRoad ? 99 : roadDist(x, z);
+            if (rD < 4.4) {   // the roads: cobbled near the towns, dirt beyond
+                if (rD < 3.2 && cobbleAt(x, z)) { const n = (Math.floor(x * 1.4) + Math.floor(z * 1.4)) & 1; col.set(n ? '#8a8680' : '#7a766e'); return true; }
+                // (2026-12-10, the user: the East Road's ways "clearly defined, like this everywhere"): a ragged verge, and the
+                // ground beside it worn — the land as it is there, a third of the way to the road's earth
+                const rr = rD + (fbm(x * 0.15, z * 0.15, 2) - 0.5) * 1.6;   /* (slower than the East Road's: the open land's ground has a point every 2.7 m) */
+                if (rr >= 2.8) { if (rr >= 4 || cobbleAt(x, z)) { if (!gc(x, z, h, col, true)) natural(x, z, h, col); return true; }
+                    if (!gc(x, z, h, col, true)) natural(x, z, h, col); roadTmp.copy(col);
+                    const g2 = roadTmp, lum2 = c => 0.3 * c.r + 0.59 * c.g + 0.11 * c.b; landTmp.set('#8a7454'); if (Math.abs(lum2(landTmp) - lum2(g2)) < 0.12) landTmp.set(lum2(g2) > lum2(landTmp) ? '#4e4034' : '#b09670');
+                    col.lerp(landTmp, 0.35); return true; }
                 // dirt: the usual brown — but where the land round it is as light (the Red Canyons' sand, dry plains) a darker
                 // packed earth, so the road always reads (2026-12-09, the user: "make the road different on the dirt"); its edges a
                 // little darker still, a worn verge
                 const g = gc(x, z, h, roadTmp, true) ? roadTmp : (() => { const b = biomeAt(x, z); return roadTmp.copy(b.gA).lerp(b.gB, 0.5); })(), lum = c => 0.3 * c.r + 0.59 * c.g + 0.11 * c.b;   // (the ground the road crosses, as drawn)
                 col.set('#8a7454'); if (Math.abs(lum(col) - lum(g)) < 0.12) col.set(lum(g) > lum(col) ? '#4e4034' : '#b09670');
-                if (roadDist(x, z) > 2.4) col.multiplyScalar(0.86);
+                col.offsetHSL(0, 0, (fbm(x * 0.5, z * 0.5, 2) - 0.5) * 0.06);
                 return true;
             }
             if (thaloriaColor(x, z, h, () => Math.hypot(HS(x + 2, z) - h, HS(x, z + 2) - h) / 2, col)) return true;   // the canyon's sandstone, the headland's flanks

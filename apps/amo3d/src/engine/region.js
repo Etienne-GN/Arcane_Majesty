@@ -39,17 +39,50 @@ function bucket(items, box, m) {
     for (const it of items) { const [x0, z0, x1, z1] = box(it); for (let i = Math.floor((x0 - m) / CELL); i <= Math.floor((x1 + m) / CELL); i++) for (let j = Math.floor((z0 - m) / CELL); j <= Math.floor((z1 + m) / CELL); j++) { const k = i + ',' + j; (g.get(k) ?? g.set(k, []).get(k)).push(it); } }
     return (x, z) => g.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)) ?? EMPTY;
 }
+// The ways (2026-12-10, the user, of the East Road's: "I'd like the road path to be like this everywhere, they are clearly
+// defined"): every trail and dirt road resampled every metre and smoothed by a wide moving average (its ends held: the
+// archways, the junctions) — no more kinks — and read through a gentle meander (up to ~6 m over ~70 m), none by a house,
+// an archway or the place's edge (where the world's roads come in); paved streets keep their course.
+const resample = P => { const out = [P[0]]; let carry = 0; for (let i = 0; i < P.length - 1; i++) { const [ax, ay] = P[i], [bx, by] = P[i + 1], L = Math.hypot(bx - ax, by - ay); let t = 1 - carry; while (t <= L) { out.push([ax + (bx - ax) * t / L, ay + (by - ay) * t / L]); t += 1; } carry = L - (t - 1); } if (Math.hypot(out.at(-1)[0] - P.at(-1)[0], out.at(-1)[1] - P.at(-1)[1]) > 0.3) out.push(P.at(-1)); return out; };
+const smoothLine = (P, w, it) => { for (let k = 0; k < it; k++) { const Q = P.map(q => q.slice()); for (let i = 1; i < P.length - 1; i++) { const r = Math.min(w, i, P.length - 1 - i); let sx = 0, sy = 0; for (let j = -r; j <= r; j++) { sx += P[i + j][0]; sy += P[i + j][1]; } Q[i] = [sx / (2 * r + 1), sy / (2 * r + 1)]; } P = Q; } return P; };
+const smoothWay = P => (P.length > 2 ? smoothLine(resample(P), 6, 4) : P);
+export const TRAIL_W = 2.0;   // (half a trail's width: ~4 m of beaten earth, as the East Road's)
 function indexOf(def) {
     let I = IDX.get(def); if (I) return I;
     const segs = (pts, extra) => pts.slice(0, -1).map((p, i) => ({ ax: p[0], az: p[1], bx: pts[i + 1][0], bz: pts[i + 1][1], ...extra }));
-    const trails = [def.path ?? [], ...(def.branches ?? []), ...(def.roads ?? []).map(r => r.pts)].filter(p => p.length > 1).flatMap(p => segs(p, {}));
-    const roads = (def.roads ?? []).flatMap(r => segs(r.pts, { w: r.w ?? 3, kind: r.kind ?? 'road' }));
+    const R = def.roads ?? [], paved = r => (r.kind ?? 'road') === 'paved';
+    const wavy = [def.path ?? [], ...(def.branches ?? []), ...R.filter(r => !paved(r)).map(r => r.pts)].filter(p => p.length > 1).map(smoothWay);
+    const firm = R.filter(paved).map(r => r.pts).filter(p => p.length > 1);
+    const roadW = new Map(R.map(r => [r, r.w ?? 3]));
+    const wSeg = wavy.flatMap(p => segs(p, {})), fSeg = firm.flatMap(p => segs(p, {}));
+    const dirt = R.filter(r => !paved(r) && r.pts.length > 1).flatMap(r => segs(smoothWay(r.pts), { w: roadW.get(r), kind: 'road' }));
+    const pave = R.filter(r => paved(r) && r.pts.length > 1).flatMap(r => segs(r.pts, { w: roadW.get(r), kind: 'paved' }));
     const sbox = q => [Math.min(q.ax, q.bx), Math.min(q.az, q.bz), Math.max(q.ax, q.bx), Math.max(q.az, q.bz)];
     const bbox = b => { const r = Math.hypot(b.w ?? 6, b.d ?? 5) / 2; return [b.x - r, b.z - r, b.x + r, b.z + r]; };
-    const tq = bucket(trails, sbox, 12), rq = bucket(roads, q => { const b = sbox(q); return [b[0] - q.w / 2, b[1] - q.w / 2, b[2] + q.w / 2, b[3] + q.w / 2]; }, 1), bq = bucket(def.buildings ?? [], bbox, 9);
+    const wbox = q => { const b = sbox(q); return [b[0] - q.w / 2, b[1] - q.w / 2, b[2] + q.w / 2, b[3] + q.w / 2]; };
+    const tqW = bucket(wSeg, sbox, 12), tqF = bucket(fSeg, sbox, 12), rqD = bucket(dirt, wbox, 10), rqP = bucket(pave, wbox, 3), bq = bucket(def.buildings ?? [], bbox, 9);
+    const half = def.half ?? 90, links = def.links ?? [], MW = 6;
+    // the meander: the point looked up moved by a slow noise (so the line seen bends), faded to none by houses, archways, edges
+    const warp = (x, z) => {
+        let e = smoothstep(10, 40, half - Math.max(Math.abs(x), Math.abs(z)));
+        if (e > 0) for (const l of links) e = Math.min(e, smoothstep(14, 40, Math.hypot(x - l.x, z - l.z)));
+        if (e > 0) for (const b of bq(x, z)) e = Math.min(e, smoothstep(3, 10, rectDist(b, x, z)));
+        if (e <= 0) return [x, z];
+        e *= MW; return [x + (fbm(x * 0.014 + 5.3, z * 0.014, 2) - 0.5) * 2 * e, z + (fbm(x * 0.014, z * 0.014 + 11.7, 2) - 0.5) * 2 * e];
+    };
+    const near = (q, x, z, d0) => { let d = d0; for (const s of q(x, z)) d = Math.min(d, segD(x, z, s.ax, s.az, s.bx, s.bz)); return d; };
+    const anyWays = wSeg.length + fSeg.length > 0;
     I = {
-        trailDist: (x, z) => { let d = Infinity; for (const q of tq(x, z)) d = Math.min(d, segD(x, z, q.ax, q.az, q.bx, q.bz)); return trails.length ? d : Infinity; },   // (beyond ~12 m: Infinity — every caller tests less)
-        road: (x, z) => { let best = null; for (const q of rq(x, z)) { const d = segD(x, z, q.ax, q.az, q.bx, q.bz); if (d < q.w / 2 && (!best || d < best.d)) best = { d, kind: q.kind }; } return best; },
+        warp,
+        wayDist: (x, z) => (wSeg.length ? near(tqW, ...warp(x, z), Infinity) : Infinity),   // (the trails and dirt roads only: their colour)
+        trailDist: (x, z) => { if (!anyWays) return Infinity; const [u, v] = wSeg.length ? warp(x, z) : [x, z]; return near(tqF, x, z, near(tqW, u, v, Infinity)); },   // (beyond ~12 m: Infinity — every caller tests less)
+        // the nearest road and how far its edge is (negative: on it) — within its width + 2 m
+        // all three at once, the meander looked up once (the ground's colour, at every point of it)
+        ways: (x, z) => { const [u, v] = wSeg.length || dirt.length ? warp(x, z) : [x, z]; return { way: wSeg.length ? near(tqW, u, v, Infinity) : Infinity, re: I.roadEdge(x, z, u, v) }; },
+        roadEdge: (x, z, u0, v0) => { let best = null; const [u, v] = u0 !== undefined ? [u0, v0] : dirt.length ? warp(x, z) : [x, z];
+            for (const [q, px, pz] of [[rqD, u, v], [rqP, x, z]]) for (const s of q(px, pz)) { const e = segD(px, pz, s.ax, s.az, s.bx, s.bz) - s.w / 2; if (e < 2 && (!best || e < best.e)) best = { e, kind: s.kind, w: s.w }; }
+            return best; },
+        road: (x, z) => { const r = I.roadEdge(x, z); return r && r.e < 0 ? { d: r.e + r.w / 2, kind: r.kind } : null; },
         buildings: bq,
     };
     IDX.set(def, I); return I;
@@ -142,9 +175,11 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
         else if (h > (T.rockLine ?? 7) + n * 3) col.copy(cRock);
         else col.copy(cA).lerp(cB, n);
         for (const z0 of def.tints ?? []) { const d = Math.hypot(x - z0.x, z - z0.z); if (d < z0.r) col.lerp(new THREE.Color(z0.color), (z0.k ?? 0.8) * smoothstep(z0.r, z0.r * 0.4, d)); }   // tints: coloured ground zones
-        const rd = roadInfo(def, x, z);
-        if (rd) col.copy(rd.kind === 'paved' ? cPaved : cRoad).offsetHSL(0, 0, (n - 0.5) * 0.06);
-        else if (trailDist(x, z) < 1.6) col.lerp(cDirt, 0.85);
+        // the ways as the East Road's: beaten earth to a ragged verge, the ground beside it worn (paving keeps a clean edge)
+        const rag = (fbm(x * 0.4, z * 0.4, 2) - 0.5) * 1.2, W2 = indexOf(def).ways(x, z), re = W2.re, td = W2.way + rag - TRAIL_W;
+        if (re && re.kind === 'paved' && re.e < 0) col.copy(cPaved).offsetHSL(0, 0, (n - 0.5) * 0.06);
+        else if ((re && re.e + rag < 0) || td < 0) col.copy(cRoad).offsetHSL(0, 0, (fbm(x * 0.5, z * 0.5, 2) - 0.5) * 0.06);
+        else if ((re && re.kind !== 'paved' && re.e + rag < 1.2) || td < 1.2) col.lerp(cRoad, 0.35);
         colors.set([col.r, col.g, col.b], i * 3);
     }
     tGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -195,8 +230,8 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
     const archClear = (l, x, z, m) => { const dx = x - l.x, dz = z - l.z, f = l.facing ?? 0, along = dx * Math.sin(f) + dz * Math.cos(f), across = dx * Math.cos(f) - dz * Math.sin(f);
         return Math.hypot(dx, dz) < 11 + m || (Math.abs(across) < 4 + m && Math.abs(along) < 22);   // round an archway, and a lane through it: no crown over the stone (Duskmeet, 2026-11-22)
     };
-    const reserved = (x, z, m = 0) => links.some(l => archClear(l, x, z, m)) || (trailDist(x, z) < 2.2 + m)
-        || indexOf(def).buildings(x, z).some(b => rectDist(b, x, z) < 3 + m) || (def.roads ?? []).some(r => segDist(x, z, r.pts) < (r.w ?? 3) / 2 + 1.5 + m)
+    const reserved = (x, z, m = 0) => links.some(l => archClear(l, x, z, m)) || (trailDist(x, z) < TRAIL_W + 1.4 + m)
+        || indexOf(def).buildings(x, z).some(b => rectDist(b, x, z) < 3 + m) || ((indexOf(def).roadEdge(x, z)?.e ?? 9) < 1.5 + m)
         || props.some(pr => Math.hypot(pr.x - x, pr.z - z) < (pr.clear ?? 2) + m)   // clear: keep trees back from a prop (a pier's view)
         || (def.features ?? []).some(f => f.type === 'clearing' && Math.hypot(f.x - x, f.z - z) < f.r * 0.6)
         || (def.gates ?? []).some(g => Math.hypot(g.x - x, g.z - z) < 12 + m);   // a monolith stands in a clearing: no crown where the camera sets you down (Duskmeet, 0.61)
@@ -260,7 +295,7 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
     const ferns = [];
     for (let i = 0; i < (NO_DECOR ? 0 : 6000) && ferns.length < 2500 * DECOR * (def.undergrowth ?? 1); i++) {   // (low graphics: no undergrowth)   // undergrowth: 0 for barren places
         const x = (rng() - 0.5) * SIZE * 0.9, z = (rng() - 0.5) * SIZE * 0.9, h = heightAt(x, z);
-        if (h < WATER + 0.3 || h > 6 || (trailDist(x, z) < 1.4) || roadInfo(def, x, z) || indexOf(def).buildings(x, z).some(b => rectDist(b, x, z) < 0.6)) continue;   // nothing growing through roads, paving or floors
+        if (h < WATER + 0.3 || h > 6 || (trailDist(x, z) < TRAIL_W) || roadInfo(def, x, z) || indexOf(def).buildings(x, z).some(b => rectDist(b, x, z) < 0.6)) continue;   // nothing growing through roads, paving or floors
         ferns.push([x, h, z]);
     }
     const fern = new THREE.InstancedMesh(new THREE.ConeGeometry(0.09, 0.4, 3).translate(0, 0.18, 0), flat(0xffffff), Math.max(1, ferns.length));
