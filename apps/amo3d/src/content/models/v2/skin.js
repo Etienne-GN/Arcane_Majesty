@@ -59,26 +59,29 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
     const at = (group, x = 0, y = 0, z = 0) => root.worldToLocal(group.localToWorld(new THREE.Vector3(x, y, z)));
     const lists = { front: { pos: [], col: [], si: [], sw: [], key: [], cs: [], cu: [] }, double: { pos: [], col: [], si: [], sw: [], key: [], cs: [], cu: [] }, glow: { pos: [], col: [], si: [], sw: [], key: [], cs: [], cu: [] } };   // (glow: an object's glowing parts — points like the rest, drawn unlit: 2026-12-09)
     let anyCloth = false;
-    const tmp = new THREE.Color();
+    const tmp = new THREE.Color(), WN = new WeakMap();
     const Ct = v => { const c = C3(v); tmp.copy(c); return c; };   // (as tmp.set(v).clone() did: tmp keeps the last flat colour — a ring coloured round itself caps in it)
     function vert(L, p, w, c, key = null, t = null, p0 = null) {   /* p0: a derived point's position before any edit (its rest — the layers' offsets are measured from it) */   // key: a derived point's own stable key (its position may follow other points' edits)
         // (2026-12-10: a point is met by ~6 faces — its key kept on it while it stays put, its weights read once: half a villager's build was here)
         let k = key; if (k == null) { const m = PK.get(p); if (m && m.x === p.x && m.y === p.y && m.z === p.z) k = m.k; else { k = pointKey(p); PK.set(p, { x: p.x, y: p.y, z: p.z, k }); } }
         const q = edits?.[k] ?? share?.(p);
         const wl = (typeof w === 'function' ? w() : w);
-        if (!pts.has(k)) { let bi = 0, bw = -1; for (const [b, v] of wl) if (v > bw) { bw = v; bi = index.get(b) ?? 0; } pts.set(k, { t: t ?? `${sect}.${calls}.?${pts.size}`, p: (p0 ?? p).clone(), bone: bi, derived: !!key }); }
+        let W = WN.get(wl); if (!W) {   /* (a weight list read once: its bones' indices, weights summed to 1, the main bone — most lists are a ring's, met by every point on it) */
+            const ws = wl.slice(0, 4), s = ws.reduce((a, [, v]) => a + v, 0) || 1; let bi = 0, bw = -1; for (const [b, v] of wl) if (v > bw) { bw = v; bi = index.get(b) ?? 0; }
+            W = { si: [0, 1, 2, 3].map(i => (ws[i] ? index.get(ws[i][0]) ?? 0 : 0)), sw: [0, 1, 2, 3].map(i => (ws[i] ? ws[i][1] / s : 0)), bi }; WN.set(wl, W); }
+        if (!pts.has(k)) pts.set(k, { t: t ?? `${sect}.${calls}.?${pts.size}`, p: (p0 ?? p).clone(), bone: W.bi, derived: !!key });
         L.key.push(k); if (q) L.pos.push(q[0], q[1], q[2]); else L.pos.push(p.x, p.y, p.z); L.col.push(c.r, c.g, c.b);
         if (c.slot) { anyCloth = true; L.cs.push(c.slot); L.cu.push(c.under.r, c.under.g, c.under.b); } else { L.cs.push(0); L.cu.push(c.r, c.g, c.b); }
-        const ws = wl.slice(0, 4), s = ws.reduce((a, [, v]) => a + v, 0) || 1;
-        for (let i = 0; i < 4; i++) { const e = ws[i]; L.si.push(e ? index.get(e[0]) ?? 0 : 0); L.sw.push(e ? e[1] / s : 0); }
+        L.si.push(W.si[0], W.si[1], W.si[2], W.si[3]); L.sw.push(W.sw[0], W.sw[1], W.sw[2], W.sw[3]);
     }
     // (2026-11-27, the user: "the horse's legs render inside out in the Sculptor — make sure it is solved everywhere"):
     // a loft's or a tube's faces are turned by where they lie, not by the order the rings were given — away from the
     // centre of their rings (toward it for an inward loft: a cape's lining). Rings going up and every tube were inside
     // out (drawn double-sided in the game, it hid; the Sculptor shows front faces only).
+    const _n = new THREE.Vector3(), _e = new THREE.Vector3(), _m = new THREE.Vector3();
     function triOut(mat, a, b, c, color, centre, out = true) {
-        const n = new THREE.Vector3().subVectors(b.p, a.p).cross(new THREE.Vector3().subVectors(c.p, a.p));
-        const m = new THREE.Vector3().addVectors(a.p, b.p).add(c.p).multiplyScalar(1 / 3).sub(centre);
+        const n = _n.subVectors(b.p, a.p).cross(_e.subVectors(c.p, a.p));   /* (scratch vectors: two new ones a face) */
+        const m = _m.addVectors(a.p, b.p).add(c.p).multiplyScalar(1 / 3).sub(centre);
         if ((n.dot(m) < 0) === out) tri(mat, a, c, b, color); else tri(mat, a, b, c, color);
     }
     function tri(mat, a, b, c, color) { const L = lists[mat]; vert(L, a.p, a.w, color, a.key, a.t, a.p0); vert(L, b.p, b.w, color, b.key, b.t, b.p0); vert(L, c.p, c.w, color, c.key, c.t, c.p0); }
@@ -252,7 +255,8 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
         mesh.bind(new THREE.Skeleton(bones));
         /* culled by its rest pose's sphere, grown so a swing, a lunge or a wing never leaves it (2026-12-06: drawn always, every
            creature within reach cost its draws behind the camera too — the East Road's 36 creatures, 72 draws) */
-        mesh.computeBoundingSphere(); mesh.boundingSphere.radius = mesh.boundingSphere.radius * 1.6 + 0.3; mesh.frustumCulled = true;
+        /* (bound in its rest pose: the geometry's own sphere — a skinned mesh's computeBoundingSphere poses every vertex through its bones) */
+        geo.computeBoundingSphere(); mesh.boundingSphere = geo.boundingSphere.clone(); mesh.boundingSphere.radius = mesh.boundingSphere.radius * 1.6 + 0.3; mesh.frustumCulled = true;
         mesh.userData.editKeys = all.key; if (glowN) mesh.userData.glowStart = glowStart;   // (where the glowing faces begin: props.js shapedProp)   // (per vertex: the point's generated key — the Blender round trip)
         mesh.userData.points = pts;   // (position key → structural key, rest position, bone: the layers)
         return mesh;

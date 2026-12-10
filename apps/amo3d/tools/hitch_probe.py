@@ -16,7 +16,7 @@ places = opt.get('--places', 'new_ravenspire,duskmeet,port_silver,the_crossroads
 speed, start, q = float(opt.get('--speed', 14)), float(opt.get('--from', 650)), opt.get('--q', 'low')
 
 steps = [['nav', f'http://localhost:5190/?new=1&q={q}'], ['wait', 3500], ['eval', 'window.__poc.title.start?.()'], ['wait', 4000],
-         ['eval', "(()=>{const P=window.__poc;P.enterMap('eldoria','start');document.body.classList.add('booted');document.getElementById('boot')?.remove();return 'in'})()"]]
+         ['eval', "(()=>{const P=window.__poc;P.enterMap('eldoria','start');document.body.classList.add('booted');document.getElementById('boot')?.remove();dispatchEvent(new PointerEvent('pointerdown'));return 'in'})()"]]   # (a tap, as a player's: the sound wakes now, not on the first footstep mid-drift)
 for pid in places:
     js = """(async()=>{const P=window.__poc,M=P.map,st=M.stamps.find(s=>s.id==='%s');if(!st)return 'no %s';
 const cx=(st.X0+st.X1)/2,cz=(st.Z0+st.Z1)/2,a=Math.atan2(-cz,-cx),R=%f+Math.max(st.X1-st.X0,st.Z1-st.Z0)/2,sp=%f;

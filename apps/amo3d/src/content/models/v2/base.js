@@ -153,9 +153,13 @@ function mergeShells(mesh, shells) {
     for (const s of list) { s.removeFromParent(); s.geometry.dispose(); }
     for (const s of shells) s.removeFromParent();
 }
+// (2026-12-10, perf: in the game a garment whose layer holds nothing is the body's own faces lifted 6 mm, merged back in
+// — a third of a villager's build and its clothed faces drawn twice, for nothing seen: its colour stays on the body)
+const shaped = g => { const L = LAYERS[`garment_${g.slot}_${g.id}`]; return !!L && Object.keys(L).length > 0; };
 function garmentShells(ctx, opts, mesh) {
-    const G = opts.outfit?.garments, geo = mesh.geometry, cs = geo.attributes.clothSlot;
-    if (!G || !cs || !Object.keys(G).length) return [];
+    let G = opts.outfit?.garments; const geo = mesh.geometry, cs = geo.attributes.clothSlot;
+    if (G && !keepGarments) G = Object.fromEntries(Object.entries(G).filter(([, g]) => shaped(g)));
+    if (!G || !cs || !Object.keys(G).length) { if (!keepGarments && cs) { geo.deleteAttribute('clothSlot'); geo.deleteAttribute('clothUnder'); } return []; }
     const pos = geo.attributes.position, col = geo.attributes.color, cu = geo.attributes.clothUnder, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
     const keys = mesh.userData.editKeys, pm = mesh.userData.points, bones = mesh.skeleton.bones, root = ctx.root;
     const nrm = new Map(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();

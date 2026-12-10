@@ -16,7 +16,7 @@ import { settings } from './settings.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { flat, mulberry32, colliderAt, pushOut, fbm, LITE, overlap, disposeGeometries } from './lib.js';
 import { createOutdoorShell } from './outdoor.js';
-import { splitBig } from './batch.js';
+import { splitBigSteps } from './batch.js';
 import { treeKinds, treeLods } from '../content/models/flora.js';
 import { coreOf, registerCore } from '../content/actors/enemyCore.js';
 
@@ -221,13 +221,14 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     // on a phone). Left alone: anything dynamic (tagged, or under a tagged group), instanced, skinned, transparent, or
     // a material used by fewer than four meshes (most things that animate have their own).
     function* staticBatch(g, st = null) {   // (a generator: yields every few ms — New Ravenspire's merge was ~0.1 s in one go; 2026-12-10)
-        let ty = performance.now();
-        splitBig(g);   /* (a hand-built place's one ground sheet, cut into 64 m pieces: engine/batch.js) */
+        let ty = performance.now(); const over = () => { if (performance.now() - ty < 4) return false; ty = performance.now(); return true; };
+        yield* splitBigSteps(g);   /* (a hand-built place's one ground sheet, cut into 64 m pieces: engine/batch.js) */
+        ty = performance.now();
         const groups = new Map(), m4 = new THREE.Matrix4(), inv = new THREE.Matrix4().copy(g.matrixWorld).invert();
         g.updateMatrixWorld(true);
         const mid = o => { const gg = o.geometry; if (!gg.boundingSphere) gg.computeBoundingSphere(); return gg.boundingSphere.center.clone().applyMatrix4(o.matrixWorld); };   /* (where a piece's geometry is, not its origin: a baked block's origin is the place's) */
-        g.traverse(o => {
-            if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || o.material.transparent || o.morphTargetInfluences) return;
+        const all = []; g.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !Array.isArray(o.material) && !o.material.transparent && !o.morphTargetInfluences) all.push(o); });
+        for (const o0 of all) { if (over()) yield 'batch0'; (o => {
             for (let p = o; p && p !== g; p = p.parent) if (p.userData.dynamic || p.userData.veil) return;
             const mt = o.material;
             // plain, unlit-free pieces (a colour, no texture, no glow): coloured per vertex and merged per 64 m block, whatever
@@ -242,12 +243,12 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             const c2 = mid(o);   // (and by 128 m block: what is behind you or past the fog is not drawn)
             const key = look + '|' + Object.keys(o.geometry.attributes).sort().join(',') + '|' + (o.geometry.index ? 'i' : 'n') + '|' + Math.floor(c2.x / 128) + ',' + Math.floor(c2.z / 128);
             (groups.get(key) ?? groups.set(key, []).get(key)).push(o);
-        });
+        })(o0); }
         const plainMats = new Map();
         for (const [key, list] of groups) {
             const plain = key.startsWith('plain|');
             if (list.length < (plain ? 2 : 4)) continue;
-            const geos = list.map(o => {
+            const geos = []; for (const o0 of list) { if (over()) yield 'batch1'; geos.push((o => {
                 m4.multiplyMatrices(inv, o.matrixWorld); let g2 = o.geometry.clone().applyMatrix4(m4);
                 if (!plain) return g2;
                 if (g2.index) g2 = g2.toNonIndexed();
@@ -257,7 +258,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
                 if (!g2.attributes.normal) g2.computeVertexNormals();
                 g2.setAttribute('color', new THREE.BufferAttribute(cs, 3));
                 return g2;
-            });
+            })(o0)); }
             let merged = null; try { merged = mergeGeometries(geos, false); } catch { merged = null; }
             geos.forEach(x => x.dispose());
             if (!merged) continue;
@@ -297,7 +298,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         const t0 = performance.now(); st.stepped = true;
         st.iter ??= (function* () { if (!st.map && st.steps) st.map = yield* st.steps(); return yield* integrateSteps(st); })();   /* (no steps: integrateSteps makes it, then joins it a step at a time) */
         setLevelContext(levelAt ? (x, z) => levelAt(x + st.ox, z + st.oz) : null);
-        try { for (;;) { const t1 = performance.now(), r = st.iter.next(), dt = performance.now() - t1; st.stepN = (st.stepN ?? 0) + 1; if (dt > 30) hev('slow', st.id, Math.round(dt), st.lastLabel ?? 'start'); st.lastLabel = r.value; if (dt > (st.stepMax?.[1] ?? 0)) st.stepMax = [st.stepN, Math.round(dt)]; if (r.done) { st.iter = null; warm(st); break; } if (performance.now() - t0 > STEP_MS) break; } }
+        try { for (;;) { const t1 = performance.now(), r = st.iter.next(), dt = performance.now() - t1; st.stepN = (st.stepN ?? 0) + 1; if (dt > 8) hev('slow', st.id, Math.round(dt), (st.lastLabel ?? 'start') + '>' + r.value); st.lastLabel = r.value; if (dt > (st.stepMax?.[1] ?? 0)) st.stepMax = [st.stepN, Math.round(dt)]; if (r.done) { st.iter = null; warm(st); break; } if (performance.now() - t0 > STEP_MS) break; } }
         finally { setLevelContext(null); }
         st.stepMs = (st.stepMs ?? 0) + performance.now() - t0; st.stepFrames = (st.stepFrames ?? 0) + 1;
         hev('step', st.id, Math.round(performance.now() - t0));
@@ -327,8 +328,10 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         { const sc = st.map.scene; sc.add = (...objs) => { g.add(...objs); return sc; }; sc.remove = (...objs) => { g.remove(...objs); return sc; }; }
         const planes = [new THREE.Plane(new THREE.Vector3(1, 0, 0), -st.X0), new THREE.Plane(new THREE.Vector3(-1, 0, 0), st.X1), new THREE.Plane(new THREE.Vector3(0, 0, 1), -st.Z0), new THREE.Plane(new THREE.Vector3(0, 0, -1), st.Z1)];
         const box = new THREE.Box3(), drop = [];
-        g.traverse(o => {
-            if (!o.isMesh && !o.isPoints) return;
+        /* (2026-12-10: walked a few ms a frame — the box of every piece of New Ravenspire was ~25 ms in one go) */
+        let tp = performance.now(); const over = () => { if (performance.now() - tp < 4) return false; tp = performance.now(); return true; };
+        const pieces = []; g.traverse(o => { if (o.isMesh || o.isPoints) pieces.push(o); });
+        for (const o of pieces) { if (over()) yield 'i1b'; (o => {
             box.setFromObject(o); if (box.isEmpty()) return;
             if (box.min.x > st.X1 || box.max.x < st.X0 || box.min.z > st.Z1 || box.max.z < st.Z0) { drop.push(o); return; }
             const mats = [].concat(o.material).filter(Boolean);
@@ -340,16 +343,17 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             if (o.isInstancedMesh) return;   // (trees and rocks are never cut: those standing on the outline are taken away whole below — a crown half-cut showed as a sliced round tree)
             if (box.min.x < st.X0 - 0.5 || box.max.x > st.X1 + 0.5 || box.min.z < st.Z0 - 0.5 || box.max.z > st.Z1 + 0.5 || o.userData.ground || (box.max.x - box.min.x) * (box.max.z - box.min.z) > st.ha * st.hb)
                 for (const m of mats) { if (m.isShaderMaterial) { m.clippingPlanes = planes; m.needsUpdate = true; } else shapeClip(m, st); }   // its ground cut to the rounded footprint
-        });
+        })(o); }
         yield 'i2';
         // whatever lives and moves is never batched nor trimmed: creatures, townsfolk (their roots tagged)
         for (const h of st.map.hittables ?? []) if (h.root) h.root.userData.dynamic = true;
         for (const p of st.map.town?.people ?? st.map.people ?? []) for (const o of [p.root, p.model?.root, p.far, p.group, p.mesh]) if (o?.userData) o.userData.dynamic = true;
         // a prop (a board, a post, a crate…) whose middle lies beyond the outline is taken away whole: uncut, it would hang over the land
-        { const bx = new THREE.Box3(), c = new THREE.Vector3(); g.updateMatrixWorld(true);
-          g.traverse(o => { if (!o.isMesh || o.isInstancedMesh || drop.includes(o)) return; let p = o; while (p && p !== g) { if (p.userData?.dynamic) return; p = p.parent; }
+        { const bx = new THREE.Box3(), c = new THREE.Vector3(); g.updateMatrixWorld(true); const dropped = new Set(drop), list = [];
+          g.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !dropped.has(o)) list.push(o); });
+          for (const o of list) { if (over()) yield 'i2b'; (o => { let p = o; while (p && p !== g) { if (p.userData?.dynamic) return; p = p.parent; }
               const mats = Array.isArray(o.material) ? o.material : [o.material]; if (mats.some(m => m.userData?.shapeClip || m.clippingPlanes?.length)) return;
-              bx.setFromObject(o).getCenter(c); if (edgeDist(st, c.x, c.z) > 0) drop.push(o); }); }
+              bx.setFromObject(o).getCenter(c); if (edgeDist(st, c.x, c.z) > 0) drop.push(o); })(o); } }
         for (const o of drop) o.parent?.remove(o);
         yield 'i3';
         // whatever lives and moves is never batched: creatures, townsfolk (their roots tagged)
@@ -404,6 +408,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         yield 'i7';
         if (!st.overlay) yield* sampleEdgeColours(st);
         yield 'edge';
+        let tq = performance.now(); const lap = n => { const t2 = performance.now(); hev('tail', st.id + '.' + n, +(t2 - tq).toFixed(1)); tq = t2; };
     const gone = [], kept = [];
         for (const t of st.map.triggers ?? []) {
             if (st.drop?.has(t.to) || st.dropIf?.(t)) { gone.push(t); continue; }   // exits to places now in the world are gone: you walk
@@ -421,12 +426,15 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         for (const s2 of st.map.stations ?? []) if (s2.pos) map.stations.push({ ...s2, pos: s2.pos.clone().add(new THREE.Vector3(st.ox, st.oy, st.oz)) });
         for (const [k, sp] of Object.entries(st.map.spawns ?? {})) map.spawns[`${st.id}:${k}`] = { ...sp, x: sp.x + st.ox, z: sp.z + st.oz };
         if (map.mapInfo) map.mapInfo.landmarks.push(...(st.map.mapInfo?.landmarks ?? []).map(l => ({ ...l, x: l.x + st.ox, z: l.z + st.oz })));
+        lap('links');
         // its shaders, one new program a step, while it is still hidden (2026-12-10: compiled all at once when it showed —
         // 11 to 26 programs in one frame, ~150 ms on a PC's graphics card, worse on a phone)
         if (map.warmOne) { const seen = new Set(), objs = [];
             st.group.traverse(o => { if (!(o.isMesh || o.isPoints || o.isLine) || !o.material) return; const key = [].concat(o.material).map(m => m.uuid).join() + (o.isInstancedMesh ? 'I' : '') + (o.isSkinnedMesh ? 'S' : '') + (o.receiveShadow ? 'R' : ''); if (!seen.has(key)) { seen.add(key); objs.push(o); } });
             for (const o of objs) { const v = o.visible; o.visible = true; let n = 0; try { n = map.warmOne(o); } finally { o.visible = v; } if (n) yield 'shader'; } }
+        lap('shaders');
         { const still = []; st.group.traverse(o => { if (!(o.isInstancedMesh || o.userData.merged || o.name === 'baked' || o.userData.ground)) return; for (let p = o; p && p !== st.group; p = p.parent) if (p.userData.dynamic) return; still.push(o); }); for (const o of still) freeze(o); }   // (what never moves: merged pieces, ground, forests and rocks)
+        lap('freeze');
         st.built = true;
         st.map.scene = st.group;   // anything added to the place later (a chapter's actors) joins it in the world
         st.hitN = (st.map.hittables ?? []).length;
@@ -434,14 +442,16 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             const x0 = t.tx * TILE - half, z0 = t.tz * TILE - half;
             if (t.lod !== null && x0 < st.X1 + 36 && x0 + TILE > st.X0 - 36 && z0 < st.Z1 + 36 && z0 + TILE > st.Z0 - 36) { t.reflora = true; if (active?.t === t) active = null; queue.unshift({ t, lod: t.lod, d: 0 }); }
         }
-        refreshLife();
-        st.onBuilt?.(st.map);
-        map.onStampBuilt?.(st);
+        lap('tiles');
+        refreshLife(); lap('life');
+        st.onBuilt?.(st.map); lap('onBuilt');
+        map.onStampBuilt?.(st); lap('onStampBuilt');
         st.buildMs = Math.round(performance.now() - t0);
         // its pieces handed to the screen a few a frame the first time it shows (2026-12-10: hundreds of buffers uploaded to
         // the graphics card in one frame — most of a place's first-frame hitch): held aside till then, back in order of size
         if (st.stepped) { const sz = o => { let b = 0; o.traverse(m => { const g2 = m.geometry; if (!g2) return; for (const a2 of Object.values(g2.attributes)) b += a2.array.byteLength; if (g2.index) b += g2.index.array.byteLength; }); return b; };
             st.hold = st.group.children.map(c => [c, sz(c)]); st.holdAt = st.hold.map(([c], i) => i); for (const [c] of st.hold) st.group.remove(c); }
+        lap('hold');
         st.group.visible = true;
         hev('built', st.id, st.buildMs);
         return st;
@@ -535,10 +545,12 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         for (let j = seg; j > 0; j--) border.push([0, j]);
         const pos = new Float32Array((n * n + border.length) * 3), colr = new Float32Array((n * n + border.length) * 3);
         const H = new Float32Array(n * n);
+        /* (2026-12-10: a pause whenever ~1.5 ms have gone, not every 4 rows — near Thaloria 4 rows of its land were ~20 ms) */
+        let ty = performance.now(); const due = () => { const t2 = performance.now(); if (t2 - ty < 1.5) return false; ty = t2; return true; };
         for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
             const x = x0 + i * step, z = z0 + j * step, h = heightAt(x, z), k = j * n + i;
-            H[k] = h; pos.set([x, h - sinkAt(x, z), z], k * 3);
-            if (i === seg && j % 4 === 3) yield;
+            H[k] = h; pos[k * 3] = x; pos[k * 3 + 1] = h - sinkAt(x, z); pos[k * 3 + 2] = z;
+            if ((i & 7) === 7 && due()) { yield 'h'; ty = performance.now(); }
         }
         for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {   // colour by height and slope
             const k = j * n + i, h = H[k];
@@ -557,8 +569,8 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
                 if (sec) col.lerp(tmpC.setRGB(sec[0], sec[1], sec[2]), f);
                 break;
             }
-            colr.set([col.r, col.g, col.b], k * 3);
-            if (i === seg && j % 4 === 3) yield;
+            colr[k * 3] = col.r; colr[k * 3 + 1] = col.g; colr[k * 3 + 2] = col.b;
+            if ((i & 7) === 7 && due()) { yield 'c'; ty = performance.now(); }
         }
         border.forEach(([i, j], b) => { const k = j * n + i, o = (n * n + b) * 3; pos.set([pos[k * 3], pos[k * 3 + 1] - 6, pos[k * 3 + 2]], o); colr.set([colr[k * 3], colr[k * 3 + 1], colr[k * 3 + 2]], o); });
         const idx = [];
@@ -572,7 +584,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
         g.setAttribute('color', new THREE.BufferAttribute(colr, 3));
         g.setIndex(idx);
-        yield;
+        yield 'n';
         g.computeVertexNormals();
         g.computeBoundingSphere();
         return g;
@@ -586,8 +598,10 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     const CHEAP = { pine: new THREE.ConeGeometry(1.5, 5.0, 5).translate(0, 3.0, 0), broad: new THREE.IcosahedronGeometry(2.0, 0).translate(0, 3.7, 0),
         palm: mergeGeometries([new THREE.CylinderGeometry(0.14, 0.2, 7, 4).translate(0, 3.5, 0), new THREE.ConeGeometry(2.6, 1.1, 6).rotateX(Math.PI).translate(0, 7.3, 0)].map(g => g.index ? g.toNonIndexed() : g)) };   // (far palms: a thin trunk under a flat spray, not a ball)
     const { LO, LO_TRUNK } = treeLods();   /* (the low-poly trees: models/flora.js) */
-    function tileFlora(t, cheap = false, mid = false) {
-        t.cheap = cheap; t.mid = mid;
+    // (2026-12-10: a generator — a tile's 528 tries asked the land ~15–19 ms in one go near Thaloria; it pauses every ~1.5 ms)
+    function* tileFloraGen(t, cheap = false, mid = false) {
+        t.cheap = cheap; t.mid = mid; t.treePts = [];   /* (fresh: a build left half-way must not leave its points twice on the minimap) */
+        let ty = performance.now(); const due = () => { const t2 = performance.now(); if (t2 - ty < 1.5) return false; ty = t2; return true; };
         const rng = mulberry32(seed + t.tx * 7919 + t.tz * 104729);
         const x0 = t.tx * TILE - half, z0 = t.tz * TILE - half;
         const byKind = Object.fromEntries(KIND_ORDER.map(k => [k, []]));
@@ -603,6 +617,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             let acc = 0, sum = 0; for (const k of KIND_ORDER) sum += kinds[k] ?? 0; for (const k of KIND_ORDER) { acc += (kinds[k] ?? 0) / (sum || 1); if (r < acc) return k; } return 'broad'; };
         const tcol = new THREE.Color();
         for (let i = 0; i < tries; i++) {
+            if ((i & 15) === 15 && due()) { yield 'f1'; ty = performance.now(); }
             const x = x0 + rng() * TILE, z = z0 + rng() * TILE, b = biomeAt ? biomeAt(x, z) : null;
             if (rng() * MAXD > Math.min(MAXD, b ? b.density : 1)) continue;
             const h = heightAt(x, z);
@@ -626,6 +641,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             if (!st.edgeTrees || !inRect(st, x0 + TILE / 2, z0 + TILE / 2, TILE * 0.71 + 42)) continue;
             const TRY = 900, aTry = TILE * TILE / TRY;
             for (let i = 0; i < TRY; i++) {
+                if ((i & 31) === 31 && due()) { yield 'f2'; ty = performance.now(); }
                 const x = x0 + rng() * TILE, z = z0 + rng() * TILE, d = edgeDist(st, x, z), r = rng();
                 if (d < 1 || d > 40) continue;
                 const q = st.edgeTrees[((Math.round((Math.atan2(z - st.cz, x - st.cx) + Math.PI) / (Math.PI * 2) * 72) % 72) + 72) % 72];
@@ -677,7 +693,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         const wantTrees = lod <= 2, cheap = lod >= 2, mid = lod === 1;
         if (wantTrees && t.trees.length && (t.cheap !== cheap || t.mid !== mid || t.reflora)) dropFlora(t);
         t.reflora = false;   // near ↔ middle ↔ far: rebuilt at the other detail
-        if (wantTrees && !t.trees.length) { yield; tileFlora(t, cheap, mid); }   // (the trees in a slice of their own)
+        if (wantTrees && !t.trees.length) { yield 'f'; yield* tileFloraGen(t, cheap, mid); }   // (the trees in a slice of their own)
         if (!wantTrees && t.trees.length) dropFlora(t);
         t.lod = lod; t.pending = false; stats.built++;
     }
@@ -711,6 +727,8 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             if (!active) { if (!queue.length) break; const job = queue.shift(); active = { t: job.t, lod: job.lod, gen: buildGen(job.t, job.lod) }; }
             const t1 = performance.now(), r = active.gen.next(), ms = performance.now() - t1;
             stats.lastMs = ms; stats.maxMs = Math.max(stats.maxMs * 0.995, ms);
+            if (ms > 4) hev('tslice', (active.lab ?? 'start') + '>' + (r.done ? 'end' : r.value), Math.round(ms), active.lod);
+            active.lab = r.value;
             if (r.done) active = null;
         } while (performance.now() - s0 < SLICE_MS);
         { const ms = performance.now() - s0; if (ms > 2) hev('tiles', null, Math.round(ms)); }

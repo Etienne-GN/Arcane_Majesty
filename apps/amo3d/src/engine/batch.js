@@ -30,7 +30,10 @@ const movable = o => {
 // splitBig(root): every static mesh wider than ~2·minR (a place's ground sheet: the glade's 80k triangles, the Summit's
 // 72k) is cut into pieces by `size` m block of its triangles' middles, each piece with only the vertices it uses (no
 // more memory than the sheet); a piece behind you or past the fog is not drawn (2026-12-06, docs/3d/PERF_BUDGET.md)
-export function splitBig(root, size = 64, minR = 80, instSize = 192) {
+export function splitBig(root, size = 64, minR = 80, instSize = 192) { const it = splitBigSteps(root, size, minR, instSize); let r; while (!(r = it.next()).done); return r.value; }
+// The same, yielding every few ms (2026-12-10: a town's spread trees and ground sheet were cut in one go)
+export function* splitBigSteps(root, size = 64, minR = 80, instSize = 192) {
+    let ty = performance.now(); const over = () => { if (performance.now() - ty < 4) return false; ty = performance.now(); return true; };
     root.updateMatrixWorld(true);
     const big = [];
     root.traverse(o => {
@@ -45,6 +48,7 @@ export function splitBig(root, size = 64, minR = 80, instSize = 192) {
     root.traverse(o => { if (o.isInstancedMesh && !o.userData.blocked && (o.count > 64 || o.userData.small) && !o.children.length && !movable(o)) spread.push(o); });   /* (blocked: already a block — a place split in its own frame is not split again in the world frame, where its blocks no longer line up: 0.61, the East Road cut in four, ~2x the draw calls) */
     const im4 = new THREE.Matrix4(), ip = new THREE.Vector3(), ic = new THREE.Color();
     for (const o of spread) {
+        if (over()) yield 'split';
         const by = new Map();
         for (let i = 0; i < o.count; i++) {
             o.getMatrixAt(i, im4); ip.setFromMatrixPosition(im4).applyMatrix4(o.matrixWorld);
@@ -65,6 +69,7 @@ export function splitBig(root, size = 64, minR = 80, instSize = 192) {
     }
     const v = new THREE.Vector3();
     for (const o of big) {
+        if (over()) yield 'split';
         const g = o.geometry, pos = g.attributes.position, n = g.index ? g.index.count : pos.count, idx = i => g.index ? g.index.getX(i) : i;
         const parts = new Map();
         for (let i = 0; i < n; i += 3) {
@@ -75,6 +80,7 @@ export function splitBig(root, size = 64, minR = 80, instSize = 192) {
         }
         if (parts.size < 2) continue;
         for (const l of parts.values()) {
+            if (over()) yield 'split';
             // each piece its own compact vertices (only those it uses: the pieces together weigh what the sheet did)
             const pg = new THREE.BufferGeometry(), remap = new Map(), order = [];
             const li = l.map(i => { let j = remap.get(i); if (j === undefined) { j = order.length; remap.set(i, j); order.push(i); } return j; });
@@ -100,8 +106,8 @@ const BLOCK = 128;
 export function bakeStatic(root) { const it = bakeStaticSteps(root); let r; while (!(r = it.next()).done); return r.value; }
 // The same, yielding every few ms (engine/region.js: a place built as you come near; ~0.18 s in one go — 2026-12-10)
 export function* bakeStaticSteps(root) {
+    yield* splitBigSteps(root);
     let ty = performance.now();
-    splitBig(root);
     root.updateMatrixWorld(true);
     const buckets = new Map();
     root.traverse(o => {

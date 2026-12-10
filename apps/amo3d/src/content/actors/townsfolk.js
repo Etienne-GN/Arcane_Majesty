@@ -119,11 +119,17 @@ export function createTownsfolk({ scene, W, H, resolve = null, mapId = 'thaloria
     }
 
     const tmp = new THREE.Vector3();
+    let off = 0;   /* (where the next frame's update starts, when the last one ran out of time) */
     return {
         people,
         update(dt, ctx) {
             const minutes = ctx.minutes ?? 600, P = ctx.player.pos;
-            for (const p of people) {
+            /* (2026-12-10: ~3 ms a frame at most — when the hour turns, a town's people all ask for new routes at once, ~25 ms
+               in one frame; whoever is not reached waits a frame, and the next frame starts from them) */
+            const t0 = performance.now(), n = people.length;
+            for (let i = 0; i < n; i++) {
+                if (i > 0 && performance.now() - t0 > 3) { off = (off + i) % n; break; }
+                const p = people[(off + i) % n];
                 const w = SCH.whereAt(p.r, minutes, town);
                 const out = !w || w.mapId !== mapId || !w.visible;
                 if (out) {

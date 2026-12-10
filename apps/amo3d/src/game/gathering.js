@@ -61,17 +61,24 @@ export function createGathering({ stats, hud, onGather, onWork = null }) {
     let nodes = [], scene = null, nearest = null;
     const rng = Math.random;
 
+    // 2026-12-10: called again each time an open-world place is built — it rebuilt every node of the world (~21 ms a
+    // place); now the nodes of spots already placed stay, only the new spots get one
+    let bySpot = new Map();
     function setMap(map) {
-        for (const n of nodes) n.mesh.parent?.remove(n.mesh);
-        nodes = [];
+        const spots = map.gatherSpots ?? [], keep = new Set(spots), next = new Map();
+        if (map.scene !== scene) { for (const n of nodes) n.mesh.parent?.remove(n.mesh); nodes = []; bySpot = new Map(); }
+        else for (const [sp, n] of bySpot) if (!keep.has(sp)) n.mesh.parent?.remove(n.mesh); else next.set(sp, n);
+        nodes = [...next.values()]; bySpot = next;
         scene = map.scene;
-        for (const spot of map.gatherSpots ?? []) {
+        for (const spot of spots) {
+            if (bySpot.has(spot)) continue;
             const mesh = buildNode(spot.type, rng);
             const y = map.groundAt(spot.x, spot.z, 1e3), wl = map.waterAt?.(spot.x, spot.z) ?? map.waterLevel ?? -1.2;
             mesh.position.set(spot.x, spot.type === 'shallows' ? Math.max(y, wl) : spot.type === 'fishing' ? wl : y, spot.z);
             mesh.rotation.y = rng() * 6.28;
             scene.add(mesh);
-            nodes.push({ def: { type: spot.type, ...(spot.yields ? { yields: spot.yields } : {}) }, mesh, pos: mesh.position, readyAt: 0 });
+            const node = { def: { type: spot.type, ...(spot.yields ? { yields: spot.yields } : {}) }, mesh, pos: mesh.position, readyAt: 0 };
+            nodes.push(node); bySpot.set(spot, node);
         }
     }
 
