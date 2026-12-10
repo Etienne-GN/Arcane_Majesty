@@ -31,7 +31,7 @@ import { buildRegion, buildRegionSteps, regionHeight, buildArch } from '../../en
 import { settings } from '../../engine/settings.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { thaloriaLand, thaloriaColor, gorgeSteep, GORGE_PTS, CITADEL as CIT, CITADEL_ROAD, bluffForce, bluffLand, BLUFF } from './thaloriaGorge.js';
+import { thaloriaLand, thaloriaColor, gorgeSteep, GORGE_PTS, CITADEL as CIT, CITADEL_ROAD, bluffForce, bluffLand, BLUFF, onCliffs } from './thaloriaGorge.js';
 import { summitLand, summitColor, nearTrail, setNaturalLand, TRAIL_HALF, PASS as SUMMIT_PASS } from './summit.js';
 import { shapeLands, landColor, riverProfiles, carveRivers, nearestRiver, VILLAGE, VILLAGE_ROAD, HIGHLANDS } from './landforms.js';
 // A region joins the open world without the square wall of hills that hid its old map's edge (its terrain.rim).
@@ -1083,6 +1083,31 @@ export function createEldoriaWorld({ quality } = {}) {
       const upd = world.update; world.update = (t2, dt, ctx) => { upd(t2, dt, ctx); for (const m of mats) m.uniforms.uT.value = t2; for (const q of mists) q.m.scale.y = q.base * (1 + 0.12 * Math.sin(t2 * 1.7 + q.ph)); };
       // the rivers are water: wading in them, as in the sea's shallows
       const baseWade = world.wading; world.wading = (x, z) => baseWade(x, z) || (() => { const r = nearestRiver(P, x, z, 20); return !!r && r.d < r.w && r.s > WATER; })();
+    }
+    // ---------- the cliffs' growth (the cover): small pines and red-leaved shrubs clinging to the ledges of the Citadel's
+    // headland, the bluff across the river and the canyon's walls — where the land's own trees can't stand (gorgeSteep) ----------
+    { const pines = [], shrubs = []; let sd = 9173;
+      const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, low = quality?.name === 'low', MAX = low ? 280 : 560;
+      const inPlace = (x, z) => stamps.some(st => !st.overlay && x > st.X0 && x < st.X1 && z > st.Z0 && z < st.Z1 && edgeDist(st, x, z) < 1);
+      for (let i = 0; i < 20000 && pines.length + shrubs.length < MAX; i++) {
+          const x = 1040 + rnd() * 500, z = -1900 + rnd() * 480;
+          if (!onCliffs(x, z)) continue;
+          const h = heightAt(x, z); if (h < WATER + 1.4) continue;
+          const sl = Math.hypot(heightAt(x + 1.5, z) - h, heightAt(x, z + 1.5) - h) / 1.5;
+          if (sl < 0.55 || (sl > 2.4 && rnd() < 0.5) || sl > 5 || roadDist(x, z) < 6 || inPlace(x, z)) continue;   // ledges and steep faces, a few clinging to the walls; off the roads, out of the places
+          if (fbm(x * 0.04 + 5, z * 0.04 - 2, 2) < 0.42) continue;   // in clumps
+          (rnd() < (sl > 2.4 ? 0.15 : 0.45) ? pines : shrubs).push({ x, z, h: h - (sl > 1.5 ? 0.9 : 0), s: 0.6 + rnd() * 0.7, r: rnd() * 6.28, t: rnd() });
+      }
+      const pineG = mergeGeometries([new THREE.CylinderGeometry(0.12, 0.16, 1.2, 5).translate(0, 0.6, 0), new THREE.ConeGeometry(1.1, 2.6, 6).translate(0, 2.2, 0), new THREE.ConeGeometry(0.8, 2.0, 6).translate(0, 3.4, 0)].map(g => g.toNonIndexed()), false);
+      const shrubG = new THREE.IcosahedronGeometry(1, 0).scale(1.3, 0.8, 1.3).translate(0, 0.45, 0);
+      const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), sc = new THREE.Vector3(), c = new THREE.Color(), g1 = new THREE.Group();
+      for (const [list, geo, colour] of [[pines, pineG, t => c.setHSL(0.33, 0.38, 0.16 + t * 0.07)], [shrubs, shrubG, t => c.set(t < 0.5 ? '#a8432a' : t < 0.8 ? '#c0622e' : '#6e7a34')]]) {
+          if (!list.length) continue;
+          const im = new THREE.InstancedMesh(geo, flat(0xffffff), list.length);
+          list.forEach((o, i) => { q.setFromAxisAngle(Y, o.r); m4.compose(v.set(o.x, o.h - 0.3, o.z), q, sc.setScalar(o.s)); im.setMatrixAt(i, m4); im.setColorAt(i, colour(o.t)); });
+          im.castShadow = list === pines && !low; im.receiveShadow = true; g1.add(im);
+      }
+      world.scene.add(g1);
     }
     // ---------- the Lower Town's river port (Plan B, the cover's ship): a stone quay along its shore, three wooden piers
     // into the river, boats moored at them, a sailing ship riding at anchor below the Citadel ----------

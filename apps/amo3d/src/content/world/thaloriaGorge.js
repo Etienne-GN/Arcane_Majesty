@@ -142,4 +142,5 @@ export function thaloriaColor(x, z, h, slope, col) {
     if (inGorge && h < 30) { col.set(fbm(x * 0.08, z * 0.08, 2) > 0.5 ? '#5e7440' : '#6a7848'); return true; }   // the ledges: grass and moss
     return false;
 }
+export const onCliffs = (x, z) => { if (Math.abs(x - CITY.x) > 700 || z < CITY.z - 460 || z > CITY.z + 520) return false; const n = nearest(x, z); return !!(n && n.d < halfWidth(n.s) + 10 && depthK(n.s) > 0.2) || (NEAR(x, z) && headEdge(x, z) < 40) || bluffEdge(x, z) < 40; };   // (where the cliff growth clings: eldoria.js)
 export const gorgeSteep = (x, z, hAt) => { if (Math.abs(x - CITY.x) > 700 || z < CITY.z - 460 || z > CITY.z + 520) return false; const n = nearest(x, z); if (!(n && n.d < halfWidth(n.s) + 10) && !(NEAR(x, z) && headEdge(x, z) < 40)) return false; const h = hAt(x, z); return Math.hypot(hAt(x + 2, z) - h, hAt(x, z + 2) - h) / 2 > 0.75; };   // (no trees on the cliffs)

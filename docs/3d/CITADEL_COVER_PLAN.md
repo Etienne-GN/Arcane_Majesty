@@ -75,6 +75,10 @@ floor for streams, foam instead of mist puffs, a ribbon always reaching the wate
   cover's camera bluff across the river (`BLUFF`, ~58 m: green and wooded on top, under the tree line; sandstone faces
   sheer to the river; set over the hill that was there, after the lands — `bluffLand`); the river's bend round it rounded.
   The cover view: from the bluff top (~1395,−1528) toward the Citadel.
-- Open: a ~5 m step where the Citadel road leaves the West Gate (road 8, 61% over 2 m); trees on the cliffs (pines, red
-  shrubs); perf at q=low; the DB positions of the Citadel and the Lower Town (canon check first); S5 (water map, crisp
-  road ribbons).
+- **Cliff growth**: small pines and red-leaved shrubs on the ledges and faces of the headland, the bluff and the canyon
+  (eldoria.js, after the port; `onCliffs` in thaloriaGorge.js; 560 instances, 280 on low, two draw calls).
+- **Paused 2026-12-10** (the user: enough on the Citadel's surroundings for now). Where to pick up:
+  1. a ~5 m step where the Citadel road leaves the West Gate (road 8, 61% over 2 m at 1192,−1866);
+  2. road 7 dips 34% into the river's west reach (−1050,−680): a ford or a bridge;
+  3. the DB positions of the Citadel and the Lower Town (canon check first);
+  4. S5: the world water map, crisp road ribbons (the user hates the blurry roads).
