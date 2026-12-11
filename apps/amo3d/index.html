@@ -22,8 +22,9 @@
         #boot img { width: min(52vh, 70vw); opacity: .9; animation: bootGlow 2.4s ease-in-out infinite; filter: drop-shadow(0 0 18px #c9a2ff55); }
         @keyframes bootGlow { 50% { opacity: .55; filter: drop-shadow(0 0 32px #c9a2ffaa); } }
         body.booted #boot { opacity: 0; pointer-events: none; }
-        #intro { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 300; object-fit: cover; background: #07060b; transition: opacity .9s ease; }
-        #intro.done { opacity: 0; pointer-events: none; }
+        #intro { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 300; object-fit: cover; background: transparent; opacity: 0; pointer-events: none; transition: opacity .9s ease; }
+        #intro.playing { opacity: 1; pointer-events: auto; background: #07060b; transition: opacity .25s ease; }   /* (unseen till it really plays: Android's WebView shows a grey play icon before — the loading logo shows meanwhile) */
+        #intro.done, #intro.playing.done { opacity: 0; pointer-events: none; transition: opacity .9s ease; }
         #intro.hold { animation: introGlow 2.4s ease-in-out infinite; }
         @keyframes introGlow { 50% { filter: brightness(1.45) saturate(1.15); } }
         #status { left: 18px; bottom: 18px; width: 260px; }
@@ -62,7 +63,7 @@
 <body>
     <div id="boot"><img src="./media/title_sigil.webp" alt="" draggable="false" /></div>
     <!-- The opening sequence (tools/intro: rendered once): plays while the game loads; a tap skips it. Then the title, or the loading logo -->
-    <video id="intro" src="./media/intro.mp4" muted playsinline preload="auto"></video>
+    <video id="intro" src="./media/intro.mp4" muted playsinline preload="auto" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
     <script>
         (() => {   /* the video, then its last frame held, the logo glowing, till the title is drawn smoothly (game/title.js calls __introRelease) */
             const v = document.getElementById('intro'), q = location.search;
@@ -71,6 +72,7 @@
             if (/[?&](play|new)=1|[?&]nointro/.test(q)) { window.__introDone = true; v.remove(); return; }
             const end = () => { if (ended) return; ended = true; if (released) finish(); else v.classList.add('hold'); };
             window.__introRelease = () => { released = true; if (ended) finish(); };
+            v.addEventListener('playing', () => v.classList.add('playing'), { once: true });
             v.addEventListener('ended', end); v.addEventListener('error', finish);
             v.addEventListener('pointerdown', () => { if (!ended && v.duration) v.currentTime = Math.max(0, v.duration - 0.05); });   /* a tap: to the end */
             const p = v.play(); if (p) p.catch(finish);   /* (a WebView that will not play it: straight on) */
