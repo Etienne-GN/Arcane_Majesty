@@ -138,6 +138,23 @@ the frame makes**, not only draws.
 - Then check the land is unchanged: hash `map.heightAt` over the world with and without the change (`git stash push --
   <files>`), and count `blockedAt` / `camBlockedAt` hits over Thaloria.
 
+## What has been reviewed, and what is next (2026-12-10)
+
+Reviewed: draw calls and triangles (budgets, perf_survey); build stutters (stepped builds, shader warm-up); CPU per frame
+(animals, villagers, nav, ground lookups); lighting, partly (the glade's light leak and second shadow pass); memory and
+garbage (0.61.3).
+
+Next, in order (agreed with the user, starting 2026-12-11):
+1. **Profile on a real phone** — the user's Galaxy S8 (about half a Note 10+, 4 GB RAM, Android 9) over USB with
+   chrome://inspect: is the frame waiting on the CPU or the GPU? Every PC number so far is a guess for the phone.
+2. **Fill rate / overdraw** — see-through layers (water, mist, particles, fog) and the pixel ratio.
+3. **Shader cost per pixel** — the water and waterfall shaders, fog, how cheap "Simple" (lite) materials really are.
+4. **Lighting in full** — shadow cost on medium/high, lamps still lit in places left behind.
+5. **Unloading far places** — memory is flat today but grows with each new place visited; first check a rebuilt place
+   keeps its opened chests, kills and story scenes.
+6. Small: startup (Thaloria, the open world, the East Road, the Sanctuary built at start), the map/HUD updated every
+   frame (mapview markers), a 30 fps cap option (cooler phone).
+
 ## Results
 (the latest whole-world survey; update after each release)
 
