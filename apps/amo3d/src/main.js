@@ -1,6 +1,7 @@
 // Arcane Majesty 3D — boot. Wires the engine (renderer, input, camera, maps, loop), the game
 // (an amo character sheet, the player controller, spells, HUD, saving) and the content (maps).
 import { drapeAll } from './engine/drape.js';
+import { installMatte } from './engine/matte.js';
 import * as THREE from 'three';
 import { spells as spellsAll, mastery as masteryRules, abilityData } from '@rules';
 import { gameClock as clockRules, weather as weatherRules, eastRoadMap, thaloriaMap } from '@rules';
@@ -195,6 +196,7 @@ const SHOW_TITLE = params.get('play') !== '1' && params.get('new') !== '1';
 
 // ---------- engine ----------
 const quality = pickQuality();
+if (!/[?&]nomatte/.test(location.search)) installMatte();   /* (matte standard materials drawn as Lambert: engine/matte.js; ?nomatte to compare) */
 const { renderer, camera } = createRenderer(quality);
 const cam = createOrbitCamera(camera);
 const input = createInput({ canvas: renderer.domElement, cam });

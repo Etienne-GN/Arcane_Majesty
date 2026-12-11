@@ -22,8 +22,12 @@ export function createLightPool(scene, K = 4) {
     const adopt = o => { if (o.userData.pooled || o.userData.pooledSource) return; o.userData.pooledSource = true; o.userData.wasVisible = o.visible; o.visible = false; sources.push(o); };
     scene.userData.lightPool = true;
     const prevBR = scene.onBeforeRender;
-    scene.onBeforeRender = (...a) => {   // (before three counts the scene's lights)
+    const adoptPending = () => {
         if (pendingLights.length) for (let i = pendingLights.length - 1; i >= 0; i--) { const o = pendingLights[i], root = rootOf(o); if (root === scene) { adopt(o); pendingLights.splice(i, 1); } else if (!root.isScene || !root.userData.lightPool) pendingLights.splice(i, 1); }   /* (not in a scene yet: found again when its group is added) */
+    };
+    scene.userData.adoptLights = adoptPending;   /* (the warm-up compiles too: engine/renderer.js) */
+    scene.onBeforeRender = (...a) => {   // (before three counts the scene's lights)
+        adoptPending();
         prevBR?.apply(scene, a);
     };
     for (let i = 0; i < K; i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 2); l.userData.pooled = true; l.userData.dynamic = true; scene.add(l); pool.push({ l, src: null }); }

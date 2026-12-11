@@ -9,6 +9,17 @@ export function createRenderer(quality) {
     const fit = () => { const r = Math.min(devicePixelRatio, quality.pixelRatio), k = Math.min(1, Math.sqrt(CAP / (innerWidth * innerHeight * r * r))); renderer.setPixelRatio(r * k); renderer.setSize(innerWidth, innerHeight); };
     fit();
     renderer.debug.checkShaderErrors = /[?&]shaderdebug/.test(location.search);   // (its check after each compile is a synchronous wait on the driver: it stalls the frame and spoils parallel compiling — 2026-12-10; ?shaderdebug to see errors)
+    // (2026-12-10) a warm-up compile counts the scene's lights itself, without the light pool (engine/lightPool.js): it saw every
+    // lamp (20 in the open world) where the frames draw 3 or 4 — every warm-up built shaders no frame used, and the first frames
+    // compiled them all again. Compiling a pooled scene hides its lamps as the pool does
+    const compile = renderer.compile.bind(renderer);
+    renderer.compile = (scene, cam, target = null) => {
+        const into = target ?? scene;
+        if (!into?.userData?.lightPool) return compile(scene, cam, target);
+        const hid = [], hide = o => { if (o.isPointLight && o.visible && !o.userData.pooled) { o.visible = false; hid.push(o); } };
+        into.userData.adoptLights?.(); if (target) scene.traverse(hide);   /* (the scene's own lamps: taken into the pool now; a piece not in it yet: hidden while it compiles) */
+        try { return compile(scene, cam, target); } finally { for (const o of hid) o.visible = true; }
+    };
     renderer.localClippingEnabled = true;   // the open world clips a stamped place's ground to its footprint
     renderer.shadowMap.enabled = quality.shadows;
     renderer.shadowMap.type = THREE.PCFShadowMap;
