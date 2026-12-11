@@ -2,10 +2,16 @@
 // `advance(seconds)` runs the same tick in fixed 1/30 s steps without drawing — for headless
 // tests, where software rendering is far too slow to play in real time.
 import * as THREE from 'three';
+import { settings } from './settings.js';
 
 export function startLoop({ renderer, tick, render }) {
     const timer = new THREE.Timer();
+    let lastDrawn = -1e9;
     renderer.setAnimationLoop(now => {
+        // the 30 fps cap (Options › Graphics): a frame skipped whole — no tick, no draw — till 1/30 s has passed (a little
+        // early is fine: the display's frames are ~16.7 ms apart, this keeps every second one; every fourth at 120 Hz)
+        if (settings.fpsCap > 0 && now - lastDrawn < 1000 / settings.fpsCap - 4) return;
+        lastDrawn = now;
         timer.update(now);
         const H = globalThis.__hitch;
         if (!H?.on) { tick(Math.max(0, Math.min(timer.getDelta(), 0.05))); render(); return; }   // the first delta can be negative

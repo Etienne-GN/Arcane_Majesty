@@ -87,6 +87,9 @@ export function createOptions({ quality, onQuality, onApply, onFps, onOnline, on
             p.append(seg('Lamps lit at once', [[4, '4'], [6, '6'], [8, '8'], [12, '12']], cur('lights'), v => tweak({ lights: v })));
             p.append(seg('Materials', [[true, 'Simple'], [false, 'Detailed']], !!cur('lite'), v => tweak({ lite: v })));
             p.append(seg('Smooth edges', [[false, 'Off'], [true, 'On']], !!cur('antialias'), v => tweak({ antialias: v })));
+            p.append(el('h3', null, 'Frame rate'));
+            p.append(seg('Frame rate', [[0, 'As fast as it can'], [30, '30 fps']], settings.fpsCap === 30 ? 30 : 0, v => setSetting('fpsCap', v)));
+            p.append(el('div', 'note', '30 fps: steadier on a slower phone, and cooler, and the battery lasts longer. Applies at once.'));
             p.append(el('h3', null, 'Effects'));
             p.append(seg('Particles in the air', [[0.3, 'Few'], [0.6, 'Some'], [1, 'Many']], cur('particles') <= 0.4 ? 0.3 : cur('particles') <= 0.85 ? 0.6 : 1, v => tweak({ particles: v })));
             p.append(el('div', 'note', 'Rain, snow, ash, motes and embers.'));

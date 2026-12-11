@@ -95,7 +95,8 @@ export function createTitle({ camera, hasSave, quality, onStart, onNewGame, onQu
     document.body.append(root);
     document.body.classList.add('title-on');   // the game HUD waits until you play
     document.body.classList.add('booted'); setTimeout(() => document.getElementById('boot')?.remove(), 900);   // the loading logo fades out
-    requestAnimationFrame(() => root.classList.add('lit'));
+    if (document.getElementById('intro') && !window.__introDone) addEventListener('intro-done', () => root.classList.add('lit'), { once: true });   /* (the name rises as the opening sequence fades: index.html) */
+    else requestAnimationFrame(() => root.classList.add('lit'));
 
     const music = new Audio(titleTrack);
     onSettingChange(k => { if (k !== 'music') return; music.volume = (stage === 'flying' || !active ? PLAY_VOLUME : VOLUME) * settings.music; });

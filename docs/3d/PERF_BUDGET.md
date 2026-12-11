@@ -165,9 +165,10 @@ blocks): launch → land ready 84 s → 57 s (land baked) → 36 s (+ trees, wat
    rounded to the mm in every build). DEV recomputes and warns when stale; the bake (npm run bake-land) rewrites it
 3. [ ] fewer distinct shaders (82 programs in the Labyrinth trip) and all compiled during loading
 4. [ ] pixel load (water, mist, particles, fog layers) measured and cut
-5. [ ] a 30 fps cap option
+5. [x] a 30 fps cap option (Options › Graphics › Frame rate; settings.fpsCap, engine/loop.js skips whole frames)
 6. [ ] far places unloaded (check chests, kills, story survive a rebuild)
-7. [ ] the opening sequence (project memory: logo fly-by video hiding the load)
+7. [x] the opening sequence: media/intro.mp4 (6.6 s, rendered by tools/intro/render.mjs from tools/intro/intro.js), played by
+   index.html before the game's code loads; a tap skips; it fades onto the title's logo (or the loading logo)
 Then the S8 again (debuggable APK: npm run android, adb install; attach: HL_ATTACH, tools/headless.mjs).
 
 ## Results
