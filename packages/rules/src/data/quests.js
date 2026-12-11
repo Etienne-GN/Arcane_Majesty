@@ -26,7 +26,7 @@ export const QUESTS = {
             { id: 'cook_venison', type: 'cook', target: 'roasted_venison', label: 'Cook Roasted Venison', required: 1 },
             { id: 'cook_rabbit',  type: 'cook', target: 'roasted_rabbit',  label: 'Cook Roasted Rabbit',  required: 1 },
         ],
-        reward: { glint: 50, xp: 70, items: ['roasted_boar', 'hearty_stew', 'recipe_grand_feast'] },
+        reward: { gold: 50, xp: 70, items: ['roasted_boar', 'hearty_stew', 'recipe_grand_feast'] },
     },
 
     // ── The Hermit's requests (Phase 4: giver, turn-in, flags, hand-ins) ────
@@ -73,7 +73,7 @@ export const QUESTS = {
             // limitation, not fixed here.
             { id: 'defeat_malphas', type: 'kill', target: 'void_general', label: 'Force Malphas to retreat', required: 1 },
         ],
-        reward: { glint: 200, xp: 400, items: [] },
+        reward: { gold: 200, xp: 400, items: [] },
     },
 
 
@@ -92,7 +92,7 @@ export const QUESTS = {
             { id: 'first_node',   type: 'attune', target: 'gate_east_road', label: 'Attune to the Rift-Gate node on the East Road', required: 1 },
             { id: 'meet_oren',    type: 'talk',   target: 'oren',           label: "Meet the traveler at the shepherd's lean-to", required: 1 },
         ],
-        reward: { glint: 60, xp: 250, items: ['iron_spell_blade'] },
+        reward: { gold: 60, xp: 250, items: ['iron_spell_blade'] },
     },
 
     side_traders_rumor: {
@@ -130,7 +130,7 @@ export const QUESTS = {
             { id: 'read_strata_wall', type: 'read_signs', target: 'ch1_strata', label: 'Examine the strata cores on your desk (the study, top of the tower)', required: 1 },
             { id: 'read_letter', type: 'read_signs', target: 'ch1_letter', label: 'Read the letter from Silverrun', required: 1 },
         ],
-        reward: { glint: 0, xp: 30, items: [] },
+        reward: { xp: 30, items: [] },
     },
 
     // ── Campaign spine scaffolding ──────────────────────────────────────────
@@ -149,7 +149,7 @@ export const QUESTS = {
         steps: [
             { id: 'talk_stub', type: 'talk', target: 'stub_ch02_dreamweavers_call', label: 'Speak with the placeholder', required: 1 },
         ],
-        reward: { glint: 0, xp: 10, items: [] },
+        reward: { xp: 10, items: [] },
     },
 
     stub_ch05_sylvan_sanctuary: {
@@ -160,7 +160,7 @@ export const QUESTS = {
         steps: [
             { id: 'talk_stub', type: 'talk', target: 'stub_ch05_sylvan_sanctuary', label: 'Speak with the placeholder', required: 1 },
         ],
-        reward: { glint: 0, xp: 10, items: [] },
+        reward: { xp: 10, items: [] },
     },
 
     stub_ch06_treacherys_bite: {
@@ -171,7 +171,7 @@ export const QUESTS = {
         steps: [
             { id: 'talk_stub', type: 'talk', target: 'stub_ch06_treacherys_bite', label: 'Speak with the placeholder', required: 1 },
         ],
-        reward: { glint: 0, xp: 10, items: [] },
+        reward: { xp: 10, items: [] },
     },
 
     stub_ch07_the_solitary_path: {
@@ -182,7 +182,7 @@ export const QUESTS = {
         steps: [
             { id: 'talk_stub', type: 'talk', target: 'stub_ch07_the_solitary_path', label: 'Speak with the placeholder', required: 1 },
         ],
-        reward: { glint: 0, xp: 10, items: [] },
+        reward: { xp: 10, items: [] },
     },
 
     stub_ch08_infernos_trial: {
@@ -193,7 +193,7 @@ export const QUESTS = {
         steps: [
             { id: 'talk_stub', type: 'talk', target: 'stub_ch08_infernos_trial', label: 'Speak with the placeholder', required: 1 },
         ],
-        reward: { glint: 0, xp: 10, items: [] },
+        reward: { xp: 10, items: [] },
     },
 
     stub_ch09_eldorias_heartbeat: {
@@ -204,7 +204,7 @@ export const QUESTS = {
         steps: [
             { id: 'talk_stub', type: 'talk', target: 'stub_ch09_eldorias_heartbeat', label: 'Speak with the placeholder', required: 1 },
         ],
-        reward: { glint: 0, xp: 10, items: [] },
+        reward: { xp: 10, items: [] },
     },
 
     stub_ch10_heart_of_war: {
@@ -215,7 +215,7 @@ export const QUESTS = {
         steps: [
             { id: 'talk_stub', type: 'talk', target: 'stub_ch10_heart_of_war', label: 'Speak with the placeholder', required: 1 },
         ],
-        reward: { glint: 0, xp: 10, items: [] },
+        reward: { xp: 10, items: [] },
     },
 
     stub_ch11_the_weight_of_eternity: {
@@ -226,7 +226,7 @@ export const QUESTS = {
         steps: [
             { id: 'talk_stub', type: 'talk', target: 'stub_ch11_the_weight_of_eternity', label: 'Speak with the placeholder', required: 1 },
         ],
-        reward: { glint: 0, xp: 10, items: [] },
+        reward: { xp: 10, items: [] },
     },
 
     stub_ch12_dawns_embrace: {
@@ -237,7 +237,7 @@ export const QUESTS = {
         steps: [
             { id: 'talk_stub', type: 'talk', target: 'stub_ch12_dawns_embrace', label: 'Speak with the placeholder', required: 1 },
         ],
-        reward: { glint: 0, xp: 10, items: [] },
+        reward: { xp: 10, items: [] },
     },
 
     // ── The starters and the bands (docs/3d/WORLD_PLAN.md) ──────────────────────────────────────

@@ -151,7 +151,7 @@ Object.assign(itemRules.ITEMS, {
     eldrin_coat: { id: 'eldrin_coat', name: "Eldrin's Coat", description: 'A long red scholar\'s coat with a high collar and gold trim, over a dark vest. Worn at every desk and on every road.',
         color: 0xa3141f, icon: 'itm_mantua', stackable: false, slot: 'body', tier: 1, rarity: 'uncommon', keepsLook: true, stats: {}, buyPrice: 0, sellPrice: 0,
         onUse: st => st.equipItem('eldrin_coat') },
-    // The Wizard's Hat (3D only — the 2D game is archived): sold by the merchant for glint.
+    // The Wizard's Hat (3D only — the 2D game is archived): sold by the merchant.
     // The Drift-Codex (2026-12-06): the one way to learn Aether Drift (packages/rules spells.js) — given when Vorgos has set
     // his condition (the end of the long road, content/chapters.js), readable from level 45.
     drift_codex: { id: 'drift_codex', name: 'The Drift-Codex', description: 'A thin book of grey vellum that weighs nothing, its pages blank until you stop expecting words. Teaches Aether Drift: to become a drift of light and smoke and go where you look. Anything that hunts by the scent of magic will know where you land.',
@@ -185,7 +185,7 @@ Object.assign(itemRules.ITEMS, {
 }
 const HEROINE_OUTFITS = { seraphina: ['carnage_gown', 'carnage_skirt', 'carnage_crown', 'carnage_pauldrons', 'carnage_gauntlets', 'carnage_boots', 'carnage_cloak', 'carnage_blade'],
     anya: ['echo_corset', 'echo_skirt', 'echo_circlet', 'echo_gloves', 'echo_boots', 'echo_cloak', 'echo_wand'] };
-{ const i = itemRules.MERCHANT_CATALOG.findIndex(e => e.id === 'scholars_cowl'); itemRules.MERCHANT_CATALOG.splice(i + 1, 0, { id: 'wizards_hat', price: 140, currency: 'glint' }); }
+{ const i = itemRules.MERCHANT_CATALOG.findIndex(e => e.id === 'scholars_cowl'); itemRules.MERCHANT_CATALOG.splice(i + 1, 0, { id: 'wizards_hat', price: 140, currency: 'gold' }); }
 movementRules.MOVE.SPRINT_DRAIN_PER_S = 7;                              // amo: 20 → ~14 s of sprint instead of 5
 const SPELL_TUNING = { rangeMult: 3, speedMult: 1.6, radiusMult: 2 };   // 2D screen distances feel short in 3D
 
@@ -1099,7 +1099,7 @@ const loop = startLoop({ renderer, tick, render: () => { renderer.render(world.c
 
 // Handle for headless checks.
 window.__poc = {
-    player: player.state, stats, input, cam, quality, save, skills, playerApi: player, quests,
+    player: player.state, stats, input, cam, quality, save, skills, playerApi: player, quests, shop,
     advance: s => loop.advance(s), renderer, camera, tickOnly: dt => tick(dt), showWeapons: () => showWeapons(), coreOf, debugMagic,
     hurtPlayer: player.hurt,
     keys: input.keys,

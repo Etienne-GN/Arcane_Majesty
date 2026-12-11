@@ -40,12 +40,11 @@ export const ENEMY_FAMILIES = {
 };
 
 // Merchant catalog — T1-T2 weapons + consumables + tools + armor.
-// One currency per item (data/economy.js): gold for mundane goods, glint for
-// arcane ones. Price = the lower of the old glint / gold prices.
+// Prices in gold (glint, the old arcane coin, merged into gold in 0.63 — data/economy.js).
 export const MERCHANT_CATALOG = [
     { id: 'empty_bottle',          price: 4,   currency: 'gold' },
-    { id: 'health_potion',         price: 18,  currency: 'glint' },
-    { id: 'mana_potion',           price: 20,  currency: 'glint' },
+    { id: 'health_potion',         price: 18,  currency: 'gold' },
+    { id: 'mana_potion',           price: 20,  currency: 'gold' },
     { id: 'forest_herb',           price: 7,   currency: 'gold' },
     { id: 'iron_axe',              price: 32,  currency: 'gold' },
     { id: 'iron_pickaxe',          price: 36,  currency: 'gold' },
@@ -59,15 +58,15 @@ export const MERCHANT_CATALOG = [
     { id: 'expanded_haversack',    price: 90,  currency: 'gold' },
     { id: 'tent',                  price: 85,  currency: 'gold' },
     // T1 weapons
-    { id: 'novice_staff',          price: 80,  currency: 'glint' },
-    { id: 'weathered_sage_staff',  price: 65,  currency: 'glint' },
-    { id: 'iron_spell_blade',      price: 70,  currency: 'glint' },
-    { id: 'etched_shortsword',     price: 44,  currency: 'glint' },
-    { id: 'crude_dagger',          price: 38,  currency: 'glint' },
-    { id: 'shadow_shiv',           price: 55,  currency: 'glint' },
+    { id: 'novice_staff',          price: 80,  currency: 'gold' },
+    { id: 'weathered_sage_staff',  price: 65,  currency: 'gold' },
+    { id: 'iron_spell_blade',      price: 70,  currency: 'gold' },
+    { id: 'etched_shortsword',     price: 44,  currency: 'gold' },
+    { id: 'crude_dagger',          price: 38,  currency: 'gold' },
+    { id: 'shadow_shiv',           price: 55,  currency: 'gold' },
     { id: 'carved_shortbow',       price: 58,  currency: 'gold' },
     { id: 'hunters_shortbow',      price: 52,  currency: 'gold' },
-    { id: 'willow_wand',           price: 60,  currency: 'glint' },
+    { id: 'willow_wand',           price: 60,  currency: 'gold' },
     { id: 'ash_bo',                price: 55,  currency: 'gold' },
     { id: 'hunting_spear',         price: 70,  currency: 'gold' },
     { id: 'iron_mace',             price: 75,  currency: 'gold' },
@@ -80,19 +79,19 @@ export const MERCHANT_CATALOG = [
     { id: 'feather',               price: 4,   currency: 'gold', qty: 5 },
     { id: 'small_quiver',          price: 25,  currency: 'gold' },
     // T2 weapons
-    { id: 'adepts_spire',          price: 200, currency: 'glint' },
-    { id: 'mossy_branch_staff',    price: 175, currency: 'glint' },
+    { id: 'adepts_spire',          price: 200, currency: 'gold' },
+    { id: 'mossy_branch_staff',    price: 175, currency: 'gold' },
     { id: 'claymore',              price: 210, currency: 'gold' },
-    { id: 'spell_blade',           price: 180, currency: 'glint' },
-    { id: 'arcane_saber',          price: 165, currency: 'glint' },
-    { id: 'umbral_dagger',         price: 160, currency: 'glint' },
-    { id: 'phantom_blade',         price: 155, currency: 'glint' },
+    { id: 'spell_blade',           price: 180, currency: 'gold' },
+    { id: 'arcane_saber',          price: 165, currency: 'gold' },
+    { id: 'umbral_dagger',         price: 160, currency: 'gold' },
+    { id: 'phantom_blade',         price: 155, currency: 'gold' },
     { id: 'resonance_bow',         price: 200, currency: 'gold' },
     { id: 'forest_longbow',        price: 140, currency: 'gold' },
     // Recipe scrolls — shown once your craft rank of that kind reaches `requires.rank`
-    { id: 'recipe_hearty_stew',      price: 90,  currency: 'glint', requires: { kind: 'cooking', rank: 1 } },
-    { id: 'recipe_moonpetal_elixir', price: 120, currency: 'glint', requires: { kind: 'alchemy', rank: 2 } },
-    { id: 'recipe_anglers_platter',  price: 140, currency: 'glint', requires: { kind: 'cooking', rank: 2 } },
+    { id: 'recipe_hearty_stew',      price: 90,  currency: 'gold', requires: { kind: 'cooking', rank: 1 } },
+    { id: 'recipe_moonpetal_elixir', price: 120, currency: 'gold', requires: { kind: 'alchemy', rank: 2 } },
+    { id: 'recipe_anglers_platter',  price: 140, currency: 'gold', requires: { kind: 'cooking', rank: 2 } },
 ];
 
 // W5: a cartographer's stock (shop NPCs with `catalog: 'cartographer'`)

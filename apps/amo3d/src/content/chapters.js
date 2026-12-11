@@ -25,13 +25,13 @@ import { buildBalrog } from './models/balrog.js';
 // for walking in the dark, a crystal rod out of the fire, a heartwood bracer from the keepers' way, a sceptre from the
 // Ancient Door, and at the end the staff of a keeper.
 const REWARDS = {
-    main_treacherys_bite: { xp: 400, glint: 60, items: ['umbral_dagger'] },
-    main_solitary_path: { xp: 400, glint: 60, items: ['manual_shadow'] },
-    main_infernos_trial: { xp: 500, glint: 90, items: ['crystalline_rod'] },
-    main_eldorias_heartbeat: { xp: 500, glint: 90, items: ['heartwood_bracer'] },
-    main_heart_of_war: { xp: 700, glint: 140, items: ['arcane_sceptre'] },
-    main_weight_of_eternity: { xp: 500, glint: 100, items: ['void_pendant'] },
-    main_dawns_embrace: { xp: 900, glint: 250, items: ['staff_of_first_covenant'] },
+    main_treacherys_bite: { xp: 400, gold: 60, items: ['umbral_dagger'] },
+    main_solitary_path: { xp: 400, gold: 60, items: ['manual_shadow'] },
+    main_infernos_trial: { xp: 500, gold: 90, items: ['crystalline_rod'] },
+    main_eldorias_heartbeat: { xp: 500, gold: 90, items: ['heartwood_bracer'] },
+    main_heart_of_war: { xp: 700, gold: 140, items: ['arcane_sceptre'] },
+    main_weight_of_eternity: { xp: 500, gold: 100, items: ['void_pendant'] },
+    main_dawns_embrace: { xp: 900, gold: 250, items: ['staff_of_first_covenant'] },
 };
 const Q = (id, title, description, steps, next) => ({ id, title, type: 'main', description, steps: steps.map(([sid, label]) => ({ id: sid, type: 'talk', target: sid, label, required: 1 })), reward: REWARDS[id] ?? { xp: 400, items: [] }, next });
 export const CHAPTER_QUESTS = {

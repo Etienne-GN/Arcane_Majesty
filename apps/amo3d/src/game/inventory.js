@@ -28,7 +28,6 @@ const CSS = `
 #inv h2 { margin: 0; font-weight: normal; font-size: calc(26px * var(--ui, 1)); color: #f3d88b; letter-spacing: .06em; }
 #inv .chip { display: inline-flex; align-items: center; gap: 6px; font-size: calc(15px * var(--ui, 1)); padding: 3px 10px; border-radius: 12px; background: #0004; border: 1px solid #c8965a55; }
 #inv .coin { width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff2b0, #d8a030 60%, #8a5a10); }
-#inv .coin.glint { background: radial-gradient(circle at 35% 35%, #e0f8ff, #6ac8e8 60%, #2a6a8a); }
 #inv .fill { width: 70px; height: 6px; border-radius: 3px; background: #0006; overflow: hidden; } #inv .fill > div { height: 100%; background: linear-gradient(90deg, #8a6a2a, #f3d88b); }
 #inv .close { position: absolute; right: 10px; top: 8px; width: 40px; height: 40px; border-radius: 50%; border: 0; cursor: pointer; color: #f4d8b0; font: bold 16px Georgia, serif; z-index: 2;
   background: radial-gradient(circle at 40% 35%, #b8342a, #6a1410); box-shadow: 0 2px 6px #000a; }
@@ -90,7 +89,7 @@ export function createInventory({ stats, hud, onDrop, hotbar = null }) {
         const head = el('div', 'head');
         head.append(el('h2', null, 'Satchel'));
         const money = (cls, n, word) => { const c = el('span', 'chip'); c.append(el('span', `coin${cls}`), document.createTextNode(`${n} ${word}`)); return c; };
-        head.append(money('', stats.gold ?? 0, 'gold'), money(' glint', stats.glint ?? 0, 'glint'));
+        head.append(money('', stats.gold ?? 0, 'gold'));
         const cap = stats.getSatchelCapacity(), used = stats.inventory.length, room = el('span', 'chip'), fill = el('div', 'fill'), f = el('div');
         f.style.width = `${Math.min(100, (used / cap) * 100)}%`; fill.append(f); room.append(document.createTextNode(`${used} / ${cap} pockets`), fill); head.append(room);
         bag.append(head);
@@ -148,7 +147,7 @@ export function createInventory({ stats, hud, onDrop, hotbar = null }) {
         box.append(el('div', 'desc', def.description ?? ''));
         const st = Object.entries(def.stats ?? {}).filter(([, v]) => v);
         if (st.length) { const s = el('div', 'stats'); for (const [k, v] of st) s.append(el('span', 'stat', `${v > 0 ? '+' : ''}${v} ${STAT[k] ?? k}`)); box.append(s); }
-        if (def.sellPrice) box.append(el('div', 'worth', `A merchant would give ${def.sellPrice} ${def.currency ?? 'gold'} for it.`));
+        if (def.sellPrice) box.append(el('div', 'worth', `A merchant would give ${def.sellPrice} gold for it.`));
         const acts = el('div', 'acts'); box.append(acts);
         const act = (label, fn, ghost = false) => {
             const b = el('button', ghost ? 'ghost' : null, label);

@@ -63,8 +63,7 @@ export function rewardParts(r, { itemName = id => id, recipeName = id => id, spe
     if (!r) return [];
     const parts = [];
     if (r.xp)    parts.push(`${r.xp} XP`);
-    if (r.glint) parts.push(`${r.glint} Glint`);
-    if (r.gold)  parts.push(`${r.gold} Gold`);
+    if (r.gold || r.glint) parts.push(`${(r.gold ?? 0) + (r.glint ?? 0)} Gold`);
     for (const id of r.items ?? []) parts.push(itemName(id));
     if (r.recipe) parts.push(`Recipe: ${recipeName(r.recipe)}`);
     if (r.spell)  parts.push(`Spell: ${spellName(r.spell)}`);

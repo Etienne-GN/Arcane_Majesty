@@ -1,8 +1,8 @@
 import { sfx } from '../engine/sfx.js';
 // Shops — amo's ShopScene rules: a merchant's catalogue (items.js MERCHANT_CATALOG or CATALOGS[npc.catalog]),
 // filtered as amo does (unknown items, recipes already known, spells/manuals already learned, rank-gated
-// entries); prices in gold or glint (economy.itemCurrency), the map's currency bias (economy.shopPrice);
-// selling pays the item's own currency at its sellPrice, and the last ten sales can be bought back.
+// entries); prices in gold (glint merged into it, 0.63), the map's bias toward mundane or arcane goods (economy.shopPrice);
+// selling pays the item's sellPrice, and the last ten sales can be bought back.
 // Merchants sell only while working (amo: "Closed — come back in the morning").
 // The counter works like a real trade: tap wares, things in your satchel or the buy-back shelf to put them in the
 // basket (tap again for more, − / + on the ledger), read the totals and your purse after the trade, then confirm.
@@ -12,7 +12,7 @@ import { items as itemRules, economy as E, stations as St, weapons as weaponRule
 import { itemIconSVG, kindOf } from './itemIcons.js';
 
 const { ITEMS, MERCHANT_CATALOG, CATALOGS, alreadyLearned } = itemRules;
-const CUR = { gold: { name: 'gold', mark: '◉', color: '#d8a030' }, glint: { name: 'glint', mark: '✧', color: '#4a9ad8' } };
+const CUR = { gold: { name: 'gold', mark: '◉', color: '#d8a030' } };   /* one coin (glint merged into gold, 0.63) */
 
 import { priceK } from './outsider.js';
 export function createShop({ stats, hud, save }) {
@@ -27,7 +27,6 @@ export function createShop({ stats, hud, save }) {
 #shop h2 { margin: 0 6px 0 0; font-weight: normal; font-size: calc(20px * var(--ui, 1)); color: #f3d88b; }
 #shop .chip { display: inline-flex; align-items: center; gap: 5px; font: calc(13px * var(--ui, 1)) Georgia, serif; padding: 2px 8px; border-radius: 10px; background: #0004; border: 1px solid #c8965a44; }
 #shop .coin { width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff2b0, #d8a030 60%, #8a5a10); }
-#shop .coin.glint { background: radial-gradient(circle at 35% 35%, #e0f8ff, #6ac8e8 60%, #2a6a8a); }
 #shop .close { position: absolute; right: 8px; top: 6px; width: 34px; height: 34px; border-radius: 50%; border: 0; cursor: pointer; color: #f4d8b0; font: bold 14px Georgia, serif; z-index: 2;
   background: radial-gradient(circle at 40% 35%, #b8342a, #6a1410); box-shadow: 0 2px 6px #000a; }
 #shop .cols { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(240px, 280px); gap: 10px; min-height: 0; }
@@ -86,7 +85,7 @@ export function createShop({ stats, hud, save }) {
     const basket = { buy: new Map(), sell: new Map(), rebuy: new Set() };
     const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
     const svg = html => { const s = document.createElement('span'); s.innerHTML = html; return s.firstChild; };   // our own generated SVG only
-    const price = (amount, cur) => `${amount} ${CUR[cur].mark}`;
+    const price = amount => `${amount} ${CUR.gold.mark}`;
     const owned = id => stats.inventory.filter(i => i.id === id).reduce((n, i) => n + (i.qty ?? 1), 0);
 
     const catalog = () => {
@@ -100,12 +99,12 @@ export function createShop({ stats, hud, save }) {
 
     // ---- totals: what the trade costs and pays, per currency, and the purse after it ----
     function totals() {
-        const cost = { gold: 0, glint: 0 }, gain = { gold: 0, glint: 0 };
+        const cost = { gold: 0 }, gain = { gold: 0 };
         const cat = new Map(catalog().map(e => [entryKey(e), e]));
-        for (const [k, n] of basket.buy) { const e = cat.get(k); if (e) cost[e.currency] += buyPrice(e) * n; }
-        for (const i of basket.rebuy) { const s = buyback[i]; if (s) cost[s.currency] += s.price; }
-        for (const [id, n] of basket.sell) gain[E.itemCurrency(id)] += (ITEMS[id]?.sellPrice ?? 0) * n;
-        const after = { gold: (stats.gold ?? 0) + gain.gold - cost.gold, glint: (stats.glint ?? 0) + gain.glint - cost.glint };
+        for (const [k, n] of basket.buy) { const e = cat.get(k); if (e) cost.gold += buyPrice(e) * n; }
+        for (const i of basket.rebuy) { const s = buyback[i]; if (s) cost.gold += s.price; }
+        for (const [id, n] of basket.sell) gain.gold += (ITEMS[id]?.sellPrice ?? 0) * n;
+        const after = { gold: (stats.gold ?? 0) + gain.gold - cost.gold };
         // Room: new stacks the purchases need, against the room left after the sales.
         let need = 0;
         for (const [k, n] of basket.buy) { const e = cat.get(k); if (!e) continue; const def = ITEMS[e.id]; need += def?.stackable && owned(e.id) > 0 ? 0 : def?.stackable ? 1 : n * (e.qty ?? 1); }
@@ -118,11 +117,11 @@ export function createShop({ stats, hud, save }) {
     // ---- the trade ----
     function confirm() {
         const T = totals();
-        if (T.empty || T.after.gold < 0 || T.after.glint < 0) return;
+        if (T.empty || T.after.gold < 0) return;
         const cat = new Map(catalog().map(e => [entryKey(e), e])), bought = [], sold = [], failed = [];
         for (const [id, n] of basket.sell) {   // sales first: they pay for the rest and free room
             const def = ITEMS[id], k = Math.min(n, owned(id));
-            for (let i = 0; i < k; i++) { stats.removeItem(id, 1); stats[E.itemCurrency(id)] = (stats[E.itemCurrency(id)] ?? 0) + def.sellPrice; E.recordSale(buyback, { id, price: def.sellPrice, currency: E.itemCurrency(id) }); }
+            for (let i = 0; i < k; i++) { stats.removeItem(id, 1); stats.gold = (stats.gold ?? 0) + def.sellPrice; E.recordSale(buyback, { id, price: def.sellPrice, currency: 'gold' }); }
             if (k) sold.push(`${def.name}${k > 1 ? ` ×${k}` : ''}`);
         }
         for (const [key, n] of basket.buy) {
@@ -130,15 +129,15 @@ export function createShop({ stats, hud, save }) {
             const cost = buyPrice(e);
             let got = 0;
             for (let i = 0; i < n; i++) {
-                if ((stats[e.currency] ?? 0) < cost || !stats.addItem(e.id, e.qty ?? 1)) { failed.push(ITEMS[e.id].name); break; }
-                stats[e.currency] -= cost; got++;
+                if ((stats.gold ?? 0) < cost || !stats.addItem(e.id, e.qty ?? 1)) { failed.push(ITEMS[e.id].name); break; }
+                stats.gold -= cost; got++;
             }
             if (got) bought.push(`${ITEMS[e.id].name}${got * (e.qty ?? 1) > 1 ? ` ×${got * (e.qty ?? 1)}` : ''}`);
         }
         for (const i of [...basket.rebuy].sort((a, b) => b - a)) {   // from the end, so indexes stay true
             const s = buyback[i]; if (!s) continue;
-            if ((stats[s.currency] ?? 0) < s.price || !stats.addItem(s.id)) { failed.push(ITEMS[s.id]?.name ?? s.id); continue; }
-            stats[s.currency] -= s.price; buyback.splice(i, 1); bought.push(ITEMS[s.id]?.name ?? s.id);
+            if ((stats.gold ?? 0) < s.price || !stats.addItem(s.id)) { failed.push(ITEMS[s.id]?.name ?? s.id); continue; }
+            stats.gold -= s.price; buyback.splice(i, 1); bought.push(ITEMS[s.id]?.name ?? s.id);
         }
         basket.buy.clear(); basket.sell.clear(); basket.rebuy.clear();
         sfx.coin();
@@ -229,7 +228,7 @@ export function createShop({ stats, hud, save }) {
         const close = el('button', 'close', '✕'); close.title = 'Close'; close.onclick = () => toggle();
         const head = el('div', 'head');
         head.append(el('h2', null, title));
-        for (const c of ['gold', 'glint']) { const ch = el('span', 'chip'); ch.append(el('span', `coin${c === 'glint' ? ' glint' : ''}`), document.createTextNode(`${stats[c] ?? 0} ${c}`)); head.append(ch); }
+        { const ch = el('span', 'chip'); ch.append(el('span', 'coin'), document.createTextNode(`${stats.gold ?? 0} gold`)); head.append(ch); }
         C.append(head);
         const cols = el('div', 'cols'), wares = el('div', 'col'), bag = el('div', 'col'), side = el('div', 'col side');
         // The merchant's wares.
@@ -237,7 +236,7 @@ export function createShop({ stats, hud, save }) {
         const g1 = el('div', 'grid');
         for (const e of catalog()) {
             const def = ITEMS[e.id], cost = buyPrice(e), k = entryKey(e);
-            g1.append(tile(def, { key: k, priceText: price(cost, e.currency), count: e.qty ?? 1, inBasket: basket.buy.get(k), poor: (stats[e.currency] ?? 0) < cost,
+            g1.append(tile(def, { key: k, priceText: price(cost, e.currency), count: e.qty ?? 1, inBasket: basket.buy.get(k), poor: (stats.gold ?? 0) < cost,
                 info: { def, key: k, text: `Costs ${price(cost, e.currency)}${(e.qty ?? 1) > 1 ? ` for ${e.qty}` : ''}` },
                 onTap: () => { basket.buy.set(k, (basket.buy.get(k) ?? 0) + 1); done = ''; render(); } }));
         }
@@ -290,7 +289,7 @@ export function createShop({ stats, hud, save }) {
         if (T.empty && !done) L.append(el('div', 'none', 'The basket is empty.'));
         if (!T.empty) {
             const tot = el('div', 'tot');
-            for (const c of ['gold', 'glint']) {
+            for (const c of ['gold']) {
                 if (!T.cost[c] && !T.gain[c]) continue;
                 const net = T.gain[c] - T.cost[c], r = el('div', 'r');
                 r.append(el('span', null, `${c[0].toUpperCase() + c.slice(1)}${T.cost[c] ? ` −${T.cost[c]}` : ''}${T.gain[c] ? ` +${T.gain[c]}` : ''}`), el('span', null, `${net >= 0 ? '+' : '−'}${Math.abs(net)} ${CUR[c].mark}`));
@@ -298,13 +297,13 @@ export function createShop({ stats, hud, save }) {
                 tot.append(r, a);
             }
             L.append(tot);
-            const poorIn = ['gold', 'glint'].filter(c => T.after[c] < 0);
+            const poorIn = T.after.gold < 0 ? ['gold'] : [];
             if (poorIn.length) L.append(el('div', 'warn', `Not enough ${poorIn.join(' or ')} — sell something, or take something out.`));
             else if (T.need > T.room) L.append(el('div', 'warn', `Room for ${Math.max(0, T.room)} more in the satchel — some may not fit.`));
         }
         if (done) L.append(el('div', 'done', done));
         const acts = el('div', 'acts');
-        const go = el('button', 'go', 'Confirm the trade'); go.disabled = T.empty || T.after.gold < 0 || T.after.glint < 0; go.onclick = confirm;
+        const go = el('button', 'go', 'Confirm the trade'); go.disabled = T.empty || T.after.gold < 0; go.onclick = confirm;
         acts.append(go);
         if (!T.empty) { const clr = el('button', 'ghost', 'Empty'); clr.title = 'Empty the basket'; clr.onclick = () => { basket.buy.clear(); basket.sell.clear(); basket.rebuy.clear(); render(); }; acts.append(clr); }
         L.append(acts);

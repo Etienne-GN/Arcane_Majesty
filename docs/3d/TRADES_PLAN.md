@@ -20,6 +20,12 @@ uses, shop buy-low/sell-high loops, items with the unknown icon, ingredients wit
 
 Nothing gathered goes unused (every gathered thing is in some recipe), and every ingredient has a source.
 
+## One currency (2026-12-11)
+The user: "merge is fine and it's the way". Glint (the arcane coin) was game-only — not in the lore DB, not in the book —
+so it is merged into gold at 1:1: catalogues, quest and chapter rewards, bounties in gold; an older save's glint is added
+to its gold on load (SaveManager; tools/save_compat.mjs checks it); the shop and satchel show one coin. The arcane
+flavour stays as a bias: outskirt merchants sell arcane goods (economy.isArcane) 20% off, rural ones mundane goods.
+
 ## The plan
 
 1. **T1 — bugs and loops** — the feasts (done); the farm loop (no shop sells below what it buys back); arrows, sticks and

@@ -96,7 +96,6 @@ export class PlayerStats {
         this.health    = this.maxHealth;
         this.mana      = this.maxMana;
 
-        this.glint = 0;
         this.gold  = 50;
 
         // Points earned on level-up: skillPoints for skill tree, attributePoints for STR/INT/STA/AGI
@@ -926,7 +925,6 @@ export class PlayerStats {
         this.level = 1;
         this.xp = 0;
         this.xpToNextLevel = 100;
-        this.glint = 0;
         this.gold  = 50;          // a new game starts with the starting purse, not the last character's
         this.skillPoints = 0;
         this.attributePoints = 0;

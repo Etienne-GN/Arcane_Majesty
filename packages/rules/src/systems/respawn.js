@@ -35,11 +35,11 @@ export function setRespawnPoint(stats, mapId, x, y, label = null, layout = 1) {
     stats.respawnPoint = stampLayout({ mapId, x: Math.round(x), y: Math.round(y), label }, layout);
 }
 
-// Lose 10% of glint (rounded down); come back at half HP and full MP.
+// Lose 10% of gold (rounded down; it was glint before the merge, 0.63); come back at half HP and full MP.
 export function applyDeathPenalty(stats) {
-    const glint = Math.max(0, stats.glint ?? 0);
-    const glintLost = Math.floor(glint * 0.10);
-    stats.glint = glint - glintLost;
+    const gold = Math.max(0, stats.gold ?? 0);
+    const glintLost = Math.floor(gold * 0.10);   /* (the name kept for callers) */
+    stats.gold = gold - glintLost;
     stats.health = Math.max(1, Math.ceil(stats.maxHealth * 0.5));
     stats.mana = stats.maxMana;
     stats.manaExhausted = false;

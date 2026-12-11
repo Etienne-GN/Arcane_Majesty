@@ -74,7 +74,6 @@ export class SaveManager {
             maxHealth:     stats.maxHealth - (stats._tempMaxHp ?? 0),
             mana:          stats.mana,
             maxMana:       stats.maxMana,
-            glint:         stats.glint ?? 0,
             gold:          stats.gold  ?? 50,
             skillPoints:   stats.skillPoints,
             attributePoints: stats.attributePoints ?? 0,
@@ -147,8 +146,7 @@ export class SaveManager {
             stats.maxHealth       = d.maxHealth;
             stats.mana            = d.mana;
             stats.maxMana         = d.maxMana;
-            stats.glint           = d.glint ?? 0;
-            stats.gold            = d.gold  ?? 50;
+            stats.gold            = (d.gold ?? 50) + (d.glint ?? 0);   /* an older save's glint becomes gold (merged, 0.63) */
             stats.skillPoints     = d.skillPoints;
             stats.attributePoints = d.attributePoints ?? 0;
             stats.satchelTier     = d.satchelTier ?? 1;
