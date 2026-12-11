@@ -112,7 +112,7 @@ export const ARMOURER_CATALOG = [
     { id: 'chain_shirt', price: 110, currency: 'gold' },
     { id: 'knights_tabard', price: 140, currency: 'gold' },
     { id: 'plate_cuirass', price: 260, currency: 'gold' },
-    { id: 'silk_gown', price: 120, currency: 'gold' },
+    { id: 'silk_gown', price: 182, currency: 'gold' },
     { id: 'mail_coif', price: 55, currency: 'gold' },
     { id: 'great_helm', price: 150, currency: 'gold' },
     { id: 'feathered_cap', price: 30, currency: 'gold' },
@@ -131,45 +131,45 @@ export const ARMOURER_CATALOG = [
     { id: 'fur_mantle', price: 45, currency: 'gold' },
     { id: 'travelling_cloak', price: 35, currency: 'gold' },
     { id: 'backpack_item', price: 30, currency: 'gold' },
-    { id: 'smiths_apron', price: 38, currency: 'gold' },
-    { id: 'brigandine', price: 150, currency: 'gold' },
+    { id: 'smiths_apron', price: 76, currency: 'gold' },
+    { id: 'brigandine', price: 182, currency: 'gold' },
     { id: 'blackened_cuirass', price: 300, currency: 'gold' },
     { id: 'bronze_cuirass', price: 220, currency: 'gold' },
-    { id: 'steel_greaves', price: 130, currency: 'gold' },
-    { id: 'blackened_greaves', price: 170, currency: 'gold' },
-    { id: 'kettle_hat', price: 40, currency: 'gold' },
-    { id: 'bronze_helm', price: 85, currency: 'gold' },
-    { id: 'blackened_gauntlets', price: 140, currency: 'gold' },
-    { id: 'steel_tassets', price: 70, currency: 'gold' },
-    { id: 'steel_gorget', price: 60, currency: 'gold' },
+    { id: 'steel_greaves', price: 153, currency: 'gold' },
+    { id: 'blackened_greaves', price: 248, currency: 'gold' },
+    { id: 'kettle_hat', price: 71, currency: 'gold' },
+    { id: 'bronze_helm', price: 115, currency: 'gold' },
+    { id: 'blackened_gauntlets', price: 225, currency: 'gold' },
+    { id: 'steel_tassets', price: 107, currency: 'gold' },
+    { id: 'steel_gorget', price: 71, currency: 'gold' },
 ];
 // The tailor's stock (shops whose name says tailor/clothier): everyday clothes, hats, cloaks, belts and scarves
 export const TAILOR_CATALOG = [
     { id: 'wool_trousers', price: 15, currency: 'gold' },
     { id: 'travellers_skirt', price: 18, currency: 'gold' },
     { id: 'feathered_cap', price: 30, currency: 'gold' },
-    { id: 'silk_gown', price: 120, currency: 'gold' },
+    { id: 'silk_gown', price: 182, currency: 'gold' },
     { id: 'travelling_cloak', price: 35, currency: 'gold' },
     { id: 'linen_vest', price: 30, currency: 'gold' },
-    { id: 'work_apron', price: 12, currency: 'gold' },
+    { id: 'work_apron', price: 24, currency: 'gold' },
     { id: 'pale_vestment', price: 55, currency: 'gold' },
-    { id: 'wool_breeches', price: 20, currency: 'gold' },
+    { id: 'wool_breeches', price: 40, currency: 'gold' },
     { id: 'plaid_kilt', price: 22, currency: 'gold' },
-    { id: 'linen_veil', price: 26, currency: 'gold' },
+    { id: 'linen_veil', price: 36, currency: 'gold' },
     { id: 'wide_brim_hat', price: 18, currency: 'gold' },
-    { id: 'travellers_hood', price: 14, currency: 'gold' },
-    { id: 'fur_cloak', price: 60, currency: 'gold' },
+    { id: 'travellers_hood', price: 28, currency: 'gold' },
+    { id: 'fur_cloak', price: 120, currency: 'gold' },
     { id: 'short_cape', price: 40, currency: 'gold' },
     { id: 'quilted_sleeves', price: 12, currency: 'gold' },
-    { id: 'linen_shirt', price: 8, currency: 'gold' },
+    { id: 'linen_shirt', price: 16, currency: 'gold' },
     { id: 'peasant_shirt', price: 6, currency: 'gold' },
     { id: 'scholars_robe', price: 70, currency: 'gold' },
     { id: 'wool_tunic', price: 16, currency: 'gold' },
     { id: 'soft_shoes', price: 10, currency: 'gold' },
-    { id: 'rope_belt', price: 5, currency: 'gold' },
-    { id: 'belt_and_pouches', price: 28, currency: 'gold' },
-    { id: 'silk_sash', price: 20, currency: 'gold' },
-    { id: 'wool_scarf', price: 8, currency: 'gold' },
+    { id: 'rope_belt', price: 10, currency: 'gold' },
+    { id: 'belt_and_pouches', price: 56, currency: 'gold' },
+    { id: 'silk_sash', price: 40, currency: 'gold' },
+    { id: 'wool_scarf', price: 16, currency: 'gold' },
 ];
 // a farmstead's produce (2026-12-06: the farmer by the road — apps/amo3d content/world/wayside.js)
 export const FARM_CATALOG = [
@@ -233,7 +233,7 @@ export const ITEMS = {
         id: 'silk_gown', name: "Silk Gown", description: "A fitted gown to the ground with a gold neckline. Court wear, not road wear.",
         color: 0x6a2a5a, icon: 'itm_mantua', stackable: false, slot: 'body', tier: 2, rarity: 'uncommon',
         wear: 'gown', wearColors: { primary: '#6a2a5a' },   // 3D: the Forge part it puts on
-        stats: { intelligence: 2 }, buyPrice: 120, sellPrice: 40,
+        stats: { intelligence: 2 }, buyPrice: 120, sellPrice: 87,
         onUse: (stats) => stats.equipItem('silk_gown'),
     },
     mail_coif: {
@@ -375,14 +375,14 @@ export const ITEMS = {
         id: 'work_apron', name: "Work Apron", description: "Heavy canvas from the chest to the knee. It has seen ash, flour and worse.",
         color: 0xd8d0bc, icon: 'itm_leather_armor', stackable: false, slot: 'body', tier: 1, rarity: 'common',
         wear: 'apron', wearColors: { primary: '#d8d0bc', shirt: '#7a5a3a' },   // 3D: the Forge part it puts on
-        stats: { stamina: 1 }, buyPrice: 12, sellPrice: 4,
+        stats: { stamina: 1 }, buyPrice: 12, sellPrice: 11,
         onUse: (stats) => stats.equipItem('work_apron'),
     },
     smiths_apron: {
         id: 'smiths_apron', name: "Smith’s Apron", description: "Thick scarred leather. Sparks bounce off it.",
         color: 0x5a3a22, icon: 'itm_leather_armor', stackable: false, slot: 'body', tier: 1, rarity: 'common',
         wear: 'apron', wearColors: { primary: '#5a3a22', trim: '#2a1a10', shirt: '#4a4038' },   // 3D: the Forge part it puts on
-        stats: { stamina: 1, strength: 1 }, buyPrice: 38, sellPrice: 12,
+        stats: { stamina: 1, strength: 1 }, buyPrice: 38, sellPrice: 36,
         onUse: (stats) => stats.equipItem('smiths_apron'),
     },
     pale_vestment: {
@@ -396,35 +396,35 @@ export const ITEMS = {
         id: 'brigandine', name: "Brigandine", description: "A coat of small plates riveted inside red cloth. Lighter than plate, nearly as stubborn.",
         color: 0x6a1a1a, icon: 'itm_iron_armor', stackable: false, slot: 'body', tier: 2, rarity: 'uncommon',
         wear: 'brigandine', wearColors: { primary: '#6a1a1a', trim: '#d4a84a' },   // 3D: the Forge part it puts on
-        stats: { stamina: 2, agility: 1 }, buyPrice: 150, sellPrice: 50,
+        stats: { stamina: 2, agility: 1 }, buyPrice: 150, sellPrice: 87,
         onUse: (stats) => stats.equipItem('brigandine'),
     },
     blackened_cuirass: {
         id: 'blackened_cuirass', name: "Blackened Cuirass", description: "A breastplate darkened in the forge against rust and moonlight.",
         color: 0x2a2a30, icon: 'itm_iron_armor', stackable: false, slot: 'body', tier: 2, rarity: 'rare',
         wear: 'plate_cuirass', wearColors: { primary: '#2a2a30', steel: '#34343c', trim: '#8a7a5a' },   // 3D: the Forge part it puts on
-        stats: { stamina: 3 }, buyPrice: 300, sellPrice: 100,
+        stats: { stamina: 3 }, buyPrice: 300, sellPrice: 118,
         onUse: (stats) => stats.equipItem('blackened_cuirass'),
     },
     bronze_cuirass: {
         id: 'bronze_cuirass', name: "Bronze Cuirass", description: "An old-fashioned breastplate of bronze, polished warm.",
         color: 0xa0703a, icon: 'itm_iron_armor', stackable: false, slot: 'body', tier: 2, rarity: 'uncommon',
         wear: 'plate_cuirass', wearColors: { primary: '#a0703a', steel: '#b07a3a', trim: '#e8c878' },   // 3D: the Forge part it puts on
-        stats: { stamina: 2 }, buyPrice: 220, sellPrice: 73,
+        stats: { stamina: 2 }, buyPrice: 220, sellPrice: 98,
         onUse: (stats) => stats.equipItem('bronze_cuirass'),
     },
     gilded_cuirass: {
         id: 'gilded_cuirass', name: "Gilded Cuirass", description: "Steel chased with gold leaf. A captain’s, or someone who wants to be taken for one.",
         color: 0xd4b060, icon: 'itm_iron_armor', stackable: false, slot: 'body', tier: 3, rarity: 'rare',
         wear: 'plate_cuirass', wearColors: { primary: '#d4b060', steel: '#c8a858', trim: '#f0e0a0' },   // 3D: the Forge part it puts on
-        stats: { stamina: 3 }, buyPrice: 420, sellPrice: 140,
+        stats: { stamina: 3 }, buyPrice: 420, sellPrice: 203,
         onUse: (stats) => stats.equipItem('gilded_cuirass'),
     },
     wool_breeches: {
         id: 'wool_breeches', name: "Wool Breeches", description: "Buckled under the knee over pale hose.",
         color: 0x4a3a2a, icon: 'itm_leather_armor', stackable: false, slot: 'legs', tier: 1, rarity: 'common',
         wear: 'breeches', wearColors: { primary: '#4a3a2a', hose: '#c8bca0' },   // 3D: the Forge part it puts on
-        stats: { agility: 1 }, buyPrice: 20, sellPrice: 6,
+        stats: { agility: 1 }, buyPrice: 20, sellPrice: 19,
         onUse: (stats) => stats.equipItem('wool_breeches'),
     },
     plaid_kilt: {
@@ -438,35 +438,35 @@ export const ITEMS = {
         id: 'steel_greaves', name: "Steel Greaves", description: "Cuisses, knee cops and greaves on dark trousers.",
         color: 0xa8acb4, icon: 'itm_iron_armor', stackable: false, slot: 'legs', tier: 2, rarity: 'uncommon',
         wear: 'greaves', wearColors: { primary: '#a8acb4', dark: '#2a2420' },   // 3D: the Forge part it puts on
-        stats: { stamina: 2 }, buyPrice: 130, sellPrice: 43,
+        stats: { stamina: 2 }, buyPrice: 130, sellPrice: 73,
         onUse: (stats) => stats.equipItem('steel_greaves'),
     },
     blackened_greaves: {
         id: 'blackened_greaves', name: "Blackened Greaves", description: "Leg plates darkened to match a blackened cuirass.",
         color: 0x2a2a30, icon: 'itm_iron_armor', stackable: false, slot: 'legs', tier: 2, rarity: 'rare',
         wear: 'greaves', wearColors: { primary: '#2a2a30', dark: '#16141a' },   // 3D: the Forge part it puts on
-        stats: { stamina: 2, agility: 1 }, buyPrice: 170, sellPrice: 56,
+        stats: { stamina: 2, agility: 1 }, buyPrice: 170, sellPrice: 118,
         onUse: (stats) => stats.equipItem('blackened_greaves'),
     },
     kettle_hat: {
         id: 'kettle_hat', name: "Kettle Hat", description: "A round steel cap with a wide brim. The watch of every town wears one.",
         color: 0x8a8e96, icon: 'itm_headgear_01', stackable: false, slot: 'head', tier: 1, rarity: 'common',
         wear: 'kettle_hat', wearColors: { primary: '#8a8e96' },   // 3D: the Forge part it puts on
-        stats: { stamina: 1 }, buyPrice: 40, sellPrice: 13,
+        stats: { stamina: 1 }, buyPrice: 40, sellPrice: 34,
         onUse: (stats) => stats.equipItem('kettle_hat'),
     },
     bronze_helm: {
         id: 'bronze_helm', name: "Bronze Helm", description: "A plain round helm of bronze with a nasal.",
         color: 0xa0703a, icon: 'itm_headgear_01', stackable: false, slot: 'head', tier: 2, rarity: 'uncommon',
         wear: 'helmet', wearColors: { primary: '#a0703a', trim: '#7a5028' },   // 3D: the Forge part it puts on
-        stats: { stamina: 2 }, buyPrice: 85, sellPrice: 28,
+        stats: { stamina: 2 }, buyPrice: 85, sellPrice: 55,
         onUse: (stats) => stats.equipItem('bronze_helm'),
     },
     linen_veil: {
         id: 'linen_veil', name: "Linen Veil", description: "A light veil on a thin gold band.",
         color: 0xe8e2d4, icon: 'itm_hood', stackable: false, slot: 'head', tier: 1, rarity: 'common',
         wear: 'veil', wearColors: { primary: '#e8e2d4' },   // 3D: the Forge part it puts on
-        stats: { intelligence: 1 }, buyPrice: 26, sellPrice: 8,
+        stats: { intelligence: 1 }, buyPrice: 26, sellPrice: 17,
         onUse: (stats) => stats.equipItem('linen_veil'),
     },
     wide_brim_hat: {
@@ -480,14 +480,14 @@ export const ITEMS = {
         id: 'travellers_hood', name: "Traveller’s Hood", description: "A wool hood that falls to the shoulders.",
         color: 0x3a3a2a, icon: 'itm_hood', stackable: false, slot: 'head', tier: 1, rarity: 'common',
         wear: 'hood', wearColors: { primary: '#3a3a2a' },   // 3D: the Forge part it puts on
-        stats: { stamina: 1 }, buyPrice: 14, sellPrice: 4,
+        stats: { stamina: 1 }, buyPrice: 14, sellPrice: 13,
         onUse: (stats) => stats.equipItem('travellers_hood'),
     },
     fur_cloak: {
         id: 'fur_cloak', name: "Fur Cloak", description: "Heavy wool with a thick fur collar. Made for the Summit road.",
         color: 0x4a3a2e, icon: 'itm_fur', stackable: false, slot: 'back', tier: 1, rarity: 'common',
         wear: 'fur_cloak', wearSlot: 'cape', wearColors: { primary: '#4a3a2e', trim: '#8a7a64' },   // 3D: the Forge part it puts on
-        stats: { stamina: 2 }, buyPrice: 60, sellPrice: 20,
+        stats: { stamina: 2 }, buyPrice: 60, sellPrice: 57,
         onUse: (stats) => stats.equipItem('fur_cloak'),
     },
     short_cape: {
@@ -508,14 +508,14 @@ export const ITEMS = {
         id: 'blackened_gauntlets', name: "Blackened Gauntlets", description: "Darkened steel to the elbow.",
         color: 0x2a2a30, icon: 'itm_iron_armor', stackable: false, slot: 'arms', tier: 2, rarity: 'rare',
         wear: 'gauntlets', wearColors: { primary: '#2a2a30', sleeve: '#16141a' },   // 3D: the Forge part it puts on
-        stats: { strength: 2 }, buyPrice: 140, sellPrice: 46,
+        stats: { strength: 2 }, buyPrice: 140, sellPrice: 108,
         onUse: (stats) => stats.equipItem('blackened_gauntlets'),
     },
     linen_shirt: {
         id: 'linen_shirt', name: "Linen Shirt", description: "Plain bleached linen.",
         color: 0xe0d8c8, icon: 'itm_leather_armor', stackable: false, slot: 'body', tier: 1, rarity: 'common',
         wear: 'linen', wearColors: { primary: '#e0d8c8' },   // 3D: the Forge part it puts on
-        stats: { stamina: 1 }, buyPrice: 8, sellPrice: 2,
+        stats: { stamina: 1 }, buyPrice: 8, sellPrice: 7,
         onUse: (stats) => stats.equipItem('linen_shirt'),
     },
     peasant_shirt: {
@@ -550,49 +550,49 @@ export const ITEMS = {
         id: 'rope_belt', name: "Rope Belt", description: "A cord twice round the waist, knotted at the side.",
         color: 0xb8a47a, icon: 'itm_pouch', stackable: false, slot: 'accessory', tier: 1, rarity: 'common',
         wear: 'rope_belt', wearSlot: 'waist', wearColors: { primary: '#b8a47a' },   // 3D: the Forge part it puts on
-        stats: { agility: 1 }, buyPrice: 5, sellPrice: 1,
+        stats: { agility: 1 }, buyPrice: 5, sellPrice: 4,
         onUse: (stats) => stats.equipItem('rope_belt'),
     },
     belt_and_pouches: {
         id: 'belt_and_pouches', name: "Belt and Pouches", description: "A belt hung with three pouches. Room for herbs, coins, a whetstone.",
         color: 0x5a3520, icon: 'itm_pouch', stackable: false, slot: 'accessory', tier: 1, rarity: 'common',
         wear: 'pouches', wearSlot: 'waist', wearColors: { primary: '#5a3520' },   // 3D: the Forge part it puts on
-        stats: { agility: 1 }, buyPrice: 28, sellPrice: 9,
+        stats: { agility: 1 }, buyPrice: 28, sellPrice: 27,
         onUse: (stats) => stats.equipItem('belt_and_pouches'),
     },
     steel_tassets: {
         id: 'steel_tassets', name: "Steel Tassets", description: "Plates hung from a sword belt over the thighs.",
         color: 0xa8acb4, icon: 'itm_iron_armor', stackable: false, slot: 'accessory', tier: 2, rarity: 'uncommon',
         wear: 'tassets', wearSlot: 'waist', wearColors: { primary: '#a8acb4' },   // 3D: the Forge part it puts on
-        stats: { stamina: 1 }, buyPrice: 70, sellPrice: 23,
+        stats: { stamina: 1 }, buyPrice: 70, sellPrice: 51,
         onUse: (stats) => stats.equipItem('steel_tassets'),
     },
     silk_sash: {
         id: 'silk_sash', name: "Silk Sash", description: "A long sash, its tail hanging at the hip.",
         color: 0x241a3a, icon: 'itm_pouch', stackable: false, slot: 'accessory', tier: 1, rarity: 'common',
         wear: 'sash', wearSlot: 'waist', wearColors: { primary: '#241a3a' },   // 3D: the Forge part it puts on
-        stats: { intelligence: 1 }, buyPrice: 20, sellPrice: 6,
+        stats: { intelligence: 1 }, buyPrice: 20, sellPrice: 19,
         onUse: (stats) => stats.equipItem('silk_sash'),
     },
     wool_scarf: {
         id: 'wool_scarf', name: "Wool Scarf", description: "Wound twice round the neck.",
         color: 0x7a2a2a, icon: 'itm_pouch', stackable: false, slot: 'accessory', tier: 1, rarity: 'common',
         wear: 'scarf', wearSlot: 'neck', wearColors: { primary: '#7a2a2a' },   // 3D: the Forge part it puts on
-        stats: { stamina: 1 }, buyPrice: 8, sellPrice: 2,
+        stats: { stamina: 1 }, buyPrice: 8, sellPrice: 7,
         onUse: (stats) => stats.equipItem('wool_scarf'),
     },
     steel_gorget: {
         id: 'steel_gorget', name: "Steel Gorget", description: "A steel collar over the throat and the top of the chest.",
         color: 0xa8acb4, icon: 'itm_iron_armor', stackable: false, slot: 'accessory', tier: 2, rarity: 'uncommon',
         wear: 'gorget', wearSlot: 'neck', wearColors: { primary: '#a8acb4' },   // 3D: the Forge part it puts on
-        stats: { stamina: 1 }, buyPrice: 60, sellPrice: 20,
+        stats: { stamina: 1 }, buyPrice: 60, sellPrice: 34,
         onUse: (stats) => stats.equipItem('steel_gorget'),
     },
     glowstone_amulet: {
         id: 'glowstone_amulet', name: "Glowstone Amulet", description: "A pale blue stone set in gold that never quite stops glowing.",
         color: 0xd4a84a, icon: 'itm_pouch', stackable: false, slot: 'accessory', tier: 2, rarity: 'uncommon',
         wear: 'amulet', wearSlot: 'neck', wearColors: { primary: '#d4a84a', trim: '#4ab8e8' },   // 3D: the Forge part it puts on
-        stats: { intelligence: 2 }, buyPrice: 120, sellPrice: 40,
+        stats: { intelligence: 2 }, buyPrice: 120, sellPrice: 131,
         onUse: (stats) => stats.equipItem('glowstone_amulet'),
     },
     // ── Consumables ──────────────────────────────────────────────────────────
@@ -605,7 +605,7 @@ export const ITEMS = {
     mana_potion: {
         id: 'mana_potion', name: 'Mana Potion',
         description: 'Restores 25 MP instantly and accelerates mana regen for 8s.',
-        color: 0x2244cc, icon: 'itm_mana_potion', stackable: true, buyPrice: 20, sellPrice: 6,
+        color: 0x2244cc, icon: 'itm_mana_potion', stackable: true, buyPrice: 20, sellPrice: 9,
         onUse: (stats) => {
             stats.mana = Math.min(stats.mana + 25, stats.maxMana);
             stats._manaRegenBoost = (stats._manaRegenBoost ?? 0) + 8000;
@@ -754,7 +754,7 @@ export const ITEMS = {
     hearty_stew: {
         id: 'hearty_stew', name: 'Hearty Stew',
         description: 'A thick hunter\'s stew. Restores 60 HP, full mana regen, and +10 max HP for 10 minutes.',
-        color: 0xcc5522, icon: 'itm_sandwich', stackable: true, buyPrice: 0, sellPrice: 20,
+        color: 0xcc5522, icon: 'itm_sandwich', stackable: true, buyPrice: 0, sellPrice: 35,
         onUse: (stats) => {
             stats.addTempMaxHealth?.(10, 600000);
             stats.health = Math.min(stats.health + 60, stats.maxHealth);
@@ -773,37 +773,37 @@ export const ITEMS = {
     greater_health_potion: {
         id: 'greater_health_potion', name: 'Greater Health Potion',
         description: 'A concentrated herbal tincture. Restores 60 HP.',
-        color: 0xff2222, icon: 'itm_hp_potion', stackable: true, buyPrice: 0, sellPrice: 18,
+        color: 0xff2222, icon: 'itm_hp_potion', stackable: true, buyPrice: 0, sellPrice: 26,
         onUse: (stats) => { stats.health = Math.min(stats.health + 60, stats.maxHealth); return true; }
     },
     antidote: {
         id: 'antidote', name: 'Antidote',
         description: 'Neutralises poison. Clears the Poisoned status and restores 5 HP.',
-        color: 0x88ff44, icon: 'itm_herb', stackable: true, buyPrice: 0, sellPrice: 12,
+        color: 0x88ff44, icon: 'itm_herb', stackable: true, buyPrice: 0, sellPrice: 23,
         onUse: (stats) => { stats._clearStatus?.('poison'); stats.health = Math.min(stats.health + 5, stats.maxHealth); return true; }
     },
     void_tonic: {
         id: 'void_tonic', name: 'Void Tonic',
         description: 'Crystallised void energy dissolved in spectral dust. Restores 45 MP and triples mana regen for 12s.',
-        color: 0xaa00ff, icon: 'itm_mana_potion', stackable: true, buyPrice: 0, sellPrice: 22,
+        color: 0xaa00ff, icon: 'itm_mana_potion', stackable: true, buyPrice: 0, sellPrice: 95,
         onUse: (stats) => { stats.mana = Math.min(stats.mana + 45, stats.maxMana); stats._manaRegenBoost = (stats._manaRegenBoost ?? 0) + 12000; return true; }
     },
     blessing_draught: {
         id: 'blessing_draught', name: 'Blessing Draught',
         description: "Brewed from lucky charms and spectral essence. Applies Blessed for 30s (+10% all stats).",
-        color: 0xffee44, icon: 'itm_hp_potion', stackable: true, buyPrice: 0, sellPrice: 20,
+        color: 0xffee44, icon: 'itm_hp_potion', stackable: true, buyPrice: 0, sellPrice: 51,
         onUse: (stats) => { stats._applyStatus?.('blessed', { duration: 30000 }); return true; }
     },
     frost_vial: {
         id: 'frost_vial', name: 'Frost Vial',
         description: 'A cooling draught of condensed tundra ice. Restores 20 HP and regenerates 24 HP over 8s.',
-        color: 0x88ddff, icon: 'itm_mana_potion', stackable: true, buyPrice: 0, sellPrice: 14,
+        color: 0x88ddff, icon: 'itm_mana_potion', stackable: true, buyPrice: 0, sellPrice: 41,
         onUse: (stats) => { stats.health = Math.min(stats.health + 20, stats.maxHealth); stats._foodRegen = (stats._foodRegen ?? 0) + 24; return true; }
     },
     ember_tonic: {
         id: 'ember_tonic', name: 'Ember Tonic',
         description: 'Volcanic stone dissolved into a burning brew. Restores 35 HP instantly.',
-        color: 0xff6622, icon: 'itm_hp_potion', stackable: true, buyPrice: 0, sellPrice: 16,
+        color: 0xff6622, icon: 'itm_hp_potion', stackable: true, buyPrice: 0, sellPrice: 41,
         onUse: (stats) => { stats.health = Math.min(stats.health + 35, stats.maxHealth); return true; }
     },
 
@@ -811,7 +811,7 @@ export const ITEMS = {
     mushroom_soup: {
         id: 'mushroom_soup', name: 'Mushroom Soup',
         description: 'Earthy and warm. Restores 20 HP and 20 MP, then regenerates 15 HP over time.',
-        color: 0x886633, icon: 'itm_mushroom', stackable: true, buyPrice: 0, sellPrice: 9,
+        color: 0x886633, icon: 'itm_mushroom', stackable: true, buyPrice: 0, sellPrice: 21,
         onUse: (stats) => {
             stats.health = Math.min(stats.health + 20, stats.maxHealth);
             stats.mana   = Math.min(stats.mana   + 20, stats.maxMana);
@@ -822,7 +822,7 @@ export const ITEMS = {
     herb_tea: {
         id: 'herb_tea', name: 'Herb Tea',
         description: 'Steeped forest herbs. Slowly regenerates 35 HP and boosts mana recovery for 12s.',
-        color: 0x88cc66, icon: 'itm_herb', stackable: true, buyPrice: 0, sellPrice: 8,
+        color: 0x88cc66, icon: 'itm_herb', stackable: true, buyPrice: 0, sellPrice: 16,
         onUse: (stats) => {
             stats._foodRegen = (stats._foodRegen ?? 0) + 35;
             stats._manaRegenBoost = (stats._manaRegenBoost ?? 0) + 12000;
@@ -832,7 +832,7 @@ export const ITEMS = {
     spiced_venison: {
         id: 'spiced_venison', name: 'Spiced Venison',
         description: 'Venison rubbed with forest herbs. Restores 45 HP and regenerates 30 HP over time.',
-        color: 0xbb6633, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 15,
+        color: 0xbb6633, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 20,
         onUse: (stats) => {
             stats.health = Math.min(stats.health + 45, stats.maxHealth);
             stats._foodRegen = (stats._foodRegen ?? 0) + 30;
@@ -842,7 +842,7 @@ export const ITEMS = {
     ember_glazed_boar: {
         id: 'ember_glazed_boar', name: 'Ember-Glazed Boar',
         description: 'Boar crust-seared with ember stone. Restores 55 HP instantly.',
-        color: 0xff7733, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 18,
+        color: 0xff7733, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 30,
         onUse: (stats) => {
             stats.health = Math.min(stats.health + 55, stats.maxHealth);
             return true;
@@ -851,7 +851,7 @@ export const ITEMS = {
     bone_broth: {
         id: 'bone_broth', name: 'Bone Broth',
         description: 'Rich marrow broth. Regenerates 60 HP over time and raises max HP by 8 for 10 minutes.',
-        color: 0xddbb88, icon: 'itm_sandwich', stackable: true, buyPrice: 0, sellPrice: 13,
+        color: 0xddbb88, icon: 'itm_sandwich', stackable: true, buyPrice: 0, sellPrice: 25,
         onUse: (stats) => {
             stats.addTempMaxHealth?.(8, 600000);
             stats._foodRegen = (stats._foodRegen ?? 0) + 60;
@@ -861,7 +861,7 @@ export const ITEMS = {
     forest_salad: {
         id: 'forest_salad', name: 'Forest Salad',
         description: 'Fresh herbs tossed together. Restores 18 MP and regenerates 15 HP over time.',
-        color: 0x66bb44, icon: 'itm_herb', stackable: true, buyPrice: 0, sellPrice: 7,
+        color: 0x66bb44, icon: 'itm_herb', stackable: true, buyPrice: 0, sellPrice: 21,
         onUse: (stats) => {
             stats.mana = Math.min(stats.mana + 18, stats.maxMana);
             stats._foodRegen = (stats._foodRegen ?? 0) + 15;
@@ -871,7 +871,7 @@ export const ITEMS = {
     hunters_feast: {
         id: 'hunters_feast', name: "Hunter's Feast",
         description: 'A mixed grill of boar and venison. Restores 50 HP, 18 MP, and regenerates 30 HP.',
-        color: 0xcc7722, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 22,
+        color: 0xcc7722, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 23,
         onUse: (stats) => {
             stats.health = Math.min(stats.health + 50, stats.maxHealth);
             stats.mana   = Math.min(stats.mana   + 18, stats.maxMana);
@@ -882,7 +882,7 @@ export const ITEMS = {
     void_stew: {
         id: 'void_stew', name: 'Void Stew',
         description: 'Tainted meat in corrupted broth. Restores 75 HP but drains 25 MP. Eat at your own risk.',
-        color: 0x7722aa, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 16,
+        color: 0x7722aa, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 38,
         onUse: (stats) => {
             stats.health = Math.min(stats.health + 75, stats.maxHealth);
             stats.mana   = Math.max(0, stats.mana - 25);
@@ -892,7 +892,7 @@ export const ITEMS = {
     mushroom_medley: {
         id: 'mushroom_medley', name: 'Mushroom Medley',
         description: 'Sautéed spores and herbs. Restores 15 HP, 30 MP, and triples mana recovery for 10s.',
-        color: 0x997744, icon: 'itm_mushroom', stackable: true, buyPrice: 0, sellPrice: 12,
+        color: 0x997744, icon: 'itm_mushroom', stackable: true, buyPrice: 0, sellPrice: 37,
         onUse: (stats) => {
             stats.health = Math.min(stats.health + 15, stats.maxHealth);
             stats.mana   = Math.min(stats.mana   + 30, stats.maxMana);
@@ -903,7 +903,7 @@ export const ITEMS = {
     spicy_rabbit_skewer: {
         id: 'spicy_rabbit_skewer', name: 'Spicy Rabbit Skewer',
         description: 'Rabbit glazed with ember spice. Restores 28 HP and regenerates 22 HP over time.',
-        color: 0xee7744, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 10,
+        color: 0xee7744, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 25,
         onUse: (stats) => {
             stats.health = Math.min(stats.health + 28, stats.maxHealth);
             stats._foodRegen = (stats._foodRegen ?? 0) + 22;
@@ -913,7 +913,7 @@ export const ITEMS = {
     herb_crusted_rabbit: {
         id: 'herb_crusted_rabbit', name: 'Herb-Crusted Rabbit',
         description: 'Rabbit rolled in forest herbs and mushroom dust. Restores 30 HP, 15 MP, and regenerates 20 HP.',
-        color: 0xbbcc88, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 12,
+        color: 0xbbcc88, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 30,
         onUse: (stats) => {
             stats.health = Math.min(stats.health + 30, stats.maxHealth);
             stats.mana   = Math.min(stats.mana   + 15, stats.maxMana);
@@ -924,7 +924,7 @@ export const ITEMS = {
     wild_herb_broth: {
         id: 'wild_herb_broth', name: 'Wild Herb Broth',
         description: 'Thin venison broth steeped with herbs. Restores 12 HP and 25 MP.',
-        color: 0x99cc77, icon: 'itm_herb', stackable: true, buyPrice: 0, sellPrice: 9,
+        color: 0x99cc77, icon: 'itm_herb', stackable: true, buyPrice: 0, sellPrice: 25,
         onUse: (stats) => {
             stats.health = Math.min(stats.health + 12, stats.maxHealth);
             stats.mana   = Math.min(stats.mana   + 25, stats.maxMana);
@@ -934,7 +934,7 @@ export const ITEMS = {
     herb_mushroom_pie: {
         id: 'herb_mushroom_pie', name: 'Herb & Mushroom Pie',
         description: 'A hearty forest pie. Restores 35 HP, 25 MP, and regenerates 20 HP over time.',
-        color: 0xcc9955, icon: 'itm_sandwich', stackable: true, buyPrice: 0, sellPrice: 16,
+        color: 0xcc9955, icon: 'itm_sandwich', stackable: true, buyPrice: 0, sellPrice: 53,
         onUse: (stats) => {
             stats.health = Math.min(stats.health + 35, stats.maxHealth);
             stats.mana   = Math.min(stats.mana   + 25, stats.maxMana);
@@ -945,7 +945,7 @@ export const ITEMS = {
     lucky_rabbit_stew: {
         id: 'lucky_rabbit_stew', name: "Lucky Rabbit's Stew",
         description: "Brewed with a rabbit's foot. Restores 22 HP and applies Blessed for 20s.",
-        color: 0xddcc88, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 14,
+        color: 0xddcc88, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 27,
         onUse: (stats) => {
             stats.health = Math.min(stats.health + 22, stats.maxHealth);
             stats._applyStatus?.('blessed', { duration: 20000 });
@@ -955,7 +955,7 @@ export const ITEMS = {
     frost_venison: {
         id: 'frost_venison', name: 'Frost-Cured Venison',
         description: 'Venison slowly cured in enchanted ice. Restores 35 HP and regenerates 28 HP over time.',
-        color: 0xaaddee, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 13,
+        color: 0xaaddee, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 29,
         onUse: (stats) => {
             stats.health = Math.min(stats.health + 35, stats.maxHealth);
             stats._foodRegen = (stats._foodRegen ?? 0) + 28;
@@ -965,7 +965,7 @@ export const ITEMS = {
     double_boar_rack: {
         id: 'double_boar_rack', name: 'Double Boar Rack',
         description: 'Two whole boar ribs roasted to perfection. Restores 65 HP instantly.',
-        color: 0xdd7733, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 20,
+        color: 0xdd7733, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 21,
         onUse: (stats) => {
             stats.health = Math.min(stats.health + 65, stats.maxHealth);
             return true;
@@ -974,7 +974,7 @@ export const ITEMS = {
     char_venison: {
         id: 'char_venison', name: 'Char-Seared Venison',
         description: 'Venison blackened over fierce ember heat. Restores 60 HP instantly.',
-        color: 0x663322, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 18,
+        color: 0x663322, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 38,
         onUse: (stats) => {
             stats.health = Math.min(stats.health + 60, stats.maxHealth);
             return true;
@@ -983,7 +983,7 @@ export const ITEMS = {
     ice_smoked_boar: {
         id: 'ice_smoked_boar', name: 'Ice-Smoked Boar',
         description: 'Boar slow-smoked over crystalline ice vapour. Restores 50 HP and regenerates 30 HP.',
-        color: 0xaaccdd, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 17,
+        color: 0xaaccdd, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 30,
         onUse: (stats) => {
             stats.health = Math.min(stats.health + 50, stats.maxHealth);
             stats._foodRegen = (stats._foodRegen ?? 0) + 30;
@@ -993,7 +993,7 @@ export const ITEMS = {
     boar_mushroom_stew: {
         id: 'boar_mushroom_stew', name: 'Boar & Mushroom Stew',
         description: 'Boar simmered with rich mushrooms. Restores 50 HP and regenerates 40 HP over time.',
-        color: 0xaa6633, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 18,
+        color: 0xaa6633, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 45,
         onUse: (stats) => {
             stats.health = Math.min(stats.health + 50, stats.maxHealth);
             stats._foodRegen = (stats._foodRegen ?? 0) + 40;
@@ -1003,7 +1003,7 @@ export const ITEMS = {
     mushroom_risotto: {
         id: 'mushroom_risotto', name: 'Mushroom Risotto',
         description: 'Dense spore risotto with venison bits. Restores 22 HP, 40 MP, and boosts mana regen for 15s.',
-        color: 0xbbaa66, icon: 'itm_mushroom', stackable: true, buyPrice: 0, sellPrice: 15,
+        color: 0xbbaa66, icon: 'itm_mushroom', stackable: true, buyPrice: 0, sellPrice: 53,
         onUse: (stats) => {
             stats.health = Math.min(stats.health + 22, stats.maxHealth);
             stats.mana   = Math.min(stats.mana   + 40, stats.maxMana);
@@ -1014,7 +1014,7 @@ export const ITEMS = {
     venison_tartare: {
         id: 'venison_tartare', name: 'Venison Tartare',
         description: 'Finely prepared raw venison. Restores 20 HP and 20 MP instantly.',
-        color: 0xcc5544, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 10,
+        color: 0xcc5544, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 19,
         onUse: (stats) => {
             stats.health = Math.min(stats.health + 20, stats.maxHealth);
             stats.mana   = Math.min(stats.mana   + 20, stats.maxMana);
@@ -1024,7 +1024,7 @@ export const ITEMS = {
     spectral_broth: {
         id: 'spectral_broth', name: 'Spectral Broth',
         description: 'Venison simmered with spectral dust. Restores 25 HP and 35 MP, and triples mana regen for 8s.',
-        color: 0xbbaaff, icon: 'itm_sandwich', stackable: true, buyPrice: 0, sellPrice: 17,
+        color: 0xbbaaff, icon: 'itm_sandwich', stackable: true, buyPrice: 0, sellPrice: 38,
         onUse: (stats) => {
             stats.health = Math.min(stats.health + 25, stats.maxHealth);
             stats.mana   = Math.min(stats.mana   + 35, stats.maxMana);
@@ -1035,7 +1035,7 @@ export const ITEMS = {
     void_jerky: {
         id: 'void_jerky', name: 'Void Jerky',
         description: 'Rabbit dried in void brine. Restores 40 HP but drains 10 MP. Unsettling aftertaste.',
-        color: 0x882299, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 11,
+        color: 0x882299, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 34,
         onUse: (stats) => {
             stats.health = Math.min(stats.health + 40, stats.maxHealth);
             stats.mana   = Math.max(0, stats.mana - 10);
@@ -1045,7 +1045,7 @@ export const ITEMS = {
     corrupted_stew: {
         id: 'corrupted_stew', name: 'Corrupted Stew',
         description: 'Boar cooked in corrupted essence. Restores 90 HP but drains 30 MP. Power comes at a price.',
-        color: 0x660088, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 19,
+        color: 0x660088, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 50,
         onUse: (stats) => {
             stats.health = Math.min(stats.health + 90, stats.maxHealth);
             stats.mana   = Math.max(0, stats.mana - 30);
@@ -1055,7 +1055,7 @@ export const ITEMS = {
     bone_herb_soup: {
         id: 'bone_herb_soup', name: 'Bone & Herb Soup',
         description: 'Slow-simmered bone stock with herbs. Raises max HP by 12 for 10 minutes and regenerates 25 HP over time.',
-        color: 0xddccaa, icon: 'itm_sandwich', stackable: true, buyPrice: 0, sellPrice: 14,
+        color: 0xddccaa, icon: 'itm_sandwich', stackable: true, buyPrice: 0, sellPrice: 26,
         onUse: (stats) => {
             stats.addTempMaxHealth?.(12, 600000);
             stats._foodRegen = (stats._foodRegen ?? 0) + 25;
@@ -1080,13 +1080,13 @@ export const ITEMS = {
     greater_mana_potion: {
         id: 'greater_mana_potion', name: 'Greater Mana Potion',
         description: 'A concentrated spore infusion. Restores 60 MP.',
-        color: 0x3355ff, icon: 'itm_mana_potion', stackable: true, buyPrice: 0, sellPrice: 20,
+        color: 0x3355ff, icon: 'itm_mana_potion', stackable: true, buyPrice: 0, sellPrice: 50,
         onUse: (stats) => { stats.mana = Math.min(stats.mana + 60, stats.maxMana); return true; }
     },
     regen_potion: {
         id: 'regen_potion', name: 'Regeneration Potion',
         description: 'Crystallised heart essence in herb tincture. Regenerates 80 HP over 20 seconds.',
-        color: 0xff5566, icon: 'itm_hp_potion', stackable: true, buyPrice: 0, sellPrice: 24,
+        color: 0xff5566, icon: 'itm_hp_potion', stackable: true, buyPrice: 0, sellPrice: 72,
         onUse: (stats) => { stats._foodRegen = (stats._foodRegen ?? 0) + 80; return true; }
     },
     iron_skin_tonic: {
@@ -1098,13 +1098,13 @@ export const ITEMS = {
     speed_draught: {
         id: 'speed_draught', name: 'Speed Draught',
         description: "Lucky charm and frost combined. Applies Swift for 20s — you move 25% faster.",
-        color: 0xaaffdd, icon: 'itm_mana_potion', stackable: true, buyPrice: 0, sellPrice: 16,
+        color: 0xaaffdd, icon: 'itm_mana_potion', stackable: true, buyPrice: 0, sellPrice: 34,
         onUse: (stats) => { stats._applyStatus?.('swift', { duration: 20000 }); return true; }
     },
     spectral_veil: {
         id: 'spectral_veil', name: 'Spectral Veil',
         description: 'Pure spectral essence bottled. Applies Blessed for 25s and restores 10 MP.',
-        color: 0xccaaff, icon: 'itm_mana_potion', stackable: true, buyPrice: 0, sellPrice: 18,
+        color: 0xccaaff, icon: 'itm_mana_potion', stackable: true, buyPrice: 0, sellPrice: 49,
         onUse: (stats) => {
             stats.mana = Math.min(stats.mana + 10, stats.maxMana);
             stats._applyStatus?.('blessed', { duration: 25000 });
@@ -1114,7 +1114,7 @@ export const ITEMS = {
     clarity_elixir: {
         id: 'clarity_elixir', name: 'Elixir of Clarity',
         description: 'Spectral dust and heart crystal. Restores 40 MP and triples mana recovery for 20s.',
-        color: 0x88ccff, icon: 'itm_mana_potion', stackable: true, buyPrice: 0, sellPrice: 26,
+        color: 0x88ccff, icon: 'itm_mana_potion', stackable: true, buyPrice: 0, sellPrice: 103,
         onUse: (stats) => {
             stats.mana = Math.min(stats.mana + 40, stats.maxMana);
             stats._manaRegenBoost = (stats._manaRegenBoost ?? 0) + 20000;
@@ -1124,7 +1124,7 @@ export const ITEMS = {
     antitoxin: {
         id: 'antitoxin', name: 'Antitoxin',
         description: 'Double-strength venom neutraliser. Clears Poisoned, restores 12 HP, and applies Blessed for 15s.',
-        color: 0x44ff77, icon: 'itm_herb', stackable: true, buyPrice: 0, sellPrice: 20,
+        color: 0x44ff77, icon: 'itm_herb', stackable: true, buyPrice: 0, sellPrice: 52,
         onUse: (stats) => {
             stats._clearStatus?.('poison');
             stats.health = Math.min(stats.health + 12, stats.maxHealth);
@@ -1135,7 +1135,7 @@ export const ITEMS = {
     corrupted_flask: {
         id: 'corrupted_flask', name: 'Corrupted Flask',
         description: 'Distilled corrupted essence. Restores 55 MP but drains 20 HP. Dangerous.',
-        color: 0x9900cc, icon: 'itm_mana_potion', stackable: true, buyPrice: 0, sellPrice: 17,
+        color: 0x9900cc, icon: 'itm_mana_potion', stackable: true, buyPrice: 0, sellPrice: 41,
         onUse: (stats) => {
             stats.mana   = Math.min(stats.mana + 55, stats.maxMana);
             stats.health = Math.max(1, stats.health - 20);
@@ -1145,7 +1145,7 @@ export const ITEMS = {
     thorn_potion: {
         id: 'thorn_potion', name: 'Thorn Potion',
         description: 'Venom and herb extract. Applies Blessed for 15s and regenerates 20 HP over time.',
-        color: 0x33aa44, icon: 'itm_herb', stackable: true, buyPrice: 0, sellPrice: 14,
+        color: 0x33aa44, icon: 'itm_herb', stackable: true, buyPrice: 0, sellPrice: 28,
         onUse: (stats) => {
             stats._foodRegen = (stats._foodRegen ?? 0) + 20;
             stats._applyStatus?.('blessed', { duration: 15000 });
@@ -1155,7 +1155,7 @@ export const ITEMS = {
     moonveil_tonic: {
         id: 'moonveil_tonic', name: 'Moonveil Tonic',
         description: 'Ice, spectral dust and luck fused. Restores 22 HP, 22 MP, and applies Blessed for 30s.',
-        color: 0xaaddff, icon: 'itm_mana_potion', stackable: true, buyPrice: 0, sellPrice: 28,
+        color: 0xaaddff, icon: 'itm_mana_potion', stackable: true, buyPrice: 0, sellPrice: 80,
         onUse: (stats) => {
             stats.health = Math.min(stats.health + 22, stats.maxHealth);
             stats.mana   = Math.min(stats.mana   + 22, stats.maxMana);
@@ -1166,7 +1166,7 @@ export const ITEMS = {
     wildfire_tonic: {
         id: 'wildfire_tonic', name: 'Wildfire Tonic',
         description: 'Ember and venom fused. Restores 30 HP and applies Blessed for 18s.',
-        color: 0xff5500, icon: 'itm_hp_potion', stackable: true, buyPrice: 0, sellPrice: 19,
+        color: 0xff5500, icon: 'itm_hp_potion', stackable: true, buyPrice: 0, sellPrice: 65,
         onUse: (stats) => {
             stats.health = Math.min(stats.health + 30, stats.maxHealth);
             stats._applyStatus?.('blessed', { duration: 18000 });
@@ -1176,7 +1176,7 @@ export const ITEMS = {
     double_down_elixir: {
         id: 'double_down_elixir', name: 'Double-Down Elixir',
         description: 'Equal parts health and mana restoration. Restores 35 HP and 35 MP at once.',
-        color: 0xff88aa, icon: 'itm_hp_potion', stackable: true, buyPrice: 0, sellPrice: 22,
+        color: 0xff88aa, icon: 'itm_hp_potion', stackable: true, buyPrice: 0, sellPrice: 45,
         onUse: (stats) => {
             stats.health = Math.min(stats.health + 35, stats.maxHealth);
             stats.mana   = Math.min(stats.mana   + 35, stats.maxMana);
@@ -1269,7 +1269,7 @@ export const ITEMS = {
     },
     broadhead_arrow: {
         id: 'broadhead_arrow', name: 'Broadhead Arrow', description: 'A wide iron head: +35% damage. About a third come back.',
-        color: 0x9999aa, stackable: true, buyPrice: 0, sellPrice: 2, ammo: 'arrow', onUse: () => false,
+        color: 0x9999aa, stackable: true, buyPrice: 0, sellPrice: 3, ammo: 'arrow', onUse: () => false,
     },
     poison_arrow: {
         id: 'poison_arrow', name: 'Poison Arrow', description: 'Dipped in venom: the enemy it hits is Poisoned. The poison is spent — about a third come back as basic arrows.',
@@ -1277,7 +1277,7 @@ export const ITEMS = {
     },
     explosive_arrow: {
         id: 'explosive_arrow', name: 'Explosive Arrow', description: 'Bursts where it lands and hurts every enemy close by. Nothing comes back from an enemy it kills.',
-        color: 0xff6622, stackable: true, buyPrice: 0, sellPrice: 3, ammo: 'arrow', onUse: () => false,
+        color: 0xff6622, stackable: true, buyPrice: 0, sellPrice: 4, ammo: 'arrow', onUse: () => false,
     },
     bolt: {
         id: 'bolt', name: 'Bolt', description: 'A short, heavy crossbow bolt. About a third come back after a kill.',
@@ -1290,12 +1290,12 @@ export const ITEMS = {
     },
     large_quiver: {
         id: 'large_quiver', name: 'Large Quiver', description: 'Two kinds, 30 of each (60) — say basic and poison arrows.',
-        color: 0x6b4423, stackable: false, slot: 'quiver', tier: 2, quiver: { kinds: 2 }, buyPrice: 0, sellPrice: 20,
+        color: 0x6b4423, stackable: false, slot: 'quiver', tier: 2, quiver: { kinds: 2 }, buyPrice: 0, sellPrice: 45,
         onUse: (stats) => stats.equipItem('large_quiver'),
     },
     hunters_quiver: {
         id: 'hunters_quiver', name: "Hunter's Quiver", description: 'Three kinds, 30 of each (90).',
-        color: 0x4a3018, stackable: false, slot: 'quiver', tier: 3, quiver: { kinds: 3 }, buyPrice: 0, sellPrice: 40,
+        color: 0x4a3018, stackable: false, slot: 'quiver', tier: 3, quiver: { kinds: 3 }, buyPrice: 0, sellPrice: 94,
         onUse: (stats) => stats.equipItem('hunters_quiver'),
     },
 
@@ -1309,7 +1309,7 @@ export const ITEMS = {
     runic_satchel: {
         id: 'runic_satchel', name: 'Runic Satchel',
         description: '"Weightless" runes stitched into the lining. Upgrades Satchel to Tier III (35 slots).',
-        color: 0xaa55ff, icon: 'itm_pouch', stackable: false, buyPrice: 280, sellPrice: 90,
+        color: 0xaa55ff, icon: 'itm_pouch', stackable: false, buyPrice: 280, sellPrice: 118,
         onUse: (stats) => { if (stats.satchelTier >= 3) return false; stats.satchelTier = 3; return true; }
     },
     void_fold: {
@@ -1324,42 +1324,42 @@ export const ITEMS = {
         id: 'hunters_cloak', name: "Hunter's Cloak",
         description: 'Stitched from wolf pelt and deer hide. Light but durable. +2 AGI, +1 STA.',
         color: 0x886644, icon: 'itm_leather_armor', stackable: false, slot: 'body', tier: 2, rarity: 'uncommon',
-        stats: { agility: 2, stamina: 1 }, buyPrice: 0, sellPrice: 35,
+        stats: { agility: 2, stamina: 1 }, buyPrice: 0, sellPrice: 76,
         onUse: (stats) => stats.equipItem('hunters_cloak'),
     },
     corrupted_hide_armor: {
         id: 'corrupted_hide_armor', name: 'Corrupted Hide Armor',
         description: 'Void-tainted leather that hums with dark energy. +2 STR, +2 INT.',
         color: 0x440066, icon: 'itm_iron_armor', stackable: false, slot: 'body', tier: 3, rarity: 'rare',
-        stats: { strength: 2, intelligence: 2 }, buyPrice: 0, sellPrice: 65,
+        stats: { strength: 2, intelligence: 2 }, buyPrice: 0, sellPrice: 143,
         onUse: (stats) => stats.equipItem('corrupted_hide_armor'),
     },
     bone_ring: {
         id: 'bone_ring', name: 'Bone Ring',
         description: 'Carved from tusk and bone. Crude but effective. +1 STR, +1 AGI.',
         color: 0xeeddaa, icon: 'itm_ring_01', stackable: false, slot: 'accessory', tier: 1, rarity: 'common',
-        stats: { strength: 1, agility: 1 }, buyPrice: 0, sellPrice: 18,
+        stats: { strength: 1, agility: 1 }, buyPrice: 0, sellPrice: 54,
         onUse: (stats) => stats.equipItem('bone_ring'),
     },
     void_pendant: {
         id: 'void_pendant', name: 'Void Pendant',
         description: 'Crystallised corruption shaped into a focus. +3 INT. Deepens shadow resonance.',
         color: 0x7700cc, icon: 'itm_necklace_02', stackable: false, slot: 'accessory', tier: 3, rarity: 'rare',
-        stats: { intelligence: 3 }, buyPrice: 0, sellPrice: 70,
+        stats: { intelligence: 3 }, buyPrice: 0, sellPrice: 152,
         onUse: (stats) => { stats.gainResonance('shadow', 8); return stats.equipItem('void_pendant'); },
     },
     tusk_blade: {
         id: 'tusk_blade', name: 'Tusk Blade',
         description: 'A dagger ground from boar ivory and iron. Brutal at close range. +3 STR.',
         color: 0xddccaa, icon: 'itm_sword_01', stackable: false, icon: 'itm_sword_01', slot: 'weapon', tier: 2, weaponType: 'spell_blade', rarity: 'uncommon',
-        stats: { strength: 3 }, buyPrice: 0, sellPrice: 40,
+        stats: { strength: 3 }, buyPrice: 0, sellPrice: 73,
         onUse: (stats) => stats.equipItem('tusk_blade'),
     },
     void_fang: {
         id: 'void_fang', name: 'Void Fang',
         description: 'A corrupted blade that pulses with shadow energy. +2 STR, +3 INT.',
         color: 0x8800cc, icon: 'itm_sword_02', stackable: false, icon: 'itm_sword_02', slot: 'weapon', tier: 3, weaponType: 'spell_blade', rarity: 'rare',
-        stats: { strength: 2, intelligence: 3 }, buyPrice: 0, sellPrice: 80,
+        stats: { strength: 2, intelligence: 3 }, buyPrice: 0, sellPrice: 170,
         onUse: (stats) => stats.equipItem('void_fang'),
     },
 
@@ -1375,7 +1375,7 @@ export const ITEMS = {
         id: 'violet_silk_robes', name: 'Violet Silk Robes',
         description: 'Conductive silk that enhances Aether flow. +2 INT, +2 STA.',
         color: 0x6622aa, icon: 'itm_mantua', stackable: false, slot: 'body', tier: 2,
-        stats: { intelligence: 2, stamina: 2 }, buyPrice: 180, sellPrice: 60,
+        stats: { intelligence: 2, stamina: 2 }, buyPrice: 180, sellPrice: 93,
         onUse: (stats) => stats.equipItem('violet_silk_robes'),
     },
 
@@ -1400,7 +1400,7 @@ export const ITEMS = {
         id: 'resonance_amulet', name: 'Resonance Amulet',
         description: 'Hums faintly with Aether. +2 INT, +1 AGI.',
         color: 0xffaa44, icon: 'itm_necklace_01', stackable: false, slot: 'accessory', tier: 2,
-        stats: { intelligence: 2, agility: 1 }, buyPrice: 150, sellPrice: 50,
+        stats: { intelligence: 2, agility: 1 }, buyPrice: 150, sellPrice: 104,
         onUse: (stats) => stats.equipItem('resonance_amulet'),
     },
 
@@ -1518,14 +1518,14 @@ export const ITEMS = {
         id: 'verdant_focus', name: 'Verdant Focus',
         description: 'Living crystal infused with nature-energy. +6 INT, +2 AGI. [Resonant]',
         color: 0x22ccff, stackable: false, icon: 'itm_wand_02', slot: 'weapon', tier: 3, weaponType: 'staff', rarity: 'rare',
-        stats: { intelligence: 6, agility: 2 }, enchant: 'resonant', buyPrice: 380, sellPrice: 125,
+        stats: { intelligence: 6, agility: 2 }, enchant: 'resonant', buyPrice: 380, sellPrice: 147,
         onUse: (stats) => stats.equipItem('verdant_focus'),
     },
     crystalline_rod: {
         id: 'crystalline_rod', name: 'Crystalline Rod',
         description: 'Aether-crystal rod that amplifies mana flow. +5 INT, +2 STA. [Arcane Surge]',
         color: 0x88ccff, stackable: false, icon: 'itm_wand_02', slot: 'weapon', tier: 3, weaponType: 'staff', rarity: 'rare',
-        stats: { intelligence: 5, stamina: 2 }, enchant: 'arcane_surge', buyPrice: 360, sellPrice: 120,
+        stats: { intelligence: 5, stamina: 2 }, enchant: 'arcane_surge', buyPrice: 360, sellPrice: 138,
         onUse: (stats) => stats.equipItem('crystalline_rod'),
     },
     void_channel: {
@@ -1533,7 +1533,7 @@ export const ITEMS = {
         description: 'Channels void-energy into spells. +9 INT, +3 AGI. [Void-Touched] [Lore: 20% void pulse on hit]',
         color: 0x7733cc, stackable: false, icon: 'itm_wand_02', slot: 'weapon', tier: 4, weaponType: 'staff', rarity: 'epic',
         stats: { intelligence: 9, agility: 3 }, enchant: 'void_touched', loreAbility: 'chain_void',
-        buyPrice: 750, sellPrice: 250,
+        buyPrice: 750, sellPrice: 327,
         onUse: (stats) => stats.equipItem('void_channel'),
     },
     arcane_sceptre: {
@@ -1541,7 +1541,7 @@ export const ITEMS = {
         description: 'Pure arcane authority. +8 INT, +3 STA. [Flame-Kissed] [Lore: 25% chain-lightning arc]',
         color: 0x9944ff, stackable: false, icon: 'itm_wand_02', slot: 'weapon', tier: 4, weaponType: 'staff', rarity: 'epic',
         stats: { intelligence: 8, stamina: 3 }, enchant: 'flame_kissed', loreAbility: 'chain_lightning',
-        buyPrice: 720, sellPrice: 240,
+        buyPrice: 720, sellPrice: 266,
         onUse: (stats) => stats.equipItem('arcane_sceptre'),
     },
     staff_of_first_covenant: {
@@ -1565,7 +1565,7 @@ export const ITEMS = {
         id: 'longsword', name: 'Longsword',
         description: 'A well-balanced longsword. Hits cost 2 MP, deal +35% arcane. +3 STR, +1 INT.',
         color: 0xaaaacc, stackable: false, icon: 'itm_sword_01', slot: 'weapon', tier: 1, weaponType: 'spell_blade', rarity: 'common',
-        stats: { strength: 3, intelligence: 1 }, buyPrice: 90, sellPrice: 30,
+        stats: { strength: 3, intelligence: 1 }, buyPrice: 90, sellPrice: 40,
         lpcLayer: [
             { type: 'weapon', id: 'sword/longsword',                 zPos: 140 },
             { type: 'weapon', id: 'sword/longsword', itemName: 'behind/longsword', zPos: 5   },
@@ -1576,7 +1576,7 @@ export const ITEMS = {
         id: 'katana', name: 'Katana',
         description: 'A razor-sharp katana. Swift strikes cost 2 MP, deal +40% arcane. +4 STR, +2 INT.',
         color: 0xccccaa, stackable: false, icon: 'itm_sword_01', slot: 'weapon', tier: 2, weaponType: 'spell_blade', rarity: 'uncommon',
-        stats: { strength: 4, intelligence: 2 }, buyPrice: 160, sellPrice: 55,
+        stats: { strength: 4, intelligence: 2 }, buyPrice: 160, sellPrice: 73,
         lpcLayer: [
             { type: 'weapon', id: 'sword/katana',                             zPos: 142 },
             { type: 'weapon', id: 'sword/katana', itemName: 'behind/katana',  zPos: 5   },
@@ -1615,7 +1615,7 @@ export const ITEMS = {
         id: 'resonant_edge', name: 'Resonant Edge',
         description: 'Hums with resonant energy. Hits cost 2 MP, deal +35% arcane. +4 INT, +3 STR. [Resonant]',
         color: 0x33aaff, stackable: false, icon: 'itm_sword_02', slot: 'weapon', tier: 3, weaponType: 'spell_blade', rarity: 'rare',
-        stats: { intelligence: 4, strength: 3 }, enchant: 'resonant', buyPrice: 370, sellPrice: 123,
+        stats: { intelligence: 4, strength: 3 }, enchant: 'resonant', buyPrice: 370, sellPrice: 142,
         onUse: (stats) => stats.equipItem('resonant_edge'),
     },
     mana_etched_sword: {
@@ -1630,7 +1630,7 @@ export const ITEMS = {
         description: 'A blade that cuts through reality. Hits cost 2 MP, +35% arcane. +7 INT, +5 STR. [Void-Touched] [Lore: 20% void stun]',
         color: 0x9944ff, stackable: false, icon: 'itm_sword_02', slot: 'weapon', tier: 4, weaponType: 'spell_blade', rarity: 'epic',
         stats: { intelligence: 7, strength: 5 }, enchant: 'void_touched', loreAbility: 'void_stun',
-        buyPrice: 780, sellPrice: 260,
+        buyPrice: 780, sellPrice: 292,
         onUse: (stats) => stats.equipItem('void_slicer'),
     },
     arcane_war_blade: {
@@ -1690,7 +1690,7 @@ export const ITEMS = {
         id: 'voidwhisper_dagger', name: 'Voidwhisper Dagger',
         description: 'Whispers of the void guide your strikes. Augmented double-hit costs 1 MP. +4 AGI, +3 INT. [Vampiric]',
         color: 0xcc44ff, stackable: false, icon: 'itm_stone_sword', slot: 'weapon', tier: 3, weaponType: 'umbral_dagger', rarity: 'rare',
-        stats: { agility: 4, intelligence: 3 }, enchant: 'vampiric', buyPrice: 390, sellPrice: 130,
+        stats: { agility: 4, intelligence: 3 }, enchant: 'vampiric', buyPrice: 390, sellPrice: 154,
         onUse: (stats) => stats.equipItem('voidwhisper_dagger'),
     },
     dusk_fang: {
@@ -1772,7 +1772,7 @@ export const ITEMS = {
         id: 'spirit_bow', name: 'Spirit Bow',
         description: 'Guided by ancestral spirits. Ranged strikes cost 3 MP, reach 150px. +3 INT, +4 AGI. [Swiftness]',
         color: 0x88ffcc, stackable: false, icon: 'itm_bow_02', slot: 'weapon', tier: 3, weaponType: 'resonance_bow', rarity: 'rare',
-        stats: { intelligence: 3, agility: 4 }, enchant: 'swiftness', buyPrice: 375, sellPrice: 125,
+        stats: { intelligence: 3, agility: 4 }, enchant: 'swiftness', buyPrice: 375, sellPrice: 157,
         onUse: (stats) => stats.equipItem('spirit_bow'),
     },
     celestial_arc: {
@@ -1780,7 +1780,7 @@ export const ITEMS = {
         description: 'Forged under a celestial alignment. Ranged strikes cost 3 MP. +6 INT, +6 AGI. [Arcane Surge] [Lore: 25% arrow bounce to second enemy]',
         color: 0x9944ff, stackable: false, icon: 'itm_bow_02', slot: 'weapon', tier: 4, weaponType: 'resonance_bow', rarity: 'epic',
         stats: { intelligence: 6, agility: 6 }, enchant: 'arcane_surge', loreAbility: 'arrow_bounce',
-        buyPrice: 820, sellPrice: 273,
+        buyPrice: 820, sellPrice: 314,
         onUse: (stats) => stats.equipItem('celestial_arc'),
     },
     tempest_bow: {
@@ -1933,7 +1933,7 @@ export const ITEMS = {
     honeyed_milk: {
         id: 'honeyed_milk', name: 'Honeyed Milk',
         description: 'Warm milk with honeyberries. Restores 20 MP and 40 vigour.',
-        color: 0xf4e0b0, icon: 'itm_milk', stackable: true, buyPrice: 0, sellPrice: 8,
+        color: 0xf4e0b0, icon: 'itm_milk', stackable: true, buyPrice: 0, sellPrice: 11,
         onUse: (stats) => { stats.mana = Math.min(stats.mana + 20, stats.maxMana); if (stats.maxVigor) stats.vigor = Math.min((stats.vigor ?? 0) + 40, stats.maxVigor); return true; },
     },
     farmhouse_breakfast: {
@@ -2050,56 +2050,56 @@ export const ITEMS = {
         id: 'fishers_hat', name: "Fisher's Hat",
         description: 'A wide hat woven from reeds. Keeps off sun and rain. +1 AGI, +1 STA.',
         color: 0xbbaa66, icon: 'itm_hat', stackable: false, slot: 'head', tier: 1, rarity: 'common',
-        stats: { agility: 1, stamina: 1 }, buyPrice: 0, sellPrice: 12,
+        stats: { agility: 1, stamina: 1 }, buyPrice: 0, sellPrice: 13,
         onUse: (stats) => stats.equipItem('fishers_hat'),
     },
     bone_helm: {
         id: 'bone_helm', name: 'Bone Helm',
         description: 'Bone plates lashed over a wolf-pelt cap. +2 STA, +1 STR.',
         color: 0xddddcc, icon: 'itm_headgear_01', stackable: false, slot: 'head', tier: 2, rarity: 'uncommon',
-        stats: { stamina: 2, strength: 1 }, buyPrice: 0, sellPrice: 30,
+        stats: { stamina: 2, strength: 1 }, buyPrice: 0, sellPrice: 55,
         onUse: (stats) => stats.equipItem('bone_helm'),
     },
     frostweave_hood: {
         id: 'frostweave_hood', name: 'Frostweave Hood',
         description: 'Hide lined with woven frostmoss. Clears the head. +2 INT, +1 STA.',
         color: 0x99ccdd, icon: 'itm_hood', stackable: false, slot: 'head', tier: 2, rarity: 'uncommon',
-        stats: { intelligence: 2, stamina: 1 }, buyPrice: 0, sellPrice: 32,
+        stats: { intelligence: 2, stamina: 1 }, buyPrice: 0, sellPrice: 68,
         onUse: (stats) => stats.equipItem('frostweave_hood'),
     },
     silver_ring: {
         id: 'silver_ring', name: 'Silver Ring',
         description: 'A plain band of worked silver. +2 INT, +1 AGI.',
         color: 0xccccdd, icon: 'itm_ring_02', stackable: false, slot: 'accessory', tier: 2, rarity: 'uncommon',
-        stats: { intelligence: 2, agility: 1 }, buyPrice: 0, sellPrice: 35,
+        stats: { intelligence: 2, agility: 1 }, buyPrice: 0, sellPrice: 68,
         onUse: (stats) => stats.equipItem('silver_ring'),
     },
     ember_amulet: {
         id: 'ember_amulet', name: 'Ember Amulet',
         description: 'An ember stone set in silver, always warm against the chest. +2 STR, +1 INT.',
         color: 0xff6622, icon: 'itm_necklace_01', stackable: false, slot: 'accessory', tier: 2, rarity: 'uncommon',
-        stats: { strength: 2, intelligence: 1 }, buyPrice: 0, sellPrice: 38,
+        stats: { strength: 2, intelligence: 1 }, buyPrice: 0, sellPrice: 70,
         onUse: (stats) => stats.equipItem('ember_amulet'),
     },
     heartwood_bracer: {
         id: 'heartwood_bracer', name: 'Heartwood Bracer',
         description: 'A bracer of resin-hardened heartwood. +2 STR, +2 AGI.',
         color: 0x663311, icon: 'itm_ring_01', stackable: false, slot: 'accessory', tier: 3, rarity: 'rare',
-        stats: { strength: 2, agility: 2 }, buyPrice: 0, sellPrice: 60,
+        stats: { strength: 2, agility: 2 }, buyPrice: 0, sellPrice: 110,
         onUse: (stats) => stats.equipItem('heartwood_bracer'),
     },
     pearl_pendant: {
         id: 'pearl_pendant', name: 'Pearl Pendant',
         description: 'Two river pearls on a silver chain. Water mages swear by it. +3 INT, +1 STA.',
         color: 0xeeeeff, icon: 'itm_necklace_02', stackable: false, slot: 'accessory', tier: 3, rarity: 'rare',
-        stats: { intelligence: 3, stamina: 1 }, buyPrice: 0, sellPrice: 75,
+        stats: { intelligence: 3, stamina: 1 }, buyPrice: 0, sellPrice: 182,
         onUse: (stats) => stats.equipItem('pearl_pendant'),
     },
     tidecaller_robe: {
         id: 'tidecaller_robe', name: 'Tidecaller Robe',
         description: 'Reed-woven robes stitched with moonpetal thread and a river pearl at the collar. +3 INT, +2 STA.',
         color: 0x2f7fd0, icon: 'itm_mantua', stackable: false, slot: 'body', tier: 3, rarity: 'rare',
-        stats: { intelligence: 3, stamina: 2 }, buyPrice: 0, sellPrice: 80,
+        stats: { intelligence: 3, stamina: 2 }, buyPrice: 0, sellPrice: 147,
         onUse: (stats) => stats.equipItem('tidecaller_robe'),
     },
 
@@ -2119,7 +2119,7 @@ export const ITEMS = {
     smoked_eel: {
         id: 'smoked_eel', name: 'Smoked Eel',
         description: 'Oily eel smoked over herbs. Restores 30 HP and 20 MP.',
-        color: 0xaa9977, icon: 'itm_fish', stackable: true, buyPrice: 0, sellPrice: 16,
+        color: 0xaa9977, icon: 'itm_fish', stackable: true, buyPrice: 0, sellPrice: 19,
         onUse: (stats) => {
             stats.health = Math.min(stats.health + 30, stats.maxHealth);
             stats.mana   = Math.min(stats.mana + 20, stats.maxMana);
@@ -2129,7 +2129,7 @@ export const ITEMS = {
     aether_carp_broth: {
         id: 'aether_carp_broth', name: 'Aether Carp Broth',
         description: 'A clear broth that tastes faintly of lightning. Restores 60 MP and deepens water (+3) and arcane (+2) resonance.',
-        color: 0x88ccff, icon: 'itm_bowl', stackable: true, buyPrice: 0, sellPrice: 45,
+        color: 0x88ccff, icon: 'itm_bowl', stackable: true, buyPrice: 0, sellPrice: 76,
         onUse: (stats) => {
             stats.mana = Math.min(stats.mana + 60, stats.maxMana);
             stats.gainResonance?.('water', 3);
@@ -2140,7 +2140,7 @@ export const ITEMS = {
     tidewater_chowder: {
         id: 'tidewater_chowder', name: 'Tidewater Chowder',
         description: 'Mussels, salt and herbs in a thick broth. Restores 40 HP, +10 max HP for 10 minutes, and deepens water resonance (+2).',
-        color: 0xccddee, icon: 'itm_sandwich', stackable: true, buyPrice: 0, sellPrice: 24,
+        color: 0xccddee, icon: 'itm_sandwich', stackable: true, buyPrice: 0, sellPrice: 27,
         onUse: (stats) => {
             stats.health = Math.min(stats.health + 40, stats.maxHealth);
             stats.addTempMaxHealth?.(10, 600000);
@@ -2151,25 +2151,25 @@ export const ITEMS = {
     berry_compote: {
         id: 'berry_compote', name: 'Berry Compote',
         description: 'Stewed berries sweetened with honeyberry. Restores 25 HP and applies Swift for 20s.',
-        color: 0xaa2266, icon: 'itm_sandwich', stackable: true, buyPrice: 0, sellPrice: 12,
+        color: 0xaa2266, icon: 'itm_sandwich', stackable: true, buyPrice: 0, sellPrice: 20,
         onUse: (stats) => { stats.health = Math.min(stats.health + 25, stats.maxHealth); stats._applyStatus?.('swift', { duration: 20000 }); return true; }
     },
     honey_glazed_boar: {
         id: 'honey_glazed_boar', name: 'Honey-Glazed Boar',
         description: 'Boar roasted under a honeyberry glaze. Restores 55 HP and regenerates 40 HP.',
-        color: 0xdd9933, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 20,
+        color: 0xdd9933, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 26,
         onUse: (stats) => { stats.health = Math.min(stats.health + 55, stats.maxHealth); stats._foodRegen = (stats._foodRegen ?? 0) + 40; return true; }
     },
     bolete_skewer: {
         id: 'bolete_skewer', name: 'Bolete & Rabbit Skewer',
         description: 'Rabbit and bolete, charred together. Restores 35 HP and regenerates 20 HP.',
-        color: 0x996633, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 12,
+        color: 0x996633, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 21,
         onUse: (stats) => { stats.health = Math.min(stats.health + 35, stats.maxHealth); stats._foodRegen = (stats._foodRegen ?? 0) + 20; return true; }
     },
     glowcap_soup: {
         id: 'glowcap_soup', name: 'Glowcap Soup',
         description: 'A faintly glowing soup. Restores 40 MP and boosts mana recovery for 12s.',
-        color: 0x66aaff, icon: 'itm_bowl', stackable: true, buyPrice: 0, sellPrice: 18,
+        color: 0x66aaff, icon: 'itm_bowl', stackable: true, buyPrice: 0, sellPrice: 47,
         onUse: (stats) => {
             stats.mana = Math.min(stats.mana + 40, stats.maxMana);
             stats._manaRegenBoost = (stats._manaRegenBoost ?? 0) + 12000;
@@ -2179,13 +2179,13 @@ export const ITEMS = {
     silverleaf_salad: {
         id: 'silverleaf_salad', name: 'Silverleaf Salad',
         description: 'Silverleaf and wild berries. Applies Regenerating for 20s.',
-        color: 0xccddcc, icon: 'itm_herb', stackable: true, buyPrice: 0, sellPrice: 14,
+        color: 0xccddcc, icon: 'itm_herb', stackable: true, buyPrice: 0, sellPrice: 34,
         onUse: (stats) => { stats._applyStatus?.('regen', { duration: 20000 }); return true; }
     },
     emberroot_stew: {
         id: 'emberroot_stew', name: 'Emberroot Stew',
         description: 'Venison stewed with fiery root. Restores 45 HP and drives out Cold and Frozen.',
-        color: 0xcc5522, icon: 'itm_sandwich', stackable: true, buyPrice: 0, sellPrice: 18,
+        color: 0xcc5522, icon: 'itm_sandwich', stackable: true, buyPrice: 0, sellPrice: 36,
         onUse: (stats) => {
             stats.health = Math.min(stats.health + 45, stats.maxHealth);
             stats._clearStatus?.('cold'); stats._clearStatus?.('frozen');
@@ -2195,13 +2195,13 @@ export const ITEMS = {
     frostmoss_tea: {
         id: 'frostmoss_tea', name: 'Frostmoss Tea',
         description: 'A cold, bitter tea. Restores 20 HP and puts out Burning.',
-        color: 0x99ccdd, icon: 'itm_herb', stackable: true, buyPrice: 0, sellPrice: 10,
+        color: 0x99ccdd, icon: 'itm_herb', stackable: true, buyPrice: 0, sellPrice: 32,
         onUse: (stats) => { stats.health = Math.min(stats.health + 20, stats.maxHealth); stats._clearStatus?.('burning'); return true; }
     },
     anglers_platter: {
         id: 'anglers_platter', name: "Angler's Platter",
         description: 'Trout, perch and eel, salted and grilled. Restores 80 HP and applies Blessed for 60s.',
-        color: 0xddbb88, icon: 'itm_fish', stackable: true, buyPrice: 0, sellPrice: 40,
+        color: 0xddbb88, icon: 'itm_fish', stackable: true, buyPrice: 0, sellPrice: 51,
         onUse: (stats) => { stats.health = Math.min(stats.health + 80, stats.maxHealth); stats._applyStatus?.('blessed', { duration: 60000 }); return true; }
     },
 
@@ -2209,7 +2209,7 @@ export const ITEMS = {
     silverleaf_draught: {
         id: 'silverleaf_draught', name: 'Silverleaf Draught',
         description: 'A bright green draught. Restores 50 HP.',
-        color: 0x88ee88, icon: 'itm_hp_potion', stackable: true, buyPrice: 0, sellPrice: 18,
+        color: 0x88ee88, icon: 'itm_hp_potion', stackable: true, buyPrice: 0, sellPrice: 28,
         onUse: (stats) => { stats.health = Math.min(stats.health + 50, stats.maxHealth); return true; }
     },
     // Chapter 3 — The Scholar's Saddlebags (quest item)
@@ -2221,7 +2221,7 @@ export const ITEMS = {
     warming_draught: {
         id: 'warming_draught', name: 'Warming Draught',
         description: 'Emberroot steeped hot. Drives out Cold and Frozen, applies Regenerating for 10s and Warming for 90s (no chill from snow).',
-        color: 0xff7744, icon: 'itm_hp_potion', stackable: true, buyPrice: 0, sellPrice: 16,
+        color: 0xff7744, icon: 'itm_hp_potion', stackable: true, buyPrice: 0, sellPrice: 28,
         onUse: (stats) => {
             stats._clearStatus?.('cold'); stats._clearStatus?.('frozen');
             stats._applyStatus?.('regen', { duration: 10000 });
@@ -2232,13 +2232,13 @@ export const ITEMS = {
     cooling_draught: {
         id: 'cooling_draught', name: 'Cooling Draught',
         description: 'Frostmoss steeped cold. Puts out Burning and restores 25 HP.',
-        color: 0x99ddee, icon: 'itm_mana_potion', stackable: true, buyPrice: 0, sellPrice: 16,
+        color: 0x99ddee, icon: 'itm_mana_potion', stackable: true, buyPrice: 0, sellPrice: 28,
         onUse: (stats) => { stats._clearStatus?.('burning'); stats.health = Math.min(stats.health + 25, stats.maxHealth); return true; }
     },
     moonpetal_elixir: {
         id: 'moonpetal_elixir', name: 'Moonpetal Elixir',
         description: 'Moonpetal and glowcap. Restores 60 MP and boosts mana recovery for 15s.',
-        color: 0xccccff, icon: 'itm_mana_potion', stackable: true, buyPrice: 0, sellPrice: 30,
+        color: 0xccccff, icon: 'itm_mana_potion', stackable: true, buyPrice: 0, sellPrice: 92,
         onUse: (stats) => {
             stats.mana = Math.min(stats.mana + 60, stats.maxMana);
             stats._manaRegenBoost = (stats._manaRegenBoost ?? 0) + 15000;
@@ -2248,7 +2248,7 @@ export const ITEMS = {
     berry_cordial: {
         id: 'berry_cordial', name: 'Berry Cordial',
         description: 'A sweet, heady cordial. Applies Swift for 30s.',
-        color: 0xcc3366, icon: 'itm_hp_potion', stackable: true, buyPrice: 0, sellPrice: 18,
+        color: 0xcc3366, icon: 'itm_hp_potion', stackable: true, buyPrice: 0, sellPrice: 25,
         onUse: (stats) => { stats._applyStatus?.('swift', { duration: 30000 }); return true; }
     },
     tidewater_draught: {
@@ -2264,7 +2264,7 @@ export const ITEMS = {
     deepwater_elixir: {
         id: 'deepwater_elixir', name: 'Deepwater Elixir',
         description: 'A river pearl dissolved with aether carp. Fully restores MP and deepens water resonance (+4).',
-        color: 0x3366cc, icon: 'itm_mana_potion', stackable: true, buyPrice: 0, sellPrice: 70,
+        color: 0x3366cc, icon: 'itm_mana_potion', stackable: true, buyPrice: 0, sellPrice: 164,
         onUse: (stats) => {
             stats.mana = stats.maxMana;
             stats.gainResonance?.('water', 4);

@@ -36,6 +36,11 @@ flavour stays as a bias: outskirt merchants sell arcane goods (economy.isArcane)
    effort (campfire ~1.3, hearth/alchemy ~1.5, forge ~1.4, rank-locked or scroll recipes more), raw goods unchanged.
    Shop prices kept above sell prices (≥ 2× for most). Written as a tool that proposes the numbers; the audit shows
    none under 1×.
+   **Done 2026-12-11** (`tools/trades_prices.mjs`): 118 sell prices raised, 21 shop prices raised (worn gear only, at
+   most ×2: the Smith's Apron 38 → 76, the Fur Cloak 60 → 120, the Silk Gown 120 → 182…). Now 132 of 147 recipes pay
+   1×–4× their ingredients. Left at a loss on purpose — staples whose shop price must not move: the Health and Mana
+   Potions, the starter tools (axe, pickaxe, sickle, rod), the cheapest reed-fibre clothes and the silk sash; basic
+   arrows, bolts, sticks and feathers stay worth nothing (any price would be a loop with the shop's ten for 8).
 4. **T4 — fishing** — a bite to wait for and a catch to time (touch: one tap, gamepad: one button), fish by water
    (river, lake, sea, cave pool), the rod's cast and line drawn.
 5. **T5 — the loop played** — a gathering round on the phone from the glade: gather → cook/brew/craft → sell in
