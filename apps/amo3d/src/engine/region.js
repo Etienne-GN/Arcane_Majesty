@@ -363,7 +363,8 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
         let n = 0;
         for (let i = 0; i < 3000 && n < count; i++) {
             const x = (rng() - 0.5) * SIZE * 0.85, z = (rng() - 0.5) * SIZE * 0.85, h = heightAt(x, z);
-            if (h < WATER + 0.4 || h > 8 || reserved(x, z) || map.blockedAt(x, z, 1.1) || map.gatherSpots.some(s => Math.hypot(s.x - x, s.z - z) < 4)) continue;
+            if (type === 'fishing' ? (h > WATER - 0.5 || h < WATER - 3) : (h < WATER + 0.4 || h > 8)) continue;   /* fish in the water near the shore, the rest on land */
+            if (reserved(x, z) || map.blockedAt(x, z, 1.1) || map.gatherSpots.some(s => Math.hypot(s.x - x, s.z - z) < 4)) continue;
             map.gatherSpots.push({ type, x, z, yields: def.gatherYields?.[type] });
             n++;
         }

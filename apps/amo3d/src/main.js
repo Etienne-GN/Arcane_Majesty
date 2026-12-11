@@ -566,7 +566,7 @@ const archery = createArchery({ stats, player, hud, cam, world, loot });
 const TOOL_MODEL = { iron_pickaxe: 'pickaxe', iron_axe: 'axe', sickle: 'sickle', fishing_rod: 'rod' };
 const TOOL_MOVE = { pickaxe: ['overhead', 0.75], axe: ['chop', 0.7], sickle: ['sidelong', 0.6], rod: ['raise', 0.9] };
 let toolTimer = null;
-function workNode(tool, type, at) {
+function workNode(tool, type, at, hold = 1300) {
     const model = TOOL_MODEL[tool];
     const p = player.state; p.facing = Math.atan2(at.x - p.pos.x, at.z - p.pos.z);
     player.addBuff('shaping', 900);
@@ -574,10 +574,10 @@ function workNode(tool, type, at) {
         hero.setWeapons({ type: model }, handOf(stats.equipment.offHand));
         const [pose, dur] = TOOL_MOVE[model]; player.playMove(pose, dur, 'R');
         if (model !== 'rod') setTimeout(() => { skills.vfx.burst(at.clone().setY(at.y + 0.4), type === 'mineral' ? 0xffe0a0 : 0xc8a070, 14, 2.5); skills.vfx.puff(at, 8, undefined, 0.6); sfx[type === 'mineral' ? 'parry' : 'hit']?.(); }, dur * 520);
-        clearTimeout(toolTimer); toolTimer = setTimeout(showWeapons, 1300);
+        clearTimeout(toolTimer); toolTimer = setTimeout(showWeapons, hold);   /* (fishing: the rod stays out while you wait for a bite) */
     } else player.playMove('vanish', 0.8, 'R');   // kneel and pick
 }
-const gathering = createGathering({ stats, hud, onGather: (id, n) => quests?.onGather(id, n), onWork: workNode });
+const gathering = createGathering({ stats, hud, onGather: (id, n) => quests?.onGather(id, n), onWork: workNode, onWorkEnd: () => { clearTimeout(toolTimer); toolTimer = setTimeout(showWeapons, 700); } });
 const chests = createChests({ stats, hud });
 const mapView = createMapView({ stats, hud, quality });
 const shop = createShop({ stats, hud, save: () => save() });
@@ -977,6 +977,11 @@ function tick(dt) {
     if (station && person) { if (Math.hypot(person.pos.x - pp.x, person.pos.z - pp.z) < Math.hypot(station.pos.x - pp.x, station.pos.z - pp.z)) station = null; else person = null; }
     const personName = person?.r.npc ? person.r.npc.name.replace(/^./, c => c.toUpperCase()) : null;
     const gatherPrompt = (g => (aloft ? null : g))(gathering.update(simT * 1000, player.state));   // (every frame: it also hides far nodes)
+    /* fishing (0.63): while a line is out G works it; facing rising fish with a rod, G fishes even by the dock's boat
+       or a person; otherwise a node closer than the station or person wins */
+    { const np = gathering.nearPos, fa = player.state.facing ?? 0;
+      const facingFish = gathering.nearType === 'fishing' && np && stats.countItem('fishing_rod') > 0 && Math.cos(Math.atan2(np.x - pp.x, np.z - pp.z) - fa) > 0.5;
+      if (gatherPrompt && (gathering.fishing || facingFish || gathering.nearDist < Math.min(station ? Math.hypot(station.pos.x - pp.x, station.pos.z - pp.z) : Infinity, person ? Math.hypot(person.pos.x - pp.x, person.pos.z - pp.z) : Infinity))) { station = null; person = null; } }
     const gatherText = fishFromBoat ? gatherPrompt : player.state.mounted ? (player.state.mounted.kind === 'boat' ? 'G — Step ashore' : 'G — Get down') : station ? STATION_PROMPT[station.mode] : person ? `G — Talk${personName ? ` to the ${personName}` : ''}` : gatherPrompt;
     if (gatherText && (act.gather || (act.hop && input.device === 'gamepad'))) {
         if (station?.mode === 'chest') { seedChest(station); chests.toggle(station.key, station.title); }
@@ -1099,7 +1104,7 @@ const loop = startLoop({ renderer, tick, render: () => { renderer.render(world.c
 
 // Handle for headless checks.
 window.__poc = {
-    player: player.state, stats, input, cam, quality, save, skills, playerApi: player, quests, shop,
+    player: player.state, stats, input, cam, quality, save, skills, playerApi: player, quests,
     advance: s => loop.advance(s), renderer, camera, tickOnly: dt => tick(dt), showWeapons: () => showWeapons(), coreOf, debugMagic,
     hurtPlayer: player.hurt,
     keys: input.keys,

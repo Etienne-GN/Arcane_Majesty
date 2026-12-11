@@ -65,6 +65,7 @@ export const YIELD_TABLES = {
     milk:             [{ id: 'fresh_milk', w: 1, min: 1, max: 2 }],
     well_water:       [{ id: 'well_water', w: 1, min: 1, max: 1 }],
     firewood:         [{ id: 'wood', w: 1, min: 2, max: 3 }, { id: 'stick', chance: 0.5, min: 1, max: 3 }],
+    sea_fish:         [{ id: 'silver_herring', w: 7, min: 1, max: 1 }, { id: 'sea_bream', w: 3, min: 1, max: 1 }, { id: 'river_pearl', chance: 0.03, min: 1, max: 1 }],
     cave_pool:        [{ id: 'cave_eel', w: 7, min: 1, max: 1 }, { id: 'aether_carp', w: 1, min: 1, max: 1 }],
     shallows:         [{ id: 'freshwater_mussel', w: 7, min: 1, max: 3 }, { id: 'reed_fibre', w: 2, min: 1, max: 2 }, { id: 'river_pearl', w: 1, min: 1, max: 1 }],
     ice_crystals:     [{ id: 'ice_crystal', w: 1, min: 1, max: 2 }, { id: 'heart_crystal', chance: 0.10, min: 1, max: 1 }],

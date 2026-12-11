@@ -43,6 +43,13 @@ flavour stays as a bias: outskirt merchants sell arcane goods (economy.isArcane)
    arrows, bolts, sticks and feathers stay worth nothing (any price would be a loop with the shop's ten for 8).
 4. **T4 — fishing** — a bite to wait for and a catch to time (touch: one tap, gamepad: one button), fish by water
    (river, lake, sea, cave pool), the rod's cast and line drawn.
+   **Done 2026-12-11**: G casts (the rod stays out, a red-and-white float on the water, a line to the rod's tip); the
+   float dips after 2.5–7 s ("!", a buzz on phones) and G within 0.9 s pulls the fish in; too soon scares them off
+   (12 s), too late and it gets away (cast again); walking off reels in. Facing the fish with a rod, G fishes even by the
+   dock's boat or a person (it used to board the boat). Waters: lakes (glade, Lake Aethera), the river (a spot ~2 m off
+   the nearer bank every ~400 m where it runs deep), the sea (two new fish, Silver Herring and Sea Bream, with Grilled
+   Herring and Salt-Crusted Bream; off the Sunward Isles' pier and at Port Silver). Region fishing spots are now placed
+   in the water near the shore (they were on dry land). Tested headless: cast → bite → catch, lake and sea.
 5. **T5 — the loop played** — a gathering round on the phone from the glade: gather → cook/brew/craft → sell in
    Thaloria, timed; chests' contents checked against the economy (no chest worth more than an hour's work early on);
    the Library's item notes processed.

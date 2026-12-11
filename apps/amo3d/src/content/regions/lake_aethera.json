@@ -246,6 +246,7 @@
     }
   },
   "rocks": 70,
+  "gatherYields": { "fishing": "lake_fish" },
   "gather": {
     "herb": 6,
     "wood": 5,

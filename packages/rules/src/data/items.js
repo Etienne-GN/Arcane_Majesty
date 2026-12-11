@@ -1990,6 +1990,17 @@ export const ITEMS = {
         description: 'A striped perch from still water. Cook it at a campfire.',
         color: 0x99aa55, icon: 'itm_fish', stackable: true, buyPrice: 0, sellPrice: 8, onUse: () => false,
     },
+    // the sea's fish (0.63, Trades): off Port Silver's piers and the Sunward Isles
+    silver_herring: {
+        id: 'silver_herring', name: 'Silver Herring',
+        description: 'A bright, quick herring from the open sea. Cook it at a campfire.',
+        color: 0xb8c8d8, icon: 'itm_fish', stackable: true, buyPrice: 0, sellPrice: 7, onUse: () => false,
+    },
+    sea_bream: {
+        id: 'sea_bream', name: 'Sea Bream',
+        description: 'A deep-bodied bream with a gold bar over its eye. Cook it at a campfire.',
+        color: 0xc8a878, icon: 'itm_fish', stackable: true, buyPrice: 0, sellPrice: 11, onUse: () => false,
+    },
     cave_eel: {
         id: 'cave_eel', name: 'Cave Eel',
         description: 'A pale, blind eel from underground pools. Oily and filling.',
@@ -2115,6 +2126,18 @@ export const ITEMS = {
         description: 'Perch baked in a crust of salt. Restores 45 HP and regenerates 40 HP.',
         color: 0xddccaa, icon: 'itm_fish', stackable: true, buyPrice: 0, sellPrice: 16,
         onUse: (stats) => { stats.health = Math.min(stats.health + 45, stats.maxHealth); stats._foodRegen = (stats._foodRegen ?? 0) + 40; return true; }
+    },
+    grilled_herring: {
+        id: 'grilled_herring', name: 'Grilled Herring',
+        description: 'Herring split and grilled over the coals. Restores 30 HP and regenerates 25 HP.',
+        color: 0xd0a070, icon: 'itm_fish', stackable: true, buyPrice: 0, sellPrice: 10,
+        onUse: (stats) => { stats.health = Math.min(stats.health + 30, stats.maxHealth); stats._foodRegen = (stats._foodRegen ?? 0) + 25; return true; }
+    },
+    salt_crusted_bream: {
+        id: 'salt_crusted_bream', name: 'Salt-Crusted Bream',
+        description: 'Bream baked whole under a crust of sea salt. Restores 55 HP and regenerates 45 HP.',
+        color: 0xe0d0b0, icon: 'itm_fish', stackable: true, buyPrice: 0, sellPrice: 17,
+        onUse: (stats) => { stats.health = Math.min(stats.health + 55, stats.maxHealth); stats._foodRegen = (stats._foodRegen ?? 0) + 45; return true; }
     },
     smoked_eel: {
         id: 'smoked_eel', name: 'Smoked Eel',
@@ -2344,6 +2367,8 @@ export const COOKING_RECIPES = [
     { output: 'boar_mushroom_stew',  label: 'Boar & Mushroom Stew', ingredients: [{ id: 'boar_meat',    qty: 1 }, { id: 'mushroom_spore', qty: 2 }, { id: 'bone_fragment', qty: 1 }] },
     // ── Fish, berries and gathered herbs ──────────────────────────────────────
     { output: 'grilled_trout',       label: 'Grilled Trout',        ingredients: [{ id: 'river_trout',  qty: 1 }] },
+    { output: 'grilled_herring',     label: 'Grilled Herring',      ingredients: [{ id: 'silver_herring', qty: 1 }] },
+    { output: 'salt_crusted_bream',  label: 'Salt-Crusted Bream',   ingredients: [{ id: 'sea_bream',    qty: 1 }, { id: 'sea_salt',      qty: 1 }] },
     { output: 'salt_baked_perch',    label: 'Salt-Baked Perch',     ingredients: [{ id: 'lake_perch',   qty: 1 }, { id: 'sea_salt',      qty: 1 }] },
     { output: 'smoked_eel',          label: 'Smoked Eel',           ingredients: [{ id: 'cave_eel',     qty: 1 }, { id: 'forest_herb',   qty: 1 }] },
     { output: 'aether_carp_broth',   label: 'Aether Carp Broth',    ingredients: [{ id: 'aether_carp',  qty: 1 }, { id: 'moonpetal',     qty: 1 }] },

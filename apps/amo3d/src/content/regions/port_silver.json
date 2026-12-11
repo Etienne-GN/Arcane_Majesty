@@ -375,6 +375,7 @@
     }
   },
   "rocks": 60,
+  "gatherYields": { "fishing": "sea_fish" },
   "gather": {
     "herb": 4,
     "wood": 4,

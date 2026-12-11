@@ -57,9 +57,44 @@ function buildNode(type, rng) {
 }
 
 const SHOW_M = LITE ? 60 : 90;   // nodes are drawn only this close (small things: no one sees a herb at 200 m)
-export function createGathering({ stats, hud, onGather, onWork = null }) {
+export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd = null }) {
     let nodes = [], scene = null, nearest = null;
     const rng = Math.random;
+
+    // Fishing (0.63, Trades): G casts the line, a float sits on the water; when it dips (a bite: "!", a buzz on phones)
+    // G again within BITE_MS pulls the fish in. Too soon scares the fish off for a while; too late, it gets away (cast
+    // again). Walking off puts the rod away.
+    const BITE_MS = 900, WAIT_MIN = 2500, WAIT_MAX = 7000;
+    let fish = null;   /* { n, phase: 'wait' | 'bite', biteAt, biteEnd, at, bob, line } */
+    const lineMat = new THREE.LineBasicMaterial({ color: 0xece6d6, transparent: true, opacity: 0.75 });
+    function makeBob() {
+        const g = new THREE.Group();
+        const lo = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), flat(0xd8362a));
+        const hi = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), flat(0xf4f0e4));
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.12, 4), flat(0x2a2014)); stem.position.y = 0.1;
+        g.add(lo, hi, stem); return g;
+    }
+    function castLine(n, now, player) {
+        const bob = makeBob(); bob.position.copy(n.pos); scene.add(bob);
+        const line = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(6), 3)), lineMat);
+        line.frustumCulled = false; scene.add(line);
+        fish = { n, phase: 'wait', biteAt: now + WAIT_MIN + rng() * (WAIT_MAX - WAIT_MIN), at: player ? { x: player.pos.x, z: player.pos.z } : null, bob, line };
+        onWork?.('fishing_rod', 'fishing', n.pos, WAIT_MAX + BITE_MS + 4000);   /* the rod stays out while you wait */
+        hud.message('You cast the line — wait for the float to dip');
+    }
+    function endFishing(msg) {
+        if (!fish) return;
+        fish.bob.parent?.remove(fish.bob); fish.bob.traverse(o => o.geometry?.dispose());
+        fish.line.parent?.remove(fish.line); fish.line.geometry.dispose();
+        fish = null; onWorkEnd?.();
+        if (msg) hud.message(msg);
+    }
+    function pull(now) {
+        const n = fish.n;
+        if (fish.phase === 'bite') { endFishing(); onWork?.('fishing_rod', 'fishing', n.pos, 1000); give(n, now); }
+        else { endFishing('Too soon — the fish scattered'); n.readyAt = now + 12000; }
+    }
+    let lastPlayer = null;
 
     // 2026-12-10: called again each time an open-world place is built — it rebuilt every node of the world (~21 ms a
     // place); now the nodes of spots already placed stay, only the new spots get one
@@ -68,6 +103,7 @@ export function createGathering({ stats, hud, onGather, onWork = null }) {
     let bySpot = new Map(), waiting = [];
     function setMap(map) {
         const spots = map.gatherSpots ?? [], keep = new Set(spots), next = new Map(), fresh = map.scene !== scene;
+        if (fresh) endFishing();
         if (fresh) { for (const n of nodes) n.mesh.parent?.remove(n.mesh); nodes = []; bySpot = new Map(); waiting = []; }
         else for (const [sp, n] of bySpot) if (!keep.has(sp)) n.mesh.parent?.remove(n.mesh); else next.set(sp, n);
         nodes = [...next.values()]; bySpot = next;
@@ -87,11 +123,18 @@ export function createGathering({ stats, hud, onGather, onWork = null }) {
     const hasTool = id => !id || stats.countItem(id) > 0 || Object.values(stats.equipment).includes(id);
 
     function harvest(now) {
+        if (fish) { pull(now); return true; }
         const n = nearest;
         if (!n || now < n.readyAt) return false;
         const { type, tool } = resolveNode(n.def);
         if (!hasTool(tool)) { hud.message(`${type.label}: needs the ${ITEMS[tool]?.name ?? tool}`); return false; }
+        if (n.def.type === 'fishing') { castLine(n, now, lastPlayer); return true; }
         onWork?.(tool, n.def.type, n.pos);   // the hero takes out the tool and works the node (main.js)
+        give(n, now);
+        return true;
+    }
+    function give(n, now) {
+        const { type } = resolveNode(n.def);
         const got = rollHarvest(n.def, rng);
         let full = false;
         for (const { id, qty } of got) {
@@ -102,10 +145,28 @@ export function createGathering({ stats, hud, onGather, onWork = null }) {
         }
         if (full) hud.message('Your satchel is full');
         n.readyAt = now + type.regrowMs;
-        return true;
+    }
+
+    // The float and the line, each frame while fishing; returns the prompt then.
+    function fishTick(now, player) {
+        const f = fish, n = f.n;
+        if (!f.bob.parent || (f.at && Math.hypot(player.pos.x - f.at.x, player.pos.z - f.at.z) > 1.2)) { endFishing(f.bob.parent ? 'You reel in the line' : null); return null; }
+        if (f.phase === 'wait' && now >= f.biteAt) {
+            f.phase = 'bite'; f.biteEnd = now + BITE_MS;
+            hud.floater(n.pos.clone().setY(n.pos.y + 0.6), '!', '#ffd84a');
+            try { navigator.vibrate?.(70); } catch { /* not every browser */ }
+        }
+        if (f.phase === 'bite' && now > f.biteEnd) { endFishing('It got away — cast again'); n.readyAt = now + 2500; return null; }
+        const y = n.pos.y + (f.phase === 'bite' ? -0.07 + Math.sin(now / 40) * 0.035 : 0.02 + Math.sin(now / 380) * 0.012);
+        f.bob.position.set(n.pos.x, y, n.pos.z);
+        const fa = player.facing ?? 0, P = f.line.geometry.attributes.position;
+        P.setXYZ(0, player.pos.x + Math.sin(fa) * 1.5, player.pos.y + 2.3, player.pos.z + Math.cos(fa) * 1.5);   /* (about where the rod's tip is) */
+        P.setXYZ(1, n.pos.x, y + 0.16, n.pos.z); P.needsUpdate = true;
+        return f.phase === 'bite' ? 'G — Pull!' : 'Waiting for a bite… (G reels in)';
     }
 
     function update(now, player) {
+        lastPlayer = player;
         for (let k = 0; k < 3 && waiting.length; k++) { const [m, sp] = waiting.shift(); if (bySpot.get(sp)?.mesh === m && scene) scene.add(m); }   /* (a place's new nodes, three a frame) */
         nearest = null;
         let best = Infinity;
@@ -119,10 +180,11 @@ export function createGathering({ stats, hud, onGather, onWork = null }) {
             if (n.mesh.children[0]?.userData.ripple !== undefined) for (const c of n.mesh.children) { const k = ((now / 2200 + c.userData.ripple) % 1); c.scale.setScalar(0.6 + k * 2.2); c.material.opacity = ready ? 0.55 * (1 - k) : 0; }
             if (ready && d < reach && d < best) { best = d; nearest = n; }
         }
+        if (fish) { const pr = fishTick(now, player); if (pr) return pr; }
         if (!nearest) return null;
         const { type, tool } = resolveNode(nearest.def);
         return `G — Gather ${type.label}${tool && !hasTool(tool) ? ` (needs ${ITEMS[tool]?.name ?? tool})` : ''}`;
     }
 
-    return { setMap, harvest, update, get near() { return !!nearest; }, get nearType() { return nearest?.def.type ?? null; }, get count() { return nodes.length; } };
+    return { setMap, harvest, update, get fishing() { return fish?.phase ?? null; }, get nearPos() { return nearest?.pos ?? null; }, get nearDist() { return nearest && lastPlayer ? Math.hypot(nearest.pos.x - lastPlayer.pos.x, nearest.pos.z - lastPlayer.pos.z) : Infinity; }, get near() { return !!nearest; }, get nearType() { return nearest?.def.type ?? null; }, get count() { return nodes.length; } };
 }
