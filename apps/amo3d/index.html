@@ -18,32 +18,25 @@
         .hud { position: fixed; pointer-events: none; color: #eee6d2; text-shadow: 0 1px 3px #000c; }
         /* While the game loads: nothing of the HUD, just the logo on the dark (the title screen takes over when ready). */
         body:not(.booted) .hud, body:not(.booted) #hotbar, body:not(.booted) #skills, body:not(.booted) #touch, body:not(.booted) #hands { display: none !important; }
-        /* The loading screen (2026-12-11, the user: the logo drawn by a trace of glowing golden dust, then pulsing while the game
-           loads, then fading to grey as the dark lifts off the game). Only transforms and opacity move: the browser runs them
-           off the main thread, smooth even while the game is busy loading. window.__bootOut() ends it (title.js, main.js). */
+        /* The loading screen (2026-12-11, the user: the logo, centred, fades in, then glows while the game
+           loads — no sweep, no glitter — then fades to grey as the dark lifts off the game). Only transforms and opacity move: the browser runs them
+           off the main thread, smooth even while the game is busy loading. window.__bootOut() ends it (title.js, main.js);
+           src/boot.js lets the screen settle into landscape before the game loads, so the logo is laid out centred. */
         #boot { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; pointer-events: none; }
         #boot .bg { position: absolute; inset: 0; background: #07060b; transition: opacity 1.6s ease; }
-        #boot .logo { position: relative; width: min(66vh, 84vw); aspect-ratio: 1024 / 907; }
+        #boot .logo { position: absolute; left: 50%; top: 50%; width: min(66vh, 84vw); aspect-ratio: 1024 / 907; transform: translate(-50%, -50%); }
         #boot .logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-        #boot .base { filter: drop-shadow(0 0 10px #f3a84a66); }
-        #boot .glow { filter: blur(14px) brightness(1.7) sepia(.6) saturate(2.2); opacity: 0; animation: bootGlowIn 1.2s 2.4s ease forwards, bootPulse 2.6s 3.6s ease-in-out infinite; }
+        #boot .base { filter: drop-shadow(0 0 10px #f3a84a66); opacity: 0; animation: bootIn 1.8s .2s ease-out forwards; }
+        #boot .glow { filter: blur(14px) brightness(1.7) sepia(.6) saturate(2.2); opacity: 0; animation: bootGlowIn 1.2s 1.6s ease forwards, bootPulse 2.6s 2.8s ease-in-out infinite; }
         #boot .grey { filter: grayscale(1) brightness(.85); opacity: 0; }
-        #boot .cover { position: absolute; inset: -6% -60%; overflow: hidden; }
-        #boot .wipe { position: absolute; top: -100%; bottom: -100%; left: 0; width: 200%; background: linear-gradient(90deg, transparent 0, #07060b 9%); transform: rotate(-14deg) translateX(-2%); animation: bootWipe 2.6s .25s cubic-bezier(.45,.05,.55,.95) forwards; }
-        #boot .wipe::before { content: ''; position: absolute; top: 0; bottom: 0; left: 3.5%; width: 4%; background: radial-gradient(ellipse 50% 22% at 45% 50%, #fff0c299 0, #f3b04a3a 45%, transparent 75%); filter: blur(10px); }
-        #boot .dust { position: absolute; width: .55vmin; height: .55vmin; border-radius: 50%; background: #fff1c8; box-shadow: 0 0 1vmin .35vmin #f3b04acc; opacity: 0; }
-        #boot .dust.trace { animation: bootDust 1.7s ease-out forwards; }
-        #boot .dust.mote { animation: bootMote 4.5s ease-in-out infinite; }
-        @keyframes bootWipe { to { transform: rotate(-14deg) translateX(52%); } }
-        @keyframes bootDust { 0% { opacity: 0; transform: scale(.2); } 12% { opacity: 1; transform: scale(1.4); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.5); } }
-        @keyframes bootMote { 0%, 100% { opacity: 0; transform: translate(0, 0); } 40% { opacity: .9; } 100% { transform: translate(var(--dx), var(--dy)); } }
+        @keyframes bootIn { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
         @keyframes bootGlowIn { to { opacity: .55; } }
         @keyframes bootPulse { 0%, 100% { opacity: .55; transform: scale(1); } 50% { opacity: .95; transform: scale(1.025); } }
         body.booted #boot .bg { opacity: 0; }
-        body.booted #boot .base { opacity: 0; transition: opacity 1.4s ease; }
+        body.booted #boot .base { animation: none; opacity: 0; transition: opacity 1.4s ease; }
         body.booted #boot .glow { animation: none; opacity: 0; transition: opacity .6s ease; }
         body.booted #boot .grey { animation: bootGrey 1.8s ease forwards; }
-        body.booted #boot .dust, body.booted #boot .cap { opacity: 0 !important; animation: none; transition: opacity .5s; }
+        body.booted #boot .cap { opacity: 0 !important; transition: opacity .5s; }
         @keyframes bootGrey { 0% { opacity: 0; } 35% { opacity: .75; } 100% { opacity: 0; } }
         #status { left: 18px; bottom: 18px; width: 260px; }
         .label { font-size: calc(15px * var(--ui, 1)); letter-spacing: .08em; text-transform: uppercase; opacity: .85; display: flex; justify-content: space-between; margin-top: 8px; }
@@ -83,23 +76,10 @@
         <img class="glow" src="./media/title_sigil.webp" alt="" draggable="false" />
         <img class="base" src="./media/title_sigil.webp" alt="" draggable="false" />
         <img class="grey" src="./media/title_sigil.webp" alt="" draggable="false" />
-        <div class="cover"><div class="wipe"></div></div>
     </div></div>
     <script>
-        (() => {   /* the dust: sparks along the trace as it passes (timed to the sweep), then motes drifting while it loads */
-            const logo = document.querySelector('#boot .logo'), T0 = performance.now(), MIN = 3400;
-            for (let i = 0; i < 150; i++) {
-                const d = document.createElement('i'), x = Math.random(), y = Math.random() * 0.9 + 0.05;
-                d.className = 'dust trace';
-                d.style.cssText = `left:${x * 100}%;top:${y * 100}%;animation-delay:${(0.35 + (x * 0.85 + (1 - y) * 0.15) * 2.3).toFixed(2)}s;--dx:${((Math.random() - 0.3) * 6).toFixed(1)}vmin;--dy:${(-2 - Math.random() * 7).toFixed(1)}vmin`;
-                logo.append(d);
-            }
-            for (let i = 0; i < 26; i++) {
-                const d = document.createElement('i');
-                d.className = 'dust mote';
-                d.style.cssText = `left:${(10 + Math.random() * 80).toFixed(1)}%;top:${(20 + Math.random() * 70).toFixed(1)}%;animation-delay:${(3 + Math.random() * 4.5).toFixed(2)}s;--dx:${((Math.random() - 0.5) * 5).toFixed(1)}vmin;--dy:${(-4 - Math.random() * 6).toFixed(1)}vmin`;
-                logo.append(d);
-            }
+        (() => {   /* the logo fades in, then glows while the game loads */
+            const T0 = performance.now(), MIN = 2800;
             let out = false;   /* the end (title.js / main.js): not before the logo is drawn; then grey, the dark lifts, gone */
             window.__bootOut = () => {
                 if (out || /[?&]bootstay/.test(location.search)) return; out = true;   /* (?bootstay: held, to look at it) */
@@ -132,6 +112,6 @@
     <div id="hurt"></div>
     <div id="floaters"></div>
     <div id="fade"><span id="fade-text"></span></div>
-    <script type="module" src="/src/main.js"></script>
+    <script type="module" src="/src/boot.js"></script>
 </body>
 </html>
