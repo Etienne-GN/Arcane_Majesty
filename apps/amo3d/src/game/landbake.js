@@ -33,3 +33,25 @@ export async function bakeLand(map, id, log = () => {}) {
     L.off(false);
     return { blocks: n, bytes, s: Math.round((performance.now() - t0) / 1000) };
 }
+
+// Is the bake still the land? Every 4th tile each way worked out again and compared, byte for byte, with the baked
+// blocks (heights, colours, trees), and the results kept with the land (eldoria.js landMemo) worked out again.
+export async function checkLand(map, id) {
+    const L = map.landBake; if (!L) return { fresh: false, why: 'no land here' };
+    const memo = (await import(`../content/world/baked/${id}_memo.json`)).default;
+    for (const [k, v] of Object.entries(map.landMemo ?? {})) if (JSON.stringify(memo[k]) !== JSON.stringify(v)) return { fresh: false, why: `the kept "${k}" differs` };
+    const BTILE = (L.seg + 1) ** 2 * 5, blocks = new Map(), gunzip = async r => new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    const block = async (bx, bz) => { const k = `${bx},${bz}`; if (!blocks.has(k)) { const [b, t] = await Promise.all(['b', 't'].map(n => fetch(`/land/${id}/${n}_${bx}_${bz}.land`).then(r => (r.ok ? gunzip(r) : null)))); blocks.set(k, { b, t }); } return blocks.get(k); };
+    let tiles = 0;
+    for (let tz = 1; tz < L.nt; tz += 4) for (let tx = 2; tx < L.nt; tx += 4) {
+        const bx = Math.floor(tx / L.bb), bz = Math.floor(tz / L.bb), B = await block(bx, bz);
+        if (!B.b || !B.t) return { fresh: false, why: `block ${bx},${bz} missing` };
+        const i = (tz - bz * L.bb) * L.bb + (tx - bx * L.bb), live = L.encodeTile(tx, tz), o = i * BTILE;
+        for (let k = 0; k < BTILE; k++) if (live[k] !== B.b[o + k]) return { fresh: false, why: `tile ${tx},${tz}: its ground` };
+        const dv = new DataView(B.t.buffer), a = dv.getUint32(i * 4, true), e = i < L.bb * L.bb - 1 ? dv.getUint32(i * 4 + 4, true) : B.t.length, lt = L.encodeTrees(tx, tz);
+        if (lt.length !== e - a || lt.some((v, k) => v !== B.t[a + k])) return { fresh: false, why: `tile ${tx},${tz}: its trees` };
+        tiles++;
+        if ((tiles & 15) === 0) await new Promise(r => setTimeout(r, 0));
+    }
+    return { fresh: true, tiles };
+}

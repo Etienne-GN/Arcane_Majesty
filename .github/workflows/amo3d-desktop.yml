@@ -48,6 +48,10 @@ jobs:
           echo "VITE_APP_VERSION=$VER" >> "$GITHUB_ENV"
 
       - run: npm ci --no-audit --no-fund
+      - name: The baked land (tools/land.mjs)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/land.mjs fetch
       - run: npx vite build
 
       - name: Build the desktop app

@@ -19,6 +19,16 @@
 - **No land editor** (the user, 2026-12-06: dropped — "it feels complicated"): the land is shaped by Claude from the
   user's screenshots and descriptions. The Sculptor stays: it lets the user fine-tune details that are hard to describe.
 
+## The release protocol (2026-12-10)
+
+`cd apps/amo3d && npm run release -- 0.62.0` (dev server up). It refuses with uncommitted changes (the model layers
+excepted), fetches the baked land if missing, checks it against the land (`node tools/land.mjs check`), and if the land
+changed: bakes the land (`npm run bake-land`), uploads it (`node tools/land.mjs upload`), bakes the map
+(`npm run bake-map`), commits both and pushes — then tags. CI fetches the bake whose fingerprint the commit names
+(`src/content/world/baked/eldoria_land.json`) and fails if the release holds another.
+
+The baked land lives on the GitHub release `amo3d-land` (one archive, replaced at each rebake), not in git.
+
 ## Since 0.59.4 — in 0.60
 Done after the plan was written, outside its milestones (added 2026-12-07, the user):
 - **Run animation** — both arms swing at a walk and a run, wider at a run; an arm holding something swings less

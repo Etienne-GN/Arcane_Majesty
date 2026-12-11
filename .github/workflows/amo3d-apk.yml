@@ -66,6 +66,10 @@ jobs:
           fi
 
       - run: npm ci
+      - name: The baked land (the release amo3d-land; this commit's fingerprint must match — tools/land.mjs)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/land.mjs fetch
       - run: npx vite build
       - run: npx cap sync android
       - name: Build the APK
