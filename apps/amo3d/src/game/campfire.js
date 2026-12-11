@@ -88,7 +88,7 @@ export function createCampfire({ stats, hud, onRest, onCraft, codexPending = () 
     let open = false, mode = 'campfire';
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
-    const needs = r => r.ingredients ?? [{ id: r.input, qty: 1 }];
+    const needs = r => r.ingredients ?? [r.input].flat().map(id => ({ id, qty: 1 }));   /* (the feasts list several inputs: one of each) */
     const canCook = r => needs(r).every(n => stats.countItem(n.id) >= n.qty);
 
     function cook(r) {

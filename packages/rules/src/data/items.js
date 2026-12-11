@@ -179,7 +179,7 @@ export const FARM_CATALOG = [
     { id: 'potato', price: 3, currency: 'gold' },
     { id: 'fresh_egg', price: 3, currency: 'gold' },
     { id: 'fresh_milk', price: 4, currency: 'gold' },
-    { id: 'honeyberry', price: 4, currency: 'gold' },
+    { id: 'honeyberry', price: 9, currency: 'gold' },   /* (sells for 6: never below that, favoured or not) */
     { id: 'travel_provisions', price: 26, currency: 'gold' },
 ];
 export const CATALOGS = { cartographer: CARTOGRAPHER_CATALOG, guild: GUILD_CATALOG, armourer: ARMOURER_CATALOG, tailor: TAILOR_CATALOG, farm: FARM_CATALOG };
@@ -1270,15 +1270,15 @@ export const ITEMS = {
     },
     broadhead_arrow: {
         id: 'broadhead_arrow', name: 'Broadhead Arrow', description: 'A wide iron head: +35% damage. About a third come back.',
-        color: 0x9999aa, stackable: true, buyPrice: 0, sellPrice: 0, ammo: 'arrow', onUse: () => false,
+        color: 0x9999aa, stackable: true, buyPrice: 0, sellPrice: 2, ammo: 'arrow', onUse: () => false,
     },
     poison_arrow: {
         id: 'poison_arrow', name: 'Poison Arrow', description: 'Dipped in venom: the enemy it hits is Poisoned. The poison is spent — about a third come back as basic arrows.',
-        color: 0x66cc22, stackable: true, buyPrice: 0, sellPrice: 0, ammo: 'arrow', onUse: () => false,
+        color: 0x66cc22, stackable: true, buyPrice: 0, sellPrice: 2, ammo: 'arrow', onUse: () => false,
     },
     explosive_arrow: {
         id: 'explosive_arrow', name: 'Explosive Arrow', description: 'Bursts where it lands and hurts every enemy close by. Nothing comes back from an enemy it kills.',
-        color: 0xff6622, stackable: true, buyPrice: 0, sellPrice: 0, ammo: 'arrow', onUse: () => false,
+        color: 0xff6622, stackable: true, buyPrice: 0, sellPrice: 3, ammo: 'arrow', onUse: () => false,
     },
     bolt: {
         id: 'bolt', name: 'Bolt', description: 'A short, heavy crossbow bolt. About a third come back after a kill.',
@@ -1880,31 +1880,31 @@ export const ITEMS = {
     carrot: {
         id: 'carrot', name: 'Carrot',
         description: 'A crisp carrot from the garden, earth still on it. Restores 5 HP.',
-        color: 0xe0782a, icon: 'itm_carrot', stackable: true, buyPrice: 0, sellPrice: 2,
+        color: 0xe0782a, icon: 'itm_carrot', stackable: true, buyPrice: 0, sellPrice: 1,
         onUse: (stats) => { stats.health = Math.min(stats.health + 5, stats.maxHealth); return true; },
     },
     cabbage: {
         id: 'cabbage', name: 'Cabbage',
         description: 'A tight green head of cabbage. Restores 4 HP — better in a stew.',
-        color: 0x8ab84a, icon: 'itm_cabbage', stackable: true, buyPrice: 0, sellPrice: 2,
+        color: 0x8ab84a, icon: 'itm_cabbage', stackable: true, buyPrice: 0, sellPrice: 1,
         onUse: (stats) => { stats.health = Math.min(stats.health + 4, stats.maxHealth); return true; },
     },
     potato: {
         id: 'potato', name: 'Potato',
         description: 'A knobbly potato. Cook it first.',
-        color: 0xb8935a, icon: 'itm_potato', stackable: true, buyPrice: 0, sellPrice: 2,
+        color: 0xb8935a, icon: 'itm_potato', stackable: true, buyPrice: 0, sellPrice: 1,
         onUse: () => false,
     },
     fresh_egg: {
         id: 'fresh_egg', name: 'Fresh Egg',
         description: 'A brown egg, still warm from the nest. Cook it first.',
-        color: 0xe8d8b8, icon: 'itm_egg', stackable: true, buyPrice: 0, sellPrice: 2,
+        color: 0xe8d8b8, icon: 'itm_egg', stackable: true, buyPrice: 0, sellPrice: 1,
         onUse: () => false,
     },
     fresh_milk: {
         id: 'fresh_milk', name: 'Fresh Milk',
         description: 'A jug of milk from the cow. Restores 8 HP and 20 vigour.',
-        color: 0xf4f0e4, icon: 'itm_milk', stackable: true, buyPrice: 0, sellPrice: 3,
+        color: 0xf4f0e4, icon: 'itm_milk', stackable: true, buyPrice: 0, sellPrice: 2,
         onUse: (stats) => { stats.health = Math.min(stats.health + 8, stats.maxHealth); if (stats.maxVigor) stats.vigor = Math.min((stats.vigor ?? 0) + 20, stats.maxVigor); return true; },
     },
     well_water: {

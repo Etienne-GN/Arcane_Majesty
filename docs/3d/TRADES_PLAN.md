@@ -1,0 +1,39 @@
+# 0.63 — Trades (name to find)
+
+The release plan's line: *gathering, cooking, crafting, fishing, chests reviewed as a loop a player lives in (what you
+gather → what you make → what it is worth); shop prices and the economy balanced; item icons fixed (the fishing rod).*
+
+Started 2026-12-11, right after 0.62 closed. Measure the loop with `node apps/amo3d/tools/trades_audit.mjs`
+(`--json out.json` for the numbers): every recipe's ingredients' worth against its result's, gathered things nothing
+uses, shop buy-low/sell-high loops, items with the unknown icon, ingredients with no source, things that sell for nothing.
+
+## What the audit found (2026-12-11)
+
+| Finding | Numbers | Why it matters |
+|---|---|---|
+| **Making things loses money** | 104 of 147 recipes give a result worth *less* than its ingredients sold raw (soups ~½, potions ~½, gear ~⅔) | The loop rewards selling raw: cooking, brewing and crafting only pay for their effects, never in coin |
+| **The feasts could never be cooked** | Hearty Stew, Hunter's Feast, Grand Feast (several inputs in a list the campfire read as one id) | A bug — **fixed** (campfire.js `needs`) |
+| **An endless money loop** | Honeyberry: 4 gold at the farm (3 favoured), sells for 6; the farm's carrot, cabbage, potato, egg, milk sell for one less than their favoured price | Buy, sell, repeat |
+| **57 items draw the unknown icon** | the Fishing Rod, Mana Potion, Empty Bottle, most armour pieces, rings and amulets, several potions and dishes | Their `icon` names a glyph itemIcons.js has not got |
+| **Things that sell for nothing** | Stick, Feather, every arrow and bolt | Fine for arrows maybe; a crafted stack of broadheads worth 0 is not |
+| **Fishing is a plain gather** | press G at a spot, get a fish | The plan names fishing as part of the loop: no bite, no catch, no feel |
+
+Nothing gathered goes unused (every gathered thing is in some recipe), and every ingredient has a source.
+
+## The plan
+
+1. **T1 — bugs and loops** — the feasts (done); the farm loop (no shop sells below what it buys back); arrows, sticks and
+   feathers worth a little.
+2. **T2 — icons** — a glyph for every item: armour by slot (helm, chest, gloves, boots, legs, cloak…), rings, amulets,
+   bottles, potions by colour, dishes, the fishing rod. The audit's unknown list goes to 0.
+3. **T3 — prices** — one rule for what made things are worth: a result sells for its ingredients' worth × a margin by
+   effort (campfire ~1.3, hearth/alchemy ~1.5, forge ~1.4, rank-locked or scroll recipes more), raw goods unchanged.
+   Shop prices kept above sell prices (≥ 2× for most). Written as a tool that proposes the numbers; the audit shows
+   none under 1×.
+4. **T4 — fishing** — a bite to wait for and a catch to time (touch: one tap, gamepad: one button), fish by water
+   (river, lake, sea, cave pool), the rod's cast and line drawn.
+5. **T5 — the loop played** — a gathering round on the phone from the glade: gather → cook/brew/craft → sell in
+   Thaloria, timed; chests' contents checked against the economy (no chest worth more than an hour's work early on);
+   the Library's item notes processed.
+
+Each step: the audit run, the game's tests (`tools/test_phase3_economy.mjs` and friends), committed on main.
