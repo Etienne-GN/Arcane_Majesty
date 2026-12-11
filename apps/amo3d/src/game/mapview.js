@@ -11,6 +11,7 @@ import { edgeDist } from '../engine/stream.js';
 import '@fontsource/im-fell-english/400.css';
 import { fog as F } from '@rules';
 import { settings } from '../engine/settings.js';
+const VERSION_Q = import.meta.env.VITE_APP_VERSION || 'dev';   /* (in the URL of the files that keep their name between versions: no cache serves an old one) */
 
 let TILE = 0.5;               // metres per amo tile (per map: mapInfo.tileM — the open world charts its fog coarser)
 const REVEAL_M = 34;          // you see far in 3D: reveal this many metres around you
@@ -112,13 +113,13 @@ body.title-on #minimap { display: none; }
     const BASE = import.meta.env.BASE_URL ?? '/', baked = { id: null, m: null, imgs: new Map() };
     function loadBaked(id, onFail) {
         baked.id = id; baked.m = null; baked.imgs.clear();
-        fetch(`${BASE}map/${id}/manifest.json`).then(r => r.ok ? r.json() : null).then(m => { if (baked.id !== id) return; if (m) { baked.m = m; if (open) draw(); } else onFail(); }).catch(() => baked.id === id && onFail());
+        fetch(`${BASE}map/${id}/manifest.json?v=${VERSION_Q}`).then(r => r.ok ? r.json() : null).then(m => { if (baked.id !== id) return; if (m) { baked.m = m; if (open) draw(); } else onFail(); }).catch(() => baked.id === id && onFail());
     }
     function bimg(path) {   // a tile, loaded the first time it is wanted (at most ~60 kept: a phone's memory)
         let im = baked.imgs.get(path);
         if (!im) {
             im = new Image(); im.decoding = 'async'; im.onload = () => { im.ready = true; if (open) draw(); };
-            im.src = `${BASE}map/${baked.id}/${path}`; baked.imgs.set(path, im);
+            im.src = `${BASE}map/${baked.id}/${path}?v=${VERSION_Q}`; baked.imgs.set(path, im);
             if (baked.imgs.size > 60) for (const [k] of baked.imgs) { if (k !== '0.webp') { baked.imgs.delete(k); break; } }
         } else { baked.imgs.delete(path); baked.imgs.set(path, im); }   // (most recently used last)
         return im.ready ? im : null;

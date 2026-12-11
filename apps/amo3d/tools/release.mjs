@@ -2,6 +2,7 @@
 // map"): node tools/release.mjs 0.62.0   — with the dev server up (systemctl --user start amo3d-dev).
 //   1. the baked land here (fetched from the release amo3d-land if this checkout has none)
 //   2. is it still the land? (tools/land.mjs check) — if not: bake the land, upload it, bake the map, commit both, push
+//   then: old saves still load (tools/save_compat.mjs, the fixtures in tools/save_fixtures)
 //   3. tag amo3d-v<version> and push the tag (CI builds the APK with that bake)
 // Nothing is tagged while the work tree has changes outside the user's model layers, or the bake and the land differ.
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -32,6 +33,8 @@ if (check === 1) {
     sh('git', ['commit', '-q', '-m', `bake: the land and the map baked again for ${ver}`]);
     sh('git', ['push', '-q', 'origin', 'HEAD']);
 }
+console.log('· do old saves still load? (tools/save_compat.mjs)');
+if (capped(['node', 'tools/save_compat.mjs'])) { console.error('an old save no longer loads as it was — not tagged'); process.exit(1); }
 console.log(`· 3/3 tag ${tag}`);
 sh('git', ['tag', tag]); sh('git', ['push', '-q', 'origin', tag]);
 console.log(`${tag} pushed — CI builds the APK (~3 min): https://github.com/Etienne-GN/Arcane_Majesty/releases/tag/${tag}`);

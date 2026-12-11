@@ -15,6 +15,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(ApkUpdater.class);   // in-app updates from GitHub releases
         super.onCreate(savedInstanceState);
+        clearCacheAfterUpdate();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);   // no dimming mid-fight
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             WindowManager.LayoutParams lp = getWindow().getAttributes();
@@ -36,6 +37,19 @@ public class MainActivity extends BridgeActivity {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) hideSystemBars();   // back from the notification shade, a dialog, another app
+    }
+
+    // The first start after an install or an update: the WebView's cache emptied, so nothing of the old version is served
+    // (the saves are in localStorage: kept). Every install counts, debug ones too (lastUpdateTime changes each time).
+    private void clearCacheAfterUpdate() {
+        try {
+            long installed = getPackageManager().getPackageInfo(getPackageName(), 0).lastUpdateTime;
+            android.content.SharedPreferences prefs = getSharedPreferences("amo3d", MODE_PRIVATE);
+            if (prefs.getLong("cacheClearedFor", 0) != installed) {
+                if (getBridge() != null && getBridge().getWebView() != null) getBridge().getWebView().clearCache(true);
+                prefs.edit().putLong("cacheClearedFor", installed).apply();
+            }
+        } catch (Exception e) { /* never stop the game for this */ }
     }
 
     private void hideSystemBars() {

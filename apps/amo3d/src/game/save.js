@@ -36,7 +36,24 @@ export function setActiveSlot(id) { store.set(ACTIVE_KEY, id); }
 
 export function hasSave(id = activeSlot()) { return !!store.get(keyOf(id)); }
 export function loadGame(stats) {
-    try { return SaveManager.load(stats, STORY, activeSlot()) ? stats.location ?? null : null; } catch { return null; }
+    keepBeforeUpdate();
+    const id = activeSlot(), raw = store.get(keyOf(id));
+    let ok = false;
+    try { ok = SaveManager.load(stats, STORY, id); } catch { ok = false; }
+    if (raw && !ok) {   // (2026-12-10) a save this version cannot read: copied aside before an autosave can write over it
+        store.set(`amo3d.unreadable.${id}`, raw);
+        console.error(`[save] the save "${id}" could not be read by this version — kept as amo3d.unreadable.${id}`);
+    }
+    return ok ? stats.location ?? null : null;
+}
+// The first start of a new version: every save copied as it was (amo3d.beforeUpdate.<id>, one per save, the previous
+// version's) — an update never loses a game, even one this version gets wrong. Local builds ('dev') skip it.
+const VERSION_KEY = 'amo3d.saveVersion';
+function keepBeforeUpdate() {
+    const v = import.meta.env.VITE_APP_VERSION;
+    if (!v || store.get(VERSION_KEY) === v) return;
+    for (const { id } of listSaves()) { const raw = store.get(keyOf(id)); if (raw) store.set(`amo3d.beforeUpdate.${id}`, raw); }
+    store.set(VERSION_KEY, v);
 }
 export function saveGame(stats, location) {
     stats.location = location;

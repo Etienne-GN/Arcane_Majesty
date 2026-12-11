@@ -551,7 +551,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         let b = bakeBlocks.get(k);
         if (!b) {
             b = { loading: performance.now() }; bakeBlocks.set(k, b);
-            const get = name => fetch(`${import.meta.env?.BASE_URL ?? '/'}${bake}${name}_${bx}_${bz}.land`).then(r => { if (!r.ok) throw new Error(r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); });
+            const get = name => fetch(`${import.meta.env?.BASE_URL ?? '/'}${bake}${name}_${bx}_${bz}.land?v=${import.meta.env?.VITE_APP_VERSION || 'dev'}`).then(r => { if (!r.ok) throw new Error(r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); });
             Promise.all([get('b'), get('t')]).then(([ab, tb]) => { const u = new Uint8Array(ab), tr = new Uint8Array(tb); if (u.length !== BB * BB * BTILE) throw new Error('size'); bakeBlocks.set(k, { data: u, trees: tr, bx, bz }); if (import.meta.env?.DEV && !/Android/i.test(navigator.userAgent)) checkBlock(u, tr, bx, bz);   /* (not on a phone: it would time the check, not the game) */ })
                 .catch(() => bakeBlocks.set(k, { none: true }));
         }
