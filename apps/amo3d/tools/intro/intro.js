@@ -92,9 +92,10 @@ const ease = x => x * x * (3 - 2 * x), easeOut = x => 1 - (1 - x) ** 3;
 const seg = (t, a, b) => clamp((t - a) / (b - a));
 const v = new THREE.Vector3(), look = new THREE.Vector3();
 
-// the last frame: the logo where the title screen shows it — width min(66vh, 84vw), its centre 36% from the top
+// the last frame: the logo centred, at the title screen's size — width min(66vh, 84vw); the title's logo starts there and
+// rises to its place as the name comes (the logo gives the centre to the title: game/title.js)
 const titleW = Math.min(0.66 * H, 0.84 * W), endVisW = LW * W / titleW, endVisH = endVisW / ASPECT;
-const endFov = 40, endH = endVisH / 2 / Math.tan(THREE.MathUtils.degToRad(endFov / 2)), endOff = (0.5 - 0.36) * endVisH;
+const endFov = 40, endH = endVisH / 2 / Math.tan(THREE.MathUtils.degToRad(endFov / 2)), endOff = 0;
 
 window.renderAt = t => {
     let fade = 0, glow = 0.04, exposure = 1;

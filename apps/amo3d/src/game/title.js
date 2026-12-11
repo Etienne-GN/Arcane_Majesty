@@ -26,6 +26,8 @@ const CSS = `
     opacity: .3; animation: glow 7s ease-in-out infinite; filter: drop-shadow(0 0 10px #f3a84a88); pointer-events: none;
     transition: top .8s ease, width .8s ease; }
 @keyframes glow { 50% { opacity: .42; filter: drop-shadow(0 0 22px #f3c86aaa); } }
+#titlescreen.from-intro .sigil { top: 50%; }
+#titlescreen.lit .sigil { transition: top 1.8s cubic-bezier(.45,0,.2,1), width .8s ease; }
 #titlescreen h1 { position: absolute; left: 0; right: 0; top: 30%; margin: 0; text-align: center; font-weight: normal;
     font-size: clamp(34px, 8vw, 96px); letter-spacing: .22em; text-indent: .22em;
     background: linear-gradient(180deg, #fff3c4 0%, #f3d88b 40%, #b8862e 75%, #6e4a14 100%); -webkit-background-clip: text; background-clip: text;
@@ -95,7 +97,13 @@ export function createTitle({ camera, hasSave, quality, onStart, onNewGame, onQu
     document.body.append(root);
     document.body.classList.add('title-on');   // the game HUD waits until you play
     document.body.classList.add('booted'); setTimeout(() => document.getElementById('boot')?.remove(), 900);   // the loading logo fades out
-    if (document.getElementById('intro') && !window.__introDone) addEventListener('intro-done', () => root.classList.add('lit'), { once: true });   /* (the name rises as the opening sequence fades: index.html) */
+    if (document.getElementById('intro') && !window.__introDone) {   /* the opening sequence ends with the logo centred: the title's starts there, and rises as the name comes */
+        root.classList.add('from-intro');
+        let ok = 0, last = performance.now();
+        const smooth = () => { const now = performance.now(); ok = now - last < 70 ? ok + 1 : 0; last = now; if (ok >= 10) window.__introRelease?.(); else requestAnimationFrame(smooth); };   /* (the title drawn smoothly ten frames running: the held logo may go) */
+        requestAnimationFrame(smooth);
+        addEventListener('intro-done', () => { root.classList.add('lit'); setTimeout(() => root.classList.remove('from-intro'), 500); }, { once: true });
+    }   /* (the name rises as the opening sequence fades: index.html) */
     else requestAnimationFrame(() => root.classList.add('lit'));
 
     const music = new Audio(titleTrack);
