@@ -9,6 +9,7 @@ import { checkForUpdate, openDownload, isPhone, VERSION } from './updates.js';
 import { ELDRIN, toWorld } from '../content/eldrinVale.js';
 import titleTrack from '../../media/title_echoes_of_stone.mp3?url';   // the master the user supplied
 import sigilUrl from '../../media/title_sigil.webp?url';
+import '@fontsource/im-fell-english-sc/400.css';   /* the album covers' lettering, for the title */
 
 const VOLUME = 0.15;      // the title music plays at 15%
 const PLAY_VOLUME = 0.01; // and stays at 1% once you are playing
@@ -28,8 +29,8 @@ const CSS = `
 @keyframes glow { 50% { opacity: .42; filter: drop-shadow(0 0 22px #f3c86aaa); } }
 #titlescreen.from-intro .sigil { top: 50%; }
 #titlescreen.lit .sigil { transition: top 1.8s cubic-bezier(.45,0,.2,1), width .8s ease; }
-#titlescreen h1 { position: absolute; left: 0; right: 0; top: 30%; margin: 0; text-align: center; font-weight: normal;
-    font-size: clamp(34px, 8vw, 96px); letter-spacing: .22em; text-indent: .22em;
+#titlescreen h1 { position: absolute; left: 0; right: 0; top: 30%; margin: 0; text-align: center; font-weight: normal; font-family: 'IM Fell English SC', 'Cinzel', Georgia, serif;
+    font-size: clamp(38px, 9vw, 108px); letter-spacing: .1em; text-indent: .1em;
     background: linear-gradient(180deg, #fff3c4 0%, #f3d88b 40%, #b8862e 75%, #6e4a14 100%); -webkit-background-clip: text; background-clip: text;
     color: transparent; filter: drop-shadow(0 2px 2px #000) drop-shadow(0 0 22px #f3a84a66);
     opacity: 0; transform: translateY(24px); transition: opacity 2.6s ease, transform 3s ease; }
@@ -88,7 +89,7 @@ export function createTitle({ camera, hasSave, quality, onStart, onNewGame, onQu
     const root = document.createElement('div');
     root.id = 'titlescreen';
     const sigil = document.createElement('div'); sigil.className = 'sigil'; sigil.innerHTML = SIGIL;   // static markup
-    const h1 = document.createElement('h1'); h1.textContent = 'ARCANE MAJESTY';
+    const h1 = document.createElement('h1'); h1.textContent = 'Arcane Majesty';   /* small caps: tall A and M, as on the covers */
     const sub = document.createElement('div'); sub.className = 'sub'; sub.textContent = '';   // no subtitle: Eldoria's Prophecy is a campaign (chosen in New Game), not the game's name
     const press = document.createElement('div'); press.className = 'press'; press.textContent = matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).get('touch') === '1' ? 'TAP TO BEGIN' : 'PRESS ANY KEY';
     const menu = document.createElement('div'); menu.className = 'menu';
