@@ -55,3 +55,8 @@ flavour stays as a bias: outskirt merchants sell arcane goods (economy.isArcane)
    the Library's item notes processed.
 
 Each step: the audit run, the game's tests (`tools/test_phase3_economy.mjs` and friends), committed on main.
+
+**T5 so far (2026-12-11):** the Library's item notes — none yet. Chests priced at the new sell prices: Thaloria's houses
+8–28 gold, the Hollow / hermit / tower 45–75, early dungeon chests ~20–60, late ones ~60–180, a bandit camp ~150–250,
+the reliquary 115 — the richest is ~10–15 min of gathering (~1,000–1,800 gold an hour, a rough estimate): none too rich.
+Late boss chests may be stingy for their depth — to judge in play. Left: the loop played on a phone.
