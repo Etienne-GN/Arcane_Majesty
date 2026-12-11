@@ -6,6 +6,7 @@
 //                      (same material), so joints still animate but each joint draws once.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { LITE } from './lib.js';
 
 function normalised(geo, matrix, material) {
     let g = geo.index ? geo.toNonIndexed() : geo.clone();
@@ -52,7 +53,7 @@ export function* splitBigSteps(root, size = 64, minR = 80, instSize = 192) {
         const by = new Map();
         for (let i = 0; i < o.count; i++) {
             o.getMatrixAt(i, im4); ip.setFromMatrixPosition(im4).applyMatrix4(o.matrixWorld);
-            const bs = o.userData.small ? 64 : o.userData.tree ? 96 : instSize, k = Math.floor(ip.x / bs) + ',' + Math.floor(ip.z / bs);   /* (bigger blocks: a draw call each; small things finer, drawn only near: stream.js st.small) */
+            const bs = o.userData.small ? (LITE ? 128 : 64) : o.userData.tree ? (LITE ? 192 : 96) : instSize,   /* (simple preset — the S8, 2026-12-10: blocks twice as wide, a quarter of the draw calls for the same rocks and trees; other presets as they were) */ k = Math.floor(ip.x / bs) + ',' + Math.floor(ip.z / bs);   /* (bigger blocks: a draw call each; small things finer, drawn only near: stream.js st.small) */
             let l = by.get(k); if (!l) by.set(k, l = []); l.push(i);
         }
         if (by.size < 2) continue;

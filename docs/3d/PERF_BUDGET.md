@@ -164,7 +164,10 @@ blocks): launch → land ready 84 s → 57 s (land baked) → 36 s (+ trees, wat
    (places' levels oy_*, road beds, late streams, water spots, and every height the wayside asks while choosing its spots,
    rounded to the mm in every build). DEV recomputes and warns when stale; the bake (npm run bake-land) rewrites it
 3. [ ] fewer distinct shaders (82 programs in the Labyrinth trip) and all compiled during loading
-4. [ ] pixel load (water, mist, particles, fog layers) measured and cut
+4. [x] pixel load measured on the S8 (tools/gpu_groups.js, attached): NOT the bottleneck — half the pixels saves ~10% (41→35 ms,
+   Thaloria 29→30). The cost is draws: East Road 237 calls / 45 ms (~20 fps, the user saw ~18) vs Thaloria 147 / 29 ms. Simple preset:
+   scattered things and trees in blocks twice as wide (batch.js) → East Road 205 calls, the same forest; other presets untouched.
+   Minimum Android requirement (the user, 2026-12-11): a Galaxy S8 or better
 5. [x] a 30 fps cap option (Options › Graphics › Frame rate; settings.fpsCap, engine/loop.js skips whole frames)
 6. [ ] far places unloaded (check chests, kills, story survive a rebuild)
 7. [x] the opening sequence: media/intro.mp4 (6.6 s, rendered by tools/intro/render.mjs from tools/intro/intro.js), played by
