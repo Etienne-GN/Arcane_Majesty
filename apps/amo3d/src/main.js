@@ -391,6 +391,7 @@ const world = createMapManager({
                 try { return renderer.compileAsync?.(g, camera, map.scene); } finally { for (const o of hid) o.visible = false; }
             };   // a place built as you come near: compiled off the frame before it shows (engine/stream.js)
             map.onStampBuiltSteps = function* (st) { if (ANIMALS[st.id]) { yield* populateSteps(st.map, st.group, ANIMALS[st.id], dailyRng); map.refreshLife(); } if (world.current === map) gathering?.setMap(map); };   // (the same, an animal a step: engine/stream.js)
+            map.onStampUnloaded = () => { if (world.current === map) gathering?.setMap(map); };   /* (a far place unloaded: its gather spots went with it — engine/stream.js) */
             map.onStampBuilt = st => { if (ANIMALS[st.id]) { populate(st.map, st.group, ANIMALS[st.id], dailyRng); map.refreshLife(); } if (world.current === map) gathering?.setMap(map); };   // (its gather spots too)   // a place built as you come near: its animals too
         }
         player.place(sp);

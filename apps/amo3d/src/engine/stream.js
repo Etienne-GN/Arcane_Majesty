@@ -62,6 +62,7 @@ export function edgeDist(st, x, z) {
 const inShape = (st, x, z, m = 0) => inRect(st, x, z, m) && edgeDist(st, x, z) <= m;
 const hOf = st => st.heightAt ?? st.map.heightAt;
 const BUILD_R = 450;
+const UNLOAD_R = 1100, UNLOAD_S = 20;   /* (a place built again only past BUILD_R: no building and unloading back and forth at one edge) */
 // A piece that never moves leaves three's per-frame matrix pass (2026-12-10: ~6,500 objects in the open world, every
 // matrix recomputed every frame — ~1.4 ms on a PC, several on a phone): its matrices computed once, then left alone.
 const freeze = o => { o.updateMatrix(); o.updateMatrixWorld(true); o.matrixAutoUpdate = false; o.matrixWorldAutoUpdate = false; };
@@ -316,6 +317,40 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         hev('integrate', st.id, Math.round(performance.now() - t0));
         return st;
     }
+    // Far places unloaded (2026-12-11, the S8 pass: "we need to unload things or it will never end growing"): a place that
+    // can be built again (a region, a roadside farm or inn — not the big eager places) is taken out of the world when you
+    // have been more than UNLOAD_R from it for UNLOAD_S: its meshes and their buffers, colliders, exits, gather spots,
+    // stations, landmarks; the land under it is rebuilt. Coming back builds it again as the first time. What must outlive
+    // it lives in the save (chests, gathered spots, the story's flags; creatures come back by themselves) — only a killed
+    // boss is held here, and kept dead when it is built again.
+    function unloadStamp(st) {
+        if (!st.built || st.iter || st.inside || !(st.make || st.steps) || st.keep || globalThis.__noUnload) return false;   /* (__noUnload: a test's comparison) */
+        const hs = st.map.hittables ?? [];
+        const dead = new Set(st.deadBosses ?? []);   /* (indices in the list as first built: earlier dead ones were taken out, so count them back in) */
+        const idx = []; for (let i = 0; idx.length < hs.length; i++) if (!dead.has(i)) idx.push(i);
+        hs.forEach((h, j) => { if (h.elite?.boss && h.alive === false) dead.add(idx[j]); });
+        st.deadBosses = [...dead];
+        scene.remove(st.group);
+        disposeGeometries(st.group); for (const [c] of st.hold ?? []) disposeGeometries(c);
+        const mine = e => e._st !== st.id;
+        map.triggers = map.triggers.filter(mine);
+        if (map.gatherSpots) map.gatherSpots = map.gatherSpots.filter(mine);
+        if (map.stations) map.stations = map.stations.filter(mine);
+        if (map.mapInfo) map.mapInfo.landmarks = map.mapInfo.landmarks.filter(mine);
+        for (const key of Object.keys(map.spawns ?? {})) if (key.startsWith(st.id + ':')) delete map.spawns[key];
+        st.built = false; st.map = null; st.group = null; st.iter = null; st.hold = null; st.small = null; st.treeLod = null; st.coll = null;
+        st.stepped = false; st.stepN = 0; st.warming = false; st.awake = st.wasAwake = undefined; st.lctx = null; st.lplayer = null; st.farT = 0;
+        collFrame = -1;
+        for (const t of tiles.values()) {   // the land under it, as it was before (it no longer sinks for the place's ground)
+            const x0 = t.tx * TILE - half, z0 = t.tz * TILE - half;
+            if (t.lod !== null && x0 < st.X1 + 36 && x0 + TILE > st.X0 - 36 && z0 < st.Z1 + 36 && z0 + TILE > st.Z0 - 36) { t.reflora = true; if (active?.t === t) active = null; queue.push({ t, lod: t.lod, d: 1e9 }); }
+        }
+        refreshLife();
+        map.onStampUnloaded?.(st);
+        st.unloads = (st.unloads ?? 0) + 1;
+        hev('unload', st.id, 0);
+        return true;
+    }
     function* integrateSteps(st) {
         const t0 = performance.now();
         if (!st.map) { setLevelContext(levelAt ? (x, z) => levelAt(x + st.ox, z + st.oz) : null); try { st.map = st.make(); } finally { setLevelContext(null); } }   // (its creatures at the level of the land: bands.js)
@@ -414,7 +449,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     const gone = [], kept = [];
         for (const t of st.map.triggers ?? []) {
             if (st.drop?.has(t.to) || st.dropIf?.(t)) { gone.push(t); continue; }   // exits to places now in the world are gone: you walk
-            kept.push(t); map.triggers.push({ ...t, x: t.x + st.ox, z: t.z + st.oz });
+            kept.push(t); map.triggers.push({ ...t, x: t.x + st.ox, z: t.z + st.oz, _st: st.id });
         }
         // their veils go too: a plain stone arch is left (a veil goes when a dropped exit is the nearest way to it)
         const veils = []; st.group.traverse(o => { if (o.userData.veil) veils.push(o); });
@@ -424,10 +459,10 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             const dg = near(gone);
             if (dg < 20 && dg <= near(kept)) v.parent?.remove(v);
         }
-        for (const gs of st.map.gatherSpots ?? []) map.gatherSpots.push({ ...gs, x: gs.x + st.ox, z: gs.z + st.oz });   // its herbs, wood, ore, fishing
-        for (const s2 of st.map.stations ?? []) if (s2.pos) map.stations.push({ ...s2, pos: s2.pos.clone().add(new THREE.Vector3(st.ox, st.oy, st.oz)) });
+        for (const gs of st.map.gatherSpots ?? []) map.gatherSpots.push({ ...gs, x: gs.x + st.ox, z: gs.z + st.oz, _st: st.id });   // its herbs, wood, ore, fishing
+        for (const s2 of st.map.stations ?? []) if (s2.pos) map.stations.push({ ...s2, pos: s2.pos.clone().add(new THREE.Vector3(st.ox, st.oy, st.oz)), _st: st.id });
         for (const [k, sp] of Object.entries(st.map.spawns ?? {})) map.spawns[`${st.id}:${k}`] = { ...sp, x: sp.x + st.ox, z: sp.z + st.oz };
-        if (map.mapInfo) map.mapInfo.landmarks.push(...(st.map.mapInfo?.landmarks ?? []).map(l => ({ ...l, x: l.x + st.ox, z: l.z + st.oz })));
+        if (map.mapInfo) map.mapInfo.landmarks.push(...(st.map.mapInfo?.landmarks ?? []).map(l => ({ ...l, x: l.x + st.ox, z: l.z + st.oz, _st: st.id })));
         lap('links');
         // its shaders, one new program a step, while it is still hidden (2026-12-10: compiled all at once when it showed —
         // 11 to 26 programs in one frame, ~150 ms on a PC's graphics card, worse on a phone)
@@ -437,6 +472,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         lap('shaders');
         { const still = []; st.group.traverse(o => { if (!(o.isInstancedMesh || o.userData.merged || o.name === 'baked' || o.userData.ground)) return; for (let p = o; p && p !== st.group; p = p.parent) if (p.userData.dynamic) return; still.push(o); }); for (const o of still) freeze(o); }   // (what never moves: merged pieces, ground, forests and rocks)
         lap('freeze');
+        if (st.deadBosses?.length) { const hs = st.map.hittables ?? []; for (const i of [...st.deadBosses].sort((a, b) => b - a)) { const h = hs[i]; if (h?.elite?.boss) { if (h.root) { h.root.visible = false; h.root.parent?.remove(h.root); } hs.splice(i, 1); } } }   /* (unloaded and built again: a boss you killed is not back — unloadStamp) */
         st.built = true; collFrame = -1;
         st.map.scene = st.group;   // anything added to the place later (a chapter's actors) joins it in the world
         st.hitN = (st.map.hittables ?? []).length;
@@ -980,6 +1016,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
                 if (st.group.visible && st.hold?.length) { let b = 0, g = 0; while (st.hold.length && (b === 0 || (b + st.hold[0][1] < 2.5e6 && g + st.hold[0][2] <= 40))) { const [c, n, k] = st.hold.shift(); b += n; g += k; st.group.add(c); } if (!st.hold.length) { st.hold = null; st.wasAwake = undefined; } }   /* (its pieces back, ~2.5 MB and ~40 buffers a frame: Whisper-Wood's 17 animals were 276 small ones in one frame) */
                 if (st.group.visible && st.treeLod?.length && (frame + st.treeLod.length) % 10 === 0) for (const e of st.treeLod) { const near = Math.hypot(e.x - P.x, e.z - P.z) - e.r * 0.5 < TREE_NEAR; e.o.visible = near; if (e.far) e.far.visible = !near; }   /* (its forest: near as it is, far a low-poly crown) */
                 if (st.group.visible && st.small?.length && (frame + st.small.length) % 12 === 0) { const R2 = SMALL_M * SMALL_M; for (const e of st.small) e.o.visible = e.r ? Math.hypot(e.x - P.x, e.z - P.z) - e.r * 0.5 < SMALL_I : (e.x - P.x) ** 2 + (e.z - P.z) ** 2 < R2; }   // small things: only near
+                if (!inRect(st, P.x, P.z, UNLOAD_R)) { if ((st.farT = (st.farT ?? 0) + dt) > UNLOAD_S && unloadStamp(st)) continue; } else st.farT = 0;
                 const inside = inRect(st, P.x, P.z, 4);
                 if (inside && !st.inside && !st.silent) map.onPlace?.(st.id, st.map.name ?? st.id, st);   // walked into a place (main.js: its story, its banner)
                 st.inside = inside;
@@ -1058,6 +1095,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     // client that has built it, whatever else is near); the wildlife between places is each player's own
     map.netZones = () => stamps.filter(st => st.built).map(st => ({ zone: st.id, off: st.off, list: (st.map.hittables ?? []).filter(h => typeof h.snapshot === 'function') }));
     map.refreshLife = refreshLife;   // after anything is added to a stamp's hittables (main.js: each place's animals)
+    map.unloadStamp = id => { const st = stamps.find(s2 => s2.id === id); return st ? unloadStamp(st) : false; };   /* (tests: tools) */
     map.ensureStamp = id => { const st = stamps.find(s2 => s2.id === id); return st ? integrate(st) : null; };   // (a door or a save arriving there)
     // Built at once: places given already built, and lazy ones near the arrival point; the rest as you come near.
     for (const st of stamps) if (!st.make) integrate(st);   // (lazy ones: the first frames build those near you, one a frame)

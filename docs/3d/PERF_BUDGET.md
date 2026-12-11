@@ -169,7 +169,9 @@ blocks): launch → land ready 84 s → 57 s (land baked) → 36 s (+ trees, wat
    scattered things and trees in blocks twice as wide (batch.js) → East Road 205 calls, the same forest; other presets untouched.
    Minimum Android requirement (the user, 2026-12-11): a Galaxy S8 or better
 5. [x] a 30 fps cap option (Options › Graphics › Frame rate; settings.fpsCap, engine/loop.js skips whole frames)
-6. [ ] far places unloaded (check chests, kills, story survive a rebuild)
+6. [x] far places unloaded (stream.js unloadStamp): a rebuildable place 1.1 km away for 20 s; chests/gathering/flags are in the save,
+   creatures respawn anyway, a killed boss is held by the stamp. Tour of 8 places: 5–10 places built, ~590 geometries (level) vs
+   45 places, 1026 geometries and climbing without (globalThis.__noUnload = true to compare)
 7. [x] the opening sequence: media/intro.mp4 (6.6 s, rendered by tools/intro/render.mjs from tools/intro/intro.js), played by
    index.html before the game's code loads; a tap skips; it fades onto the title's logo (or the loading logo)
 Then the S8 again (debuggable APK: npm run android, adb install; attach: HL_ATTACH, tools/headless.mjs).
