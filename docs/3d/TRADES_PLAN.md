@@ -7,6 +7,50 @@ Started 2026-12-11, right after 0.62 closed. Measure the loop with `node apps/am
 (`--json out.json` for the numbers): every recipe's ingredients' worth against its result's, gathered things nothing
 uses, shop buy-low/sell-high loops, items with the unknown icon, ingredients with no source, things that sell for nothing.
 
+## The trades (scope widened 2026-12-11 — the user: "let's make this update about all those skills")
+
+Decided with the user: the **full set of 12 trades**, **raw materials worked first**, **stations in Thaloria and at the
+homestead**.
+
+| Gathering | What it gives | Making | What it makes | Station |
+|---|---|---|---|---|
+| Herbalism | herbs, mushrooms, berries, reeds | Cooking | dishes | campfire, hearth |
+| Mining | ore, crystals, gems | Alchemy | potions, elixirs | cauldron |
+| Woodcutting | wood, resin, heartwood | Smithing | ingots (smelting); weapons, armour, tools | forge + anvil |
+| Fishing | fish, pearls | Leatherworking | leather (tanning); cloaks, quivers, satchels, belts | tanning rack |
+| Skinning | hides, pelts (from slain beasts) | Tailoring | cloth (weaving); clothes, robes, hoods | loom |
+| | | Jewelcrafting | rings, amulets, circlets (silver, gems) | jeweller's bench |
+| | | Woodworking | bows, staffs, arrows, handles | workbench |
+
+**Every trade has a level** (1–30), rising with use: higher yields and rarer finds when gathering, better quality and
+double batches when making, a wider timing window as you practise. Recipes ask for a level (tier 1 → 1, 2 → 8,
+3 → 16, 4 → 24). The hero sheet gets a Trades panel (the full menu rework is 0.64).
+
+**Every trade has one moment of skill** (one tap, timed; same widget for all, each with its own look and sound):
+gathering — tap as the glint passes the mark (careful picking: more, rarer); mining and woodcutting — three strikes on
+the glowing crack (perfect strikes crack out a bonus); skinning — one clean cut; fishing — the bite (done); cooking —
+take it off the fire just right (undercooked / charred); alchemy — stir as it turns colour; smelting, tanning,
+weaving — one timed step; smithing, leatherworking, tailoring, jewelcrafting, woodworking — a few timed strikes,
+stitches, settings or cuts for the item's quality.
+
+**Worked materials**: ore → iron and silver ingots (forge), hides → leather and pelts → fur (tanning rack), reed fibre
+→ linen and spider silk → silk cloth (loom). Every gear recipe is re-written to use them, then priced again
+(tools/trades_prices.mjs).
+
+**Stations**: in Thaloria — the smithy's forge and anvil, a tanning rack, a loom, a jeweller's bench, a workbench; at
+Eldrin's homestead — the pavilion's workbench, a small forge, the cauldron, the hearth (early crafting near home).
+
+### Steps
+- **S1 — trade levels**: the 12 trades in the rules (levels, XP, effects), saved; XP from what you already do; recipes
+  gated by level; the Trades panel on the hero sheet; cooking and alchemy ranks become their levels.
+- **S2 — the timed moment** (one widget) and gathering, mining, woodcutting with it; nodes that break apart.
+- **S3 — skinning**: slain beasts can be skinned (hides and pelts move from loot to skinning).
+- **S4 — worked materials**: ingots, leather, fur, linen, silk cloth; the recipes rewritten; prices again.
+- **S5 — stations**: Thaloria and the homestead; each station makes its trade's recipes.
+- **S6 — cooking and alchemy** moments and quality.
+- **S7 — the making moments** for smithing, leatherworking, tailoring, jewelcrafting, woodworking.
+- **S8 — balance and play**: the audit, the loop on a phone, release notes.
+
 ## What the audit found (2026-12-11)
 
 | Finding | Numbers | Why it matters |
