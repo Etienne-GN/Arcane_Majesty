@@ -10,7 +10,9 @@ import * as G from '../../../packages/rules/src/data/gathering.js';
 import * as St from '../../../packages/rules/src/data/stations.js';
 import * as E from '../../../packages/rules/src/data/economy.js';
 /* itemIcons.js imports '@rules' (a vite alias): its glyph names read from the source instead */
-const GLYPHS = new Set([...readFileSync(new URL('../src/game/itemIcons.js', import.meta.url), 'utf8').matchAll(/^\s+([a-z_]+)\s*:\s*\(k/gm)].map(m => m[1]));
+const GLYPHS = new Set([...readFileSync(new URL('../src/game/itemIcons.js', import.meta.url), 'utf8').matchAll(/^\s+([a-z0-9_]+)\s*:\s*\(k/gm)].map(m => m[1]));
+const ICON_SRC = readFileSync(new URL('../src/game/itemIcons.js', import.meta.url), 'utf8');
+for (const m of ICON_SRC.matchAll(/(itm_[a-z0-9_]+): G\.([a-z0-9_]+)/g)) if (GLYPHS.has(m[2])) GLYPHS.add(m[1]);   /* aliases */
 const glyphKey = d => d.slot === 'weapon' || d.slot === 'offHand' || d.ammo || d.slot === 'quiver' ? 'gear' : GLYPHS.has(d.icon) ? d.icon : 'unknown';
 
 const { ITEMS } = I;

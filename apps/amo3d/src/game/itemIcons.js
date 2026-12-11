@@ -53,6 +53,24 @@ const G = {
     itm_milk:        (k, c) => `<path d="M8 4 H15 L14 7 Q18 9 18 14 V20 H6 V14 Q6 9 10 7Z" fill="${c}" stroke="${k}" stroke-width="1.2"/><path d="M18 11 Q21 11 21 14 Q21 17 18 17" ${S(k, 1.2)}/><path d="M6 13 H18" ${S('#c8b89a', 1)}/>`,
     itm_water:       (k, c) => `<path d="M9 4 H15 V6 Q19 8 19 14 Q19 20 12 20 Q5 20 5 14 Q5 8 9 6Z" fill="#9a6a3a" stroke="${k}" stroke-width="1.2"/><path d="M12 9 Q15 13 15 15 A3 3 0 0 1 9 15 Q9 13 12 9Z" fill="${c}"/>`,
     ammo:            (k, c) => `<path d="M5 19 L17 7 M8 20 L19 9 M17 7 L14 7.5 M17 7 L16.5 10 M19 9 L16 9.5 M19 9 L18.5 12" ${S(k, 1.3)}/><path d="M4 17 L7 20 M3 19 L5 21" ${S(c, 1.6)}/>`,
+    /* 0.63 (Trades): the gear and goods that drew the "?" or another thing's glyph */
+    itm_ring_01:     (k, c) => `<ellipse cx="12" cy="14" rx="6.5" ry="5.5" fill="none" stroke="${c}" stroke-width="2.6"/><ellipse cx="12" cy="14" rx="6.5" ry="5.5" fill="none" stroke="${k}" stroke-width=".7"/><path d="M12 4.5 L14.5 7.5 L12 10 L9.5 7.5Z" fill="#cfe8ff" stroke="${k}" stroke-width="1"/>`,
+    itm_necklace_01: (k, c) => `<path d="M5 4 Q6 13 12 14 Q18 13 19 4" ${S(k, 1.2)}/><path d="M12 13 L16 17 L12 21.5 L8 17Z" fill="${c}" stroke="${k}" stroke-width="1.1"/><circle cx="12" cy="17" r="1.3" fill="#fff8"/>`,
+    itm_headgear_01: (k, c) => `<path d="M5 15 Q5 5 12 5 Q19 5 19 15 V18 H15 V14 H9 V18 H5Z" fill="${c}" stroke="${k}" stroke-width="1.2"/><path d="M12 5 V12 M5 15 H9 M15 15 H19" ${S(k, 1)}/>`,
+    itm_hat:         (k, c) => `<path d="M3 16 Q12 20 21 16 Q19 14 16 14 L15 7 Q12 5 9 7 L8 14 Q5 14 3 16Z" fill="${c}" stroke="${k}" stroke-width="1.2"/><path d="M8.5 12 Q12 13.5 15.5 12" ${S(k, 1)}/>`,
+    itm_hood:        (k, c) => `<path d="M12 3 Q20 5 19 14 L20 20 H4 L5 14 Q4 5 12 3Z" fill="${c}" stroke="${k}" stroke-width="1.2"/><path d="M8 18 Q8 9 12 8 Q16 9 16 18" fill="#0007" stroke="${k}" stroke-width=".9"/>`,
+    itm_circlet:     (k, c) => `<path d="M4 14 Q12 9 20 14 Q12 18 4 14Z" fill="none" stroke="${c}" stroke-width="2.2"/><path d="M12 7 L13.6 10.5 L12 12.6 L10.4 10.5Z" fill="#cfe8ff" stroke="${k}" stroke-width=".9"/>`,
+    itm_gauntlet:    (k, c) => `<path d="M7 21 V13 L6 8 Q6 6.5 7.3 6.5 Q8.5 6.5 8.7 8 L9 5 Q9 3.5 10.3 3.5 Q11.6 3.5 11.7 5 L12 4.5 Q12.3 3 13.5 3.3 Q14.7 3.6 14.6 5 L14.7 6.5 Q15.2 5.4 16.3 5.8 Q17.4 6.3 17 7.6 L16 13 L17 21Z" fill="${c}" stroke="${k}" stroke-width="1.1"/><path d="M7 17 H17" ${S(k, 1)}/>`,
+    itm_boots:       (k, c) => `<path d="M8 3 H14 V14 L20 16 Q21 17 20.5 20 H6 Q6.5 12 8 3Z" fill="${c}" stroke="${k}" stroke-width="1.2"/><path d="M8 8 H14 M6.5 17.5 H20.5" ${S(k, 1)}/>`,
+    itm_greaves:     (k, c) => `<path d="M6 3 H11 L10.5 20 H6.5Z M13 3 H18 L17.5 20 H13.5Z" fill="${c}" stroke="${k}" stroke-width="1.1"/><path d="M6.2 9 H10.8 M13.2 9 H17.8" ${S(k, 1)}/>`,
+    itm_pauldron:    (k, c) => `<path d="M3 15 Q4 6 12 5 Q20 6 21 15 Q17 12 12 12 Q7 12 3 15Z" fill="${c}" stroke="${k}" stroke-width="1.2"/><path d="M5 18 Q12 13 19 18" fill="none" stroke="${c}" stroke-width="2.4"/><path d="M5 18 Q12 13 19 18" ${S(k, .8)}/>`,
+    itm_gorget:      (k, c) => `<path d="M4 9 Q12 13 20 9 L19 15 Q12 20 5 15Z" fill="${c}" stroke="${k}" stroke-width="1.2"/><path d="M5 12 Q12 16 19 12" ${S(k, .9)}/>`,
+    itm_fishing_rod: (k, c) => `<path d="M4 21 L18 4" ${S(c, 2)}/><path d="M18 4 Q21 10 19 16" ${S(k, .9)}/><path d="M17.5 16 Q19 19 21 17" ${S(k, 1.2)}/><circle cx="7" cy="17.5" r="2" fill="none" stroke="${k}" stroke-width="1.2"/>`,
+    itm_bottle:      (k, c) => `<path d="M10 3 H14 V8 Q18 10 18 14 V20 Q18 21 17 21 H7 Q6 21 6 20 V14 Q6 10 10 8Z" fill="#cfe6f055" stroke="${k}" stroke-width="1.2"/><path d="M9 3 H15 M8.5 13 V18" ${S(k, 1.2)}/>`,
+    itm_sac:         (k, c) => `<path d="M12 4 Q19 9 18 15 Q17 21 12 21 Q7 21 6 15 Q5 9 12 4Z" fill="${c}" stroke="${k}" stroke-width="1.2"/><circle cx="10" cy="14" r="1.2" fill="#fff6"/><path d="M12 4 L12 2" ${S(k, 1.2)}/>`,
+    itm_relic:       (k, c) => `<path d="M12 3 L19 9 L16 20 H8 L5 9Z" fill="${c}" stroke="${k}" stroke-width="1.2"/><path d="M12 3 L12 20 M5 9 L19 9" ${S(k, .8)}/><circle cx="12" cy="11.5" r="2" fill="#fff8"/>`,
+    itm_gem:         (k, c) => `<path d="M7 5 H17 L21 10 L12 21 L3 10Z" fill="${c}" stroke="${k}" stroke-width="1.2"/><path d="M3 10 H21 M9 5 L7.5 10 L12 21 L16.5 10 L15 5" ${S(k, .8)}/>`,
+    itm_bowl:        (k, c) => `<path d="M3 11 H21 Q20 20 12 20 Q4 20 3 11Z" fill="#8a5a32" stroke="${k}" stroke-width="1.2"/><ellipse cx="12" cy="11" rx="9" ry="2" fill="${c}" stroke="${k}" stroke-width="1"/><path d="M9 7 Q10 5 9 3 M14 7 Q15 5 14 3" ${S(k, 1)}/>`,
     unknown:         (k, c) => `<circle cx="12" cy="12" r="7" fill="${c}" stroke="${k}" stroke-width="1.2"/><path d="M10 10 Q10 8 12 8 Q14 8 14 10 Q14 11.5 12 12 V13.5 M12 16 V16.2" ${S(k, 1.5)}/>`,
 };
 Object.assign(G, { itm_mana_potion: G.itm_hp_potion, itm_iron_armor: G.itm_leather_armor, itm_ring_02: G.itm_ring_01, itm_necklace_02: G.itm_necklace_01,
@@ -63,6 +81,8 @@ export function glyphKey(def) {
     if (def.slot === 'weapon') return typeOf(def);
     if (def.slot === 'offHand') return 'shield';
     if (def.ammo || def.slot === 'quiver') return 'ammo';
+    /* worn plate and mail by body part (they all named the cuirass's glyph) */
+    if (def.icon === 'itm_iron_armor' || def.icon === 'itm_leather_armor') { const P = { arms: 'itm_gauntlet', feet: 'itm_boots', legs: 'itm_greaves', shoulders: 'itm_pauldron', accessory: 'itm_gorget' }[def.slot]; if (P) return P; }
     return G[def.icon] ? def.icon : 'unknown';
 }
 // Just the glyph (for slot placeholders and the hero sheet), on a 24 grid.

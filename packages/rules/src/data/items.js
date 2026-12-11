@@ -253,14 +253,14 @@ export const ITEMS = {
     },
     feathered_cap: {
         id: 'feathered_cap', name: "Feathered Cap", description: "A soft cap tilted to one side, with a long feather.",
-        color: 0x2a5a3a, icon: 'itm_headgear_01', stackable: false, slot: 'head', tier: 1, rarity: 'common',
+        color: 0x2a5a3a, icon: 'itm_hat', stackable: false, slot: 'head', tier: 1, rarity: 'common',
         wear: 'feathered_cap', wearColors: { primary: '#2a5a3a' },   // 3D: the Forge part it puts on
         stats: { agility: 1 }, buyPrice: 30, sellPrice: 10,
         onUse: (stats) => stats.equipItem('feathered_cap'),
     },
     gold_circlet: {
         id: 'gold_circlet', name: "Gold Circlet", description: "A thin gold band with a pale gem that holds a little light.",
-        color: 0xe8c878, icon: 'itm_ring_02', stackable: false, slot: 'head', tier: 2, rarity: 'uncommon',
+        color: 0xe8c878, icon: 'itm_circlet', stackable: false, slot: 'head', tier: 2, rarity: 'uncommon',
         wear: 'circlet', wearColors: { primary: '#e8c878' },   // 3D: the Forge part it puts on
         stats: { intelligence: 2 }, buyPrice: 160, sellPrice: 53,
         onUse: (stats) => stats.equipItem('gold_circlet'),
@@ -465,21 +465,21 @@ export const ITEMS = {
     },
     linen_veil: {
         id: 'linen_veil', name: "Linen Veil", description: "A light veil on a thin gold band.",
-        color: 0xe8e2d4, icon: 'itm_headgear_01', stackable: false, slot: 'head', tier: 1, rarity: 'common',
+        color: 0xe8e2d4, icon: 'itm_hood', stackable: false, slot: 'head', tier: 1, rarity: 'common',
         wear: 'veil', wearColors: { primary: '#e8e2d4' },   // 3D: the Forge part it puts on
         stats: { intelligence: 1 }, buyPrice: 26, sellPrice: 8,
         onUse: (stats) => stats.equipItem('linen_veil'),
     },
     wide_brim_hat: {
         id: 'wide_brim_hat', name: "Wide-Brimmed Hat", description: "Keeps the sun and the rain off a traveller.",
-        color: 0x3a2e22, icon: 'itm_headgear_01', stackable: false, slot: 'head', tier: 1, rarity: 'common',
+        color: 0x3a2e22, icon: 'itm_hat', stackable: false, slot: 'head', tier: 1, rarity: 'common',
         wear: 'wide_hat', wearColors: { primary: '#3a2e22' },   // 3D: the Forge part it puts on
         stats: { agility: 1 }, buyPrice: 18, sellPrice: 6,
         onUse: (stats) => stats.equipItem('wide_brim_hat'),
     },
     travellers_hood: {
         id: 'travellers_hood', name: "Traveller’s Hood", description: "A wool hood that falls to the shoulders.",
-        color: 0x3a3a2a, icon: 'itm_headgear_01', stackable: false, slot: 'head', tier: 1, rarity: 'common',
+        color: 0x3a3a2a, icon: 'itm_hood', stackable: false, slot: 'head', tier: 1, rarity: 'common',
         wear: 'hood', wearColors: { primary: '#3a3a2a' },   // 3D: the Forge part it puts on
         stats: { stamina: 1 }, buyPrice: 14, sellPrice: 4,
         onUse: (stats) => stats.equipItem('travellers_hood'),
@@ -769,7 +769,7 @@ export const ITEMS = {
     empty_bottle: {
         id: 'empty_bottle', name: 'Empty Bottle',
         description: 'A clean glass vial. Required for brewing potions at a campfire.',
-        color: 0xaaddff, stackable: true, buyPrice: 5, sellPrice: 1, onUse: () => false,
+        color: 0xaaddff, icon: 'itm_bottle', stackable: true, buyPrice: 5, sellPrice: 1, onUse: () => false,
     },
     greater_health_potion: {
         id: 'greater_health_potion', name: 'Greater Health Potion',
@@ -1194,7 +1194,7 @@ export const ITEMS = {
     venom_sac: {
         id: 'venom_sac', name: 'Venom Sac',
         description: 'A swollen sac of concentrated poison. Handle carefully.',
-        color: 0x66cc22, stackable: true, buyPrice: 0, sellPrice: 12, onUse: () => false,
+        color: 0x66cc22, icon: 'itm_sac', stackable: true, buyPrice: 0, sellPrice: 12, onUse: () => false,
     },
     ember_stone: {
         id: 'ember_stone', name: 'Ember Stone',
@@ -1316,7 +1316,7 @@ export const ITEMS = {
     void_fold: {
         id: 'void_fold', name: 'Void-Fold Relic',
         description: 'Folds micro-rifts into your pouch. Upgrades Satchel to Tier IV (60 slots).',
-        color: 0x220066, stackable: false, buyPrice: 600, sellPrice: 200,
+        color: 0x220066, icon: 'itm_relic', stackable: false, buyPrice: 600, sellPrice: 200,
         onUse: (stats) => { if (stats.satchelTier >= 4) return false; stats.satchelTier = 4; return true; }
     },
 
@@ -1384,7 +1384,7 @@ export const ITEMS = {
     scholars_cowl: {
         id: 'scholars_cowl', name: "Scholar's Cowl",
         description: 'A simple hood. +1 INT.',
-        color: 0x224466, icon: 'itm_headgear_01', stackable: false, slot: 'head', tier: 1,
+        color: 0x224466, icon: 'itm_hood', stackable: false, slot: 'head', tier: 1,
         stats: { intelligence: 1 }, buyPrice: 60, sellPrice: 20,
         onUse: (stats) => stats.equipItem('scholars_cowl'),
     },
@@ -1817,7 +1817,7 @@ export const ITEMS = {
     soul_gem_mana: {
         id: 'soul_gem_mana', name: 'Soul-Gem of Still Waters',
         description: "A relic gem recovered from the Widow's Overlook shrine. Permanently increases Max Mana by 15.",
-        color: 0x4488ff, icon: 'itm_ring_02', stackable: false, sellPrice: 60,
+        color: 0x4488ff, icon: 'itm_gem', stackable: false, sellPrice: 60,
         onUse: (stats) => { stats.maxMana += 15; stats.mana = Math.min(stats.mana + 15, stats.maxMana); return true; },
     },
     aether_shard: {
@@ -2036,7 +2036,7 @@ export const ITEMS = {
     fishing_rod: {
         id: 'fishing_rod', name: 'Fishing Rod',
         description: 'Required to fish at Fishing Spots.',
-        color: 0x996633, icon: 'itm_wand_01', stackable: false, buyPrice: 35, sellPrice: 12,
+        color: 0x996633, icon: 'itm_fishing_rod', stackable: false, buyPrice: 35, sellPrice: 12,
         onUse: () => false,
     },
     sickle: {
@@ -2050,7 +2050,7 @@ export const ITEMS = {
     fishers_hat: {
         id: 'fishers_hat', name: "Fisher's Hat",
         description: 'A wide hat woven from reeds. Keeps off sun and rain. +1 AGI, +1 STA.',
-        color: 0xbbaa66, icon: 'itm_headgear_01', stackable: false, slot: 'head', tier: 1, rarity: 'common',
+        color: 0xbbaa66, icon: 'itm_hat', stackable: false, slot: 'head', tier: 1, rarity: 'common',
         stats: { agility: 1, stamina: 1 }, buyPrice: 0, sellPrice: 12,
         onUse: (stats) => stats.equipItem('fishers_hat'),
     },
@@ -2064,7 +2064,7 @@ export const ITEMS = {
     frostweave_hood: {
         id: 'frostweave_hood', name: 'Frostweave Hood',
         description: 'Hide lined with woven frostmoss. Clears the head. +2 INT, +1 STA.',
-        color: 0x99ccdd, icon: 'itm_headgear_01', stackable: false, slot: 'head', tier: 2, rarity: 'uncommon',
+        color: 0x99ccdd, icon: 'itm_hood', stackable: false, slot: 'head', tier: 2, rarity: 'uncommon',
         stats: { intelligence: 2, stamina: 1 }, buyPrice: 0, sellPrice: 32,
         onUse: (stats) => stats.equipItem('frostweave_hood'),
     },
@@ -2130,7 +2130,7 @@ export const ITEMS = {
     aether_carp_broth: {
         id: 'aether_carp_broth', name: 'Aether Carp Broth',
         description: 'A clear broth that tastes faintly of lightning. Restores 60 MP and deepens water (+3) and arcane (+2) resonance.',
-        color: 0x88ccff, icon: 'itm_mana_potion', stackable: true, buyPrice: 0, sellPrice: 45,
+        color: 0x88ccff, icon: 'itm_bowl', stackable: true, buyPrice: 0, sellPrice: 45,
         onUse: (stats) => {
             stats.mana = Math.min(stats.mana + 60, stats.maxMana);
             stats.gainResonance?.('water', 3);
@@ -2170,7 +2170,7 @@ export const ITEMS = {
     glowcap_soup: {
         id: 'glowcap_soup', name: 'Glowcap Soup',
         description: 'A faintly glowing soup. Restores 40 MP and boosts mana recovery for 12s.',
-        color: 0x66aaff, icon: 'itm_mana_potion', stackable: true, buyPrice: 0, sellPrice: 18,
+        color: 0x66aaff, icon: 'itm_bowl', stackable: true, buyPrice: 0, sellPrice: 18,
         onUse: (stats) => {
             stats.mana = Math.min(stats.mana + 40, stats.maxMana);
             stats._manaRegenBoost = (stats._manaRegenBoost ?? 0) + 12000;
