@@ -120,16 +120,16 @@ function ensureTrail() {
     if (laid || !natural) return;
     laid = true;
     TRAIL = smoothRoute(laidRoute());
-    TRAIL.forEach(([x, z], i) => { const k = Math.floor(x / CELL) + ',' + Math.floor(z / CELL); (GRID.get(k) ?? GRID.set(k, []).get(k)).push(i); });
+    TRAIL.forEach(([x, z], i) => { const k = (Math.floor(x / CELL) + 4096) * 8192 + Math.floor(z / CELL) + 4096;   /* (number keys: no string per lookup) */ (GRID.get(k) ?? GRID.set(k, []).get(k)).push(i); });
 }
 export function trail() { ensureTrail(); return TRAIL; }
 export function nearTrail(x, z, reach = 24) {   // { d, i, h } of the nearest trail point within reach, or null
     ensureTrail();
-    const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), n = Math.ceil(reach / CELL); let best = null;
-    for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) for (const i of GRID.get((cx + dx) + ',' + (cz + dz)) ?? []) {
-        const d = Math.hypot(x - TRAIL[i][0], z - TRAIL[i][1]); if (d < reach && (!best || d < best.d)) best = { d, i, h: TRAIL[i][2] };
-    }
-    return best;
+    const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), n = Math.ceil(reach / CELL); let bd = reach, bi = -1;
+    for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) { const l = GRID.get((cx + dx + 4096) * 8192 + cz + dz + 4096); if (l) for (let k = 0; k < l.length; k++) {
+        const i = l[k], ex = x - TRAIL[i][0], ez = z - TRAIL[i][1], d = Math.sqrt(ex * ex + ez * ez); if (d < bd) { bd = d; bi = i; }
+    } }
+    return bi < 0 ? null : { d: bd, i: bi, h: TRAIL[bi][2] };   /* (one answer made at the end, not one per closer point; 2026-12-10, garbage) */
 }
 
 function polyDist(pts, x, z) {

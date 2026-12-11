@@ -122,6 +122,22 @@ faces they change — worst build step 14–18 ms, worst frames 18–28 ms. Chec
 (a hash of every villager's geometry before and after, built in Node through Vite — `createVillagers` and the stepped
 path). **Next targets:** the wayside farms (`farm_4`: `start>i1` ~32 ms, built in one go); the phone not yet measured.
 
+## Garbage and memory (2026-12-10, 0.61.3: a phone slowing down after travel)
+
+A phone that is fast after a restart and slow after playing a while: measure **what grows** and **how much garbage
+the frame makes**, not only draws.
+
+- `node tools/headless.mjs <out> '<script>'` with `["heap", "a"]` … `["heap", "b"]` → snapshots after a full GC;
+  `python3 tools/heap_diff.py a.heapsnapshot b.heapsnapshot` → what grew, by constructor. Flat after a second trip =
+  nothing piles up (0.61.3: 265 → 271 → 271.5 MB).
+- `["allocs", 5000]` → MB allocated in 5 s (garbage included) and the functions making it. 0.61.3: 125 → 20 MB/s.
+- Rules that came out of it, for anything called per frame or per lookup (ground height, roads, collisions, camera):
+  no string keys (`i + ',' + j`) — number keys `(i + 4096) * 8192 + j + 4096`; no new array or object per call
+  (return a shared scratch, read at once; build the answer once at the end); no `?? []` in a hot function (hoist it);
+  indexed loops, no array destructuring; cache what never changes (a mote's ground); give the camera walls only.
+- Then check the land is unchanged: hash `map.heightAt` over the world with and without the change (`git stash push --
+  <files>`), and count `blockedAt` / `camBlockedAt` hits over Thaloria.
+
 ## Results
 (the latest whole-world survey; update after each release)
 

@@ -39,10 +39,11 @@ for (let i = 0; i < 50 && !target; i++) {
 }
 const ws = new WebSocket(target.webSocketDebuggerUrl);
 await new Promise(r => ws.addEventListener('open', r));
-let id = 0; const pending = new Map();
+let id = 0; const pending = new Map(), snapChunks = [];
 ws.addEventListener('message', e => {
     const m = JSON.parse(e.data);
     if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
+    if (m.method === 'HeapProfiler.addHeapSnapshotChunk') snapChunks.push(m.params.chunk);
     if (m.method === 'Runtime.consoleAPICalled') console.log('[console]', m.params.args.map(a => a.value ?? a.description).join(' '));
     if (m.method === 'Runtime.exceptionThrown') { const d = m.params.exceptionDetails, st = d.stackTrace?.callFrames?.slice(0, 4).map(f => `${f.functionName || '?'} ${f.url.replace(/^.*\/src\//, '')}:${f.lineNumber + 1}`).join(' <- '); console.log('[error]', (d.exception?.description ?? d.text).split('\n')[0], st ? `@ ${st}` : (d.url ? `@ ${d.url.replace(/^.*\/src\//, '')}:${d.lineNumber + 1}` : '')); }
 });
@@ -70,6 +71,22 @@ for (const [op, arg] of script) {
         prof.samples.forEach((id, i) => { const n = byId.get(id), f = n.callFrame, k = `${f.functionName || '(anon)'} ${f.url.replace(/^.*\/(src|node_modules)\//, '')}:${f.lineNumber + 1}`; self.set(k, (self.get(k) ?? 0) + (dt[i] ?? 0)); });
         const tot = [...self.values()].reduce((a, b) => a + b, 0);
         for (const [k, v] of [...self].sort((a, b) => b[1] - a[1]).slice(0, 30)) console.log('[profile]', (v / tot * 100).toFixed(1).padStart(5) + '%', k);
+    }
+    else if (op === 'heap') {   // ["heap", name]: a heap snapshot (after a full GC) → <outDir>/<name>.heapsnapshot (compare two with tools/heap_diff.py)
+        await send('HeapProfiler.enable'); await send('HeapProfiler.collectGarbage'); snapChunks.length = 0;
+        await send('HeapProfiler.takeHeapSnapshot', { reportProgress: false });
+        writeFileSync(join(outDir, `${arg}.heapsnapshot`), snapChunks.join('')); snapChunks.length = 0;
+        console.log('[heap]', join(outDir, `${arg}.heapsnapshot`));
+    }
+    else if (op === 'allocs') {   // ["allocs", ms]: where the page allocates (garbage included) for ms → <outDir>/allocs.json; the top allocating functions printed
+        await send('HeapProfiler.enable'); await send('HeapProfiler.startSampling', { samplingInterval: 16384, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
+        await sleep(arg);
+        const prof = (await send('HeapProfiler.stopSampling')).result.profile; writeFileSync(join(outDir, 'allocs.json'), JSON.stringify(prof));
+        const self = new Map(); let tot = 0;
+        const walk = n => { const f = n.callFrame, k = `${f.functionName || '(anon)'} ${f.url.replace(/^.*\/(src|node_modules)\//, '')}:${f.lineNumber + 1}`; self.set(k, (self.get(k) ?? 0) + n.selfSize); tot += n.selfSize; (n.children ?? []).forEach(walk); };
+        walk(prof.head);
+        console.log('[allocs]', (tot / 1e6).toFixed(1), 'MB in', arg, 'ms');
+        for (const [k, v] of [...self].sort((a, b) => b[1] - a[1]).slice(0, 30)) console.log('[allocs]', (v / 1e6).toFixed(2).padStart(7) + ' MB', k);
     }
     else if (op === 'shot') {
         const r = await send('Page.captureScreenshot', { format: 'png' });

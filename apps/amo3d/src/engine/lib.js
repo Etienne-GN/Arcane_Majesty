@@ -92,11 +92,14 @@ export function overlap(c, x, z, r) {
         const t = Math.max(0, Math.min(1, ((x - c.ax) * dx + (z - c.az) * dz) / (dx * dx + dz * dz)));
         const px = c.ax + dx * t, pz = c.az + dz * t;
         const ox = x - px, oz = z - pz, d2 = ox * ox + oz * oz, rr = c.r + r;
-        return d2 < rr * rr ? { ox, oz, d: Math.sqrt(d2), rr } : null;
+        return d2 < rr * rr ? hit(ox, oz, d2, rr) : null;
     }
     const ox = x - c.x, oz = z - c.z, d2 = ox * ox + oz * oz, rr = c.r + r;
-    return d2 < rr * rr ? { ox, oz, d: Math.sqrt(d2), rr } : null;
+    return d2 < rr * rr ? hit(ox, oz, d2, rr) : null;
 }
+/* (one result reused: callers read it at once — a fresh object per touch was ~15 MB/s of garbage; 2026-12-10) */
+const HIT = { ox: 0, oz: 0, d: 0, rr: 0 };
+function hit(ox, oz, d2, rr) { HIT.ox = ox; HIT.oz = oz; HIT.d = Math.sqrt(d2); HIT.rr = rr; return HIT; }
 const spans = (c, y) => y >= c.y0 - 0.3 && y <= c.y1;
 
 // A map's colliders by grid cell (2026-12-06: the East Road's creatures checked every one of its thousands of trees,
@@ -127,12 +130,13 @@ export function collGrid(list, cell = 8) {
 }
 
 export function colliderAt(colliders, x, z, r, y) {
-    for (const c of colliders) if (spans(c, y) && overlap(c, x, z, r)) return c;
+    for (let i = 0; i < colliders.length; i++) { const c = colliders[i]; if (spans(c, y) && overlap(c, x, z, r)) return c; }   /* (indexed: no iterator per call) */
     return null;
 }
 
 export function pushOut(colliders, pos, r) {
-    for (const c of colliders) {
+    for (let i = 0; i < colliders.length; i++) {
+        const c = colliders[i];
         if (!spans(c, pos.y)) continue;
         const o = overlap(c, pos.x, pos.z, r);
         if (!o || o.d < 1e-6) continue;

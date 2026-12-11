@@ -454,22 +454,27 @@ function curve(pts) {
 }
 export const ROAD_CURVES = ROADS.map(curve);
 const roadGrid = new Map();   // cell → [[roadIndex, pointIndex]]
-ROAD_CURVES.forEach((c, ri) => c.forEach(([x, z], pi) => { const k = `${Math.floor(x / ROAD_CELL)},${Math.floor(z / ROAD_CELL)}`; (roadGrid.get(k) ?? roadGrid.set(k, []).get(k)).push([ri, pi]); }));
+ROAD_CURVES.forEach((c, ri) => c.forEach(([x, z], pi) => { const k = (Math.floor(x / ROAD_CELL) + 4096) * 8192 + Math.floor(z / ROAD_CELL) + 4096; (roadGrid.get(k) ?? roadGrid.set(k, []).get(k)).push(ri, pi); }));   /* (number keys, pairs laid flat: no string, no list per lookup) */
 // The nearest road point within reach: { d, ri, pi, t } (t: along the segment pi → pi+1).
+// (2026-12-10: written to make no garbage — it runs for every ground lookup near a road, the camera's ~30 a frame among them)
 function nearestRoad(x, z, reach = 20, below = Infinity) {   // (below: only roads listed before that one)
-    let best = null;
+    let bd = reach, bri = -1, bpi = 0, bt = 0;
     const cx = Math.floor(x / ROAD_CELL), cz = Math.floor(z / ROAD_CELL), n = Math.ceil(reach / ROAD_CELL);
-    for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) for (const [ri, pi] of roadGrid.get(`${cx + dx},${cz + dz}`) ?? []) {
-        if (ri >= below) continue;
-        const c = ROAD_CURVES[ri];
-        for (const j of [pi - 1, pi]) {
-            if (j < 0 || j >= c.length - 1) continue;
-            const [ax, az] = c[j], [bx, bz] = c[j + 1], ddx = bx - ax, ddz = bz - az, L2 = ddx * ddx + ddz * ddz || 1;
-            const t = Math.max(0, Math.min(1, ((x - ax) * ddx + (z - az) * ddz) / L2)), d = Math.hypot(x - ax - ddx * t, z - az - ddz * t);
-            if (d < reach && (!best || d < best.d)) best = { d, ri, pi: j, t };
+    for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) {
+        const l = roadGrid.get((cx + dx + 4096) * 8192 + cz + dz + 4096); if (!l) continue;
+        for (let e = 0; e < l.length; e += 2) {
+            const ri = l[e], pi = l[e + 1];
+            if (ri >= below) continue;
+            const c = ROAD_CURVES[ri];
+            for (let j = pi - 1; j <= pi; j++) {
+                if (j < 0 || j >= c.length - 1) continue;
+                const a = c[j], b = c[j + 1], ax = a[0], az = a[1], ddx = b[0] - ax, ddz = b[1] - az, L2 = ddx * ddx + ddz * ddz || 1;
+                const t = Math.max(0, Math.min(1, ((x - ax) * ddx + (z - az) * ddz) / L2)), ex = x - ax - ddx * t, ez = z - az - ddz * t, d = Math.sqrt(ex * ex + ez * ez);
+                if (d < bd) { bd = d; bri = ri; bpi = j; bt = t; }
+            }
         }
     }
-    return best;
+    return bri < 0 ? null : { d: bd, ri: bri, pi: bpi, t: bt };
 }
 const roadDist = (x, z) => nearestRoad(x, z, 12)?.d ?? Infinity;
 // How near a road is (for shaping the land round roads): from a 24 m grid of cached distances, interpolated.

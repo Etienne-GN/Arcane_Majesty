@@ -21,9 +21,9 @@ import { buildHouse, buildProp, PROP_R } from '../content/models/buildings.js';
 const segDist = (x, z, pts) => {
     let best = Infinity;
     for (let i = 0; i < pts.length - 1; i++) {
-        const [ax, az] = pts[i], [bx, bz] = pts[i + 1], dx = bx - ax, dz = bz - az;
+        const p = pts[i], q = pts[i + 1], ax = p[0], az = p[1], bx = q[0], bz = q[1], dx = bx - ax, dz = bz - az;
         const k = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
-        best = Math.min(best, Math.hypot(x - ax - dx * k, z - az - dz * k));
+        const ex = x - ax - dx * k, ez = z - az - dz * k; best = Math.min(best, Math.sqrt(ex * ex + ez * ez));
     }
     return best;
 };
@@ -33,11 +33,11 @@ const segDist = (x, z, pts) => {
 // A spatial index per region (a city has hundreds of houses and dozens of streets: every ground point used to test them
 // all): its trails' and roads' segments and its buildings, bucketed in 16 m cells with a margin for the widest query.
 const IDX = new WeakMap(), EMPTY = [], CELL = 16;
-const segD = (x, z, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
+const segD = (x, z, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); const ex = x - ax - dx * t, ez = z - az - dz * t; return Math.sqrt(ex * ex + ez * ez); };
 function bucket(items, box, m) {
     const g = new Map();
-    for (const it of items) { const [x0, z0, x1, z1] = box(it); for (let i = Math.floor((x0 - m) / CELL); i <= Math.floor((x1 + m) / CELL); i++) for (let j = Math.floor((z0 - m) / CELL); j <= Math.floor((z1 + m) / CELL); j++) { const k = i + ',' + j; (g.get(k) ?? g.set(k, []).get(k)).push(it); } }
-    return (x, z) => g.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)) ?? EMPTY;
+    for (const it of items) { const [x0, z0, x1, z1] = box(it); for (let i = Math.floor((x0 - m) / CELL); i <= Math.floor((x1 + m) / CELL); i++) for (let j = Math.floor((z0 - m) / CELL); j <= Math.floor((z1 + m) / CELL); j++) { const k = (i + 4096) * 8192 + j + 4096; (g.get(k) ?? g.set(k, []).get(k)).push(it); } }
+    return (x, z) => g.get((Math.floor(x / CELL) + 4096) * 8192 + Math.floor(z / CELL) + 4096) ?? EMPTY;   /* (a number, not a string per lookup: those were most of the game's garbage — ~100 MB/s; 2026-12-10) */
 }
 // The ways (2026-12-10, the user, of the East Road's: "I'd like the road path to be like this everywhere, they are clearly
 // defined"): every trail and dirt road resampled every metre and smoothed by a wide moving average (its ends held: the
@@ -61,21 +61,21 @@ function indexOf(def) {
     const bbox = b => { const r = Math.hypot(b.w ?? 6, b.d ?? 5) / 2; return [b.x - r, b.z - r, b.x + r, b.z + r]; };
     const wbox = q => { const b = sbox(q); return [b[0] - q.w / 2, b[1] - q.w / 2, b[2] + q.w / 2, b[3] + q.w / 2]; };
     const tqW = bucket(wSeg, sbox, 12), tqF = bucket(fSeg, sbox, 12), rqD = bucket(dirt, wbox, 10), rqP = bucket(pave, wbox, 3), bq = bucket(def.buildings ?? [], bbox, 9);
-    const half = def.half ?? 90, links = def.links ?? [], MW = 6;
+    const half = def.half ?? 90, links = def.links ?? [], MW = 6, WP = [0, 0];
     // the meander: the point looked up moved by a slow noise (so the line seen bends), faded to none by houses, archways, edges
     const warp = (x, z) => {
         let e = smoothstep(10, 40, half - Math.max(Math.abs(x), Math.abs(z)));
         if (e > 0) for (const l of links) e = Math.min(e, smoothstep(14, 40, Math.hypot(x - l.x, z - l.z)));
         if (e > 0) for (const b of bq(x, z)) e = Math.min(e, smoothstep(3, 10, rectDist(b, x, z)));
-        if (e <= 0) return [x, z];
-        e *= MW; return [x + (fbm(x * 0.014 + 5.3, z * 0.014, 2) - 0.5) * 2 * e, z + (fbm(x * 0.014, z * 0.014 + 11.7, 2) - 0.5) * 2 * e];
+        if (e <= 0) { WP[0] = x; WP[1] = z; return WP; }   /* (one pair reused: every caller reads it at once — a new pair per ground lookup was garbage; 2026-12-10) */
+        e *= MW; WP[0] = x + (fbm(x * 0.014 + 5.3, z * 0.014, 2) - 0.5) * 2 * e; WP[1] = z + (fbm(x * 0.014, z * 0.014 + 11.7, 2) - 0.5) * 2 * e; return WP;
     };
-    const near = (q, x, z, d0) => { let d = d0; for (const s of q(x, z)) d = Math.min(d, segD(x, z, s.ax, s.az, s.bx, s.bz)); return d; };
+    const near = (q, x, z, d0) => { let d = d0; const l = q(x, z); for (let i = 0; i < l.length; i++) { const s = l[i]; d = Math.min(d, segD(x, z, s.ax, s.az, s.bx, s.bz)); } return d; };
     const anyWays = wSeg.length + fSeg.length > 0;
     I = {
         warp,
         wayDist: (x, z) => (wSeg.length ? near(tqW, ...warp(x, z), Infinity) : Infinity),   // (the trails and dirt roads only: their colour)
-        trailDist: (x, z) => { if (!anyWays) return Infinity; const wq = tqW(x, z); const [u, v] = wq.length ? warp(x, z) : [x, z]; return near(tqF, x, z, wq.length ? near(tqW, u, v, Infinity) : Infinity); },   /* (no trail within ~12 m: no meander to work out — most of the ground; 2026-12-10, perf) */   // (beyond ~12 m: Infinity — every caller tests less)
+        trailDist: (x, z) => { if (!anyWays) return Infinity; let d = Infinity; if (tqW(x, z).length) { const w = warp(x, z); d = near(tqW, w[0], w[1], Infinity); } return near(tqF, x, z, d); },   /* (no trail within ~12 m: no meander to work out — most of the ground; 2026-12-10, perf) */   // (beyond ~12 m: Infinity — every caller tests less)
         // the nearest road and how far its edge is (negative: on it) — within its width + 2 m
         // all three at once, the meander looked up once (the ground's colour, at every point of it)
         ways: (x, z) => { const [u, v] = wSeg.length || dirt.length ? warp(x, z) : [x, z]; return { way: wSeg.length ? near(tqW, u, v, Infinity) : Infinity, re: I.roadEdge(x, z, u, v) }; },
@@ -114,9 +114,10 @@ export function regionHeight(def) {
     const trails = [path, ...(def.branches ?? []), ...(def.roads ?? []).map(r => r.pts)].filter(p => p.length > 1);
     const pads = new Map();   // each building's level: the raw ground at its centre
     const raw = (x, z) => { let h = (fbm(x * (T.scale ?? 0.02) + 31, z * (T.scale ?? 0.02) - 17) - 0.5) * (T.relief ?? 10) + (T.base ?? 0.5); for (const f of def.features ?? []) { if (f.type === 'hill') h += smoothstep(f.r, 0, Math.hypot(x - f.x, z - f.z)) * f.h; else if (f.type === 'clearing') h += (0.4 - h) * smoothstep(f.r, f.r * 0.5, Math.hypot(x - f.x, z - f.z)); } return h; };
+    const FEAT = def.features ?? [];   /* (made once: '?? []' in the lookup was a new list per call) */
     return function heightAt(x, z) {
         let h = (fbm(x * (T.scale ?? 0.02) + 31, z * (T.scale ?? 0.02) - 17) - 0.5) * (T.relief ?? 10) + (T.base ?? 0.5);
-        for (const f of def.features ?? []) {
+        for (let fi = 0; fi < FEAT.length; fi++) { const f = FEAT[fi];
             const d = Math.hypot(x - f.x, z - f.z);
             if (f.type === 'lake') h -= smoothstep(f.r, f.r * 0.25, d) * (f.depth ?? 5);
             else if (f.type === 'hill') h += smoothstep(f.r, 0, d) * f.h;
@@ -126,7 +127,8 @@ export function regionHeight(def) {
         const pd = indexOf(def).trailDist(x, z);
         if (T.carveTo !== undefined) { if (pd < 7) h += (T.carveTo - h) * smoothstep(7, 2.5, pd); }   // a trail cut through the rock
         else if (pd < 4) h += (Math.max(h, WATER + 1) - h) * smoothstep(4, 1.5, pd) - smoothstep(3, 0, pd) * 0.15;
-        for (const b of indexOf(def).buildings(x, z)) {   // level ground under and just round every building
+        const bl = indexOf(def).buildings(x, z);
+        for (let bi = 0; bi < bl.length; bi++) { const b = bl[bi];   // level ground under and just round every building
             const d = rectDist(b, x, z); if (d > 4) continue;
             if (!pads.has(b)) pads.set(b, b.y ?? Math.max(raw(b.x, b.z), WATER + 0.6));
             h += (pads.get(b) - h) * smoothstep(4, 0.6, d);
@@ -463,7 +465,7 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
         for (const l of links) l._veil.material.opacity = 0.14 + Math.sin(t * 2) * 0.06;
         if (mist) mist.forEach((m, i) => { m.material.map.offset.set(t * (0.004 + i * 0.002), t * (0.002 - i * 0.0015)); });
         if (motes) {
-            motes.seed.forEach(([x, y, z, ph], i) => motes.mp.set([x + Math.sin(t * 0.3 + ph) * 2, heightAt(x, z) + 0.6 + y + Math.sin(t * 0.7 + ph) * 0.5, z + Math.cos(t * 0.25 + ph) * 2], i * 3));
+            const mp = motes.mp, sd = motes.seed; for (let i = 0; i < sd.length; i++) { const s = sd[i], x = s[0], y = s[1], z = s[2], ph = s[3]; s.g ??= heightAt(x, z); mp[i * 3] = x + Math.sin(t * 0.3 + ph) * 2; mp[i * 3 + 1] = s.g + 0.6 + y + Math.sin(t * 0.7 + ph) * 0.5; mp[i * 3 + 2] = z + Math.cos(t * 0.25 + ph) * 2; }   /* (the ground under each mote looked up once: every mote's height every frame was a fifth of the frame's work; 2026-12-10) */
             motes.pts.geometry.attributes.position.needsUpdate = true;
             motes.pts.material.opacity = 0.35 + 0.55 * S.night + 0.2;
         }

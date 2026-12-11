@@ -165,7 +165,9 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     const half = size / 2, NT = Math.ceil(size / TILE);
     // the world's own walls (barriers along mountain crests, a lighthouse…): bucketed by tile once; add() for later ones
     const wallB = new Map();
+    const collCache = new Map(); let collFrame = -1;   /* (coll's lists, a frame's: below) */
     function addWall(c) {
+        collFrame = -1;   /* (coll's lists made again) */
         const x0 = Math.min(c.ax ?? c.x, c.bx ?? c.x) - (c.r ?? 1), x1 = Math.max(c.ax ?? c.x, c.bx ?? c.x) + (c.r ?? 1), z0 = Math.min(c.az ?? c.z, c.bz ?? c.z) - (c.r ?? 1), z1 = Math.max(c.az ?? c.z, c.bz ?? c.z) + (c.r ?? 1);
         for (let tz = Math.floor((z0 + half) / TILE); tz <= Math.floor((z1 + half) / TILE); tz++) for (let tx = Math.floor((x0 + half) / TILE); tx <= Math.floor((x1 + half) / TILE); tx++) { const k = `${tx},${tz}`; if (!wallB.has(k)) wallB.set(k, []); wallB.get(k).push(c); }
     }
@@ -281,7 +283,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     // A place's colliders, bucketed by tile in world coordinates — again whenever its list changes (a story's barrier,
     // a gate of flame opening).
     function rebucket(st) {
-        st.coll = new Map(); st.collN = (st.map.colliders ?? []).length;
+        collFrame = -1; st.coll = new Map(); st.collN = (st.map.colliders ?? []).length;
         for (const c of st.map.colliders ?? []) {
             const w = { ...c, y0: (c.y0 ?? -1) + st.oy, y1: (c.y1 ?? 4) + st.oy };
             let xs, zs;
@@ -435,7 +437,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         lap('shaders');
         { const still = []; st.group.traverse(o => { if (!(o.isInstancedMesh || o.userData.merged || o.name === 'baked' || o.userData.ground)) return; for (let p = o; p && p !== st.group; p = p.parent) if (p.userData.dynamic) return; still.push(o); }); for (const o of still) freeze(o); }   // (what never moves: merged pieces, ground, forests and rocks)
         lap('freeze');
-        st.built = true;
+        st.built = true; collFrame = -1;
         st.map.scene = st.group;   // anything added to the place later (a chapter's actors) joins it in the world
         st.hitN = (st.map.hittables ?? []).length;
         for (const t of tiles.values()) {   // the tiles under it, rebuilt now (its ground sinks; first in the queue)
@@ -662,7 +664,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
                     q.setFromAxisAngle(Y, tr.r); m4.compose(v.set(tr.x, tr.h - 0.1, tr.z), q, sc.setScalar(tr.s * (kind === 'dead' || kind === 'cactus' ? 0.7 : kind === 'banana' ? 0.6 : 1))); im.setMatrixAt(i, m4);
                     const tc = tr.tc;
                     im.setColorAt(i, kind === 'dead' ? col.setHex(0x4a4038) : kind === 'cactus' ? col.setHex(0x4e7a3a) : tc ? col.set(tc) : kind === 'pine' ? col.setHSL(0.33, 0.4, 0.18 + tr.tint * 0.06) : kind === 'birch' ? col.setHSL(0.25, 0.42, 0.38) : col.setHSL(0.25 + tr.tint * 0.05, 0.45, 0.25));
-                    t.colliders.push({ x: tr.x, z: tr.z, r: K[kind].r * tr.s, kind: 'wall', y0: tr.h - 0.5, y1: tr.h + 5 * tr.s, tree: true });
+                    collFrame = -1; t.colliders.push({ x: tr.x, z: tr.z, r: K[kind].r * tr.s, kind: 'wall', y0: tr.h - 0.5, y1: tr.h + 5 * tr.s, tree: true });
                 });
                 im.userData.dynamic = true; scene.add(im); freeze(im); t.trees.push(im);
             }
@@ -677,7 +679,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
                 q.setFromAxisAngle(Y, tr.r); m4.compose(v.set(tr.x, tr.h - 0.1, tr.z), q, sc.setScalar(tr.s));
                 trunks?.setMatrixAt(i, m4); crowns?.setMatrixAt(i, m4);
                 if (crowns) crowns.setColorAt(i, tr.tc ? col.set(tr.tc).offsetHSL(0, 0, (tr.tint - 0.5) * 0.06) : kind === 'pine' ? col.setHSL(0.33, 0.4, 0.18 + tr.tint * 0.06) : kind === 'birch' ? col.setHSL(0.25 + tr.tint * 0.03, 0.42, 0.38) : col.setHSL(0.25 + tr.tint * 0.05, 0.45, 0.25));
-                if (kind !== 'bush') t.colliders.push({ x: tr.x, z: tr.z, r: Kd.r * tr.s, kind: 'wall', y0: tr.h - 0.5, y1: tr.h + 5 * tr.s, tree: true });   /* (you walk through a shrub) */
+                if (kind !== 'bush') { collFrame = -1; t.colliders.push({ x: tr.x, z: tr.z, r: Kd.r * tr.s, kind: 'wall', y0: tr.h - 0.5, y1: tr.h + 5 * tr.s, tree: true }); }   /* (you walk through a shrub) */
             });
             for (const im of [trunks, crowns]) { if (!im) continue; im.castShadow = !cheap; im.receiveShadow = !cheap; im.userData.dynamic = true; scene.add(im); freeze(im); t.trees.push(im); }
         }
@@ -698,7 +700,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         if (!wantTrees && t.trees.length) dropFlora(t);
         t.lod = lod; t.pending = false; stats.built++;
     }
-    function dropFlora(t) { for (const im of t.trees) { scene.remove(im); im.dispose(); } t.trees = []; t.colliders = []; t.treePts = []; }
+    function dropFlora(t) { collFrame = -1; for (const im of t.trees) { scene.remove(im); im.dispose(); } t.trees = []; t.colliders = []; t.treePts = []; }
     function drop(key, t) { if (active?.t === t) active = null; if (t.mesh) { scene.remove(t.mesh); t.mesh.geometry.dispose(); } dropFlora(t); tiles.delete(key); }
 
     let cx = null, cz = null, lastP = null;
@@ -738,11 +740,17 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
 
     // Colliders near a point: only the 3×3 tiles round it (thousands of trees are loaded; a check touches ~a hundred).
     let frame = 0;
+    /* (each tile's list made once and shared — read-only for callers: a new list and nine strings per check were
+       a good part of the game's garbage; 2026-12-10) */
     function coll(x, z) {
-        const tx = Math.floor((x + half) / TILE), tz = Math.floor((z + half) / TILE), out = [];
+        const tx = Math.floor((x + half) / TILE), tz = Math.floor((z + half) / TILE), ck = tx * 8192 + tz;
+        if (collFrame < 0 || collCache.size > 48) { collFrame = 0; collCache.clear(); }   /* (kept until a tree, a wall or a place's colliders change: collFrame = -1) */
+        const had = collCache.get(ck); if (had) return had;
+        const out = []; collCache.set(ck, out);
         for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const k = `${tx + dx},${tz + dz}`, t = tiles.get(k), wb = wallB.get(k); if (t) for (const c of t.colliders) out.push(c); if (wb) for (const c of wb) out.push(c); for (const st of stamps) { const sc2 = st.built && st.coll.get(k); if (sc2) for (const c of sc2) out.push(c); } }
         return out;
     }
+    function collBig(x, z) { const l = coll(x, z); return l.big ??= l.filter(c => c.ax !== undefined || c.r > 2); }
 
     const hud = document.createElement('div');
     hud.style.cssText = 'position:fixed;left:8px;top:8px;z-index:30;font:12px monospace;color:#e8f0e0;background:#0008;padding:4px 7px;border-radius:4px;pointer-events:none;display:none';
@@ -835,10 +843,10 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         // a story place's crest wall or its gate of flame (flagged barrier): the Aether Drift may not fly over it — at any
         // height it sets you down there (a restriction, not an invisible wall: player.js driftStep; 2026-12-06)
         // a wall that is not a tree (the Aether Drift slips through the woods, not through stone)
-        solidAt: (x, z, r, y) => coll(x, z).some(c => !c.tree && c.kind === 'wall' && y >= c.y0 - 0.3 && y <= (c.top ?? c.y1) && overlap(c, x, z, r)),   // (top: the roof it shows — a house's walls stand taller for walkers than for the drift)
-        barrierAt: (x, z, r) => coll(x, z).some(c => c.barrier && overlap(c, x, z, r)),
+        solidAt: (x, z, r, y) => { for (const c of coll(x, z)) if (!c.tree && c.kind === 'wall' && y >= c.y0 - 0.3 && y <= (c.top ?? c.y1) && overlap(c, x, z, r)) return true; return false; },   /* (plain loops: no closure per check) */   // (top: the roof it shows — a house's walls stand taller for walkers than for the drift)
+        barrierAt: (x, z, r) => { for (const c of coll(x, z)) if (c.barrier && overlap(c, x, z, r)) return true; return false; },
         // the camera stops only at walls (buildings, the city wall, towers), not at every tree trunk
-        camBlockedAt: (x, z, y) => !!colliderAt(coll(x, z).filter(c => c.ax !== undefined || c.r > 2), x, z, 0.2, y),
+        camBlockedAt: (x, z, y) => { const l = collBig(x, z); for (let i = 0; i < l.length; i++) { const c = l[i]; if (y >= c.y0 - 0.3 && y <= c.y1 && overlap(c, x, z, 0.2)) return true; } return false; },   /* (walls and big things only: the trees' trunks left out once per tile — it walked ~2,000 a check, 17 checks a frame) */
         // Ground too steep to climb (steep: the slope, rise over run; Eldoria's horns — summit.js): you can't walk up it,
         // and standing on it you slide down (player.js). Inside a place its own ground rules (stairs, a city's streets).
         maxSlope: steep,
