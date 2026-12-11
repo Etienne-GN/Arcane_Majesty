@@ -500,7 +500,7 @@ export { riverDist, WATER };
 function graded(ground, stamps) {
     stamps = stamps.filter(st => !st.overlay);   // (overlay places — camps, farms, cairns — sit on the land as it is)
     const inPlace = (x, z) => stamps.some(st => x > st.X0 - 4 && x < st.X1 + 4 && z > st.Z0 - 4 && z < st.Z1 + 4 && edgeDist(st, x, z) < 2);
-    const beds = [];
+    const beds = landMemo('roadBeds', () => { const beds = [];   /* (kept with the baked land: ~1 s of a phone's start) */
     ROAD_CURVES.forEach((c, ci) => {
         let h = c.map(([x, z]) => ground(x, z));
         const W = 6;   // ±48 m smoothing
@@ -525,6 +525,7 @@ function graded(ground, stamps) {
         for (let i = h.length - 2; i >= 0; i--) if (!pin[i]) h[i] = Math.max(h[i + 1] - gs[i + 1], Math.min(h[i + 1] + gs[i + 1], h[i]));
         beds.push(h);
     });
+    return beds; });
     const placeEdge = (x, z) => { let d = Infinity; for (const st of stamps) if (x > st.X0 - 30 && x < st.X1 + 30 && z > st.Z0 - 30 && z < st.Z1 + 30) d = Math.min(d, edgeDist(st, x, z)); return d; };
     const fn = (x, z) => {
         const h = ground(x, z), r = nearestRoad(x, z, 16);
@@ -582,7 +583,7 @@ export function makeStamps(quality) {
                 }
                 return h;
             };
-            const Hs = shape(H), oy = Math.max(WATER + 3 - H0, (S.floor ?? eldoriaHeight(at.x, at.z)) - H0);
+            const Hs = shape(H), oy = landMemo(`oy_${S.id}`, () => Math.max(WATER + 3 - H0, (S.floor ?? eldoriaHeight(at.x, at.z)) - H0));   /* (each place's level kept with the baked land: a land-height lookup is ~7 ms on a phone) */
             const st = prepStamp({ id: S.id, make: () => storyPlace(S, def, shape, ways, half), heightAt: Hs, ox: at.x, oy, oz: at.z, rect: [-half, -half, half, half], drop: new Set(IN_WORLD) });
             st.tick = ctx => { for (const g of st.gates ?? []) { const open = settings.god || !!ctx.flags?.[g.requires]; if (open === g.open) continue; g.open = open; const i = st.map.colliders.indexOf(g.wall); if (open && i >= 0) st.map.colliders.splice(i, 1); if (!open && i < 0) st.map.colliders.push(g.wall); if (g.veil) g.veil.visible = !open; } };
             st.onBuilt = map => { st.gates = map._gates; };
@@ -628,14 +629,14 @@ export function makeStamps(quality) {
             if (id === 'port_silver') { rect[2] = half - 2; rect[1] = Math.min(rect[1], -60); rect[3] = Math.max(rect[3], 60); }   // the harbour's water runs to its east edge (and on to the sea)
             const lake = (REGION_DEFS[id].features ?? []).some(f => f.type === 'lake');
             // a region with a lake sits with its water at the world's sea level (the world's water fills it; its own sheet goes)
-            const oy = lake ? WATER - (REGION_DEFS[id].water ?? -1.2) : Math.max(WATER + 3 - H0, eldoriaHeight(at.x, at.z) - H0);
+            const oy = landMemo(`oy_${id}`, () => lake ? WATER - (REGION_DEFS[id].water ?? -1.2) : Math.max(WATER + 3 - H0, eldoriaHeight(at.x, at.z) - H0));
             out.push(prepStamp({ id, steps: () => buildRegionSteps(DEF, { quality }), make: () => buildRegion(DEF, { quality }), heightAt: H, ox: at.x, oy, oz: at.z, rect, drop: new Set(IN_WORLD), blend: 100, ...(id === 'summit_of_despair' ? { ringMax: 90 } : {}) }));   // (the Approach: at the Summit's foot, the massif stands close)   // (a wider ring: its banks gentle where it meets the land)
         } catch (e) { console.warn('[eldoria] stamp failed', id, e); }
     }
     // Coldhearth (2026-12-06): the Frost Highlands' village, on the upper terrace (landforms.js) — game-only
     try {
         const DEF = noRim(REGION_DEFS.coldhearth), H = regionHeight(DEF), H0 = H(0, 0), half = (REGION_DEFS.coldhearth.half ?? 64) - 6;
-        out.push(prepStamp({ id: 'coldhearth', steps: () => buildRegionSteps(DEF, { quality }), make: () => buildRegion(DEF, { quality }), heightAt: H, ox: VILLAGE.x, oy: eldoriaHeight(VILLAGE.x, VILLAGE.z) - H0, oz: VILLAGE.z, rect: [-half, -half, half, half], drop: new Set(IN_WORLD), blend: 100 }));
+        out.push(prepStamp({ id: 'coldhearth', steps: () => buildRegionSteps(DEF, { quality }), make: () => buildRegion(DEF, { quality }), heightAt: H, ox: VILLAGE.x, oy: landMemo('oy_coldhearth', () => eldoriaHeight(VILLAGE.x, VILLAGE.z) - H0), oz: VILLAGE.z, rect: [-half, -half, half, half], drop: new Set(IN_WORLD), blend: 100 }));
     } catch (e) { console.warn('[eldoria] stamp failed', 'coldhearth', e); }
     const more = [
         // [id, build, where, rect (cropped inside the old map's border walls), dropped exits, anchor: the local point set
@@ -647,7 +648,7 @@ export function makeStamps(quality) {
     for (const [id, make, at, rect, drop, anchor, minOy = -Infinity] of more) {
         try {
             const map = make();
-            const oy0 = anchor ? eldoriaHeight(at.x + anchor[0], at.z + anchor[1]) - map.heightAt(anchor[0], anchor[1]) : fitOy(map, at.x, at.z, rect);
+            const oy0 = landMemo(`oy_${id}`, () => anchor ? eldoriaHeight(at.x + anchor[0], at.z + anchor[1]) - map.heightAt(anchor[0], anchor[1]) : fitOy(map, at.x, at.z, rect));
             const oy = Math.max(minOy, oy0);   // (a floor never below the sea)
             out.push(prepStamp({ id, map, ox: at.x, oy, oz: at.z, rect, drop: new Set([...drop, ...IN_WORLD]), dropIf: t => /Sylvan Sanctuary/.test(t.label ?? '') && id === 'the_summit', wake: id === 'the_summit' ? 0 : 220, ...(id === 'east_road' ? { blend: 150 } : {}), ...(id === 'the_summit' ? { blend: 260, blendUp: true, round: 2.3, wobble: 0.12, dropWater: true } : {}) }));   // the Summit: its flanks carry on 260 m as the massif's shoulders   // the mountain thinks anyone off its trail has fallen: it wakes only when you are on it
         } catch (e) { console.warn('[eldoria] stamp failed', id, e); }
@@ -735,13 +736,13 @@ let LATE_PROF = null;
 const lateDist = (x, z) => { if (x < 1500 || x > 1720 || z < -1680 || z > -1570) return 99; return polyDist(LATE_STREAMS.lowerfall.pts, x, z); };
 export const lateProfiles = () => LATE_PROF;
 function lateStreams(base) {
-    const build = () => {
-        LATE_PROF = {};
+    const build = () => { LATE_PROF = landMemo('lateProf', () => { const P = {};
         for (const [id, S] of Object.entries(LATE_STREAMS)) {
             let sv = Infinity; const pts = S.pts.map(([x, z]) => { const g = Math.min(base(x, z), base(x + 2, z), base(x - 2, z), base(x, z + 2), base(x, z - 2)); sv = Math.min(sv, g - 0.45); return [x, z, sv]; });
             const falls = []; for (let i = 1; i < pts.length; i++) { const drop = pts[i - 1][2] - pts[i][2]; if (drop > 2.2) { const f = falls[falls.length - 1]; if (f && f.i1 >= i - 2) { f.i1 = i; f.bottom = pts[i][2]; } else falls.push({ i0: i - 1, i1: i, top: pts[i - 1][2], bottom: pts[i][2] }); } }
-            LATE_PROF[id] = { pts, falls, w: S.w };
+            P[id] = { pts, falls, w: S.w };
         }
+        return P; });
     };
     const near = (x, z) => { let best = null; for (const R of Object.values(LATE_PROF)) for (let i = 0; i < R.pts.length - 1; i++) { const a = R.pts[i], b = R.pts[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / L2)), d = Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); if (!best || d < best.d) best = { d, s: a[2] + (b[2] - a[2]) * t, w: R.w }; } return best; };
     const box = Object.values(LATE_STREAMS).map(S => { const xs = S.pts.map(p => p[0]), zs = S.pts.map(p => p[1]); return [Math.min(...xs) - 20, Math.min(...zs) - 20, Math.max(...xs) + 20, Math.max(...zs) + 20]; });
@@ -760,12 +761,18 @@ export function roadLife(stamps, heightAt) {
     const solid = stamps.filter(st => !st.overlay);
     const nearTown = (x, z, m) => solid.some(st => x >= st.X0 - m && x <= st.X1 + m && z >= st.Z0 - m && z <= st.Z1 + m);
     let fieldAt = () => null, added = [];
+    /* the heights the wayside asks for while it chooses its spots (dry, flat, near water...), kept with the baked land: seconds on a phone. Rounded to the mm in every build, so the choices are the same baked or not */
+    const useB = LAND_MEMO.wayH !== undefined && (!import.meta.env.DEV || /Android/i.test(navigator.userAgent)), HB = useB ? LAND_MEMO.wayH : null, rec = {};
+    let choosing = true;
+    const H = (x, z) => { if (!choosing) return heightAt(x, z); const k = x + ',' + z; let v = HB ? HB[k] : undefined; if (v === undefined) v = Math.round(heightAt(x, z) * 1000) / 1000; rec[k] = v; return v; };
     try {
-        const W = waysideStamps({ H: heightAt, prepStamp, roads: ROAD_CURVES, riverDist, roadNear, WATER, memo: landMemo,
+        const W = waysideStamps({ H, prepStamp, roads: ROAD_CURVES, riverDist, roadNear, WATER, memo: (k, f) => landMemo(k, () => { const c = choosing; choosing = false; try { return f(); } finally { choosing = c; } }),
             places: LAYOUT.places.map(p => ({ name: p.name, x: p.world[0], z: p.world[1] })).concat([{ name: 'Coldhearth', x: VILLAGE.x, z: VILLAGE.z }]),
             avoid: (x, z, m) => nearTown(x, z, m) || z < northFoot(x) + 60 || x < westFoot(z) + 60 || (nearTrail(x, z, m + 30)?.d ?? 999) < m + 30 || Math.hypot(x - LAB.x, z - LAB.z) < 600 + m || polyDist(RIFT, x, z) < 160 + m });
         added = W.stamps; stamps.push(...added); fieldAt = W.fieldAt;
     } catch (e) { console.warn('[eldoria] the roads\' places failed', e); }
+    choosing = false; MEMO_OUT.wayH = rec;
+    if (import.meta.env.DEV && !useB && LAND_MEMO.wayH !== undefined && JSON.stringify(LAND_MEMO.wayH) !== JSON.stringify(rec)) console.warn('[land] the baked "wayH" is older than the land — rebake: npm run bake-land');
     return { nearTown, fieldAt, added };
 }
 export function createEldoriaWorld({ quality } = {}) {

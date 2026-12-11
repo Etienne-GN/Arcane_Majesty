@@ -155,6 +155,21 @@ Next, in order (agreed with the user, starting 2026-12-11):
 6. Small: startup (Thaloria, the open world, the East Road, the Sanctuary built at start), the map/HUD updated every
    frame (mapview markers), a 30 fps cap option (cooler phone).
 
+## The S8 pass (started 2026-12-10, the user: "if we get something acceptable on the S8 we go on, else we look at our options, including Godot")
+
+S8 (Snapdragon 835, Adreno 540, 4 GB, Android 9, Chrome 138; no KHR_parallel_shader_compile — every shader compile
+blocks): launch → land ready 84 s → 57 s (land baked) → 36 s (+ trees, water spots). In order:
+1. [ ] the big places (Thaloria, East Road, Sanctuary, glade) built as you come, not at start (~10 s) — IN RESERVE (the user: only if really needed)
+2. [x] the rest of the start's land work kept with the bake: `landMemo` in eldoria.js → src/content/world/baked/eldoria_memo.json
+   (places' levels oy_*, road beds, late streams, water spots, and every height the wayside asks while choosing its spots,
+   rounded to the mm in every build). DEV recomputes and warns when stale; the bake (npm run bake-land) rewrites it
+3. [ ] fewer distinct shaders (82 programs in the Labyrinth trip) and all compiled during loading
+4. [ ] pixel load (water, mist, particles, fog layers) measured and cut
+5. [ ] a 30 fps cap option
+6. [ ] far places unloaded (check chests, kills, story survive a rebuild)
+7. [ ] the opening sequence (project memory: logo fly-by video hiding the load)
+Then the S8 again (debuggable APK: npm run android, adb install; attach: HL_ATTACH, tools/headless.mjs).
+
 ## Results
 (the latest whole-world survey; update after each release)
 
