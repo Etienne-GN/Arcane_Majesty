@@ -96,15 +96,13 @@ export function createTitle({ camera, hasSave, quality, onStart, onNewGame, onQu
     root.append(sigil, h1, press, menu, panel);
     document.body.append(root);
     document.body.classList.add('title-on');   // the game HUD waits until you play
-    document.body.classList.add('booted'); setTimeout(() => document.getElementById('boot')?.remove(), 900);   // the loading logo fades out
-    if (document.getElementById('intro') && !window.__introDone) {   /* the opening sequence ends with the logo centred: the title's starts there, and rises as the name comes */
+    if (document.getElementById('boot') && window.__bootOut) {   /* the loading logo (index.html) is centred: the title's starts there, and rises as the name comes */
         root.classList.add('from-intro');
         let ok = 0, last = performance.now();
-        const smooth = () => { const now = performance.now(); ok = now - last < 70 ? ok + 1 : 0; last = now; if (ok >= 10) window.__introRelease?.(); else requestAnimationFrame(smooth); };   /* (the title drawn smoothly ten frames running: the held logo may go) */
+        const smooth = () => { const now = performance.now(); ok = now - last < 70 ? ok + 1 : 0; last = now; if (ok >= 10) window.__bootOut(); else requestAnimationFrame(smooth); };   /* (the title drawn smoothly ten frames running: the loading screen may lift) */
         requestAnimationFrame(smooth);
-        addEventListener('intro-done', () => { root.classList.add('lit'); setTimeout(() => root.classList.remove('from-intro'), 500); }, { once: true });
-    }   /* (the name rises as the opening sequence fades: index.html) */
-    else requestAnimationFrame(() => root.classList.add('lit'));
+        addEventListener('boot-out', () => { root.classList.add('lit'); setTimeout(() => root.classList.remove('from-intro'), 500); }, { once: true });
+    } else { document.body.classList.add('booted'); document.getElementById('boot')?.remove(); requestAnimationFrame(() => root.classList.add('lit')); }
 
     const music = new Audio(titleTrack);
     onSettingChange(k => { if (k !== 'music') return; music.volume = (stage === 'flying' || !active ? PLAY_VOLUME : VOLUME) * settings.music; });
