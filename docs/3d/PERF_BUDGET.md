@@ -196,3 +196,14 @@ What fixed them: map grounds and merged pieces by block (bakeStatic, splitBig); 
 (lib.js collGrid — the East Road's tick); creatures drawn to 80 m on low.
 **Still to do:** the East Road (its forest fills 30% of its metre cells: ~3,400 pines within reach; 72 creatures'
 draws; a 61k-triangle ground at 1 m) — needs its own pass.
+
+**2026-12-11 — 0.62 closed: the phones decide.** On the real phones, after the S8 pass (0.62.0–0.62.2):
+| Phone | Preset | Result |
+|---|---|---|
+| Galaxy S8 (the minimum) | Low | ~30 fps in most places, the East Road ~18 before its LITE merge pass; start 84 s (0.61.3) → ~36 s (dev, before the memo/shader fixes) |
+| Galaxy Note 10+ (Thomas) | Medium | **30 fps and more** (was 22–24 in the glade, 11 in New Ravenspire on 2026-12-06) |
+| Galaxy S25 Ultra | High | 60 fps target, unchanged looks |
+
+**Godot: not needed.** The test was "JS-bound below ~30 fps with the budget met → a 2–3 day Godot spike"; a mid-range
+phone holds 30+ on Medium, so the game stays on Three.js. Still open, no hurry: the S8 before/after on a standalone APK
+(0.61.3's 84 s start vs now); the 4 big places built lazily stays in reserve, only if a phone needs it.
