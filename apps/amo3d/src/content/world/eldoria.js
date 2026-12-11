@@ -662,6 +662,16 @@ export function makeStamps(quality) {
 // biome keeps a little weight everywhere, so open country between places stays itself. Edited in the Land Editor.
 export const BIOMES = Object.fromEntries(Object.values(import.meta.glob('./biomes/*.json', { eager: true, import: 'default' })).map(b => [b.id, b]));
 import BIOME_MAP from './biome_maps/eldoria.json';
+import LAND_MEMO from './baked/eldoria_memo.json';
+// Results worked out from the land that never change while it doesn't (the water spots…): kept with the baked land
+// (src/game/landbake.js writes them) — the game reads them; on your PC it works them out again and warns when they differ.
+const MEMO_OUT = {};
+const landMemo = (k, f) => {
+    if (LAND_MEMO[k] !== undefined && (!import.meta.env.DEV || /Android/i.test(navigator.userAgent))) return LAND_MEMO[k];
+    const v = f(); MEMO_OUT[k] = v;
+    if (import.meta.env.DEV && LAND_MEMO[k] !== undefined && JSON.stringify(LAND_MEMO[k]) !== JSON.stringify(v)) console.warn(`[land] the baked "${k}" is older than the land — rebake: npm run bake-land`);
+    return v;
+};
 import { addVeil, RELIQUARY } from './veil.js';
 export { BIOME_MAP };
 const BIOME_MAP_E = BIOME_MAP;
@@ -751,7 +761,7 @@ export function roadLife(stamps, heightAt) {
     const nearTown = (x, z, m) => solid.some(st => x >= st.X0 - m && x <= st.X1 + m && z >= st.Z0 - m && z <= st.Z1 + m);
     let fieldAt = () => null, added = [];
     try {
-        const W = waysideStamps({ H: heightAt, prepStamp, roads: ROAD_CURVES, riverDist, roadNear, WATER,
+        const W = waysideStamps({ H: heightAt, prepStamp, roads: ROAD_CURVES, riverDist, roadNear, WATER, memo: landMemo,
             places: LAYOUT.places.map(p => ({ name: p.name, x: p.world[0], z: p.world[1] })).concat([{ name: 'Coldhearth', x: VILLAGE.x, z: VILLAGE.z }]),
             avoid: (x, z, m) => nearTown(x, z, m) || z < northFoot(x) + 60 || x < westFoot(z) + 60 || (nearTrail(x, z, m + 30)?.d ?? 999) < m + 30 || Math.hypot(x - LAB.x, z - LAB.z) < 600 + m || polyDist(RIFT, x, z) < 160 + m });
         added = W.stamps; stamps.push(...added); fieldAt = W.fieldAt;
@@ -789,7 +799,7 @@ export function createEldoriaWorld({ quality } = {}) {
             haunts.push({ type: e.type, x, z }); break find;
         }
     }
-    world = createStreamWorld({ steep: 1.1, steepOff: (x, z) => (nearTrail(x, z, 8)?.d ?? 99) < TRAIL_HALF + 0.6,   // (~48°: the horns of the Divide can't be climbed — you slide; the Summit's road always walks; 2026-12-06)
+    world = createStreamWorld({ bake: 'land/eldoria/', steep: 1.1, steepOff: (x, z) => (nearTrail(x, z, 8)?.d ?? 99) < TRAIL_HALF + 0.6,   // (~48°: the horns of the Divide can't be climbed — you slide; the Summit's road always walks; 2026-12-06)
         walls: divideWalls(), levelAt: levelAtEldoria,
         id: 'eldoria', name: 'Eldoria — the open world', seed: 501, size: 11200, heightAt, quality, stamps,
         spawn: gladeStart ?? { x: GLADE.x + 30, z: GLADE.z + 20, facing: toCity },
@@ -1226,5 +1236,6 @@ export function createEldoriaWorld({ quality } = {}) {
         const upd = world.update; world.update = (t2, dt, ctx) => { upd(t2, dt, ctx); g.visible = Math.hypot(ctx.player.pos.x - ARCHI.c.x, ctx.player.pos.z - ARCHI.c.z) < 1500; };
     }
     addVeil(world, 'eldoria', heightAt);   // thin places, the reliquary's ghost (veil.js)
+    world.landMemo = MEMO_OUT;   /* (the baker saves it: src/game/landbake.js) */
     return world;
 }

@@ -11,7 +11,8 @@
     "android": "vite build && cap sync android && cd android && ANDROID_HOME=${ANDROID_HOME:-/opt/android-sdk} ./gradlew assembleDebug -q",
     "android:install": "adb install -r android/app/build/outputs/apk/debug/app-debug.apk",
     "server": "node server/index.js",
-    "bake-map": "node tools/bake_map.mjs"
+    "bake-map": "node tools/bake_map.mjs",
+    "bake-land": "node tools/bake_land.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^8.1.2",

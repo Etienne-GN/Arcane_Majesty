@@ -17,10 +17,22 @@ const biomeMapsDir = fileURLToPath(new URL('./src/content/world/biome_maps', imp
 
 // Dev-only: the map baker (tools/bake_map.mjs → src/game/mapbake.js) saves the world map's pre-rendered tiles here.
 const mapDir = fileURLToPath(new URL('./public/map', import.meta.url));
+const landDir = fileURLToPath(new URL('./public/land', import.meta.url)), bakedDir = fileURLToPath(new URL('./src/content/world/baked', import.meta.url));
 function mapBakeApi() {
     return {
         name: 'map-bake-api',
         configureServer(server) {
+            server.middlewares.use('/api/landbake', (req, res) => {   // the baked land (tools/bake_land.mjs → src/game/landbake.js) → public/land/
+                if (req.method !== 'POST') { res.statusCode = 405; return res.end(); }
+                const file = new URL(req.url, 'http://x').searchParams.get('file') ?? '';
+                if (!/^[a-z0-9_]+\/[A-Za-z0-9_.-]+\.(land|json)$/.test(file) || file.includes('..')) { res.statusCode = 400; return res.end('bad file'); }
+                const chunks = []; req.on('data', c => chunks.push(c)); req.on('end', () => {
+                    const body = Buffer.concat(chunks), out = file.startsWith('memo/') ? join(bakedDir, file.slice(5)) : join(landDir, file);   // (memo/: results kept with the land, imported by the game: src/content/world/baked/)
+                    mkdirSync(join(out, '..'), { recursive: true });
+                    writeFileSync(out, body);
+                    res.end('ok');
+                });
+            });
             server.middlewares.use('/api/mapbake', (req, res) => {
                 if (req.method !== 'POST') { res.statusCode = 405; return res.end(); }
                 const file = new URL(req.url, 'http://x').searchParams.get('file') ?? '';

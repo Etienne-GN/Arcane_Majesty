@@ -145,7 +145,7 @@ export function stampHeights(worldH, stamps, B = 60, keepAt = null, forceAt = nu
 // Hooks for a real world (content/world/eldoria.js): spawn {x,z,facing}; clearAt(x,z) — no trees here (roads, a town's
 // plateau); groundColor(x,z,h,col) — paint a road or a place (return true when painted); places [{name,x,z}] — markers
 // standing where a place will be built (W2.1), named when you come near.
-export function createStreamWorld({ id = 'stream_test', name = 'Open world test', size = 4096, seed = 4242, heightAt = continentHeight(size), spawn = null, clearAt = null, groundColor = null, places = [], stamps = [], chart = null, mood = null, biomeAt = null, spawnWild = null, extraGather = [], haunts = [], walls = [], levelAt = null, steep = Infinity, steepOff = null, quality = { foliage: 1, shadows: true, shadowMap: 2048, shadowRange: 48, fogFar: 1, particles: 1 } } = {}) {
+export function createStreamWorld({ id = 'stream_test', name = 'Open world test', size = 4096, seed = 4242, heightAt = continentHeight(size), spawn = null, clearAt = null, groundColor = null, places = [], stamps = [], chart = null, mood = null, biomeAt = null, spawnWild = null, extraGather = [], haunts = [], walls = [], levelAt = null, bake = null, steep = Infinity, steepOff = null, quality = { foliage: 1, shadows: true, shadowMap: 2048, shadowRange: 48, fogFar: 1, particles: 1 } } = {}) {
     const scene = new THREE.Scene();
     // (2026-12-10) the per-frame matrix pass walks only what is shown: ~85% of the world's objects are hidden at any time
     // (sleeping places, far people, small props past their reach) and three updated them all. A hidden branch whose
@@ -538,6 +538,102 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     // A tile's ground, built a few rows at a time (a generator: stream() runs it within a few ms each frame — the
     // Aether Drift crosses a tile every 3 s and a near tile costs ~50 ms, a hitch when built in one go; 2026-12-06).
     function tileGeometry(tx, tz, seg) { const it = tileGeometryGen(tx, tz, seg); let r; while (!(r = it.next()).done); return r.value; }
+    // The baked land (bake: the folder, e.g. 'land/eldoria/'): blocks of BB×BB tiles, each tile's (BAKE_SEG+1)² heights
+    // (cm, Int16) and colours (Uint8 RGB), every plane stored as differences (left, or above for a row's first) and the
+    // whole block gzipped. A tile asks for its block; while it loads the tile waits (buildGen yields 'wait'), at most
+    // ~5 s, then works its ground out itself. Coarser tiles take every 3rd / 8th sample (48 = 16 × 3 = 6 × 8).
+    const BAKE_SEG = 48, BB = 8, BN = BAKE_SEG + 1, BTILE = BN * BN * 5;
+    const bakeBlocks = new Map();   // bx * 4096 + bz → { data: Uint8Array } | { loading: t0 } | { none: true }
+    let bakeOff = !bake || typeof DecompressionStream === 'undefined';
+    function bakeBlock(tx, tz) {
+        if (bakeOff) return null;
+        const bx = Math.floor(tx / BB), bz = Math.floor(tz / BB), k = bx * 4096 + bz;
+        let b = bakeBlocks.get(k);
+        if (!b) {
+            b = { loading: performance.now() }; bakeBlocks.set(k, b);
+            const get = name => fetch(`${import.meta.env?.BASE_URL ?? '/'}${bake}${name}_${bx}_${bz}.land`).then(r => { if (!r.ok) throw new Error(r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); });
+            Promise.all([get('b'), get('t')]).then(([ab, tb]) => { const u = new Uint8Array(ab), tr = new Uint8Array(tb); if (u.length !== BB * BB * BTILE) throw new Error('size'); bakeBlocks.set(k, { data: u, trees: tr, bx, bz }); if (import.meta.env?.DEV && !/Android/i.test(navigator.userAgent)) checkBlock(u, tr, bx, bz);   /* (not on a phone: it would time the check, not the game) */ })
+                .catch(() => bakeBlocks.set(k, { none: true }));
+        }
+        return b;
+    }
+    // (dev only) a block checked against the land as it is now: one of its tiles worked out again, byte for byte — the
+    // land edited since the bake would otherwise show its old self while you work on it
+    function checkBlock(u, tr, bx, bz) {
+        const tx = Math.min(NT - 1, bx * BB + 3), tz = Math.min(NT - 1, bz * BB + 3), o = ((tz - bz * BB) * BB + (tx - bx * BB)) * BTILE, live = encodeTile(tx, tz);
+        const lt = encodeTrees(tx, tz), bt = treeSlice(tr, bx, bz, tx, tz);
+        if (lt.length !== bt.length || lt.some((v2, i) => v2 !== bt[i])) { if (!bakeOff) console.warn(`[land] the baked trees are older than the land (tile ${tx},${tz}) — worked out live this session; rebake: npm run bake-land`); bakeOff = true; return; }
+        for (let i = 0; i < BTILE; i++) if (live[i] !== u[o + i]) { if (!bakeOff) console.warn(`[land] the baked land is older than the land (tile ${tx},${tz}) — worked out live this session; rebake: npm run bake-land`); bakeOff = true; return; }
+    }
+    function bakeWaiting(t) { const b = bakeBlock(t.tx, t.tz); return !!(b && b.loading !== undefined && performance.now() - b.loading < 5000); }
+    function bakedSamples(tx, tz, seg) {
+        const b = bakeBlock(tx, tz); if (!b?.data) return null;
+        const u = b.data, o = ((tz - b.bz * BB) * BB + (tx - b.bx * BB)) * BTILE, st = BAKE_SEG / seg, n = seg + 1;
+        if (!Number.isInteger(st)) return null;
+        let full = b.tiles?.get(o);
+        if (!full) {   // the tile's planes, undone from their differences (once per tile)
+            const Hs = new Int16Array(BN * BN), Cs = new Uint8Array(BN * BN * 3);
+            const dv = new DataView(u.buffer, u.byteOffset + o, BTILE);
+            for (let r = 0; r < BN; r++) for (let c = 0; c < BN; c++) { const k = r * BN + c, d = dv.getInt16(k * 2, true); Hs[k] = (c ? Hs[k - 1] : r ? Hs[k - BN] : 0) + d; }
+            for (let p = 0; p < 3; p++) { const base = BN * BN * 2 + p * BN * BN; for (let r = 0; r < BN; r++) for (let c = 0; c < BN; c++) { const k = r * BN + c, d = u[o + base + k]; Cs[k * 3 + p] = ((c ? Cs[(k - 1) * 3 + p] : r ? Cs[(k - BN) * 3 + p] : 0) + d) & 255; } }
+            full = { Hs, Cs }; (b.tiles ??= new Map()).set(o, full); if (b.tiles.size > 24) b.tiles.delete(b.tiles.keys().next().value);
+        }
+        const H = new Float32Array(n * n), C = new Float32Array(n * n * 3);
+        for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = j * n + i, q = j * st * BN + i * st; H[k] = full.Hs[q] / 100; C[k * 3] = full.Cs[q * 3] / 255; C[k * 3 + 1] = full.Cs[q * 3 + 1] / 255; C[k * 3 + 2] = full.Cs[q * 3 + 2] / 255; }
+        return { H, C };
+    }
+    // Trees: a block is 64 offsets (Uint32, from the block's start) then each tile's trees, 13 bytes each — kind (bit 7: a
+    // colour of its land's own follows), x and z in the tile (1/512 m), height (cm), size (/100), turn (/40), tint (/255), colour (RGB).
+    const TREC = 13;
+    function treeSlice(tr, bx, bz, tx, tz) { const dv = new DataView(tr.buffer, tr.byteOffset), i = (tz - bz * BB) * BB + (tx - bx * BB), a = dv.getUint32(i * 4, true), b = i < BB * BB - 1 ? dv.getUint32(i * 4 + 4, true) : tr.length; return tr.subarray(a, b); }
+    function bakedTrees(tx, tz) {
+        const b = bakeBlock(tx, tz); if (!b?.trees) return null;
+        const u = treeSlice(b.trees, b.bx, b.bz, tx, tz), dv = new DataView(u.buffer, u.byteOffset, u.length), x0 = tx * TILE - half, z0 = tz * TILE - half, out = [];
+        for (let o = 0; o + TREC <= u.length; o += TREC) {
+            const k = u[o];
+            out.push({ kind: KIND_ORDER[k & 127], x: x0 + dv.getUint16(o + 1, true) / 512, z: z0 + dv.getUint16(o + 3, true) / 512, h: dv.getInt16(o + 5, true) / 100, s: u[o + 7] / 100, r: u[o + 8] / 40, tint: u[o + 9] / 255, tc: k & 128 ? (u[o + 10] << 16) | (u[o + 11] << 8) | u[o + 12] : null });
+        }
+        return out;
+    }
+    function encodeTrees(tx, tz) {
+        const it = tileTreesGen(tx, tz); let r; while (!(r = it.next()).done);
+        const list = r.value, out = new Uint8Array(list.length * TREC), dv = new DataView(out.buffer), x0 = tx * TILE - half, z0 = tz * TILE - half;
+        list.forEach((t2, n) => { const o = n * TREC; out[o] = KIND_ORDER.indexOf(t2.kind) | (t2.tc != null ? 128 : 0); dv.setUint16(o + 1, Math.round((t2.x - x0) * 512), true); dv.setUint16(o + 3, Math.round((t2.z - z0) * 512), true); dv.setInt16(o + 5, Math.max(-32768, Math.min(32767, Math.round(t2.h * 100))), true); out[o + 7] = Math.round(t2.s * 100); out[o + 8] = Math.round(t2.r * 40); out[o + 9] = Math.round(t2.tint * 255); if (t2.tc != null) { out[o + 10] = (t2.tc >> 16) & 255; out[o + 11] = (t2.tc >> 8) & 255; out[o + 12] = t2.tc & 255; } });
+        return out;
+    }
+    // the baker's side (src/game/landbake.js): a tile's samples worked out, encoded as a block stores them
+    function encodeTile(tx, tz) {
+        const it = tileSamplesGen(tx, tz, BAKE_SEG); let r; while (!(r = it.next()).done);
+        const { H, C } = r.value, out = new Uint8Array(BTILE), dv = new DataView(out.buffer), Hs = new Int16Array(BN * BN), Cs = new Uint8Array(BN * BN * 3);
+        for (let k = 0; k < BN * BN; k++) { Hs[k] = Math.max(-32768, Math.min(32767, Math.round(H[k] * 100))); for (let p = 0; p < 3; p++) Cs[k * 3 + p] = Math.max(0, Math.min(255, Math.round(C[k * 3 + p] * 255))); }
+        for (let r2 = 0; r2 < BN; r2++) for (let c = 0; c < BN; c++) { const k = r2 * BN + c; dv.setInt16(k * 2, Hs[k] - (c ? Hs[k - 1] : r2 ? Hs[k - BN] : 0), true); }
+        for (let p = 0; p < 3; p++) { const base = BN * BN * 2 + p * BN * BN; for (let r2 = 0; r2 < BN; r2++) for (let c = 0; c < BN; c++) { const k = r2 * BN + c; out[base + k] = (Cs[k * 3 + p] - (c ? Cs[(k - 1) * 3 + p] : r2 ? Cs[(k - BN) * 3 + p] : 0)) & 255; } }
+        return out;
+    }
+
+    // A tile's ground samples: heights H (n×n) and colours C (n×n×3, before a place's edge colours, which are laid on
+    // live: they are known only once the place is built). From the baked land when it is there (public/land/<id>/, made
+    // by src/game/landbake.js — a phone took minutes working the land out; 2026-12-10), else worked out here.
+    function* tileSamplesGen(tx, tz, seg) {
+        const x0 = tx * TILE - half, z0 = tz * TILE - half, step = TILE / seg, n = seg + 1;
+        const H = new Float32Array(n * n), C = new Float32Array(n * n * 3);
+        let ty = performance.now(); const due = () => { const t2 = performance.now(); if (t2 - ty < 1.5) return false; ty = t2; return true; };
+        for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+            H[j * n + i] = heightAt(x0 + i * step, z0 + j * step);
+            if ((i & 7) === 7 && due()) { yield 'h'; ty = performance.now(); }
+        }
+        for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {   // colour by height and slope
+            const k = j * n + i, h = H[k], xw = x0 + i * step, zw = z0 + j * step;
+            const hx = H[j * n + Math.min(seg, i + 1)] - H[j * n + Math.max(0, i - 1)], hz = H[Math.min(seg, j + 1) * n + i] - H[Math.max(0, j - 1) * n + i];
+            const slope = Math.hypot(hx, hz) / (2 * step);
+            if (groundColor && groundColor(xw, zw, h, col)) { /* painted by the world */ }
+            else if (h < WATER + 0.8) col.copy(cSand);
+            else naturalGround(biomeAt ? biomeAt(xw, zw) : null, xw, zw, h, slope, col);   // the land's biome (a place's, spreading and blending), rock and snow above it in ragged bands
+            C[k * 3] = col.r; C[k * 3 + 1] = col.g; C[k * 3 + 2] = col.b;
+            if ((i & 7) === 7 && due()) { yield 'c'; ty = performance.now(); }
+        }
+        return { H, C };
+    }
     function* tileGeometryGen(tx, tz, seg) {
         const x0 = tx * TILE - half, z0 = tz * TILE - half, step = TILE / seg, n = seg + 1;
         const border = [];
@@ -546,33 +642,23 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         for (let i = seg; i > 0; i--) border.push([i, seg]);
         for (let j = seg; j > 0; j--) border.push([0, j]);
         const pos = new Float32Array((n * n + border.length) * 3), colr = new Float32Array((n * n + border.length) * 3);
-        const H = new Float32Array(n * n);
+        const { H, C } = bakedSamples(tx, tz, seg) ?? (yield* tileSamplesGen(tx, tz, seg));
         /* (2026-12-10: a pause whenever ~1.5 ms have gone, not every 4 rows — near Thaloria 4 rows of its land were ~20 ms) */
         let ty = performance.now(); const due = () => { const t2 = performance.now(); if (t2 - ty < 1.5) return false; ty = t2; return true; };
         for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-            const x = x0 + i * step, z = z0 + j * step, h = heightAt(x, z), k = j * n + i;
-            H[k] = h; pos[k * 3] = x; pos[k * 3 + 1] = h - sinkAt(x, z); pos[k * 3 + 2] = z;
-            if ((i & 7) === 7 && due()) { yield 'h'; ty = performance.now(); }
-        }
-        for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {   // colour by height and slope
-            const k = j * n + i, h = H[k];
-            const hx = H[j * n + Math.min(seg, i + 1)] - H[j * n + Math.max(0, i - 1)], hz = H[Math.min(seg, j + 1) * n + i] - H[Math.max(0, j - 1) * n + i];
-            const slope = Math.hypot(hx, hz) / (2 * step);
-            const nz = fbm((x0 + i * step) * 0.02, (z0 + j * step) * 0.02, 2);
-            if (groundColor && groundColor(x0 + i * step, z0 + j * step, h, col)) { /* painted by the world */ }
-            else if (h < WATER + 0.8) col.copy(cSand);
-            else naturalGround(biomeAt ? biomeAt(x0 + i * step, z0 + j * step) : null, x0 + i * step, z0 + j * step, h, slope, col);   // the land's biome (a place's, spreading and blending), rock and snow above it in ragged bands
-            const xw = x0 + i * step, zw = z0 + j * step;
+            const x = x0 + i * step, z = z0 + j * step, k = j * n + i;
+            pos[k * 3] = x; pos[k * 3 + 1] = H[k] - sinkAt(x, z); pos[k * 3 + 2] = z;
+            col.setRGB(C[k * 3], C[k * 3 + 1], C[k * 3 + 2]);
             for (const st of stamps) {   // near a place: its own ground's colours, faded out over ~30 m (no clean line where it was set in)
-                if (!st.edgeCol || !inRect(st, xw, zw, 34)) continue;
-                const d = edgeDist(st, xw, zw) + (fbm(xw * 0.06, zw * 0.06, 2) - 0.5) * 12;
+                if (!st.edgeCol || !inRect(st, x, z, 34)) continue;
+                const d = edgeDist(st, x, z) + (fbm(x * 0.06, z * 0.06, 2) - 0.5) * 12;
                 if (d > 32) continue;
-                const f = 0.9 * (1 - sm(-3, 32, d)), sec = st.edgeCol[((Math.round((Math.atan2(zw - st.cz, xw - st.cx) + Math.PI) / (Math.PI * 2) * 72) % 72) + 72) % 72];
+                const f = 0.9 * (1 - sm(-3, 32, d)), sec = st.edgeCol[((Math.round((Math.atan2(z - st.cz, x - st.cx) + Math.PI) / (Math.PI * 2) * 72) % 72) + 72) % 72];
                 if (sec) col.lerp(tmpC.setRGB(sec[0], sec[1], sec[2]), f);
                 break;
             }
             colr[k * 3] = col.r; colr[k * 3 + 1] = col.g; colr[k * 3 + 2] = col.b;
-            if ((i & 7) === 7 && due()) { yield 'c'; ty = performance.now(); }
+            if ((i & 15) === 15 && due()) { yield 'p'; ty = performance.now(); }
         }
         border.forEach(([i, j], b) => { const k = j * n + i, o = (n * n + b) * 3; pos.set([pos[k * 3], pos[k * 3 + 1] - 6, pos[k * 3 + 2]], o); colr.set([colr[k * 3], colr[k * 3 + 1], colr[k * 3 + 2]], o); });
         const idx = [];
@@ -601,13 +687,13 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         palm: mergeGeometries([new THREE.CylinderGeometry(0.14, 0.2, 7, 4).translate(0, 3.5, 0), new THREE.ConeGeometry(2.6, 1.1, 6).rotateX(Math.PI).translate(0, 7.3, 0)].map(g => g.index ? g.toNonIndexed() : g)) };   // (far palms: a thin trunk under a flat spray, not a ball)
     const { LO, LO_TRUNK } = treeLods();   /* (the low-poly trees: models/flora.js) */
     // (2026-12-10: a generator — a tile's 528 tries asked the land ~15–19 ms in one go near Thaloria; it pauses every ~1.5 ms)
-    function* tileFloraGen(t, cheap = false, mid = false) {
-        t.cheap = cheap; t.mid = mid; t.treePts = [];   /* (fresh: a build left half-way must not leave its points twice on the minimap) */
+    // A tile's own trees (not those carrying a place's forest on past its edge, nor dropped round it: those are worked
+    // out live, the places being built as you come): [{ kind, x, z, h, s, r, tint, tc }] — from the baked land when it is
+    // there (engine/stream.js bake; ~6 s of a phone's start worked out here otherwise).
+    function* tileTreesGen(tx, tz) {
         let ty = performance.now(); const due = () => { const t2 = performance.now(); if (t2 - ty < 1.5) return false; ty = t2; return true; };
-        const rng = mulberry32(seed + t.tx * 7919 + t.tz * 104729);
-        const x0 = t.tx * TILE - half, z0 = t.tz * TILE - half;
-        const byKind = Object.fromEntries(KIND_ORDER.map(k => [k, []]));
-        const B = biomeAt ? biomeAt(x0 + TILE / 2, z0 + TILE / 2) : null;   // the tile's biome (its trunks' colours)
+        const rng = mulberry32(seed + tx * 7919 + tz * 104729);
+        const x0 = tx * TILE - half, z0 = tz * TILE - half, out = [];
         // (2026-12-10, the user: "no straight line where the trees suddenly stop"; "a lush green forest with orange trees feels
         // weird") each tree asks the land where it stands, not the tile: how dense the woods are there, and which land's tree
         // it is — one of the biomes mixed there, by weight, so two forests interleave over a wide band and each keeps its own
@@ -632,12 +718,27 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             if (Bk?.vegetation?.slopeMax && Math.abs(heightAt(x + 2, z) - h) + Math.abs(heightAt(x, z + 2) - h) > Bk.vegetation.slopeMax) continue;   // (no trees on the canyons' walls)
             if (clearAt && clearAt(x, z)) continue;   // roads, a town's ground
             if (stamped(x, z, 1)) continue;   // a stamped place brings its own (the land's forest runs right up to its edge)
-            if (nearForest(x, z)) continue;   // (round a place's forest the ring below plants instead)
             if (groundColor && groundColor(x, z, h, tcol)) { const hsl = tcol.getHSL({}); if ((hsl.s < 0.16 && hsl.l > 0.62 && top < 80) || (hsl.s < 0.12 && hsl.l > 0.33 && rng() < 0.85)) continue; }   // painted snow (but the frosted pines of a snow land) or bare rock (not the ash lands' dark ground: their dead trees stand)
             const high = up > -8, kind = high ? (rng() < 0.85 ? 'pine' : 'dead') : pickIn(Bk, h, rng());
             const tc = Bk?.vegetation?.colors?.[kind] ?? null;
-            byKind[kind].push({ x, z, h, s: (0.8 + rng() * 0.6) * (high ? 0.7 : 1), r: rng() * 6.28, tint: rng(), tc });
-            (t.treePts ??= []).push([x, z, kind === 'pine' || kind === 'dead' || kind === 'cactus']);   // (the minimap draws them)
+            const sz = (0.8 + rng() * 0.6) * (high ? 0.7 : 1), ro = rng() * 6.28, ti = rng();
+            /* (each value as the bake stores it, so the land worked out and the land read back are the same trees) */
+            out.push({ kind, x: x0 + Math.min(65535, Math.round((x - x0) * 512)) / 512, z: z0 + Math.min(65535, Math.round((z - z0) * 512)) / 512, h: Math.round(h * 100) / 100, s: Math.round(sz * 100) / 100, r: Math.round(ro * 40) / 40, tint: Math.round(ti * 255) / 255, tc: tc == null ? null : tcol.set(tc).getHex() });
+        }
+        return out;
+    }
+    function* tileFloraGen(t, cheap = false, mid = false) {
+        t.cheap = cheap; t.mid = mid; t.treePts = [];   /* (fresh: a build left half-way must not leave its points twice on the minimap) */
+        let ty = performance.now(); const due = () => { const t2 = performance.now(); if (t2 - ty < 1.5) return false; ty = t2; return true; };
+        const rng = mulberry32(seed + t.tx * 7919 + t.tz * 104729 + 1);   /* (the forest-edge ring's own draws: the tile's trees come from tileTreesGen) */
+        const x0 = t.tx * TILE - half, z0 = t.tz * TILE - half;
+        const byKind = Object.fromEntries(KIND_ORDER.map(k => [k, []]));
+        const B = biomeAt ? biomeAt(x0 + TILE / 2, z0 + TILE / 2) : null;   // the tile's biome (its trunks' colours)
+        const own = bakedTrees(t.tx, t.tz) ?? (yield* tileTreesGen(t.tx, t.tz));
+        for (const tr of own) {
+            if (nearForest(tr.x, tr.z)) continue;   // (round a place's forest the ring below plants instead)
+            byKind[tr.kind].push(tr);
+            t.treePts.push([tr.x, tr.z, tr.kind === 'pine' || tr.kind === 'dead' || tr.kind === 'cactus']);   // (the minimap draws them)
         }
         // a place's forest carries on past its edge: within 40 m, the land's trees as dense as the place's own there, thinning out
         for (const st of stamps) {
@@ -688,6 +789,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     function build(t, lod) { const t0 = performance.now(), it = buildGen(t, lod); while (!it.next().done); const ms = performance.now() - t0; stats.lastMs = ms; stats.maxMs = Math.max(stats.maxMs * 0.995, ms); }
     let active = null;   // the tile being built a slice at a time: { t, lod, gen }
     function* buildGen(t, lod) {
+        while (bakeWaiting(t)) yield 'wait';   /* (its baked block on its way: the slice goes to other work) */
         const geo = yield* tileGeometryGen(t.tx, t.tz, LOD(lod));   // (the old ground stays until the new one is ready)
         if (t.mesh) { scene.remove(t.mesh); t.mesh.geometry.dispose(); }
         t.mesh = new THREE.Mesh(geo, terrainMat);
@@ -733,7 +835,8 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             if (ms > 4) hev('tslice', (active.lab ?? 'start') + '>' + (r.done ? 'end' : r.value), Math.round(ms), active.lod);
             active.lab = r.value;
             if (r.done) active = null;
-        } while (performance.now() - s0 < SLICE_MS);
+            else if (r.value === 'wait') { if (queue.length && !bakeWaiting(queue[0].t)) { queue.push({ t: active.t, lod: active.lod, d: 99 }); active = null; continue; } break; }   /* (waiting on its baked block: let a tile whose block is here go first, else stop this frame) */
+        } while (performance.now() - s0 < (map.sliceMs ?? SLICE_MS));   /* (map.sliceMs: more while nobody plays — the title, a teleport's black: main.js) */
         { const ms = performance.now() - s0; if (ms > 2) hev('tiles', null, Math.round(ms)); }
         water.position.set(px, WATER, pz);
     }
@@ -971,6 +1074,9 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     map.dispose = () => clearInterval(watch);
     const upd = map.update; map.update = (t, dt, ctx) => { lastUpdate = performance.now(); upd(t, dt, ctx); };
     // the first ring at once, so the player never lands on nothing
-    stream(map.spawns.start.x, map.spawns.start.z); while (queue.length && queue[0].d <= 1) { const job = queue.shift(); build(job.t, job.lod); }
+    stream(map.spawns.start.x, map.spawns.start.z);
+    if (bakeOff) while (queue.length && queue[0].d <= 1) { const job = queue.shift(); build(job.t, job.lod); }   /* (baked land: its blocks are fetched now and the ring is built as they come — the loading screen waits for it) */
+    else for (const j of queue) bakeBlock(j.t.tx, j.t.tz);
+    map.landBake = { seg: BAKE_SEG, bb: BB, nt: NT, tile: TILE, half, encodeTile, encodeTrees, samples: (tx, tz) => { const it = tileSamplesGen(tx, tz, BAKE_SEG); let r; while (!(r = it.next()).done); return r.value; }, baked: (tx, tz) => bakedSamples(tx, tz, BAKE_SEG), block: bakeBlock, off: v => { bakeOff = v; } };
     return map;
 }

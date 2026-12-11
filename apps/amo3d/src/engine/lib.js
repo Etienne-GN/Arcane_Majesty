@@ -185,19 +185,23 @@ export class Particles {
     update(dt) {
         this.points.material.uniforms.uViewH.value = innerHeight;
         let n = 0;
-        this.list = this.list.filter(p => (p.age += dt) < p.life);
-        for (const p of this.list) {
-            const k = p.age / p.life;
+        const L = this.list; let w = 0;   /* (the living kept in place: a new list every frame was garbage — 2026-12-10) */
+        for (let r = 0; r < L.length; r++) { const p = L[r]; if ((p.age += dt) < p.life) L[w++] = p; }
+        L.length = w;
+        if (!w) { if (this._was !== 0) { this._was = 0; this.geo.setDrawRange(0, 0); } return; }   /* (nothing alive: nothing to send) */
+        this._was = w;
+        for (let r = 0; r < w; r++) {
+            const p = L[r], k = p.age / p.life;
             p.vy -= (p.grav ?? 0) * dt;
             const drag = Math.exp(-(p.drag ?? 0) * dt);
             p.vx *= drag; p.vy *= drag; p.vz *= drag;
             p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-            this.pos.set([p.x, p.y, p.z], n * 3);
+            this.pos[n * 3] = p.x; this.pos[n * 3 + 1] = p.y; this.pos[n * 3 + 2] = p.z;
             this.size[n] = p.size[0] + (p.size[1] - p.size[0]) * k;
             for (let i = 0; i < 4; i++) this.color[n * 4 + i] = p.c0[i] + (p.c1[i] - p.c0[i]) * k;
             n++;
         }
         this.geo.setDrawRange(0, n);
-        for (const a of ['position', 'aSize', 'aColor']) this.geo.attributes[a].needsUpdate = true;
+        const at = this.geo.attributes; at.position.needsUpdate = true; at.aSize.needsUpdate = true; at.aColor.needsUpdate = true;
     }
 }

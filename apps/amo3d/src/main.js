@@ -758,18 +758,19 @@ function worldReady() {
     const s = m.streamStats?.();
     return warmedFor === m && (!s || (s.queue === 0 && !s.placesPending));
 }
+var bootLogo = false;   /* (the loading logo is up: the world builds faster — tick) */
 if (!SHOW_TITLE) {   // (2026-11-27, the user: "an animation that plays when we start the game and acts as a loading screen, then a fade to the game when it is ready") — the glowing sigil stays until the world round you is built, its shaders compiled and the frames steady
     const boot = document.getElementById('boot'), cap = document.createElement('div');
     cap.textContent = 'Loading the world…'; cap.style.cssText = 'position:absolute;bottom:14%;left:0;right:0;text-align:center;font:16px Georgia,serif;letter-spacing:.2em;color:#cdb98a;opacity:.75';
     boot?.append(cap);
-    const t0 = performance.now(); let last = t0, ok = 0, warmed = false, warming = false;
+    bootLogo = true; const t0 = performance.now(); let last = t0, ok = 0, warmed = false, warming = false;
     const watch = () => {
         const now = performance.now(), frame = now - last; last = now;
         const m = world.current;
         if (m && !warming) { warming = true; Promise.resolve(renderer.compileAsync?.(m.scene, camera)).finally(() => { warmed = true; }); }
         const s = m?.streamStats?.(), good = m && warmed && (!s || (s.queue === 0 && !s.placesPending)) && frame < 70;   /* (2026-12-06, the user: the HUD over an empty world while loading — also wait for the places round you) */
         ok = good ? ok + 1 : 0;
-        if ((ok >= 10 && now - t0 > 700) || now - t0 > 45000) { document.body.classList.add('booted'); setTimeout(() => boot?.remove(), 900); }
+        if ((ok >= 10 && now - t0 > 700) || now - t0 > 45000) { bootLogo = false; document.body.classList.add('booted'); setTimeout(() => boot?.remove(), 900); }
         else requestAnimationFrame(watch);
     };
     requestAnimationFrame(watch);
@@ -873,6 +874,9 @@ let simT = 0;
 function tick(dt) {
     dt = hitStopScale(dt);   // a heavy blow holds the world a moment
     simT += dt;
+    /* (2026-12-10, the user's S8: the land took minutes to build behind the title — 6 ms a frame at ~23 fps. While nobody
+       plays (the title, the loading logo, a teleport's black) it builds 30 ms a frame) */
+    if (world.current?.stamps) world.current.sliceMs = title?.active || world.busy || bootLogo ? 30 : undefined;
     if (title?.active) {
         input.poll(dt);   // drain input while the title owns the screen
         title.update(dt, gameCam);

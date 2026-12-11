@@ -19,7 +19,7 @@ const hash = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.54
 
 // roads: the curves [[x, z]…] (8 m steps); places [{ name, x, z }]; avoid(x, z, m): inside or within m of a place;
 // roadNear(x, z): about how far the nearest road is; riverDist(x, z); H: the world's height; WATER: the sea's level.
-export function waysideStamps({ H, prepStamp, roads, places, avoid, roadNear, riverDist, WATER }) {
+export function waysideStamps({ H, prepStamp, roads, places, avoid, roadNear, riverDist, WATER, memo = (k, f) => f() }) {   // memo(key, work): a result kept with the baked land (eldoria.js)
     const out = [], fields = [], taken = [];
     const free = (x, z, r) => taken.every(t => Math.hypot(t.x - x, t.z - z) > t.r + r);
     const take = (x, z, r) => taken.push({ x, z, r });
@@ -274,7 +274,7 @@ export function waysideStamps({ H, prepStamp, roads, places, avoid, roadNear, ri
     const lake = places.find(p => p.name === 'Lake Aethera');
     const wetAt = (x, z) => H(x, z) < WATER - 1.4;
     const shoreDist = (x, z) => { for (let r = 20; r <= 260; r += 20) for (let a = 0; a < 8; a++) if (!wetAt(x + Math.cos(a * 0.785) * r, z + Math.sin(a * 0.785) * r)) return r; return 999; };
-    const waters = [];
+    const waters = memo('waters', () => { const waters = [];   /* (the spots, kept with the baked land: ~6,000 tries scanning the shore were seconds on a phone) */
     for (let k = 0; k < 6000 && waters.filter(w => w.kind === 'shark').length < 6; k++) {
         const x = (hash(k * 0.913, 4.1) - 0.5) * 10400, z = (hash(7.7, k * 1.37) - 0.5) * 10400;
         if (!wetAt(x, z) || H(x, z) > WATER - 6 || (lake && Math.hypot(lake.x - x, lake.z - z) < 2000) || riverDist(x, z) < 200) continue;
@@ -286,6 +286,7 @@ export function waysideStamps({ H, prepStamp, roads, places, avoid, roadNear, ri
         if (!wetAt(x, z) || H(x, z) > WATER - 2.2 || waters.some(w => Math.hypot(w.x - x, w.z - z) < 220)) continue;
         waters.push({ kind: 'cave_fish', x, z, n: 5 });
     }
+    return waters; });
     waters.forEach((w, n) => {
         const st = prepStamp({ id: `waters_${w.kind}_${n}`, overlay: true, silent: true, heightAt: (lx, lz) => H(lx + w.x, lz + w.z), ox: w.x, oy: 0, oz: w.z, rect: [-60, -60, 60, 60], wake: w.kind === 'shark' ? 220 : 120, round: 2.2, wobble: 0.05,
             make: () => {
