@@ -19,6 +19,11 @@
 - **No land editor** (the user, 2026-12-06: dropped — "it feels complicated"): the land is shaped by Claude from the
   user's screenshots and descriptions. The Sculptor stays: it lets the user fine-tune details that are hard to describe.
 
+## Release names (the user, 2026-12-11: "a name for it, à la Ubuntu / No Man's Sky")
+Every minor release gets one word, Arcane Majesty in tone, chosen with the user; it heads its notes
+(apps/amo3d/docs/release_notes/<version>.md).
+- **0.62 — "Awakening"**: the opening sequence, a faster start, far places unloaded, the S8 as the minimum
+
 ## The release protocol (2026-12-10)
 
 `cd apps/amo3d && npm run release -- 0.62.0` (dev server up). It refuses with uncommitted changes (the model layers
