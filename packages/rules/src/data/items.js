@@ -403,21 +403,21 @@ export const ITEMS = {
         id: 'blackened_cuirass', name: "Blackened Cuirass", description: "A breastplate darkened in the forge against rust and moonlight.",
         color: 0x2a2a30, icon: 'itm_iron_armor', stackable: false, slot: 'body', tier: 2, rarity: 'rare',
         wear: 'plate_cuirass', wearColors: { primary: '#2a2a30', steel: '#34343c', trim: '#8a7a5a' },   // 3D: the Forge part it puts on
-        stats: { stamina: 3 }, buyPrice: 300, sellPrice: 118,
+        stats: { stamina: 3 }, buyPrice: 300, sellPrice: 144,
         onUse: (stats) => stats.equipItem('blackened_cuirass'),
     },
     bronze_cuirass: {
         id: 'bronze_cuirass', name: "Bronze Cuirass", description: "An old-fashioned breastplate of bronze, polished warm.",
         color: 0xa0703a, icon: 'itm_iron_armor', stackable: false, slot: 'body', tier: 2, rarity: 'uncommon',
         wear: 'plate_cuirass', wearColors: { primary: '#a0703a', steel: '#b07a3a', trim: '#e8c878' },   // 3D: the Forge part it puts on
-        stats: { stamina: 2 }, buyPrice: 220, sellPrice: 98,
+        stats: { stamina: 2 }, buyPrice: 220, sellPrice: 105,
         onUse: (stats) => stats.equipItem('bronze_cuirass'),
     },
     gilded_cuirass: {
         id: 'gilded_cuirass', name: "Gilded Cuirass", description: "Steel chased with gold leaf. A captain’s, or someone who wants to be taken for one.",
         color: 0xd4b060, icon: 'itm_iron_armor', stackable: false, slot: 'body', tier: 3, rarity: 'rare',
         wear: 'plate_cuirass', wearColors: { primary: '#d4b060', steel: '#c8a858', trim: '#f0e0a0' },   // 3D: the Forge part it puts on
-        stats: { stamina: 3 }, buyPrice: 420, sellPrice: 203,
+        stats: { stamina: 3 }, buyPrice: 420, sellPrice: 317,
         onUse: (stats) => stats.equipItem('gilded_cuirass'),
     },
     wool_breeches: {
@@ -592,7 +592,7 @@ export const ITEMS = {
         id: 'glowstone_amulet', name: "Glowstone Amulet", description: "A pale blue stone set in gold that never quite stops glowing.",
         color: 0xd4a84a, icon: 'itm_pouch', stackable: false, slot: 'accessory', tier: 2, rarity: 'uncommon',
         wear: 'amulet', wearSlot: 'neck', wearColors: { primary: '#d4a84a', trim: '#4ab8e8' },   // 3D: the Forge part it puts on
-        stats: { intelligence: 2 }, buyPrice: 120, sellPrice: 131,
+        stats: { intelligence: 2 }, buyPrice: 120, sellPrice: 153,
         onUse: (stats) => stats.equipItem('glowstone_amulet'),
     },
     // ── Consumables ──────────────────────────────────────────────────────────
@@ -1290,12 +1290,12 @@ export const ITEMS = {
     },
     large_quiver: {
         id: 'large_quiver', name: 'Large Quiver', description: 'Two kinds, 30 of each (60) — say basic and poison arrows.',
-        color: 0x6b4423, stackable: false, slot: 'quiver', tier: 2, quiver: { kinds: 2 }, buyPrice: 0, sellPrice: 45,
+        color: 0x6b4423, stackable: false, slot: 'quiver', tier: 2, quiver: { kinds: 2 }, buyPrice: 0, sellPrice: 59,
         onUse: (stats) => stats.equipItem('large_quiver'),
     },
     hunters_quiver: {
         id: 'hunters_quiver', name: "Hunter's Quiver", description: 'Three kinds, 30 of each (90).',
-        color: 0x4a3018, stackable: false, slot: 'quiver', tier: 3, quiver: { kinds: 3 }, buyPrice: 0, sellPrice: 94,
+        color: 0x4a3018, stackable: false, slot: 'quiver', tier: 3, quiver: { kinds: 3 }, buyPrice: 0, sellPrice: 124,
         onUse: (stats) => stats.equipItem('hunters_quiver'),
     },
 
@@ -1309,7 +1309,7 @@ export const ITEMS = {
     runic_satchel: {
         id: 'runic_satchel', name: 'Runic Satchel',
         description: '"Weightless" runes stitched into the lining. Upgrades Satchel to Tier III (35 slots).',
-        color: 0xaa55ff, icon: 'itm_pouch', stackable: false, buyPrice: 280, sellPrice: 118,
+        color: 0xaa55ff, icon: 'itm_pouch', stackable: false, buyPrice: 280, sellPrice: 159,
         onUse: (stats) => { if (stats.satchelTier >= 3) return false; stats.satchelTier = 3; return true; }
     },
     void_fold: {
@@ -1324,14 +1324,14 @@ export const ITEMS = {
         id: 'hunters_cloak', name: "Hunter's Cloak",
         description: 'Stitched from wolf pelt and deer hide. Light but durable. +2 AGI, +1 STA.',
         color: 0x886644, icon: 'itm_leather_armor', stackable: false, slot: 'body', tier: 2, rarity: 'uncommon',
-        stats: { agility: 2, stamina: 1 }, buyPrice: 0, sellPrice: 76,
+        stats: { agility: 2, stamina: 1 }, buyPrice: 0, sellPrice: 107,
         onUse: (stats) => stats.equipItem('hunters_cloak'),
     },
     corrupted_hide_armor: {
         id: 'corrupted_hide_armor', name: 'Corrupted Hide Armor',
         description: 'Void-tainted leather that hums with dark energy. +2 STR, +2 INT.',
         color: 0x440066, icon: 'itm_iron_armor', stackable: false, slot: 'body', tier: 3, rarity: 'rare',
-        stats: { strength: 2, intelligence: 2 }, buyPrice: 0, sellPrice: 143,
+        stats: { strength: 2, intelligence: 2 }, buyPrice: 0, sellPrice: 164,
         onUse: (stats) => stats.equipItem('corrupted_hide_armor'),
     },
     bone_ring: {
@@ -1352,14 +1352,14 @@ export const ITEMS = {
         id: 'tusk_blade', name: 'Tusk Blade',
         description: 'A dagger ground from boar ivory and iron. Brutal at close range. +3 STR.',
         color: 0xddccaa, icon: 'itm_sword_01', stackable: false, icon: 'itm_sword_01', slot: 'weapon', tier: 2, weaponType: 'spell_blade', rarity: 'uncommon',
-        stats: { strength: 3 }, buyPrice: 0, sellPrice: 73,
+        stats: { strength: 3 }, buyPrice: 0, sellPrice: 83,
         onUse: (stats) => stats.equipItem('tusk_blade'),
     },
     void_fang: {
         id: 'void_fang', name: 'Void Fang',
         description: 'A corrupted blade that pulses with shadow energy. +2 STR, +3 INT.',
         color: 0x8800cc, icon: 'itm_sword_02', stackable: false, icon: 'itm_sword_02', slot: 'weapon', tier: 3, weaponType: 'spell_blade', rarity: 'rare',
-        stats: { strength: 2, intelligence: 3 }, buyPrice: 0, sellPrice: 170,
+        stats: { strength: 2, intelligence: 3 }, buyPrice: 0, sellPrice: 178,
         onUse: (stats) => stats.equipItem('void_fang'),
     },
 
@@ -1375,7 +1375,7 @@ export const ITEMS = {
         id: 'violet_silk_robes', name: 'Violet Silk Robes',
         description: 'Conductive silk that enhances Aether flow. +2 INT, +2 STA.',
         color: 0x6622aa, icon: 'itm_mantua', stackable: false, slot: 'body', tier: 2,
-        stats: { intelligence: 2, stamina: 2 }, buyPrice: 180, sellPrice: 93,
+        stats: { intelligence: 2, stamina: 2 }, buyPrice: 180, sellPrice: 112,
         onUse: (stats) => stats.equipItem('violet_silk_robes'),
     },
 
@@ -1400,7 +1400,7 @@ export const ITEMS = {
         id: 'resonance_amulet', name: 'Resonance Amulet',
         description: 'Hums faintly with Aether. +2 INT, +1 AGI.',
         color: 0xffaa44, icon: 'itm_necklace_01', stackable: false, slot: 'accessory', tier: 2,
-        stats: { intelligence: 2, agility: 1 }, buyPrice: 150, sellPrice: 104,
+        stats: { intelligence: 2, agility: 1 }, buyPrice: 150, sellPrice: 154,
         onUse: (stats) => stats.equipItem('resonance_amulet'),
     },
 
@@ -1541,7 +1541,7 @@ export const ITEMS = {
         description: 'Pure arcane authority. +8 INT, +3 STA. [Flame-Kissed] [Lore: 25% chain-lightning arc]',
         color: 0x9944ff, stackable: false, icon: 'itm_wand_02', slot: 'weapon', tier: 4, weaponType: 'staff', rarity: 'epic',
         stats: { intelligence: 8, stamina: 3 }, enchant: 'flame_kissed', loreAbility: 'chain_lightning',
-        buyPrice: 720, sellPrice: 266,
+        buyPrice: 720, sellPrice: 339,
         onUse: (stats) => stats.equipItem('arcane_sceptre'),
     },
     staff_of_first_covenant: {
@@ -1565,7 +1565,7 @@ export const ITEMS = {
         id: 'longsword', name: 'Longsword',
         description: 'A well-balanced longsword. Hits cost 2 MP, deal +35% arcane. +3 STR, +1 INT.',
         color: 0xaaaacc, stackable: false, icon: 'itm_sword_01', slot: 'weapon', tier: 1, weaponType: 'spell_blade', rarity: 'common',
-        stats: { strength: 3, intelligence: 1 }, buyPrice: 90, sellPrice: 40,
+        stats: { strength: 3, intelligence: 1 }, buyPrice: 90, sellPrice: 70,
         lpcLayer: [
             { type: 'weapon', id: 'sword/longsword',                 zPos: 140 },
             { type: 'weapon', id: 'sword/longsword', itemName: 'behind/longsword', zPos: 5   },
@@ -1576,7 +1576,7 @@ export const ITEMS = {
         id: 'katana', name: 'Katana',
         description: 'A razor-sharp katana. Swift strikes cost 2 MP, deal +40% arcane. +4 STR, +2 INT.',
         color: 0xccccaa, stackable: false, icon: 'itm_sword_01', slot: 'weapon', tier: 2, weaponType: 'spell_blade', rarity: 'uncommon',
-        stats: { strength: 4, intelligence: 2 }, buyPrice: 160, sellPrice: 73,
+        stats: { strength: 4, intelligence: 2 }, buyPrice: 160, sellPrice: 154,
         lpcLayer: [
             { type: 'weapon', id: 'sword/katana',                             zPos: 142 },
             { type: 'weapon', id: 'sword/katana', itemName: 'behind/katana',  zPos: 5   },
@@ -1615,7 +1615,7 @@ export const ITEMS = {
         id: 'resonant_edge', name: 'Resonant Edge',
         description: 'Hums with resonant energy. Hits cost 2 MP, deal +35% arcane. +4 INT, +3 STR. [Resonant]',
         color: 0x33aaff, stackable: false, icon: 'itm_sword_02', slot: 'weapon', tier: 3, weaponType: 'spell_blade', rarity: 'rare',
-        stats: { intelligence: 4, strength: 3 }, enchant: 'resonant', buyPrice: 370, sellPrice: 142,
+        stats: { intelligence: 4, strength: 3 }, enchant: 'resonant', buyPrice: 370, sellPrice: 224,
         onUse: (stats) => stats.equipItem('resonant_edge'),
     },
     mana_etched_sword: {
@@ -1630,7 +1630,7 @@ export const ITEMS = {
         description: 'A blade that cuts through reality. Hits cost 2 MP, +35% arcane. +7 INT, +5 STR. [Void-Touched] [Lore: 20% void stun]',
         color: 0x9944ff, stackable: false, icon: 'itm_sword_02', slot: 'weapon', tier: 4, weaponType: 'spell_blade', rarity: 'epic',
         stats: { intelligence: 7, strength: 5 }, enchant: 'void_touched', loreAbility: 'void_stun',
-        buyPrice: 780, sellPrice: 292,
+        buyPrice: 780, sellPrice: 364,
         onUse: (stats) => stats.equipItem('void_slicer'),
     },
     arcane_war_blade: {
@@ -1638,7 +1638,7 @@ export const ITEMS = {
         description: 'Battle-tested arcane fury. Hits cost 2 MP, +35% arcane. +6 INT, +6 STR. [Flame-Kissed] [Lore: 20% arcane burst hits 2 more]',
         color: 0xcc66ff, stackable: false, icon: 'itm_sword_02', slot: 'weapon', tier: 4, weaponType: 'spell_blade', rarity: 'epic',
         stats: { intelligence: 6, strength: 6 }, enchant: 'flame_kissed', loreAbility: 'arcane_burst',
-        buyPrice: 800, sellPrice: 267,
+        buyPrice: 800, sellPrice: 290,
         onUse: (stats) => stats.equipItem('arcane_war_blade'),
     },
     blade_of_the_covenant: {
@@ -1690,7 +1690,7 @@ export const ITEMS = {
         id: 'voidwhisper_dagger', name: 'Voidwhisper Dagger',
         description: 'Whispers of the void guide your strikes. Augmented double-hit costs 1 MP. +4 AGI, +3 INT. [Vampiric]',
         color: 0xcc44ff, stackable: false, icon: 'itm_stone_sword', slot: 'weapon', tier: 3, weaponType: 'umbral_dagger', rarity: 'rare',
-        stats: { agility: 4, intelligence: 3 }, enchant: 'vampiric', buyPrice: 390, sellPrice: 154,
+        stats: { agility: 4, intelligence: 3 }, enchant: 'vampiric', buyPrice: 390, sellPrice: 205,
         onUse: (stats) => stats.equipItem('voidwhisper_dagger'),
     },
     dusk_fang: {
@@ -1788,7 +1788,7 @@ export const ITEMS = {
         description: 'Crackling with storm-energy. Ranged strikes cost 3 MP. +8 AGI, +3 STR. [Void-Touched] [Lore: 20% storm burst AoE on impact]',
         color: 0xaa66ff, stackable: false, icon: 'itm_bow_02', slot: 'weapon', tier: 4, weaponType: 'resonance_bow', rarity: 'epic',
         stats: { agility: 8, strength: 3 }, enchant: 'void_touched', loreAbility: 'storm_burst',
-        buyPrice: 800, sellPrice: 267,
+        buyPrice: 800, sellPrice: 283,
         onUse: (stats) => stats.equipItem('tempest_bow'),
     },
     eternal_draw: {
@@ -1954,6 +1954,37 @@ export const ITEMS = {
         color: 0xb89a6a, icon: 'itm_fish', stackable: true, buyPrice: 0, sellPrice: 18,
         onUse: (stats) => { stats.health = Math.min(stats.health + 45, stats.maxHealth); stats.mana = Math.min(stats.mana + 10, stats.maxMana); stats._foodRegen = (stats._foodRegen ?? 0) + 30; return true; },
     },
+    // Worked materials (0.63 Trades S4): smelted at the forge, tanned at the rack, woven at the loom
+    iron_ingot: {
+        id: 'iron_ingot', name: 'Iron Ingot',
+        description: 'A bar of iron smelted from ore at the forge — what a smith works into blades, buckles and plate.',
+        color: 0x8a8e96, icon: 'itm_ingot', stackable: true, buyPrice: 0, sellPrice: 23, onUse: () => false,
+    },
+    silver_ingot: {
+        id: 'silver_ingot', name: 'Silver Ingot',
+        description: 'Bright silver poured into a bar. Jewellers set stones in it; smiths edge blades against the dark with it.',
+        color: 0xdadde6, icon: 'itm_ingot', stackable: true, buyPrice: 0, sellPrice: 56, onUse: () => false,
+    },
+    leather: {
+        id: 'leather', name: 'Leather',
+        description: 'A deer hide scraped, tanned and dried supple — for jerkins, boots, belts and quivers.',
+        color: 0x7a4a2a, icon: 'itm_leather', stackable: true, buyPrice: 0, sellPrice: 17, onUse: () => false,
+    },
+    fur: {
+        id: 'fur', name: 'Fur',
+        description: 'A pelt tanned with its fur on, soft and warm — for cloaks, mantles and winter hoods.',
+        color: 0x8a7a66, icon: 'itm_fur', stackable: true, buyPrice: 0, sellPrice: 21, onUse: () => false,
+    },
+    linen: {
+        id: 'linen', name: 'Linen',
+        description: 'A bolt of plain linen woven from reed fibre — shirts, veils, robes and the lining of everything.',
+        color: 0xe2d8bc, icon: 'itm_cloth', stackable: true, buyPrice: 0, sellPrice: 13, onUse: () => false,
+    },
+    silk_cloth: {
+        id: 'silk_cloth', name: 'Silk Cloth',
+        description: "Spider silk woven into a cloth that drinks the light — gowns, sashes and a mage's robes.",
+        color: 0xc8c8d8, icon: 'itm_cloth', stackable: true, buyPrice: 0, sellPrice: 34, onUse: () => false,
+    },
     // (2026-12-06: the spiders' drops named in worldMap.js, which no item answered)
     spider_silk: {
         id: 'spider_silk', name: 'Spider Silk',
@@ -2061,56 +2092,56 @@ export const ITEMS = {
         id: 'fishers_hat', name: "Fisher's Hat",
         description: 'A wide hat woven from reeds. Keeps off sun and rain. +1 AGI, +1 STA.',
         color: 0xbbaa66, icon: 'itm_hat', stackable: false, slot: 'head', tier: 1, rarity: 'common',
-        stats: { agility: 1, stamina: 1 }, buyPrice: 0, sellPrice: 13,
+        stats: { agility: 1, stamina: 1 }, buyPrice: 0, sellPrice: 19,
         onUse: (stats) => stats.equipItem('fishers_hat'),
     },
     bone_helm: {
         id: 'bone_helm', name: 'Bone Helm',
         description: 'Bone plates lashed over a wolf-pelt cap. +2 STA, +1 STR.',
         color: 0xddddcc, icon: 'itm_headgear_01', stackable: false, slot: 'head', tier: 2, rarity: 'uncommon',
-        stats: { stamina: 2, strength: 1 }, buyPrice: 0, sellPrice: 55,
+        stats: { stamina: 2, strength: 1 }, buyPrice: 0, sellPrice: 63,
         onUse: (stats) => stats.equipItem('bone_helm'),
     },
     frostweave_hood: {
         id: 'frostweave_hood', name: 'Frostweave Hood',
         description: 'Hide lined with woven frostmoss. Clears the head. +2 INT, +1 STA.',
         color: 0x99ccdd, icon: 'itm_hood', stackable: false, slot: 'head', tier: 2, rarity: 'uncommon',
-        stats: { intelligence: 2, stamina: 1 }, buyPrice: 0, sellPrice: 68,
+        stats: { intelligence: 2, stamina: 1 }, buyPrice: 0, sellPrice: 84,
         onUse: (stats) => stats.equipItem('frostweave_hood'),
     },
     silver_ring: {
         id: 'silver_ring', name: 'Silver Ring',
         description: 'A plain band of worked silver. +2 INT, +1 AGI.',
         color: 0xccccdd, icon: 'itm_ring_02', stackable: false, slot: 'accessory', tier: 2, rarity: 'uncommon',
-        stats: { intelligence: 2, agility: 1 }, buyPrice: 0, sellPrice: 68,
+        stats: { intelligence: 2, agility: 1 }, buyPrice: 0, sellPrice: 111,
         onUse: (stats) => stats.equipItem('silver_ring'),
     },
     ember_amulet: {
         id: 'ember_amulet', name: 'Ember Amulet',
         description: 'An ember stone set in silver, always warm against the chest. +2 STR, +1 INT.',
         color: 0xff6622, icon: 'itm_necklace_01', stackable: false, slot: 'accessory', tier: 2, rarity: 'uncommon',
-        stats: { strength: 2, intelligence: 1 }, buyPrice: 0, sellPrice: 70,
+        stats: { strength: 2, intelligence: 1 }, buyPrice: 0, sellPrice: 121,
         onUse: (stats) => stats.equipItem('ember_amulet'),
     },
     heartwood_bracer: {
         id: 'heartwood_bracer', name: 'Heartwood Bracer',
         description: 'A bracer of resin-hardened heartwood. +2 STR, +2 AGI.',
         color: 0x663311, icon: 'itm_ring_01', stackable: false, slot: 'accessory', tier: 3, rarity: 'rare',
-        stats: { strength: 2, agility: 2 }, buyPrice: 0, sellPrice: 110,
+        stats: { strength: 2, agility: 2 }, buyPrice: 0, sellPrice: 117,
         onUse: (stats) => stats.equipItem('heartwood_bracer'),
     },
     pearl_pendant: {
         id: 'pearl_pendant', name: 'Pearl Pendant',
         description: 'Two river pearls on a silver chain. Water mages swear by it. +3 INT, +1 STA.',
         color: 0xeeeeff, icon: 'itm_necklace_02', stackable: false, slot: 'accessory', tier: 3, rarity: 'rare',
-        stats: { intelligence: 3, stamina: 1 }, buyPrice: 0, sellPrice: 182,
+        stats: { intelligence: 3, stamina: 1 }, buyPrice: 0, sellPrice: 205,
         onUse: (stats) => stats.equipItem('pearl_pendant'),
     },
     tidecaller_robe: {
         id: 'tidecaller_robe', name: 'Tidecaller Robe',
         description: 'Reed-woven robes stitched with moonpetal thread and a river pearl at the collar. +3 INT, +2 STA.',
         color: 0x2f7fd0, icon: 'itm_mantua', stackable: false, slot: 'body', tier: 3, rarity: 'rare',
-        stats: { intelligence: 3, stamina: 2 }, buyPrice: 0, sellPrice: 147,
+        stats: { intelligence: 3, stamina: 2 }, buyPrice: 0, sellPrice: 174,
         onUse: (stats) => stats.equipItem('tidecaller_robe'),
     },
 

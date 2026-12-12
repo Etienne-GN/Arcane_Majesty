@@ -60,6 +60,11 @@ Eldrin's homestead — the pavilion's workbench, a small forge, the cauldron, th
   timed moment, one cut: perfect = sure, sometimes two ("Clean cut!"), good = 1.5× the old drop chance, miss = 0.6×
   (torn); skinning xp; the level's extra roll. The passive deer now gives a hide too (it gave none).
 - **S4 — worked materials**: ingots, leather, fur, linen, silk cloth; the recipes rewritten; prices again.
+  **Done 2026-12-11**: items Iron Ingot (2 ore), Silver Ingot (2 silver ore), Leather (1 deer hide), Fur (1 wolf pelt),
+  Linen (3 reed fibre), Silk Cloth (2 spider silk) — recipes `smelt_* / tan_* / weave_*` (category `material`, their
+  trade set); icons itm_ingot, itm_leather, itm_cloth; 74 gear ingredients rewritten (ore ÷2 → ingots, reeds ÷3 →
+  linen, silk ÷2 → cloth, hides → leather, pelts → fur; arrows and bolts keep raw ore); trades_prices --apply: 33 sell
+  prices up; audit: 129 of 155 recipes earn, no loops, no unknown icons.
 - **S5 — stations**: Thaloria and the homestead; each station makes its trade's recipes.
 - **S6 — cooking and alchemy** moments and quality.
 - **S7 — the making moments** for smithing, leatherworking, tailoring, jewelcrafting, woodworking.

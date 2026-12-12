@@ -71,6 +71,9 @@ const G = {
     itm_relic:       (k, c) => `<path d="M12 3 L19 9 L16 20 H8 L5 9Z" fill="${c}" stroke="${k}" stroke-width="1.2"/><path d="M12 3 L12 20 M5 9 L19 9" ${S(k, .8)}/><circle cx="12" cy="11.5" r="2" fill="#fff8"/>`,
     itm_gem:         (k, c) => `<path d="M7 5 H17 L21 10 L12 21 L3 10Z" fill="${c}" stroke="${k}" stroke-width="1.2"/><path d="M3 10 H21 M9 5 L7.5 10 L12 21 L16.5 10 L15 5" ${S(k, .8)}/>`,
     itm_bowl:        (k, c) => `<path d="M3 11 H21 Q20 20 12 20 Q4 20 3 11Z" fill="#8a5a32" stroke="${k}" stroke-width="1.2"/><ellipse cx="12" cy="11" rx="9" ry="2" fill="${c}" stroke="${k}" stroke-width="1"/><path d="M9 7 Q10 5 9 3 M14 7 Q15 5 14 3" ${S(k, 1)}/>`,
+    itm_ingot:       (k, c) => `<path d="M3 16 L7 10 H17 L21 16Z" fill="${c}" stroke="${k}" stroke-width="1.2"/><path d="M7 10 L9 7 H19 L17 10 M19 7 L21 16" fill="none" stroke="${k}" stroke-width="1.1"/><path d="M9 13 H15" ${S('#fff8', 1)}/>`,
+    itm_leather:     (k, c) => `<path d="M5 6 Q12 4 19 6 Q21 12 19 18 Q12 20 5 18 Q3 12 5 6Z" fill="${c}" stroke="${k}" stroke-width="1.2"/><path d="M7 8 Q12 7 17 8 M7 16 Q12 17 17 16" fill="none" stroke="${k}" stroke-width="0.7" stroke-dasharray="1.4 1.2"/>`,
+    itm_cloth:       (k, c) => `<path d="M4 7 H17 Q20 7 20 10 V17 H7 Q4 17 4 14Z" fill="${c}" stroke="${k}" stroke-width="1.2"/><path d="M4 10 H17 M4 13 H17 M17 7 V17" fill="none" stroke="${k}" stroke-width="0.7"/><circle cx="18.5" cy="12" r="1.5" fill="${c}" stroke="${k}" stroke-width="0.8"/>`,
     unknown:         (k, c) => `<circle cx="12" cy="12" r="7" fill="${c}" stroke="${k}" stroke-width="1.2"/><path d="M10 10 Q10 8 12 8 Q14 8 14 10 Q14 11.5 12 12 V13.5 M12 16 V16.2" ${S(k, 1.5)}/>`,
 };
 Object.assign(G, { itm_mana_potion: G.itm_hp_potion, itm_iron_armor: G.itm_leather_armor, itm_ring_02: G.itm_ring_01, itm_necklace_02: G.itm_necklace_01,
