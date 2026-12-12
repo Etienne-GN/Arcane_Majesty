@@ -49,6 +49,11 @@ Eldrin's homestead — the pavilion's workbench, a small forge, the cauldron, th
   finds, a wider bite window; every station shows each recipe's trade and level and locks the rest; the level gives
   the double batch (from level 8, up to 30%); the hero sheet's Trades panel; a banner on each level.
 - **S2 — the timed moment** (one widget) and gathering, mining, woodcutting with it; nodes that break apart.
+  **Done 2026-12-11**: `game/moment.js` — a bar under the prompt, a glint sweeping, a mark (its bright core = perfect);
+  tap G / the bar; three sweeps untouched = a miss; the mark widens with the trade's level. Picking (herbs, mushrooms,
+  berries, reeds…): one tap — perfect = one more roll, rarer finds, 1.5× xp. Pickaxe and axe: three strikes, a blow
+  each — two perfect = +1 roll, three = +2 ("Flawless!"); chips fly off the node on perfect strikes and when it breaks.
+  Walking off leaves it. Sounds `sfx.perfect / good / miss`.
 - **S3 — skinning**: slain beasts can be skinned (hides and pelts move from loot to skinning).
 - **S4 — worked materials**: ingots, leather, fur, linen, silk cloth; the recipes rewritten; prices again.
 - **S5 — stations**: Thaloria and the homestead; each station makes its trade's recipes.

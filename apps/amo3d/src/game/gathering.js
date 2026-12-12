@@ -7,6 +7,7 @@ import { gathering as G, items as itemRules } from '@rules';
 import { flat } from '../engine/lib.js';
 import { LITE } from '../engine/lib.js';
 import { tradeGain, tradeLevel, tradeRules as TR } from './trades.js';
+import { createMoment, GRADE_SCORE } from './moment.js';
 
 const { NODE_TYPES, resolveNode, rollHarvest } = G;
 const { ITEMS } = itemRules;
@@ -97,6 +98,58 @@ export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd
     }
     let lastPlayer = null;
 
+    // The timed moment (0.63 S2): picking — one tap as the glint crosses the mark (careful picking: more, rarer);
+    // the pickaxe and the axe — three strikes, each on the mark (perfect strikes crack out a bonus, and the node breaks
+    // apart). The mark widens with the trade's level.
+    const STRIKE_TYPES = new Set(['mineral', 'crystal', 'wood', 'chopping']);
+    const moment = createMoment({ onPress: () => moment.press() });
+    let work = null;   /* { n, tool } while a moment runs */
+    function startMoment(n, tool, now) {
+        const trade = TR.nodeTrade(n.def.type), lv = trade ? tradeLevel(stats, trade) : 1, ws = TR.windowScale(lv), strikes = STRIKE_TYPES.has(n.def.type);
+        const { type } = resolveNode(n.def);
+        work = { n, tool };
+        if (strikes) onWork?.(tool, n.def.type, n.pos, 4000, true);   /* (the tool comes out, no blow yet) */
+        moment.start({
+            title: strikes ? `${type.label} — strike on the mark` : `${type.label} — pick as it glints`,
+            strikes: strikes ? 3 : 1, zone: (strikes ? 0.17 : 0.2) * ws, speed: strikes ? 1.25 : 1.05,
+            onStrike: (i, g) => { if (strikes) { onWork?.(tool, n.def.type, n.pos, 1500); if (g === 'perfect') chipsAt(n, 4); } },
+            onDone: grades => {
+                work = null;
+                const score = grades.reduce((a, g) => a + GRADE_SCORE[g], 0) / grades.length;   /* 0..1 */
+                if (!strikes) onWork?.(tool, n.def.type, n.pos);
+                const perfect = grades.filter(g => g === 'perfect').length;
+                const extra = strikes ? (perfect >= 3 ? 2 : perfect >= 2 ? 1 : 0) : (perfect ? 1 : 0);
+                if (strikes) chipsAt(n, 6 + perfect * 3);
+                if (extra) hud.floater(n.pos.clone().setY(n.pos.y + 1.6), perfect >= 3 ? 'Flawless!' : 'Perfect!', '#ffe27a');
+                give(n, now, 0.6 + score * 0.9, { extra, rare: 1 + perfect * 0.25 });
+            },
+        });
+    }
+
+    // Chips flying off a struck node (ore, crystal, wood), falling and fading.
+    const chipGeo = new THREE.DodecahedronGeometry(0.07, 0), chipMat = {}, chips = [];
+    const CHIP_COLOR = { mineral: 0x77736c, crystal: 0xbfe8ff, wood: 0x8a5e36, chopping: 0x8a5e36 };
+    function chipsAt(n, k) {
+        if (!scene) return;
+        const c = CHIP_COLOR[n.def.type] ?? 0x888888, mat = chipMat[c] ??= flat(c);
+        for (let i = 0; i < k; i++) {
+            const o = new THREE.Mesh(chipGeo, mat), a = rng() * 6.28, sp = 1.5 + rng() * 2;
+            o.position.set(n.pos.x, n.pos.y + 0.45, n.pos.z); o.scale.setScalar(0.6 + rng() * 0.9);
+            scene.add(o); chips.push({ o, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vy: 2 + rng() * 2.5, t: 0, floor: n.pos.y });
+        }
+    }
+    let lastNow = 0;
+    function chipTick(now) {
+        const dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000)); lastNow = now;
+        for (let i = chips.length - 1; i >= 0; i--) {
+            const c = chips[i]; c.t += dt; c.vy -= 9 * dt;
+            c.o.position.x += c.vx * dt; c.o.position.z += c.vz * dt; c.o.position.y = Math.max(c.floor + 0.04, c.o.position.y + c.vy * dt);
+            if (c.o.position.y <= c.floor + 0.04) { c.vx *= 0.8; c.vz *= 0.8; }
+            c.o.rotation.x += dt * 6; c.o.scale.multiplyScalar(c.t > 0.8 ? 0.9 : 1);
+            if (c.t > 1.3) { c.o.parent?.remove(c.o); chips.splice(i, 1); }
+        }
+    }
+
     // 2026-12-10: called again each time an open-world place is built — it rebuilt every node of the world (~21 ms a
     // place); now the nodes of spots already placed stay, only the new spots get one
     // (2026-12-10) and a place's new nodes join the scene three a frame (Whisper-Wood's 26, ~11 parts each: 276 buffers sent to
@@ -104,7 +157,7 @@ export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd
     let bySpot = new Map(), waiting = [];
     function setMap(map) {
         const spots = map.gatherSpots ?? [], keep = new Set(spots), next = new Map(), fresh = map.scene !== scene;
-        if (fresh) endFishing();
+        if (fresh) { endFishing(); if (work) { moment.cancel(); work = null; } }
         if (fresh) { for (const n of nodes) n.mesh.parent?.remove(n.mesh); nodes = []; bySpot = new Map(); waiting = []; }
         else for (const [sp, n] of bySpot) if (!keep.has(sp)) n.mesh.parent?.remove(n.mesh); else next.set(sp, n);
         nodes = [...next.values()]; bySpot = next;
@@ -125,19 +178,19 @@ export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd
 
     function harvest(now) {
         if (fish) { pull(now); return true; }
+        if (moment.active) { moment.press(now); return true; }
         const n = nearest;
         if (!n || now < n.readyAt) return false;
         const { type, tool } = resolveNode(n.def);
         if (!hasTool(tool)) { hud.message(`${type.label}: needs the ${ITEMS[tool]?.name ?? tool}`); return false; }
         if (n.def.type === 'fishing') { castLine(n, now, lastPlayer); return true; }
-        onWork?.(tool, n.def.type, n.pos);   // the hero takes out the tool and works the node (main.js)
-        give(n, now);
+        startMoment(n, tool, now);   // the timed moment; the hero takes out the tool and works the node (main.js)
         return true;
     }
-    function give(n, now, xpMult = 1) {
+    function give(n, now, xpMult = 1, bonus = { extra: 0, rare: 1 }) {
         const { type } = resolveNode(n.def);
         const trade = TR.nodeTrade(n.def.type), lv = trade ? tradeLevel(stats, trade) : 1;   /* (0.63: a practised hand gets more, and rarer) */
-        const got = rollHarvest(n.def, rng, { extraRolls: rng() < TR.extraRollChance(lv) ? 1 : 0, rareMult: TR.rareMult(lv) });
+        const got = rollHarvest(n.def, rng, { extraRolls: (rng() < TR.extraRollChance(lv) ? 1 : 0) + bonus.extra, rareMult: TR.rareMult(lv) * bonus.rare });
         if (trade) tradeGain(stats, hud, trade, TR.GATHER_XP * xpMult);
         let full = false;
         for (const { id, qty } of got) {
@@ -170,6 +223,8 @@ export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd
 
     function update(now, player) {
         lastPlayer = player;
+        moment.update(now); chipTick(now);
+        if (work && Math.hypot(work.n.pos.x - player.pos.x, work.n.pos.z - player.pos.z) > REACH + 1) { moment.cancel(); work = null; onWorkEnd?.(); hud.message('You leave it be'); }
         for (let k = 0; k < 3 && waiting.length; k++) { const [m, sp] = waiting.shift(); if (bySpot.get(sp)?.mesh === m && scene) scene.add(m); }   /* (a place's new nodes, three a frame) */
         nearest = null;
         let best = Infinity;
@@ -184,10 +239,11 @@ export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd
             if (ready && d < reach && d < best) { best = d; nearest = n; }
         }
         if (fish) { const pr = fishTick(now, player); if (pr) return pr; }
+        if (work) return 'G — now!';
         if (!nearest) return null;
         const { type, tool } = resolveNode(nearest.def);
         return `G — Gather ${type.label}${tool && !hasTool(tool) ? ` (needs ${ITEMS[tool]?.name ?? tool})` : ''}`;
     }
 
-    return { setMap, harvest, update, get fishing() { return fish?.phase ?? null; }, get nearPos() { return nearest?.pos ?? null; }, get nearDist() { return nearest && lastPlayer ? Math.hypot(nearest.pos.x - lastPlayer.pos.x, nearest.pos.z - lastPlayer.pos.z) : Infinity; }, get near() { return !!nearest; }, get nearType() { return nearest?.def.type ?? null; }, get count() { return nodes.length; } };
+    return { setMap, harvest, update, get fishing() { return fish?.phase ?? null; }, get busy() { return !!work; }, get nearPos() { return nearest?.pos ?? null; }, get nearDist() { return nearest && lastPlayer ? Math.hypot(nearest.pos.x - lastPlayer.pos.x, nearest.pos.z - lastPlayer.pos.z) : Infinity; }, get near() { return !!nearest; }, get nearType() { return nearest?.def.type ?? null; }, get count() { return nodes.length; } };
 }

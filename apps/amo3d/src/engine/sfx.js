@@ -59,6 +59,9 @@ export const sfx = {
     roar: () => { tone({ type: 'sawtooth', f0: jitter(110), f1: 70, a: 0.05, d: 0.75, peak: 0.12 }); noise({ f: 260, q: 3, a: 0.05, d: 0.7, peak: 0.18 }); },
     smash: () => { noise({ f: 700, f1: 90, type: 'lowpass', d: 0.4, peak: 0.45 }); tone({ type: 'sine', f0: jitter(120), f1: 45, d: 0.35, peak: 0.35 }); noise({ f: 2500, f1: 800, q: 1, d: 0.12, peak: 0.12 }); },
     puff: () => noise({ f: 1400, f1: 300, q: 0.8, a: 0.02, d: 0.35, peak: 0.12 }),
+    perfect: () => { tone({ type: 'triangle', f0: 1175, d: 0.12, peak: 0.12 }); tone({ type: 'sine', f0: 1760, d: 0.25, peak: 0.1, delay: 0.05 }); },   /* the timed moment (0.63) */
+    good: () => tone({ type: 'triangle', f0: 784, d: 0.1, peak: 0.1 }),
+    miss: () => { tone({ type: 'square', f0: 180, f1: 120, d: 0.14, peak: 0.06 }); noise({ f: 400, d: 0.08, peak: 0.08 }); },
     door: () => { noise({ f: 300, f1: 150, type: 'lowpass', d: 0.25, peak: 0.25 }); tone({ type: 'sine', f0: 140, f1: 90, d: 0.2, peak: 0.12 }); },
     // A footstep — snow crunches, stone taps, grass rustles — no faster than the gait.
     step(surface = 'grass', sprint = false) {

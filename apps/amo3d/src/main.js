@@ -566,14 +566,14 @@ const archery = createArchery({ stats, player, hud, cam, world, loot });
 const TOOL_MODEL = { iron_pickaxe: 'pickaxe', iron_axe: 'axe', sickle: 'sickle', fishing_rod: 'rod' };
 const TOOL_MOVE = { pickaxe: ['overhead', 0.75], axe: ['chop', 0.7], sickle: ['sidelong', 0.6], rod: ['raise', 0.9] };
 let toolTimer = null;
-function workNode(tool, type, at, hold = 1300) {
+function workNode(tool, type, at, hold = 1300, ready = false) {   /* ready: only take the tool out (a timed moment starts) */
     const model = TOOL_MODEL[tool];
     const p = player.state; p.facing = Math.atan2(at.x - p.pos.x, at.z - p.pos.z);
     player.addBuff('shaping', 900);
     if (model) {
         hero.setWeapons({ type: model }, handOf(stats.equipment.offHand));
-        const [pose, dur] = TOOL_MOVE[model]; player.playMove(pose, dur, 'R');
-        if (model !== 'rod') setTimeout(() => { skills.vfx.burst(at.clone().setY(at.y + 0.4), type === 'mineral' ? 0xffe0a0 : 0xc8a070, 14, 2.5); skills.vfx.puff(at, 8, undefined, 0.6); sfx[type === 'mineral' ? 'parry' : 'hit']?.(); }, dur * 520);
+        const [pose, dur] = TOOL_MOVE[model]; if (!ready) player.playMove(pose, dur, 'R');
+        if (model !== 'rod' && !ready) setTimeout(() => { skills.vfx.burst(at.clone().setY(at.y + 0.4), type === 'mineral' ? 0xffe0a0 : 0xc8a070, 14, 2.5); skills.vfx.puff(at, 8, undefined, 0.6); sfx[type === 'mineral' ? 'parry' : 'hit']?.(); }, dur * 520);
         clearTimeout(toolTimer); toolTimer = setTimeout(showWeapons, hold);   /* (fishing: the rod stays out while you wait for a bite) */
     } else player.playMove('vanish', 0.8, 'R');   // kneel and pick
 }
@@ -981,7 +981,7 @@ function tick(dt) {
        or a person; otherwise a node closer than the station or person wins */
     { const np = gathering.nearPos, fa = player.state.facing ?? 0;
       const facingFish = gathering.nearType === 'fishing' && np && stats.countItem('fishing_rod') > 0 && Math.cos(Math.atan2(np.x - pp.x, np.z - pp.z) - fa) > 0.5;
-      if (gatherPrompt && (gathering.fishing || facingFish || gathering.nearDist < Math.min(station ? Math.hypot(station.pos.x - pp.x, station.pos.z - pp.z) : Infinity, person ? Math.hypot(person.pos.x - pp.x, person.pos.z - pp.z) : Infinity))) { station = null; person = null; } }
+      if (gatherPrompt && (gathering.fishing || gathering.busy || facingFish || gathering.nearDist < Math.min(station ? Math.hypot(station.pos.x - pp.x, station.pos.z - pp.z) : Infinity, person ? Math.hypot(person.pos.x - pp.x, person.pos.z - pp.z) : Infinity))) { station = null; person = null; } }
     const gatherText = fishFromBoat ? gatherPrompt : player.state.mounted ? (player.state.mounted.kind === 'boat' ? 'G — Step ashore' : 'G — Get down') : station ? STATION_PROMPT[station.mode] : person ? `G — Talk${personName ? ` to the ${personName}` : ''}` : gatherPrompt;
     if (gatherText && (act.gather || (act.hop && input.device === 'gamepad'))) {
         if (station?.mode === 'chest') { seedChest(station); chests.toggle(station.key, station.title); }

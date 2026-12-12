@@ -1,0 +1,80 @@
+// The timed moment (0.63, Trades): one widget for every trade's moment of skill. A bar under the prompt, a glint
+// sweeping across it, a mark somewhere on it; tap (G / Enter / gamepad A / the bar itself) as the glint crosses the
+// mark. Dead centre is "perfect", inside the mark "good", outside it "miss". Several strikes for some trades (three
+// for the pickaxe and the axe), the mark moving after each. Not tapping counts as a miss after a few sweeps.
+// The mark widens with the trade's level (tradeSkills.windowScale).
+import { sfx } from '../engine/sfx.js';
+
+const CSS = `
+#moment { position: fixed; left: 50%; top: calc(58% + 34px); transform: translateX(-50%); width: min(300px, 70vw); pointer-events: auto;
+  opacity: 0; transition: opacity .15s; z-index: 6; touch-action: none; user-select: none; }
+#moment.on { opacity: 1; }
+#moment .t { text-align: center; font-size: calc(13px * var(--ui, 1)); letter-spacing: .1em; color: #e9dcb4; margin-bottom: 5px; text-shadow: 0 1px 2px #000; }
+#moment .bar { position: relative; height: 16px; border-radius: 8px; background: rgba(12,10,8,.72); border: 1px solid rgba(240,220,170,.35); overflow: hidden; }
+#moment .mark { position: absolute; top: 0; bottom: 0; background: rgba(240,200,90,.35); border-left: 1px solid rgba(255,220,120,.7); border-right: 1px solid rgba(255,220,120,.7); }
+#moment .core { position: absolute; top: 0; bottom: 0; background: rgba(255,236,160,.6); }
+#moment .glint { position: absolute; top: -3px; bottom: -3px; width: 4px; margin-left: -2px; border-radius: 2px; background: #fff; box-shadow: 0 0 8px 2px rgba(255,250,220,.9); }
+#moment .pips { display: flex; gap: 6px; justify-content: center; margin-top: 6px; }
+#moment .pip { width: 9px; height: 9px; border-radius: 50%; border: 1px solid rgba(240,220,170,.6); }
+#moment .pip.perfect { background: #ffe27a; box-shadow: 0 0 6px #ffd84a; } #moment .pip.good { background: #c8b890; } #moment .pip.miss { background: #6a3a30; }
+#moment.flash-perfect .bar { box-shadow: 0 0 12px 3px rgba(255,220,110,.8); } #moment.flash-miss .bar { box-shadow: 0 0 10px 2px rgba(200,70,50,.7); }
+`;
+
+export const GRADE_SCORE = { perfect: 1, good: 0.5, miss: 0 };
+
+export function createMoment({ onPress = null } = {}) {
+    const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
+    const el = document.createElement('div'); el.id = 'moment';
+    el.innerHTML = '<div class="t"></div><div class="bar"><div class="mark"><div class="core"></div></div><div class="glint"></div></div><div class="pips"></div>';
+    document.body.append(el);
+    const $t = el.querySelector('.t'), $mark = el.querySelector('.mark'), $core = el.querySelector('.core'), $glint = el.querySelector('.glint'), $pips = el.querySelector('.pips');
+    el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); onPress?.(); });
+
+    let m = null;   /* { strikes, zone, speed, at, center, grades, onStrike, onDone, t0, lastNow, flashT } */
+    let lastNow = 0;
+
+    function place() { m.center = m.zone / 2 + 0.05 + Math.random() * (0.9 - m.zone); m.t0 = m.lastNow; layout(); }
+    function layout() {
+        $mark.style.left = `${(m.center - m.zone / 2) * 100}%`; $mark.style.width = `${m.zone * 100}%`;
+        const core = m.zone * 0.36; $core.style.left = `${(m.zone - core) / 2 / m.zone * 100}%`; $core.style.width = `${core / m.zone * 100}%`;
+        $pips.innerHTML = Array.from({ length: m.strikes }, (_, i) => `<span class="pip ${m.grades[i] ?? ''}"></span>`).join('');
+    }
+    /* the glint ping-pongs 0 → 1 → 0; a sweep (one way) lasts 1/speed seconds; it starts from the left */
+    const glintAt = now => { const p = ((now - m.t0) / 1000) * m.speed, k = p % 2; return k < 1 ? k : 2 - k; };
+
+    function strike(grade) {
+        m.grades.push(grade);
+        if (grade === 'perfect') sfx.perfect?.(); else if (grade === 'good') sfx.good?.(); else sfx.miss?.();
+        el.classList.remove('flash-perfect', 'flash-miss'); void el.offsetWidth;
+        if (grade !== 'good') el.classList.add(`flash-${grade}`);
+        m.onStrike?.(m.grades.length - 1, grade);
+        if (m.grades.length >= m.strikes) { const done = m.onDone, g = m.grades; layout(); finish(); done?.(g); }
+        else place();
+    }
+    function finish() { m = null; setTimeout(() => { if (!m) el.classList.remove('on'); }, 260); }
+
+    return {
+        /* start({ title, strikes = 1, zone = 0.18 (a fraction of the bar), speed = 1.15 (sweeps a second), onStrike, onDone }) */
+        start({ title = '', strikes = 1, zone = 0.18, speed = 1.15, onStrike = null, onDone = null }) {
+            m = { strikes, zone: Math.min(0.6, zone), speed, grades: [], onStrike, onDone, lastNow };
+            $t.textContent = title; place(); el.classList.add('on');
+        },
+        /* the tap; true when a moment took it */
+        press(now = lastNow) {
+            if (!m) return false;
+            m.lastNow = now;
+            const d = Math.abs(glintAt(now) - m.center);
+            strike(d <= m.zone * 0.18 ? 'perfect' : d <= m.zone / 2 ? 'good' : 'miss');
+            return true;
+        },
+        update(now) {
+            lastNow = now;
+            if (!m) return;
+            m.lastNow = now;
+            $glint.style.left = `${glintAt(now) * 100}%`;
+            if ((now - m.t0) / 1000 * m.speed > 3) strike('miss');   /* (three sweeps without a tap) */
+        },
+        cancel() { if (m) finish(); },
+        get active() { return !!m; },
+    };
+}
