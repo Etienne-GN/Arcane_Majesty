@@ -92,11 +92,12 @@ export function createQuests({ stats, hud }) {
         afterTalk(npcId, name, startDialogue) {
             questManager.onTalk(npcId);
             const q = questManager.offerFor(npcId, () => true);
-            if (!q || !startDialogue) return;
+            if (!q || !startDialogue) return false;
             startDialogue([{ speaker: name, text: q.offer ?? q.description, choices: [
                 { text: `Accept — ${q.title}`, startQuest: q.id },
                 { text: 'Not now.' },
             ] }]);
+            return true;   /* (an offer was made: a teacher or a shop waits for the next talk) */
         },
         onKill: (type, ctx = {}) => questManager.onKill(type, ctx),
         onGather: (id, n) => questManager.onGather(id, n),

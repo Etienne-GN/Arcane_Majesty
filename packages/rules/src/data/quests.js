@@ -121,6 +121,42 @@ export const QUESTS = {
         reward: { xp: 120, gold: 45, items: ['health_potion', 'mana_potion'] },
     },
 
+    // ── Harvest (0.63): the crafters' requests in Thaloria — each walks the loop: gather, work, make, hand in ──
+    side_harvest_ingots: {
+        id: 'side_harvest_ingots', title: 'Iron for the Smithy', type: 'side', giver: 'smith', origin: 'game',
+        offer: 'The ore carts are late again and I have a gate to rehang. Smelt me four good iron ingots — the forge in the market square will do it — and I will pay you for your sweat.',
+        description: 'The Smith needs iron for a gate. Mine ore, smelt four Iron Ingots at a forge and bring them to the Smith.',
+        steps: [{ id: 'ingots', type: 'have', target: 'iron_ingot', label: 'Bring four Iron Ingots', required: 4, consume: true }],
+        reward: { xp: 90, gold: 45 },
+    },
+    side_harvest_harness: {
+        id: 'side_harvest_harness', title: 'A New Harness', type: 'side', giver: 'thaloria_trader', origin: 'game',
+        offer: 'My mule chewed through her harness on the East Road. Leather and a little linen and the saddler can make another. Tan me three hides and weave me two lengths of linen?',
+        description: 'The Trader needs leather and linen for a harness. Skin beasts, tan three Leather at a tanning rack, weave two Linen at a loom from reed fibre, and bring them to the Trader.',
+        steps: [
+            { id: 'leather', type: 'have', target: 'leather', label: 'Bring three Leather', required: 3, consume: true },
+            { id: 'linen', type: 'have', target: 'linen', label: 'Bring two Linen', required: 2, consume: true },
+        ],
+        reward: { xp: 110, gold: 55 },
+    },
+    side_harvest_ring: {
+        id: 'side_harvest_ring', title: 'A Ring for a Promise', type: 'side', giver: 'thaloria_merchant', origin: 'game',
+        offer: 'There is someone I mean to ask a question, and I will not ask it with empty hands. A silver ring — made, not bought. Will you make me one?',
+        description: 'The Merchant wants a Silver Ring made by hand. Mine silver, smelt a Silver Ingot, set a ring at a jeweller\'s bench and bring it to the Merchant.',
+        steps: [{ id: 'ring', type: 'have', target: 'silver_ring', label: 'Bring a Silver Ring', required: 1, consume: true }],
+        reward: { xp: 160, gold: 130 },
+    },
+    side_harvest_supper: {
+        id: 'side_harvest_supper', title: 'Supper for the Inn', type: 'side', giver: 'innkeeper', origin: 'game',
+        offer: 'The cook has taken to her bed and the house is full. Three roasts of venison and two grilled herring, and I will not forget it.',
+        description: 'The Innkeeper needs supper for a full house. Cook three Roasted Venison and two Grilled Herring and bring them to the Innkeeper.',
+        steps: [
+            { id: 'venison', type: 'have', target: 'roasted_venison', label: 'Bring three Roasted Venison', required: 3, consume: true },
+            { id: 'herring', type: 'have', target: 'grilled_herring', label: 'Bring two Grilled Herring', required: 2, consume: true },
+        ],
+        reward: { xp: 90, gold: 50, items: ['travel_provisions'] },
+    },
+
     main_read_the_erasure: {
         id: 'main_read_the_erasure',
         title: 'Read the Erasure',

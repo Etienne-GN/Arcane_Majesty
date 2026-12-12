@@ -111,7 +111,7 @@ export function createDialogue({ stats, hud, onShop, onQuest, onTeach, onTalked,
         const name = npc.name.replace(/^./, c => c.toUpperCase());
         // Teachers — amo's lessons: one a day, each dearer than the last, only during working hours.
         if (npc.teaches || npc.teachesElement) {
-            onTalked?.(npc.id, name, null);
+            if (onTalked?.(npc.id, name, lines => start(lines))) return;   /* (Harvest: a teacher may have a request first) */
             if (person.activity && person.activity !== 'work') { say(person, `I teach during working hours.`); return; }
             const line = (text, choices) => start([{ speaker: name, text, ...(choices ? { choices } : {}) }]);
             const d = day();
@@ -151,6 +151,7 @@ export function createDialogue({ stats, hud, onShop, onQuest, onTeach, onTalked,
         }
         if (npc.isShop) {
             if (person.activity && person.activity !== 'work') { say(person, 'Closed — come back in the morning.'); return; }   // amo: only while working
+            if (flags()[talkedKey] && onTalked?.(npc.id, name, lines => start(lines))) return;   /* (Harvest: a shopkeeper may have a request) */
             if (!flags()[talkedKey]) { flags()[talkedKey] = true; start(npc.dialogue, () => onShop?.(npc, person)); }
             else onShop?.(npc, person);
             return;
