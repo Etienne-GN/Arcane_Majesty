@@ -1,4 +1,4 @@
-# 0.63 — Trades (name to find)
+# 0.63 — Harvest (the trades)
 
 The release plan's line: *gathering, cooking, crafting, fishing, chests reviewed as a loop a player lives in (what you
 gather → what you make → what it is worth); shop prices and the economy balanced; item icons fixed (the fishing rod).*
