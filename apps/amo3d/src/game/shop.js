@@ -8,7 +8,7 @@ import { sfx } from '../engine/sfx.js';
 // basket (tap again for more, − / + on the ledger), read the totals and your purse after the trade, then confirm.
 // Selling pays for buying in the same trade.
 import '@fontsource/im-fell-english/400.css';
-import { items as itemRules, economy as E, stations as St, weapons as weaponRules } from '@rules';
+import { items as itemRules, economy as E, stations as St, weapons as weaponRules, tradeSkills as T } from '@rules';
 import { itemIconSVG, kindOf } from './itemIcons.js';
 
 const { ITEMS, MERCHANT_CATALOG, CATALOGS, alreadyLearned } = itemRules;
@@ -93,7 +93,7 @@ export function createShop({ stats, hud, save }) {
         return entries.filter(e => ITEMS[e.id]
             && !(e.id.startsWith('recipe_') && known.has(e.id.slice('recipe_'.length)))
             && !alreadyLearned(e.id, stats)
-            && (!e.requires || St.craftRank(stats.craftCounts?.[e.requires.kind] ?? 0) >= e.requires.rank));
+            && (!e.requires || T.rankOfLevel(T.tradeLevel(stats, e.requires.kind)) >= e.requires.rank));   /* (the old ranks read from the trade level, 0.63) */
     };
     const entryKey = e => `${e.id}|${e.qty ?? 1}|${e.currency}`;
 

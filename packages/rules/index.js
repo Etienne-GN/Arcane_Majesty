@@ -46,6 +46,7 @@ export * as craftingRecipes from './src/data/craftingRecipes.js';
 export * as recipeScrolls from './src/data/recipeScrolls.js';
 export * as gathering from './src/data/gathering.js';
 export * as stations from './src/data/stations.js';
+export * as tradeSkills from './src/data/tradeSkills.js';   // the 12 trades and their levels (0.63)
 
 // ---- quests, story, people ----
 export * as QuestManager from './src/systems/QuestManager.js';

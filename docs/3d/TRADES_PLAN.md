@@ -43,6 +43,11 @@ Eldrin's homestead — the pavilion's workbench, a small forge, the cauldron, th
 ### Steps
 - **S1 — trade levels**: the 12 trades in the rules (levels, XP, effects), saved; XP from what you already do; recipes
   gated by level; the Trades panel on the hero sheet; cooking and alchemy ranks become their levels.
+  **Done 2026-12-11**: rules `tradeSkills.js` (12 trades, levels 1–30, the next level costs 20 × level^1.2: level 8 at
+  764 xp, 16 at 3,778, 30 at 15,565; gathering 10 xp a harvest, making 10 + 5 a tier); saved as `stats.trades` (older
+  saves' cooking/alchemy counts become xp, ×15); gathering and fishing earn xp, a level gives more rolls and rarer
+  finds, a wider bite window; every station shows each recipe's trade and level and locks the rest; the level gives
+  the double batch (from level 8, up to 30%); the hero sheet's Trades panel; a banner on each level.
 - **S2 — the timed moment** (one widget) and gathering, mining, woodcutting with it; nodes that break apart.
 - **S3 — skinning**: slain beasts can be skinned (hides and pelts move from loot to skinning).
 - **S4 — worked materials**: ingots, leather, fur, linen, silk cloth; the recipes rewritten; prices again.

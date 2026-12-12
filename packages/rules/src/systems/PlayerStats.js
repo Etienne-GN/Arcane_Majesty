@@ -257,6 +257,7 @@ export class PlayerStats {
         this.weaponEnchants = {};
         // Crafts made of each kind → craft rank (data/stations.js)
         this.craftCounts = { cooking: 0, alchemy: 0 };
+        this.trades = {};   // the 12 trades' experience (data/tradeSkills.js, 0.63)
         // Scroll-locked recipes learned (data/recipeScrolls.js)
         this.knownRecipes = [];
         // Forge upgrade level per item id, 1–3 (data/upgrades.js)
@@ -971,6 +972,7 @@ export class PlayerStats {
         this.chestContents    = {};
         this.weaponEnchants   = {};
         this.craftCounts      = { cooking: 0, alchemy: 0 };
+        this.trades           = {};
         this.knownRecipes     = [];
         this.gearUpgrades     = {};
         this.flags            = {};

@@ -5,6 +5,7 @@ import { pointsFromResonance, ceilingOf, FAMILY, pointsFor, unlockLevel } from '
 import { emptyStyles } from './styles.js';
 import { talentsFor } from '../data/talents.js';
 import { WEAPON_TYPES, typeOf } from './weapons.js';
+import { migrateCounts } from '../data/tradeSkills.js';
 function saveKey(storyId, characterId) {
     return `amo_save_${storyId}_${characterId}`;
 }
@@ -108,6 +109,7 @@ export class SaveManager {
             chestContents:     JSON.parse(JSON.stringify(stats.chestContents ?? {})),
             weaponEnchants:    { ...(stats.weaponEnchants ?? {}) },
             craftCounts:       { cooking: 0, alchemy: 0, ...(stats.craftCounts ?? {}) },
+            trades:            { ...(stats.trades ?? {}) },
             knownRecipes:      [...(stats.knownRecipes ?? [])],
             gearUpgrades:      { ...(stats.gearUpgrades ?? {}) },
             flags:             { ...(stats.flags ?? {}) },
@@ -180,6 +182,8 @@ export class SaveManager {
             stats.chestContents = d.chestContents ? JSON.parse(JSON.stringify(d.chestContents)) : {};
             stats.weaponEnchants = { ...(d.weaponEnchants ?? {}) };
             stats.craftCounts = { cooking: 0, alchemy: 0, ...(d.craftCounts ?? {}) };
+            stats.trades = { ...(d.trades ?? {}) };
+            migrateCounts(stats);   /* an older save's cooking/alchemy counts become experience (0.63) */
             stats.knownRecipes = [...(d.knownRecipes ?? [])];
             stats.gearUpgrades = { ...(d.gearUpgrades ?? {}) };
             stats.flags           = { ...(d.flags ?? {}) };

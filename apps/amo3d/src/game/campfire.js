@@ -1,10 +1,12 @@
 // Crafting stations — campfire, hearth, alchemy cauldron, workbench. Cooking at the campfire is amo's cooking: the recipes a fire allows (stations.availableRecipes over COOKING_RECIPES,
 // scroll-locked ones hidden until learned), ingredients consumed from the satchel, the cooking rank
-// from craftCounts and its double-output roll (craftRank, extraOutput). Rest restores and saves.
+// and, since 0.63, the trades: each recipe belongs to one (cooking, alchemy, smithing…) and asks a level of it; the
+// level gives the double batch; making earns experience (rules tradeSkills.js, game/trades.js). Rest restores and saves.
 // The fire itself is a small code-built model with flames, embers and light.
 import * as THREE from 'three';
 import { items as itemRules, stations as St, recipeScrolls, craftingRecipes } from '@rules';
 import { flat } from '../engine/lib.js';
+import { tradeGain, tradeRules as TR } from './trades.js';
 
 const { ITEMS, COOKING_RECIPES, POTION_RECIPES } = itemRules;
 const locked = recipeScrolls.isLocked;
@@ -12,8 +14,8 @@ const locked = recipeScrolls.isLocked;
 // cooked, the cauldron every potion; the workbench is amo's gear CRAFTING_RECIPES).
 const MODES = {
     campfire:  { title: 'Campfire', verb: 'Cook', kind: 'cooking', rest: true, list: s => St.availableRecipes(COOKING_RECIPES, 'cooking', { station: null }, s.knownRecipes ?? [], locked) },
-    hearth:    { title: 'The Hearth', verb: 'Cook', kind: 'cooking', list: s => St.availableRecipes(COOKING_RECIPES, 'cooking', { station: 'hearth', rank: 2 }, s.knownRecipes ?? [], locked) },
-    alchemy:   { title: 'Alchemy', verb: 'Brew', kind: 'alchemy', list: s => St.availableRecipes(POTION_RECIPES, 'alchemy', { station: 'alchemy', rank: 2 }, s.knownRecipes ?? [], locked) },
+    hearth:    { title: 'The Hearth', verb: 'Cook', kind: 'cooking', list: s => St.availableRecipes(COOKING_RECIPES, 'cooking', { station: 'hearth', rank: 3 }, s.knownRecipes ?? [], locked) },   /* (every rank shown: the trade level locks them, 0.63) */
+    alchemy:   { title: 'Alchemy', verb: 'Brew', kind: 'alchemy', list: s => St.availableRecipes(POTION_RECIPES, 'alchemy', { station: 'alchemy', rank: 3 }, s.knownRecipes ?? [], locked) },
     workbench: { title: 'Workbench', verb: 'Craft', kind: null, list: () => craftingRecipes.CRAFTING_RECIPES },
 };
 export const STATION_PROMPT = {
@@ -89,20 +91,25 @@ export function createCampfire({ stats, hud, onRest, onCraft, codexPending = () 
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
     const needs = r => r.ingredients ?? [r.input].flat().map(id => ({ id, qty: 1 }));   /* (the feasts list several inputs: one of each) */
-    const canCook = r => needs(r).every(n => stats.countItem(n.id) >= n.qty);
+    /* trades (0.63): each recipe belongs to a trade and asks a level of it */
+    const tradeOf = r => MODES[mode].kind ?? TR.recipeTrade(r);
+    const levelOk = r => TR.tradeLevel(stats, tradeOf(r)) >= TR.recipeLevel(r);
+    const tierOf = r => r.tier ?? (TR.recipeLevel(r) >= 16 ? 3 : TR.recipeLevel(r) >= 8 ? 2 : 1);
+    const canCook = r => levelOk(r) && needs(r).every(n => stats.countItem(n.id) >= n.qty);
 
     function cook(r) {
         if (!canCook(r)) return;
         const M = MODES[mode];
         for (const n of needs(r)) stats.removeItem(n.id, n.qty);
-        const rank = M.kind ? St.craftRank(stats.craftCounts?.[M.kind] ?? 0) : 1;
-        const bonus = M.kind && St.extraOutput(rank);
+        const trade = tradeOf(r), lv = TR.tradeLevel(stats, trade);
+        const bonus = Math.random() < TR.doubleChance(lv);
         const qty = (r.makes ?? 1) * (bonus ? 2 : 1);
         if (!stats.addItem(r.output, qty)) hud.message('Your satchel is full');
         if (M.kind) {
             stats.craftCounts = { cooking: 0, alchemy: 0, ...(stats.craftCounts ?? {}) };
             stats.craftCounts[M.kind]++;
         }
+        tradeGain(stats, hud, trade, TR.makeXp(tierOf(r)));
         onCraft?.(r.output);
         hud.message(bonus ? `${r.label} — a double batch` : r.label);
         render();
@@ -123,7 +130,8 @@ export function createCampfire({ stats, hud, onRest, onCraft, codexPending = () 
         const close = el('button', 'close', 'Close ✕');
         close.onclick = () => toggle();
         top.append(close);
-        const meta = M.kind ? `${M.kind === 'cooking' ? 'Cooking' : 'Alchemy'} rank ${St.craftRank(stats.craftCounts?.[M.kind] ?? 0)} · ${stats.craftCounts?.[M.kind] ?? 0} made` : 'Gear, tools, arrows and quivers';
+        const lvText = t => { const p = TR.progressOf(stats.trades?.[t] ?? 0); return `${TR.TRADES[t].label} ${p.level}${p.need ? ` · ${p.need - p.into} to the next` : ''}`; };
+        const meta = M.kind ? lvText(M.kind) : 'Gear, tools, arrows and quivers — each by its trade';
         panel.append(top, el('h2', null, M.title), el('div', 'meta', meta));
         const list = M.list(stats);
         const sorted = [...list].sort((a, b) => Number(canCook(b)) - Number(canCook(a)));
@@ -138,6 +146,8 @@ export function createCampfire({ stats, hud, onRest, onCraft, codexPending = () 
                 sub.append(el('span', have >= n.qty ? 'ok' : 'no', `${ITEMS[n.id]?.name ?? n.id} ${have}/${n.qty}`));
             });
             const desc = ITEMS[r.output]?.description;
+            const need = TR.recipeLevel(r), t = tradeOf(r);
+            if (!M.kind || need > 1) { if (sub.childNodes.length) sub.append(document.createTextNode(' · ')); sub.append(el('span', levelOk(r) ? 'ok' : 'no', `${TR.TRADES[t].label} ${need}`)); }
             left.append(sub);
             if (desc) left.append(el('div', 'sub', desc));
             const b = el('button', null, M.verb);

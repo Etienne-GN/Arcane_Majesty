@@ -88,8 +88,10 @@ export function resolveNode(def) {
 
 // Roll a node's harvest: returns [{ id, qty }] with one entry per item id.
 // Entries marked `nightOnly` (moonpetal blooms after dark) only count when `night`.
-export function rollHarvest(def, rng = Math.random, { night = false } = {}) {
-    const { pool: all, rolls } = resolveNode(def);
+// extraRolls / rareMult (0.63, trades): a practised hand rolls the pool again and finds the rare bonuses more often.
+export function rollHarvest(def, rng = Math.random, { night = false, extraRolls = 0, rareMult = 1 } = {}) {
+    const { pool: all, rolls: base } = resolveNode(def);
+    const rolls = base + extraRolls;
     const pool = all.filter(e => night || !e.nightOnly);
     const weighted = pool.filter(e => e.w);
     const total = weighted.reduce((s, e) => s + e.w, 0);
@@ -99,6 +101,6 @@ export function rollHarvest(def, rng = Math.random, { night = false } = {}) {
         let pick = rng() * total;
         give(weighted.find(p => (pick -= p.w) < 0) ?? weighted[weighted.length - 1]);
     }
-    for (const e of pool) if (e.chance && rng() < e.chance) give(e);
+    for (const e of pool) if (e.chance && rng() < Math.min(0.95, e.chance * rareMult)) give(e);
     return Object.entries(out).map(([id, qty]) => ({ id, qty }));
 }

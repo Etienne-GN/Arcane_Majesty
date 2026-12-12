@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { gathering as G, items as itemRules } from '@rules';
 import { flat } from '../engine/lib.js';
 import { LITE } from '../engine/lib.js';
+import { tradeGain, tradeLevel, tradeRules as TR } from './trades.js';
 
 const { NODE_TYPES, resolveNode, rollHarvest } = G;
 const { ITEMS } = itemRules;
@@ -133,9 +134,11 @@ export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd
         give(n, now);
         return true;
     }
-    function give(n, now) {
+    function give(n, now, xpMult = 1) {
         const { type } = resolveNode(n.def);
-        const got = rollHarvest(n.def, rng);
+        const trade = TR.nodeTrade(n.def.type), lv = trade ? tradeLevel(stats, trade) : 1;   /* (0.63: a practised hand gets more, and rarer) */
+        const got = rollHarvest(n.def, rng, { extraRolls: rng() < TR.extraRollChance(lv) ? 1 : 0, rareMult: TR.rareMult(lv) });
+        if (trade) tradeGain(stats, hud, trade, TR.GATHER_XP * xpMult);
         let full = false;
         for (const { id, qty } of got) {
             if (stats.addItem(id, qty)) {
@@ -152,7 +155,7 @@ export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd
         const f = fish, n = f.n;
         if (!f.bob.parent || (f.at && Math.hypot(player.pos.x - f.at.x, player.pos.z - f.at.z) > 1.2)) { endFishing(f.bob.parent ? 'You reel in the line' : null); return null; }
         if (f.phase === 'wait' && now >= f.biteAt) {
-            f.phase = 'bite'; f.biteEnd = now + BITE_MS;
+            f.phase = 'bite'; f.biteEnd = now + BITE_MS * TR.windowScale(tradeLevel(stats, 'fishing'));   /* (wider as you practise) */
             hud.floater(n.pos.clone().setY(n.pos.y + 0.6), '!', '#ffd84a');
             try { navigator.vibrate?.(70); } catch { /* not every browser */ }
         }

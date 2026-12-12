@@ -4,7 +4,7 @@
 // their icons; the fighting styles of what you hold, and which one you practise. Spells live in the Spellbook.
 // Pauses the game while open, like the satchel.
 import '@fontsource/im-fell-english/400.css';
-import { mastery as M, weapons as weaponRules, styles as styleRules, styleData, items as itemRules } from '@rules';
+import { mastery as M, weapons as weaponRules, styles as styleRules, styleData, items as itemRules, tradeSkills as TR } from '@rules';
 import { glyphSVG } from './itemIcons.js';
 import { ELEMENTS, iconSVG } from './spellIcons.js';
 import { settings } from '../engine/settings.js';
@@ -54,6 +54,9 @@ const CSS = `
 #sheet .plus { width: calc(34px * var(--ui, 1)); height: calc(34px * var(--ui, 1)); border-radius: 50%; border: 0; cursor: pointer; font: bold calc(20px * var(--ui, 1)) Georgia, serif; color: #fff4dc; background: radial-gradient(circle at 40% 35%, #c8642a, #7a2a10); box-shadow: 0 2px 4px #0006; flex: none; }
 #sheet .vital { margin: 6px 0; }
 #sheet .vital .lab { display: flex; justify-content: space-between; font-size: calc(15px * var(--ui, 1)); }
+#sheet .trades { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; }
+#sheet .trade .lab { display: flex; justify-content: space-between; font-size: calc(14px * var(--ui, 1)); }
+#sheet .trade .bar { height: 5px; }
 #sheet .bar { height: 9px; border-radius: 5px; background: #0002; overflow: hidden; box-shadow: inset 0 1px 2px #0003; margin-top: 2px; }
 #sheet .bar > div { height: 100%; border-radius: 5px; }
 #sheet .m { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
@@ -131,6 +134,18 @@ export function createSheet({ stats, name = 'Eldrin' }) {
             v1.append(lab, bar((v / Math.max(1, max)) * 100, col));
             a.append(v1);
         }
+
+        // Trades (0.63): five that gather, seven that make — level and the way to the next.
+        a.append(el('h3', null, 'Trades'));
+        const tg = el('div', 'trades');
+        for (const t of TR.TRADE_IDS) {
+            const p = TR.progressOf(s.trades?.[t] ?? 0), row = el('div', 'trade');
+            row.title = `${TR.TRADES[t].blurb}${p.need ? ` — ${p.need - p.into} experience to level ${p.level + 1}` : ' — mastered'}`;
+            const lab = el('div', 'lab'); lab.append(el('span', null, TR.TRADES[t].label), el('span', null, `${p.level}`));
+            row.append(lab, bar(p.frac * 100, TR.TRADES[t].kind === 'gather' ? 'linear-gradient(90deg, #3a6a2a, #9ad86a)' : 'linear-gradient(90deg, #8a4a1a, #f3b04a)'));
+            tg.append(row);
+        }
+        a.append(tg);
 
         // Mastery.
         const m = el('div');
