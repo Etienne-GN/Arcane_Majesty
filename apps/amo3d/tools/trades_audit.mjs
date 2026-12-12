@@ -9,6 +9,7 @@ import * as C from '../../../packages/rules/src/data/craftingRecipes.js';
 import * as G from '../../../packages/rules/src/data/gathering.js';
 import * as St from '../../../packages/rules/src/data/stations.js';
 import * as E from '../../../packages/rules/src/data/economy.js';
+import * as TS from '../../../packages/rules/src/data/tradeSkills.js';
 /* itemIcons.js imports '@rules' (a vite alias): its glyph names read from the source instead */
 const GLYPHS = new Set([...readFileSync(new URL('../src/game/itemIcons.js', import.meta.url), 'utf8').matchAll(/^\s+([a-z0-9_]+)\s*:\s*\(k/gm)].map(m => m[1]));
 const ICON_SRC = readFileSync(new URL('../src/game/itemIcons.js', import.meta.url), 'utf8');
@@ -66,7 +67,8 @@ for (const [id] of made) { const d = ITEMS[id]; if (d && !d.onUse && !d.slot && 
 
 console.log('\n== Shops: bought for less than it sells for (an endless loop) ==');
 for (const [id, list] of sold) for (const s of list) { const unit = s.price / s.qty, biased = E.shopPrice(s, s.currency === 'gold' ? 'rural' : 'outskirt') / s.qty;
-    if (biased <= sell(id) && sell(id) > 0) { out.arbitrage.push({ id, ...s, sell: sell(id) }); console.log(`  ${name(id).padEnd(24)} ${s.shop}: ${unit}${biased !== unit ? ` (${biased} favoured)` : ''} ${s.currency}, sells ${sell(id)} ${cur(id)}`); } }
+    const pay = TS.sellValue(id, sell(id), s.shop);   /* (a specialist pays more for its own trade's work) */
+    if (biased <= pay && pay > 0) { out.arbitrage.push({ id, ...s, sell: pay }); console.log(`  ${name(id).padEnd(24)} ${s.shop}: ${unit}${biased !== unit ? ` (${biased} favoured)` : ''} ${s.currency}, sells ${pay} ${cur(id)}`); } }
 
 console.log('\n== Items drawn with the unknown icon ==');
 for (const [id, d] of Object.entries(ITEMS)) if (glyphKey(d) === 'unknown') out.unknownIcons.push(id);

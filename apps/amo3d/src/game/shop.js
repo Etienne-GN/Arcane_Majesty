@@ -88,6 +88,8 @@ export function createShop({ stats, hud, save }) {
     const price = amount => `${amount} ${CUR.gold.mark}`;
     const owned = id => stats.inventory.filter(i => i.id === id).reduce((n, i) => n + (i.qty ?? 1), 0);
 
+    let cat = null;   /* (Harvest: a specialist pays more for its own trade's work — tradeSkills.sellValue) */
+    const pays = id => T.sellValue(id, ITEMS[id]?.sellPrice ?? 0, cat);
     const catalog = () => {
         const known = new Set(stats.knownRecipes ?? []);
         return entries.filter(e => ITEMS[e.id]
@@ -103,7 +105,7 @@ export function createShop({ stats, hud, save }) {
         const cat = new Map(catalog().map(e => [entryKey(e), e]));
         for (const [k, n] of basket.buy) { const e = cat.get(k); if (e) cost.gold += buyPrice(e) * n; }
         for (const i of basket.rebuy) { const s = buyback[i]; if (s) cost.gold += s.price; }
-        for (const [id, n] of basket.sell) gain.gold += (ITEMS[id]?.sellPrice ?? 0) * n;
+        for (const [id, n] of basket.sell) gain.gold += pays(id) * n;
         const after = { gold: (stats.gold ?? 0) + gain.gold - cost.gold };
         // Room: new stacks the purchases need, against the room left after the sales.
         let need = 0;
@@ -121,7 +123,7 @@ export function createShop({ stats, hud, save }) {
         const cat = new Map(catalog().map(e => [entryKey(e), e])), bought = [], sold = [], failed = [];
         for (const [id, n] of basket.sell) {   // sales first: they pay for the rest and free room
             const def = ITEMS[id], k = Math.min(n, owned(id));
-            for (let i = 0; i < k; i++) { stats.removeItem(id, 1); stats.gold = (stats.gold ?? 0) + def.sellPrice; E.recordSale(buyback, { id, price: def.sellPrice, currency: 'gold' }); }
+            for (let i = 0; i < k; i++) { stats.removeItem(id, 1); stats.gold = (stats.gold ?? 0) + pays(id); E.recordSale(buyback, { id, price: pays(id), currency: 'gold' }); }
             if (k) sold.push(`${def.name}${k > 1 ? ` ×${k}` : ''}`);
         }
         for (const [key, n] of basket.buy) {
@@ -249,8 +251,8 @@ export function createShop({ stats, hud, save }) {
             if (!def?.sellPrice || seen.has(it.id)) continue;
             seen.add(it.id);
             const have = owned(it.id), inB = basket.sell.get(it.id) ?? 0, k = `s|${it.id}`;
-            g2.append(tile(def, { key: k, priceText: price(def.sellPrice, E.itemCurrency(it.id)), count: have, inBasket: inB, poor: inB >= have,
-                info: { def, key: k, text: `They pay ${price(def.sellPrice, E.itemCurrency(it.id))} each` },
+            g2.append(tile(def, { key: k, priceText: price(pays(it.id), E.itemCurrency(it.id)), count: have, inBasket: inB, poor: inB >= have,
+                info: { def, key: k, text: `They pay ${price(pays(it.id), E.itemCurrency(it.id))} each${T.isSpecialty(it.id, cat) ? ' — their trade: a better price' : ''}` },
                 onTap: () => { if (inB < have) basket.sell.set(it.id, inB + 1); done = ''; render(); } }));
         }
         bag.append(g2);
@@ -282,7 +284,7 @@ export function createShop({ stats, hud, save }) {
         }
         if (basket.sell.size) {
             L.append(el('h4', null, 'Selling'));
-            for (const [id, n] of basket.sell) L.append(line(ITEMS[id].name, n, `+ ${price(ITEMS[id].sellPrice * n, E.itemCurrency(id))}`,
+            for (const [id, n] of basket.sell) L.append(line(ITEMS[id].name, n, `+ ${price(pays(id) * n, E.itemCurrency(id))}`,
                 () => (n > 1 ? basket.sell.set(id, n - 1) : basket.sell.delete(id)), () => basket.sell.set(id, Math.min(owned(id), n + 1))));
         }
         const T = totals();
@@ -315,6 +317,7 @@ export function createShop({ stats, hud, save }) {
     }
 
     function openFor(npc, mapBias = 'neutral') {
+        cat = npc.catalog ?? null;
         entries = CATALOGS[npc.catalog] ?? MERCHANT_CATALOG;
         title = npc.shopName ?? npc.name;
         bias = mapBias;

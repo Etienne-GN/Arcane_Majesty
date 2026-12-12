@@ -64,6 +64,17 @@ export const nodeTrade = type => NODE_TRADE[type] ?? null;
 // splitSkins(table) → { loot, skins }; skinRoll(skins, grade, level, rng) → [{ id, qty }].
 // A clean cut (good) takes each hide at 1.5× its old drop chance, a perfect one surely and sometimes a second;
 // a botched cut (miss) tears it: 0.6×. The level adds its extra-roll chance.
+// Specialists (Harvest): the armourer pays more for smithing and leather work and the materials they use, the tailor
+// for cloth work and its materials. sellValue(id, base, catalog) — the price a shop pays.
+const SPECIALIST = { armourer: ['smithing', 'leatherworking'], tailor: ['tailoring'] }, SPECIALIST_MULT = 1.25;
+let made = null;
+const tradeOfItem = id => (made ??= new Map(CRAFTING_RECIPES.map(r => [r.output, recipeTrade(r)]))).get(id) ?? null;
+export function sellValue(id, base, catalog) {
+    const t = SPECIALIST[catalog], tr = t && tradeOfItem(id);
+    return tr && t.includes(tr) ? Math.round(base * SPECIALIST_MULT) : base;
+}
+export const isSpecialty = (id, catalog) => !!SPECIALIST[catalog]?.includes(tradeOfItem(id));
+
 export const SKIN_ITEMS = new Set(['deer_hide', 'wolf_pelt']);
 export const CARCASS_S = 28;   /* how long a carcass waits to be skinned */
 export function splitSkins(table = []) {

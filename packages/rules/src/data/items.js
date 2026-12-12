@@ -142,6 +142,10 @@ export const ARMOURER_CATALOG = [
     { id: 'blackened_gauntlets', price: 225, currency: 'gold' },
     { id: 'steel_tassets', price: 107, currency: 'gold' },
     { id: 'steel_gorget', price: 71, currency: 'gold' },
+    /* worked materials (Harvest): for those who make rather than mine — dearer than their sell price, no loop */
+    { id: 'iron_ingot', price: 38, currency: 'gold' },
+    { id: 'silver_ingot', price: 92, currency: 'gold' },
+    { id: 'leather', price: 28, currency: 'gold' },
 ];
 // The tailor's stock (shops whose name says tailor/clothier): everyday clothes, hats, cloaks, belts and scarves
 export const TAILOR_CATALOG = [
@@ -170,6 +174,9 @@ export const TAILOR_CATALOG = [
     { id: 'belt_and_pouches', price: 56, currency: 'gold' },
     { id: 'silk_sash', price: 40, currency: 'gold' },
     { id: 'wool_scarf', price: 16, currency: 'gold' },
+    { id: 'linen', price: 22, currency: 'gold' },
+    { id: 'silk_cloth', price: 58, currency: 'gold' },
+    { id: 'fur', price: 30, currency: 'gold' },
 ];
 // a farmstead's produce (2026-12-06: the farmer by the road — apps/amo3d content/world/wayside.js)
 export const FARM_CATALOG = [
