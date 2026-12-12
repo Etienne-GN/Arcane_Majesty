@@ -84,6 +84,13 @@ Eldrin's homestead — the pavilion's workbench, a small forge, the cauldron, th
   one ("pour as it runs clear", "scrape it clean", "beat the weft"). All perfect: a material gives one more ("a fine
   batch"), gear gives half its ingredients back ("masterwork, nothing wasted"); mostly missed: "rough work" (made, half
   the xp); xp × (0.5 + score). Gear is never lost. A sound per strike (the hammer rings at the forge).
+- **More (2026-12-12, approved run)**: specialists (armourer: ingots, leather; tailor: linen, silk cloth, fur; each
+  pays 25% more for its own trade's work); silver seams, gem veins, old spider webs (Iron Hollow, Graywatch, the Summit,
+  Whisper-Wood, Duskmeet); Steel Pickaxe (silver and gems need it) and Steel Axe, a Skinning Knife; the crafters'
+  requests (Smith: ingots, Trader: leather and linen, Merchant: a silver ring, Innkeeper: supper); stations on the map;
+  Options › Timed moments (off = always good); 17 worn pieces dearer so making them breaks even (147 of 158 recipes
+  earn); the manual's Trades section, the stations in the Library; perf at low: Thaloria 211k tris / 289 calls,
+  Iron Hollow 18k / 127, Whisper-Wood 9k / 37 — no flag.
 - **S8 — balance and play**: the audit, the loop on a phone, release notes.
 
 ## What the audit found (2026-12-11)
