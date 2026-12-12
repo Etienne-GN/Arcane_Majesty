@@ -52,8 +52,10 @@ export const extraRollChance = level => Math.min(0.6, 0.02 * (level - 1));   /* 
 export const rareMult = level => 1 + 0.03 * (level - 1);                      /* gathering: rare bonuses (chance entries) more likely */
 export const windowScale = level => 1 + 0.02 * (level - 1);                    /* the timed moment's window, wider as you practise */
 export const doubleChance = level => (level < 8 ? 0 : Math.min(0.3, 0.01 * (level - 5)));   /* making: a double batch */
-// The old station ranks (stations.js: 1–3) read from a level, so the hearth's and cauldron's harder recipes still open.
-export const rankOfLevel = level => (level >= 16 ? 3 : level >= 8 ? 2 : 1);
+// The level each tier (gear) or old station rank (stations.js: 1–3) stands for — one table for both directions.
+export const TIER_LEVEL = { 1: 1, 2: 8, 3: 16, 4: 24 };
+// The old station ranks read from a level, so the hearth's and cauldron's harder recipes still open.
+export const rankOfLevel = level => (level >= TIER_LEVEL[3] ? 3 : level >= TIER_LEVEL[2] ? 2 : 1);
 
 // Which trade a gathering node feeds (gathering.js NODE_TYPES); null = no trade (the well, milking, the hens).
 export const NODE_TRADE = { herb: 'herbalism', mushroom: 'herbalism', berry: 'herbalism', reeds: 'herbalism', shallows: 'herbalism', garden: 'herbalism',
@@ -115,26 +117,22 @@ export function recipeTrade(recipe) {
     if (LEATHER.test(id)) return 'leatherworking';
     return 'smithing';
 }
-// The level a recipe asks: gear by its tier; dishes and potions by the station rank they needed.
-const TIER_LEVEL = { 1: 1, 2: 8, 3: 16, 4: 24 };
+// The level a recipe asks: gear by its tier; dishes and potions by the station rank they needed (rank 1 at the
+// hearth or cauldron: level 4, a step past the campfire's).
 export function recipeLevel(recipe) {
     if (recipe.level) return recipe.level;
     if (recipe.tier) return TIER_LEVEL[recipe.tier] ?? 1;
     const st = STATION_RECIPES[recipe.output];
-    return st ? (st.rank >= 3 ? 16 : st.rank === 2 ? 8 : 4) : 1;
+    return st ? (st.rank >= 2 ? TIER_LEVEL[Math.min(3, st.rank)] : 4) : 1;
 }
 export const canMake = (stats, recipe, trade = recipeTrade(recipe)) => tradeLevel(stats, trade) >= recipeLevel(recipe);
 
-// Every gear recipe's trade (for the workbench split and the audit).
-export const gearByTrade = () => { const o = {}; for (const r of CRAFTING_RECIPES) (o[recipeTrade(r)] ??= []).push(r.output); return o; };
-
 // An older save: its cooking and alchemy counts become experience (15 a dish or potion made), never less than the
 // level its old rank reads as (craftRank 2 → level 8, 3 → 16), so no recipe or shop entry it had closes again.
-const RANK_LEVEL = { 1: 1, 2: 8, 3: 16 };
 export function migrateCounts(stats) {
     stats.trades ??= {};
     for (const k of ['cooking', 'alchemy']) {
         const c = stats.craftCounts?.[k];
-        if (stats.trades[k] === undefined && c) stats.trades[k] = Math.max(c * 15, xpForLevel(RANK_LEVEL[craftRank(c)]));
+        if (stats.trades[k] === undefined && c) stats.trades[k] = Math.max(c * 15, xpForLevel(TIER_LEVEL[craftRank(c)]));
     }
 }

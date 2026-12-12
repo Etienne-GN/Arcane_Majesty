@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { gathering as G, items as itemRules } from '@rules';
 import { flat } from '../engine/lib.js';
 import { LITE } from '../engine/lib.js';
-import { tradeGain, tradeLevel, tradeRules as TR } from './trades.js';
+import { tradeGain, tradeRules as TR } from './trades.js';
 import { createMoment, GRADE_SCORE } from './moment.js';
 
 const { NODE_TYPES, resolveNode, rollHarvest } = G;
@@ -117,7 +117,7 @@ export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd
     const moment = createMoment();
     let work = null;   /* { n, tool } while a moment runs */
     function startMoment(n, tool, now) {
-        const trade = TR.nodeTrade(n.def.type), lv = trade ? tradeLevel(stats, trade) : 1, ws = TR.windowScale(lv), strikes = STRIKE_TYPES.has(n.def.type);
+        const trade = TR.nodeTrade(n.def.type), lv = trade ? TR.tradeLevel(stats, trade) : 1, ws = TR.windowScale(lv), strikes = STRIKE_TYPES.has(n.def.type);
         const label = n.def.type === 'carcass' ? 'Carcass' : resolveNode(n.def).type.label, skin = n.def.type === 'carcass';
         work = { n, tool };
         if (strikes) onWork?.(tool, n.def.type, n.pos, 4000, true);   /* (the tool comes out, no blow yet) */
@@ -143,21 +143,16 @@ export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd
     function addCarcass(at, skins) {
         if (!scene) return;
         const mesh = new THREE.Group(); mesh.position.set(at.x, at.y, at.z); scene.add(mesh);
-        const n = { def: { type: 'carcass' }, skins, mesh, pos: mesh.position, readyAt: 0, until: lastNow + TR.CARCASS_S * 1000, temp: true };
+        const n = { def: { type: 'carcass' }, skins, mesh, pos: mesh.position, readyAt: 0, until: lastNow + TR.CARCASS_S * 1000 };
         nodes.push(n);
     }
     function dropNode(n) { n.mesh.parent?.remove(n.mesh); nodes = nodes.filter(o => o !== n); if (nearest === n) nearest = null; }
     function skinIt(n, grade) {
-        const lv = tradeLevel(stats, 'skinning'), got = TR.skinRoll(n.skins, grade, lv, rng, owns('skinning_knife'));
+        const lv = TR.tradeLevel(stats, 'skinning'), got = TR.skinRoll(n.skins, grade, lv, rng, owns('skinning_knife'));
         tradeGain(stats, hud, 'skinning', TR.GATHER_XP * (grade === 'perfect' ? 1.5 : grade === 'good' ? 1 : 0.6));
         if (grade === 'perfect') hud.floater(n.pos.clone().setY(n.pos.y + 1.6), 'Clean cut!', '#ffe27a');
         else if (grade === 'miss') hud.message(got.length ? 'A ragged cut' : 'The hide tore — nothing worth keeping');
-        let full = false;
-        for (const { id, qty } of got) {
-            if (stats.addItem(id, qty)) { onGather?.(id, qty); hud.floater(n.pos.clone().setY(n.pos.y + 1.2), `+${qty} ${ITEMS[id]?.name ?? id}`, '#bfe6a0'); }
-            else full = true;
-        }
-        if (full) hud.message('Your satchel is full');
+        stash(n, got);
         dropNode(n);
     }
 
@@ -195,7 +190,7 @@ export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd
         if (fresh) { endFishing(); if (work) { moment.cancel(); work = null; } }
         if (fresh) { for (const n of nodes) n.mesh.parent?.remove(n.mesh); nodes = []; bySpot = new Map(); waiting = []; }
         else for (const [sp, n] of bySpot) if (!keep.has(sp)) n.mesh.parent?.remove(n.mesh); else next.set(sp, n);
-        nodes = [...next.values(), ...(fresh ? [] : nodes.filter(n => n.temp))]; bySpot = next;   /* (carcasses stay while the world streams) */
+        nodes = [...next.values(), ...(fresh ? [] : nodes.filter(n => n.until))]; bySpot = next;   /* (carcasses stay while the world streams) */
         scene = map.scene;
         for (const spot of spots) {
             if (bySpot.has(spot)) continue;
@@ -225,20 +220,22 @@ export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd
         startMoment(n, tool, now);   // the timed moment; the hero takes out the tool and works the node (main.js)
         return true;
     }
+    // Into the satchel, a floater for each; one message when it is full.
+    function stash(n, got) {
+        let full = false;
+        for (const { id, qty } of got) {
+            if (stats.addItem(id, qty)) { onGather?.(id, qty); hud.floater(n.pos.clone().setY(n.pos.y + 1.2), `+${qty} ${ITEMS[id]?.name ?? id}`, '#bfe6a0'); }
+            else full = true;
+        }
+        if (full) hud.message('Your satchel is full');
+    }
     function give(n, now, xpMult = 1, bonus = { extra: 0, rare: 1 }) {
         const { type, tool } = resolveNode(n.def);
-        const trade = TR.nodeTrade(n.def.type), lv = trade ? tradeLevel(stats, trade) : 1;   /* (0.63: a practised hand gets more, and rarer) */
+        const trade = TR.nodeTrade(n.def.type), lv = trade ? TR.tradeLevel(stats, trade) : 1;   /* (0.63: a practised hand gets more, and rarer) */
         const steel = better(tool);   /* (Harvest: a steel tool finds more and rarer) */
         const got = rollHarvest(n.def, rng, { extraRolls: (rng() < TR.extraRollChance(lv) + (steel ? TR.BETTER_EXTRA : 0) ? 1 : 0) + bonus.extra, rareMult: TR.rareMult(lv) * bonus.rare * (steel ? TR.BETTER_RARE : 1) });
         if (trade) tradeGain(stats, hud, trade, TR.GATHER_XP * xpMult);
-        let full = false;
-        for (const { id, qty } of got) {
-            if (stats.addItem(id, qty)) {
-                onGather?.(id, qty);
-                hud.floater(n.pos.clone().setY(n.pos.y + 1.2), `+${qty} ${ITEMS[id]?.name ?? id}`, '#bfe6a0');
-            } else full = true;
-        }
-        if (full) hud.message('Your satchel is full');
+        stash(n, got);
         n.readyAt = now + type.regrowMs;
     }
 
@@ -247,7 +244,7 @@ export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd
         const f = fish, n = f.n;
         if (!f.bob.parent || (f.at && Math.hypot(player.pos.x - f.at.x, player.pos.z - f.at.z) > 1.2)) { endFishing(f.bob.parent ? 'You reel in the line' : null); return null; }
         if (f.phase === 'wait' && now >= f.biteAt) {
-            f.phase = 'bite'; f.biteEnd = now + BITE_MS * TR.windowScale(tradeLevel(stats, 'fishing'));   /* (wider as you practise) */
+            f.phase = 'bite'; f.biteEnd = now + BITE_MS * TR.windowScale(TR.tradeLevel(stats, 'fishing'));   /* (wider as you practise) */
             hud.floater(n.pos.clone().setY(n.pos.y + 0.6), '!', '#ffd84a');
             try { navigator.vibrate?.(70); } catch { /* not every browser */ }
         }

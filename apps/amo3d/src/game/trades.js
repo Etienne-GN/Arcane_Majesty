@@ -6,5 +6,4 @@ export function tradeGain(stats, hud, trade, xp) {
     if (up) hud.banner(`${T.TRADES[trade].label} — level ${up}`);
     return up;
 }
-export const tradeLevel = (stats, trade) => T.tradeLevel(stats, trade);
 export { T as tradeRules };

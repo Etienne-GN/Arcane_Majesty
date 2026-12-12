@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { items as itemRules, stations as St, recipeScrolls, craftingRecipes } from '@rules';
 import { flat } from '../engine/lib.js';
 import { tradeGain, tradeRules as TR } from './trades.js';
-import { createMoment } from './moment.js';
+import { createMoment, GRADE_SCORE } from './moment.js';
 import { sfx } from '../engine/sfx.js';
 
 const { ITEMS, COOKING_RECIPES, POTION_RECIPES } = itemRules;
@@ -104,8 +104,8 @@ export function createCampfire({ stats, hud, onRest, onCraft, codexPending = () 
     const needs = r => r.ingredients ?? [r.input].flat().map(id => ({ id, qty: 1 }));   /* (the feasts list several inputs: one of each) */
     /* trades (0.63): each recipe belongs to a trade and asks a level of it */
     const tradeOf = r => MODES[mode].kind ?? TR.recipeTrade(r);
-    const levelOk = r => TR.tradeLevel(stats, tradeOf(r)) >= TR.recipeLevel(r);
-    const tierOf = r => r.tier ?? (TR.recipeLevel(r) >= 16 ? 3 : TR.recipeLevel(r) >= 8 ? 2 : 1);
+    const levelOk = r => TR.canMake(stats, r, tradeOf(r));
+    const tierOf = r => r.tier ?? TR.rankOfLevel(TR.recipeLevel(r));
     const canCook = r => levelOk(r) && needs(r).every(n => stats.countItem(n.id) >= n.qty);
 
     // Cooking and brewing (0.63 S6): the timed moment — take it off the fire / stir as it turns. Perfect: one more and
@@ -143,7 +143,7 @@ export function createCampfire({ stats, hud, onRest, onCraft, codexPending = () 
             onStrike: () => (trade === 'smithing' ? sfx.parry : trade === 'woodworking' ? sfx.hit : sfx.hop)?.(),
             onDone: grades => {
                 root.classList.remove('busy');
-                const score = grades.reduce((a, g) => a + ({ perfect: 1, good: 0.5, miss: 0 })[g], 0) / grades.length;
+                const score = grades.reduce((a, g) => a + GRADE_SCORE[g], 0) / grades.length;
                 const flawless = grades.every(g => g === 'perfect'), rough = score < 0.34;
                 if (flawless && !mat) for (const it of needs(r)) { const back = Math.floor(it.qty / 2); if (back) stats.addItem(it.id, back); }
                 make(r, M, trade, lv, flawless ? 'perfect' : 'good', null, {
@@ -185,9 +185,10 @@ export function createCampfire({ stats, hud, onRest, onCraft, codexPending = () 
         const meta = M.kind ? lvText(M.kind) : (M.trades ?? []).map(lvText).join(' · ');
         panel.append(top, el('h2', null, M.title), el('div', 'meta', meta));
         const list = M.list(stats);
-        const sorted = [...list].sort((a, b) => Number(canCook(b)) - Number(canCook(a)));
+        const can = new Map(list.map(r => [r, canCook(r)]));
+        const sorted = [...list].sort((a, b) => Number(can.get(b)) - Number(can.get(a)));
         for (const r of sorted) {
-            const row = el('div', `row${canCook(r) ? '' : ' cant'}`);
+            const row = el('div', `row${can.get(r) ? '' : ' cant'}`);
             const left = el('div');
             left.append(el('div', null, r.label));
             const sub = el('div', 'sub');
@@ -202,7 +203,7 @@ export function createCampfire({ stats, hud, onRest, onCraft, codexPending = () 
             left.append(sub);
             if (desc) left.append(el('div', 'sub', desc));
             const b = el('button', null, M.verb);
-            b.disabled = !canCook(r);
+            b.disabled = !can.get(r);
             b.onclick = () => cook(r);
             row.append(left, b);
             panel.append(row);
