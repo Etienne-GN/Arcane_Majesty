@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { items as itemRules, stations as St, recipeScrolls, craftingRecipes } from '@rules';
 import { flat } from '../engine/lib.js';
 import { tradeGain, tradeRules as TR } from './trades.js';
+import { createMoment } from './moment.js';
 
 const { ITEMS, COOKING_RECIPES, POTION_RECIPES } = itemRules;
 const locked = recipeScrolls.isLocked;
@@ -50,7 +51,8 @@ const CSS = `
 #camp button { font: calc(15px * var(--ui, 1)) Georgia, serif; color: #1b1406; background: #ffc27a; border: 0; border-radius: 7px; padding: 6px 14px; cursor: pointer; }
 #camp button[disabled] { opacity: .4; cursor: default; }
 #camp button.ghost { background: transparent; color: #eee6d2; border: 1px solid #eee6d255; }
-#camp .top { display: flex; gap: 8px; float: right; }`;
+#camp .top { display: flex; gap: 8px; float: right; }
+#camp.busy .panel { opacity: .35; pointer-events: none; }`;
 
 export function buildCampfire(scene, at, groundY) {
     const g = new THREE.Group();
@@ -105,21 +107,37 @@ export function createCampfire({ stats, hud, onRest, onCraft, codexPending = () 
     const tierOf = r => r.tier ?? (TR.recipeLevel(r) >= 16 ? 3 : TR.recipeLevel(r) >= 8 ? 2 : 1);
     const canCook = r => levelOk(r) && needs(r).every(n => stats.countItem(n.id) >= n.qty);
 
+    // Cooking and brewing (0.63 S6): the timed moment — take it off the fire / stir as it turns. Perfect: one more and
+    // 1.5× xp; good: as it was; a miss before the mark: undercooked / a thin brew (made, half the xp); after it, or no
+    // tap: charred / a murky brew (lost, a little xp — you learn from it). The ingredients go into the pot first.
+    const moment = createMoment();
+    const QUALITY = {
+        cooking: { title: 'take it off the fire', perfect: 'done to a turn', early: 'undercooked', late: 'charred — ruined' },
+        alchemy: { title: 'stir as it turns', perfect: 'a clear brew', early: 'a thin brew', late: 'a murky brew — ruined' },
+    };
     function cook(r) {
+        if (moment.active) { moment.press(); return; }   /* (the pad's A on the same button taps the bar) */
         if (!canCook(r)) return;
         const M = MODES[mode];
         for (const n of needs(r)) stats.removeItem(n.id, n.qty);
-        const trade = tradeOf(r), lv = TR.tradeLevel(stats, trade);
-        const bonus = Math.random() < TR.doubleChance(lv);
-        const qty = (r.makes ?? 1) * (bonus ? 2 : 1);
-        if (!stats.addItem(r.output, qty)) hud.message('Your satchel is full');
-        if (M.kind) {
+        const trade = tradeOf(r), lv = TR.tradeLevel(stats, trade), Q = QUALITY[M.kind];
+        if (!Q) { make(r, M, trade, lv, 'good'); return; }
+        root.classList.add('busy');
+        moment.start({ title: `${r.label} — ${Q.title}`, raf: true, zone: 0.22 * TR.windowScale(lv), speed: 0.9,
+            onDone: ([g], [side]) => { root.classList.remove('busy'); make(r, M, trade, lv, g === 'miss' ? side : g, Q); } });
+    }
+    function make(r, M, trade, lv, q, Q = null) {
+        const lost = q === 'late', bonus = !lost && Math.random() < TR.doubleChance(lv);
+        const qty = lost ? 0 : (r.makes ?? 1) * (bonus ? 2 : 1) + (q === 'perfect' ? 1 : 0);
+        if (qty && !stats.addItem(r.output, qty)) hud.message('Your satchel is full');
+        if (M.kind && !lost) {
             stats.craftCounts = { cooking: 0, alchemy: 0, ...(stats.craftCounts ?? {}) };
             stats.craftCounts[M.kind]++;
         }
-        tradeGain(stats, hud, trade, TR.makeXp(tierOf(r)));
-        onCraft?.(r.output);
-        hud.message(bonus ? `${r.label} — a double batch` : r.label);
+        tradeGain(stats, hud, trade, TR.makeXp(tierOf(r)) * ({ perfect: 1.5, good: 1, early: 0.5, late: 0.3 })[q]);
+        if (!lost) onCraft?.(r.output);
+        const note = Q && q !== 'good' ? ` — ${Q[q]}` : '';
+        hud.message(`${r.label}${note}${bonus ? ' · a double batch' : ''}${qty > 1 && !bonus && q === 'perfect' ? ` (×${qty})` : ''}`);
         render();
     }
 
@@ -173,6 +191,9 @@ export function createCampfire({ stats, hud, onRest, onCraft, codexPending = () 
         root.classList.toggle('open', open);
         if (open) render();
     }
-    addEventListener('keydown', e => { if (open && e.code === 'Escape') toggle(); });
+    addEventListener('keydown', e => {
+        if (open && moment.active && ['KeyG', 'Space', 'Enter', 'KeyE'].includes(e.code)) { e.preventDefault(); e.stopPropagation(); moment.press(); return; }   /* (the game is paused here: the bar takes its keys) */
+        if (open && e.code === 'Escape' && !moment.active) toggle();
+    }, true);
     return { toggle, get open() { return open; } };
 }

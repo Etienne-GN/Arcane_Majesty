@@ -3,11 +3,14 @@
 // mark. Dead centre is "perfect", inside the mark "good", outside it "miss". Several strikes for some trades (three
 // for the pickaxe and the axe), the mark moving after each. Not tapping counts as a miss after a few sweeps.
 // The mark widens with the trade's level (tradeSkills.windowScale).
+// One bar for the whole game (createMoment returns the same one). Gathering drives it with the game's clock
+// (update(now)); a station's menu pauses the game, so there it runs on its own (start({ raf: true })).
+// onDone(grades, sides): each strike's grade and side — 'early' (before the mark) or 'late' (after it, or no tap).
 import { sfx } from '../engine/sfx.js';
 
 const CSS = `
 #moment { position: fixed; left: 50%; top: calc(58% + 34px); transform: translateX(-50%); width: min(300px, 70vw); pointer-events: auto;
-  opacity: 0; transition: opacity .15s; z-index: 6; touch-action: none; user-select: none; }
+  opacity: 0; transition: opacity .15s; z-index: 9; touch-action: none; user-select: none; }
 #moment.on { opacity: 1; }
 #moment .t { text-align: center; font-size: calc(13px * var(--ui, 1)); letter-spacing: .1em; color: #e9dcb4; margin-bottom: 5px; text-shadow: 0 1px 2px #000; }
 #moment .bar { position: relative; height: 16px; border-radius: 8px; background: rgba(12,10,8,.72); border: 1px solid rgba(240,220,170,.35); overflow: hidden; }
@@ -22,13 +25,15 @@ const CSS = `
 
 export const GRADE_SCORE = { perfect: 1, good: 0.5, miss: 0 };
 
-export function createMoment({ onPress = null } = {}) {
+let the = null;
+export function createMoment() { return the ??= makeMoment(); }
+function makeMoment() {
     const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
     const el = document.createElement('div'); el.id = 'moment';
     el.innerHTML = '<div class="t"></div><div class="bar"><div class="mark"><div class="core"></div></div><div class="glint"></div></div><div class="pips"></div>';
     document.body.append(el);
     const $t = el.querySelector('.t'), $mark = el.querySelector('.mark'), $core = el.querySelector('.core'), $glint = el.querySelector('.glint'), $pips = el.querySelector('.pips');
-    el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); onPress?.(); });
+    el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); api.press(); });
 
     let m = null;   /* { strikes, zone, speed, at, center, grades, onStrike, onDone, t0, lastNow, flashT } */
     let lastNow = 0;
@@ -42,39 +47,45 @@ export function createMoment({ onPress = null } = {}) {
     /* the glint ping-pongs 0 → 1 → 0; a sweep (one way) lasts 1/speed seconds; it starts from the left */
     const glintAt = now => { const p = ((now - m.t0) / 1000) * m.speed, k = p % 2; return k < 1 ? k : 2 - k; };
 
-    function strike(grade) {
-        m.grades.push(grade);
+    function strike(grade, side) {
+        m.grades.push(grade); m.sides.push(side);
         if (grade === 'perfect') sfx.perfect?.(); else if (grade === 'good') sfx.good?.(); else sfx.miss?.();
         el.classList.remove('flash-perfect', 'flash-miss'); void el.offsetWidth;
         if (grade !== 'good') el.classList.add(`flash-${grade}`);
         m.onStrike?.(m.grades.length - 1, grade);
-        if (m.grades.length >= m.strikes) { const done = m.onDone, g = m.grades; layout(); finish(); done?.(g); }
+        if (m.grades.length >= m.strikes) { const done = m.onDone, g = m.grades, sd = m.sides; layout(); finish(); done?.(g, sd); }
         else place();
     }
     function finish() { m = null; setTimeout(() => { if (!m) el.classList.remove('on'); }, 260); }
 
-    return {
+    function frame() { if (!m?.raf) return; api.update(performance.now(), true); requestAnimationFrame(frame); }
+    const api = {
         /* start({ title, strikes = 1, zone = 0.18 (a fraction of the bar), speed = 1.15 (sweeps a second), onStrike, onDone }) */
-        start({ title = '', strikes = 1, zone = 0.18, speed = 1.15, onStrike = null, onDone = null }) {
-            m = { strikes, zone: Math.min(0.6, zone), speed, grades: [], onStrike, onDone, lastNow };
+        start({ title = '', strikes = 1, zone = 0.18, speed = 1.15, onStrike = null, onDone = null, raf = false }) {
+            if (raf) lastNow = performance.now();
+            m = { strikes, zone: Math.min(0.6, zone), speed, grades: [], sides: [], onStrike, onDone, lastNow, raf };
             $t.textContent = title; place(); el.classList.add('on');
+            if (raf) requestAnimationFrame(frame);
         },
         /* the tap; true when a moment took it */
         press(now = lastNow) {
             if (!m) return false;
+            if (m.raf) now = performance.now();
             m.lastNow = now;
-            const d = Math.abs(glintAt(now) - m.center);
-            strike(d <= m.zone * 0.18 ? 'perfect' : d <= m.zone / 2 ? 'good' : 'miss');
+            const g = glintAt(now), d = Math.abs(g - m.center), right = ((now - m.t0) / 1000 * m.speed) % 2 < 1;
+            strike(d <= m.zone * 0.18 ? 'perfect' : d <= m.zone / 2 ? 'good' : 'miss', (right ? g < m.center : g > m.center) ? 'early' : 'late');
             return true;
         },
-        update(now) {
+        update(now, own = false) {
+            if (m?.raf && !own) return;   /* (on its own clock) */
             lastNow = now;
             if (!m) return;
             m.lastNow = now;
             $glint.style.left = `${glintAt(now) * 100}%`;
-            if ((now - m.t0) / 1000 * m.speed > 3) strike('miss');   /* (three sweeps without a tap) */
+            if ((now - m.t0) / 1000 * m.speed > 3) strike('miss', 'late');   /* (three sweeps without a tap) */
         },
         cancel() { if (m) finish(); },
         get active() { return !!m; },
     };
+    return api;
 }

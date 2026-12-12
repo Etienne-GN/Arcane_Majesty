@@ -102,7 +102,7 @@ export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd
     // the pickaxe and the axe — three strikes, each on the mark (perfect strikes crack out a bonus, and the node breaks
     // apart). The mark widens with the trade's level.
     const STRIKE_TYPES = new Set(['mineral', 'crystal', 'wood', 'chopping']);
-    const moment = createMoment({ onPress: () => moment.press() });
+    const moment = createMoment();
     let work = null;   /* { n, tool } while a moment runs */
     function startMoment(n, tool, now) {
         const trade = TR.nodeTrade(n.def.type), lv = trade ? tradeLevel(stats, trade) : 1, ws = TR.windowScale(lv), strikes = STRIKE_TYPES.has(n.def.type);

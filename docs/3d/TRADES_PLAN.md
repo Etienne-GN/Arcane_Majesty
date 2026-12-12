@@ -73,6 +73,11 @@ Eldrin's homestead — the pavilion's workbench, a small forge, the cauldron, th
   (tanning rack, forge + anvil, loom, jeweller's bench) and a workbench north of it, beside the hearth and cauldron
   already there. Homestead: a small forge beside the pavilion (its workbench and cauldron stay; the tower's hearth).
 - **S6 — cooking and alchemy** moments and quality.
+  **Done 2026-12-11**: the bar is one for the whole game (`createMoment()`), on the game's clock for gathering and on
+  its own (`raf`) in a station's menu (the game pauses there; G / Space / Enter / the pad's A on the same button tap it).
+  Campfire, hearth, cauldron: the ingredients go in, then "take it off the fire" / "stir as it turns" — perfect: one
+  more, 1.5× xp ("done to a turn", "a clear brew"); good: as before; before the mark: undercooked / a thin brew (made,
+  half the xp); after it or no tap: charred / a murky brew (lost, 0.3× xp). onDone gives each strike's side.
 - **S7 — the making moments** for smithing, leatherworking, tailoring, jewelcrafting, woodworking.
 - **S8 — balance and play**: the audit, the loop on a phone, release notes.
 
