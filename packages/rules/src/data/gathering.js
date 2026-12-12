@@ -14,10 +14,10 @@
 
 export const NODE_TYPES = {
     // (Harvest: steady sources for the silversmith, the jeweller and the weaver)
-    silver:   { label: 'Silver Seam',     texture: 'mineral_node',    tool: 'iron_pickaxe', yields: 'silver_seam',      rolls: 1, regrowMs: 420000, tint: 0xccccdd, prompt: '#aab0c0',
-                text: 'Bright threads of silver in dark rock. An Iron Pickaxe could break it open.' },
-    gems:     { label: 'Gem Vein',        texture: 'mineral_node',    tool: 'iron_pickaxe', yields: 'gem_vein',         rolls: 1, regrowMs: 480000, tint: 0xc8303a, prompt: '#c86a7a',
-                text: 'Red grit and the odd glint of crystal in a crack. An Iron Pickaxe could chip it out.' },
+    silver:   { label: 'Silver Seam',     texture: 'mineral_node',    tool: 'steel_pickaxe', yields: 'silver_seam',      rolls: 1, regrowMs: 420000, tint: 0xccccdd, prompt: '#aab0c0',
+                text: 'Bright threads of silver in dark rock. Iron only scratches it: it takes a Steel Pickaxe.' },
+    gems:     { label: 'Gem Vein',        texture: 'mineral_node',    tool: 'steel_pickaxe', yields: 'gem_vein',         rolls: 1, regrowMs: 480000, tint: 0xc8303a, prompt: '#c86a7a',
+                text: 'Red grit and the odd glint of crystal in a crack. It takes a Steel Pickaxe to chip it out.' },
     web:      { label: 'Spider Web',      texture: 'web',             tool: null,           yields: 'spider_webs',      rolls: 1, regrowMs: 300000, tint: 0xd8d8e0, prompt: '#c8c8d8',
                 text: 'An old web strung between the trees, its owner long gone. The silk could be wound off by hand.' },
     wood:     { label: 'Deadwood',        texture: 'wood_pile',       tool: 'iron_axe',     yields: 'deadwood',         rolls: 1, regrowMs: 240000, tint: 0x8b5e3c, prompt: '#886633',

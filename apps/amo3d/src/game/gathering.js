@@ -148,7 +148,7 @@ export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd
     }
     function dropNode(n) { n.mesh.parent?.remove(n.mesh); nodes = nodes.filter(o => o !== n); if (nearest === n) nearest = null; }
     function skinIt(n, grade) {
-        const lv = tradeLevel(stats, 'skinning'), got = TR.skinRoll(n.skins, grade, lv, rng);
+        const lv = tradeLevel(stats, 'skinning'), got = TR.skinRoll(n.skins, grade, lv, rng, owns('skinning_knife'));
         tradeGain(stats, hud, 'skinning', TR.GATHER_XP * (grade === 'perfect' ? 1.5 : grade === 'good' ? 1 : 0.6));
         if (grade === 'perfect') hud.floater(n.pos.clone().setY(n.pos.y + 1.6), 'Clean cut!', '#ffe27a');
         else if (grade === 'miss') hud.message(got.length ? 'A ragged cut' : 'The hide tore — nothing worth keeping');
@@ -209,7 +209,9 @@ export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd
         }
     }
 
-    const hasTool = id => !id || stats.countItem(id) > 0 || Object.values(stats.equipment).includes(id);
+    const owns = id => stats.countItem(id) > 0 || Object.values(stats.equipment).includes(id);
+    const hasTool = id => !id || owns(id) || (TR.BETTER_TOOL[id] && owns(TR.BETTER_TOOL[id]));   /* (a steel tool does an iron one's work) */
+    const better = tool => !!tool && (owns(TR.BETTER_TOOL[tool] ?? '') || Object.values(TR.BETTER_TOOL).includes(tool));
 
     function harvest(now) {
         if (fish) { pull(now); return true; }
@@ -224,9 +226,10 @@ export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd
         return true;
     }
     function give(n, now, xpMult = 1, bonus = { extra: 0, rare: 1 }) {
-        const { type } = resolveNode(n.def);
+        const { type, tool } = resolveNode(n.def);
         const trade = TR.nodeTrade(n.def.type), lv = trade ? tradeLevel(stats, trade) : 1;   /* (0.63: a practised hand gets more, and rarer) */
-        const got = rollHarvest(n.def, rng, { extraRolls: (rng() < TR.extraRollChance(lv) ? 1 : 0) + bonus.extra, rareMult: TR.rareMult(lv) * bonus.rare });
+        const steel = better(tool);   /* (Harvest: a steel tool finds more and rarer) */
+        const got = rollHarvest(n.def, rng, { extraRolls: (rng() < TR.extraRollChance(lv) + (steel ? TR.BETTER_EXTRA : 0) ? 1 : 0) + bonus.extra, rareMult: TR.rareMult(lv) * bonus.rare * (steel ? TR.BETTER_RARE : 1) });
         if (trade) tradeGain(stats, hud, trade, TR.GATHER_XP * xpMult);
         let full = false;
         for (const { id, qty } of got) {

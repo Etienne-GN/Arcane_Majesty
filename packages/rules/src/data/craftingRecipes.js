@@ -120,6 +120,9 @@ export const CRAFTING_RECIPES = [
     { id: 'sickle', output: 'sickle', category: 'tool', label: 'Sickle', tier: 1, ingredients: [{ id: 'iron_ingot', qty: 1 }, { id: 'wood', qty: 1 }] },
     { id: 'iron_axe', output: 'iron_axe', category: 'tool', label: 'Iron Axe', tier: 1, ingredients: [{ id: 'iron_ingot', qty: 1 }, { id: 'wood', qty: 2 }] },
     { id: 'iron_pickaxe', output: 'iron_pickaxe', category: 'tool', label: 'Iron Pickaxe', tier: 1, ingredients: [{ id: 'iron_ingot', qty: 2 }, { id: 'wood', qty: 1 }] },
+    { id: 'steel_pickaxe', output: 'steel_pickaxe', category: 'tool', label: 'Steel Pickaxe', tier: 2, trade: 'smithing', ingredients: [{ id: 'iron_ingot', qty: 4 }, { id: 'ember_stone', qty: 1 }, { id: 'wood', qty: 1 }] },
+    { id: 'steel_axe', output: 'steel_axe', category: 'tool', label: 'Steel Axe', tier: 2, trade: 'smithing', ingredients: [{ id: 'iron_ingot', qty: 3 }, { id: 'ember_stone', qty: 1 }, { id: 'wood', qty: 1 }] },
+    { id: 'skinning_knife', output: 'skinning_knife', category: 'tool', label: 'Skinning Knife', tier: 1, trade: 'smithing', ingredients: [{ id: 'iron_ingot', qty: 1 }, { id: 'leather', qty: 1 }] },
     { id: 'runic_satchel', output: 'runic_satchel', category: 'tool', label: 'Runic Satchel', tier: 3, ingredients: [{ id: 'leather', qty: 3 }, { id: 'linen', qty: 2 }, { id: 'spectral_dust', qty: 2 }] },
 
     // ── Arrows, bolts and quivers (Combat C5): each arrow recipe makes 10 ─────

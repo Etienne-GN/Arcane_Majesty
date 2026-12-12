@@ -1249,6 +1249,23 @@ export const ITEMS = {
         onUse: () => false,
     },
 
+    // Better tools (Harvest): steel finds more and rarer; silver seams and gem veins need the steel pickaxe
+    steel_pickaxe: {
+        id: 'steel_pickaxe', name: 'Steel Pickaxe',
+        description: 'A tempered steel head on an ash haft. Breaks silver seams and gem veins; finds more in every rock.',
+        color: 0xa8b0bc, icon: 'itm_pickaxe', stackable: false, buyPrice: 0, sellPrice: 156, onUse: () => false,
+    },
+    steel_axe: {
+        id: 'steel_axe', name: 'Steel Axe',
+        description: 'A steel axe that holds its edge. More wood from every log, and the heartwood more often.',
+        color: 0xa8b0bc, icon: 'axe', stackable: false, buyPrice: 0, sellPrice: 124, onUse: () => false,
+    },
+    skinning_knife: {
+        id: 'skinning_knife', name: 'Skinning Knife',
+        description: 'A short curved blade with a leather grip, for taking a hide whole. Cleaner cuts, fewer torn hides.',
+        color: 0x9aa0a8, icon: 'dagger', stackable: false, buyPrice: 0, sellPrice: 56, onUse: () => false,
+    },
+
     // ── Gathered resources ────────────────────────────────────────────────────
     wood: {
         id: 'wood', name: 'Wood',

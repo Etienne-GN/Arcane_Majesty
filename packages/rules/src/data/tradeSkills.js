@@ -82,11 +82,14 @@ export function splitSkins(table = []) {
     for (const e of table) (SKIN_ITEMS.has(e.id) ? skins : loot).push(e);
     return { loot, skins };
 }
-const SKIN_MULT = { perfect: Infinity, good: 1.5, miss: 0.6 };
-export function skinRoll(skins, grade = 'good', level = 1, rng = Math.random) {
+const SKIN_MULT = { perfect: Infinity, good: 1.5, miss: 0.6 }, KNIFE_MULT = { perfect: Infinity, good: 2, miss: 0.9 };   /* (a skinning knife: cleaner cuts) */
+// Better tools (Harvest): a steel tool stands in for its iron one and finds more (an extra roll's chance) and rarer.
+export const BETTER_TOOL = { iron_pickaxe: 'steel_pickaxe', iron_axe: 'steel_axe' };
+export const BETTER_EXTRA = 0.15, BETTER_RARE = 1.25;
+export function skinRoll(skins, grade = 'good', level = 1, rng = Math.random, knife = false) {
     const out = [];
     for (const e of skins) {
-        let qty = rng() < Math.min(1, (e.chance ?? 1) * SKIN_MULT[grade]) ? 1 : 0;
+        let qty = rng() < Math.min(1, (e.chance ?? 1) * (knife ? KNIFE_MULT : SKIN_MULT)[grade]) ? 1 : 0;
         if (qty && grade === 'perfect' && rng() < 0.35) qty++;
         if (qty && rng() < extraRollChance(level)) qty++;
         if (qty) out.push({ id: e.id, qty });
