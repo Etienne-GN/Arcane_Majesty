@@ -1,4 +1,4 @@
-// Do old saves still load? (2026-12-10, the user: "check if the savegames are compatible through upgrades of the game")
+// Does the last version's save still load? (2026-12-10, the user: "check if the savegames are compatible through upgrades of the game")
 // tools/save_fixtures/<version>.json = the browser storage of a game saved by that release (made by playing the release's
 // own build: a walk, gold, a flag, potions, a spot in Thaloria). Each is put in the dev server's storage, the game started
 // on it, and what was saved checked against what the game now holds: level, gold, flags, quests, items, equipment, where
@@ -18,7 +18,10 @@ const CHECK = `(()=>{const s=__poc.stats, p=__poc.player.pos, m=__poc.map, g=m?.
   return {level:s.level, gold:s.gold, flags:s.flags, quests:Object.keys(s.questLog||{}).sort(), inv:s.inventory.map(i=>i.id+'x'+(i.qty??1)).sort(),
   equip:Object.values(s.equipment||{}).filter(Boolean).map(e=>e.id??e).sort(), map:m?.id, pos:[p.x,p.y,p.z], ground:g};})()`;
 let bad = 0;
-for (const f of readdirSync(dir).filter(n => n.endsWith('.json')).sort()) {
+/* (2026-12-12, the user: only the last version's save matters — a new version must not break it; older saves are not
+   checked any more) the newest fixture only */
+const ver = n => n.replace(/\.json$/, '').split('.').map(Number), cmp = (a, b) => { const x = ver(a), y = ver(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
+for (const f of readdirSync(dir).filter(n => n.endsWith('.json')).sort(cmp).slice(-1)) {
     const store = JSON.parse(readFileSync(join(dir, f), 'utf8'));
     const slot = Object.keys(store).find(k => k.startsWith('amo_save_3d_')), save = JSON.parse(store[slot]);
     const inject = `(()=>{localStorage.clear(); const d=${JSON.stringify(store)}; for (const k in d) localStorage.setItem(k, d[k]); localStorage.setItem('amo3d.slot', ${JSON.stringify(slot.slice(12))}); return 1})()`;
