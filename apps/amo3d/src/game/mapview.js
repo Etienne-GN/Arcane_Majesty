@@ -18,7 +18,9 @@ const REVEAL_M = 34;          // you see far in 3D: reveal this many metres arou
 let PX_PER_M = 2;             // map art resolution (per map: mapInfo.pxPerM — the open world is painted coarse, its places laid on top)
 const MINI_R = 40;            // metres shown around you on the minimap
 const PARCH = [228, 211, 168], INK = '#3a2a18';
-const STATION = { campfire: 'fire', hearth: 'hearth', alchemy: 'flask', workbench: 'anvil', board: 'board', gate: 'stones', cairn: 'cairn' };
+const STATION = { campfire: 'fire', hearth: 'hearth', alchemy: 'flask', workbench: 'saw', board: 'board', gate: 'stones', cairn: 'cairn',
+    forge: 'anvil', small_forge: 'anvil', tanning: 'hide', loom: 'loom', jeweller: 'gem' };   /* (Harvest: the trades' stations) */
+const STATION_NAME = { forge: 'Forge and Anvil', small_forge: 'Small Forge', tanning: 'Tanning Rack', loom: 'Loom', jeweller: "Jeweller's Bench", workbench: 'Workbench', alchemy: 'Cauldron', hearth: 'Hearth', campfire: 'Campfire' };
 
 // Small drawn icons, centred on 0,0, about 2·s across.
 function icon(g, kind, x, y, s, col = INK) {
@@ -35,6 +37,10 @@ function icon(g, kind, x, y, s, col = INK) {
         case 'hearth': g.beginPath(); g.arc(0, 0.1 * s, 0.75 * s, 0, Math.PI); g.lineTo(-0.75 * s, 0.1 * s); g.fill(); P([[-0.3, -0.2], [-0.2, -0.9]]); P([[0.25, -0.2], [0.35, -0.9]]); break;
         case 'flask': P([[-0.2, -1], [0.2, -1], [0.2, -0.3], [0.7, 0.8], [-0.7, 0.8], [-0.2, -0.3], [-0.2, -1]]); break;
         case 'anvil': P([[-0.9, -0.3], [0.9, -0.3], [0.5, 0.1], [0.3, 0.1], [0.4, 0.8], [-0.4, 0.8], [-0.3, 0.1], [-0.6, 0.1]], true); break;
+        case 'saw': P([[-0.9, -0.2], [0.7, -0.2], [0.9, 0.3], [-0.9, 0.3], [-0.9, -0.2]], true); P([[-0.6, 0.3], [-0.6, 0.9]]); P([[0.6, 0.3], [0.6, 0.9]]); break;
+        case 'hide': P([[-0.6, -0.9], [0, -0.7], [0.6, -0.9], [0.8, 0], [0.5, 0.9], [0, 0.7], [-0.5, 0.9], [-0.8, 0], [-0.6, -0.9]], true); break;
+        case 'loom': g.strokeRect(-0.75 * s, -0.9 * s, 1.5 * s, 1.8 * s); for (const dx of [-0.35, 0, 0.35]) P([[dx, -0.9], [dx, 0.9]]); break;
+        case 'gem': P([[-0.7, -0.3], [-0.35, -0.8], [0.35, -0.8], [0.7, -0.3], [0, 0.9], [-0.7, -0.3]], true); break;
         case 'board': g.strokeRect(-0.8 * s, -0.8 * s, 1.6 * s, 1.2 * s); P([[-0.4, -0.4], [0.4, -0.4]]); P([[-0.4, 0], [0.2, 0]]); P([[-0.5, 0.4], [-0.5, 1]]); P([[0.5, 0.4], [0.5, 1]]); break;
         case 'cairn': for (const [w, y0] of [[0.8, 0.9], [0.6, 0.35], [0.4, -0.15], [0.22, -0.6]]) { g.beginPath(); g.ellipse(0, y0 * s, w * s, 0.22 * s, 0, 0, Math.PI * 2); g.fill(); } break;
         case 'house': P([[-0.8, 0], [0, -0.85], [0.8, 0], [0.6, 0], [0.6, 0.9], [-0.6, 0.9], [-0.6, 0], [-0.8, 0]], true); break;
@@ -281,7 +287,7 @@ body.title-on #minimap { display: none; }
             if (door) out.push({ x: t.x, z: t.z, name: t.label, icon: 'door', label: !generic, small: true, tier: 2 });   // a way into a building
             else out.push({ x: t.x, z: t.z, name: t.label.startsWith('→') ? t.label : `→ ${t.label.replace(/^(To |The road to )/i, '')}`, icon: 'exit', label: true, tier: 1 });
         }
-        for (const s of mapRef.stations ?? []) if (STATION[s.mode] && s.pos) out.push({ x: s.pos.x, z: s.pos.z, name: s.title ?? s.mode, icon: STATION[s.mode], label: false, tier: 2 });
+        for (const s of mapRef.stations ?? []) if (STATION[s.mode] && s.pos) out.push({ x: s.pos.x, z: s.pos.z, name: s.title ?? STATION_NAME[s.mode] ?? s.mode, icon: STATION[s.mode], label: false, tier: 2 });
         return out;
     }
 
