@@ -574,7 +574,7 @@ function workNode(tool, type, at, hold = 1300, ready = false) {   /* ready: only
     if (model) {
         hero.setWeapons({ type: model }, handOf(stats.equipment.offHand));
         const [pose, dur] = TOOL_MOVE[model]; if (!ready) player.playMove(pose, dur, 'R');
-        if (model !== 'rod' && !ready) setTimeout(() => { skills.vfx.burst(at.clone().setY(at.y + 0.4), /mineral|silver|gems|crystal/.test(type) ? 0xffe0a0 : 0xc8a070, 14, 2.5); skills.vfx.puff(at, 8, undefined, 0.6); sfx[/mineral|silver|gems|crystal/.test(type) ? 'parry' : 'hit']?.(); }, dur * 520);
+        if (model !== 'rod' && !ready) setTimeout(() => { const stone = /mineral|silver|gems|crystal/.test(type); skills.vfx.burst(at.clone().setY(at.y + 0.4), stone ? 0xffe0a0 : 0xc8a070, 14, 2.5); skills.vfx.puff(at, 8, undefined, 0.6); sfx[stone ? 'parry' : 'hit']?.(); }, dur * 520);
         clearTimeout(toolTimer); toolTimer = setTimeout(showWeapons, hold);   /* (fishing: the rod stays out while you wait for a bite) */
     } else player.playMove('vanish', 0.8, 'R');   // kneel and pick
 }

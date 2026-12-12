@@ -61,8 +61,7 @@ for (let pass = 0; pass < 6; pass++) {
             }
             v = Math.min(v, Math.floor(favouredUnit(e, shopPrice.get(e)) * SHOP_CAP));
         }
-        sell[id] = Math.max(v, Math.min(old, v === old ? old : v));
-        if (sell[id] < old) sell[id] = old;   /* never down */
+        sell[id] = Math.max(v, old);   /* never down */
         why[id] = b;
     }
 }

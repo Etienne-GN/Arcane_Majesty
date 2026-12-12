@@ -13,58 +13,68 @@ const { NODE_TYPES, resolveNode, rollHarvest } = G;
 const { ITEMS } = itemRules;
 const REACH = 1.8;
 
+// Node materials, one per colour or kind, shared by every node (the fishing ripples keep their own: they fade apart).
+const NODE_MAT = {}, nm = c => (NODE_MAT[c] ??= flat(c));
+const once = make => { let m; return () => (m ??= make()); };
+const SHINY = {
+    ore: once(() => new THREE.MeshStandardMaterial({ color: 0xc8d4ff, metalness: 0.8, roughness: 0.3, flatShading: true })),
+    silver: once(() => new THREE.MeshStandardMaterial({ color: 0xe8ecf4, metalness: 0.9, roughness: 0.25, flatShading: true })),
+    gems: once(() => new THREE.MeshStandardMaterial({ color: 0xc8303a, emissive: 0x6a0a14, emissiveIntensity: 0.6, flatShading: true })),
+    crystal: once(() => new THREE.MeshStandardMaterial({ color: 0xbfe8ff, emissive: 0x6ac8ff, emissiveIntensity: 0.8, flatShading: true })),
+    web: once(() => new THREE.MeshBasicMaterial({ color: 0xe8e8f0, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })),
+};
 function buildNode(type, rng) {
     const g = new THREE.Group();
     const add = (geo, m, x, y, z, s = 1) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.scale.setScalar(s); o.castShadow = true; g.add(o); return o; };
-    const leaf = flat(0x4f8a3a), leaf2 = flat(0x6aa84a);
+    const leaf = nm(0x4f8a3a), leaf2 = nm(0x6aa84a);
     switch (type) {
         case 'herb':
             for (let i = 0; i < 6; i++) add(new THREE.ConeGeometry(0.06, 0.35, 4), i % 2 ? leaf : leaf2, (rng() - 0.5) * 0.5, 0.15, (rng() - 0.5) * 0.5).rotation.set((rng() - 0.5) * 0.6, 0, (rng() - 0.5) * 0.6);
-            for (let i = 0; i < 4; i++) add(new THREE.OctahedronGeometry(0.05), flat(0xf3f0d0), (rng() - 0.5) * 0.4, 0.34, (rng() - 0.5) * 0.4);
+            for (let i = 0; i < 4; i++) add(new THREE.OctahedronGeometry(0.05), nm(0xf3f0d0), (rng() - 0.5) * 0.4, 0.34, (rng() - 0.5) * 0.4);
             break;
         case 'mushroom':
             for (let i = 0; i < 7; i++) {
                 const a = (i / 7) * Math.PI * 2, x = Math.cos(a) * 0.4, z = Math.sin(a) * 0.4;
-                add(new THREE.CylinderGeometry(0.025, 0.035, 0.14, 5), flat(0xeee0c8), x, 0.07, z);
-                add(new THREE.SphereGeometry(0.08, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2), flat(i % 3 ? 0xb8763a : 0xc03a2a), x, 0.13, z);
+                add(new THREE.CylinderGeometry(0.025, 0.035, 0.14, 5), nm(0xeee0c8), x, 0.07, z);
+                add(new THREE.SphereGeometry(0.08, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2), nm(i % 3 ? 0xb8763a : 0xc03a2a), x, 0.13, z);
             }
             break;
         case 'berry':
-            add(new THREE.IcosahedronGeometry(0.45, 1), flat(0x3f7a34), 0, 0.38, 0);
-            for (let i = 0; i < 12; i++) { const a = rng() * 6.28, b = rng() * 1.2; add(new THREE.SphereGeometry(0.045, 5, 4), flat(0xc0283c), Math.cos(a) * Math.sin(b) * 0.46, 0.38 + Math.cos(b) * 0.4, Math.sin(a) * Math.sin(b) * 0.46); }
+            add(new THREE.IcosahedronGeometry(0.45, 1), nm(0x3f7a34), 0, 0.38, 0);
+            for (let i = 0; i < 12; i++) { const a = rng() * 6.28, b = rng() * 1.2; add(new THREE.SphereGeometry(0.045, 5, 4), nm(0xc0283c), Math.cos(a) * Math.sin(b) * 0.46, 0.38 + Math.cos(b) * 0.4, Math.sin(a) * Math.sin(b) * 0.46); }
             break;
         case 'wood':
-            for (let i = 0; i < 4; i++) { const l = add(new THREE.CylinderGeometry(0.1, 0.12, 1.1, 6), flat(0x6e4a2c), (i % 2) * 0.12 - 0.06, 0.12 + Math.floor(i / 2) * 0.2, (i - 1.5) * 0.12); l.rotation.z = Math.PI / 2; }
+            for (let i = 0; i < 4; i++) { const l = add(new THREE.CylinderGeometry(0.1, 0.12, 1.1, 6), nm(0x6e4a2c), (i % 2) * 0.12 - 0.06, 0.12 + Math.floor(i / 2) * 0.2, (i - 1.5) * 0.12); l.rotation.z = Math.PI / 2; }
             break;
         case 'mineral':
-            add(new THREE.DodecahedronGeometry(0.55, 0), flat(0x77736c), 0, 0.3, 0).scale.set(1.2, 0.8, 1);
-            for (let i = 0; i < 6; i++) add(new THREE.OctahedronGeometry(0.07), new THREE.MeshStandardMaterial({ color: 0xc8d4ff, metalness: 0.8, roughness: 0.3, flatShading: true }), (rng() - 0.5) * 0.9, 0.3 + rng() * 0.3, (rng() - 0.5) * 0.7);
+            add(new THREE.DodecahedronGeometry(0.55, 0), nm(0x77736c), 0, 0.3, 0).scale.set(1.2, 0.8, 1);
+            for (let i = 0; i < 6; i++) add(new THREE.OctahedronGeometry(0.07), SHINY.ore(), (rng() - 0.5) * 0.9, 0.3 + rng() * 0.3, (rng() - 0.5) * 0.7);
             break;
         case 'silver': case 'gems': {   /* (Harvest) a dark rock shot with silver threads, or with red crystals */
-            add(new THREE.DodecahedronGeometry(0.55, 0), flat(type === 'silver' ? 0x4a4a52 : 0x6a5a56), 0, 0.3, 0).scale.set(1.2, 0.85, 1);
-            const m = type === 'silver' ? new THREE.MeshStandardMaterial({ color: 0xe8ecf4, metalness: 0.9, roughness: 0.25, flatShading: true }) : new THREE.MeshStandardMaterial({ color: 0xc8303a, emissive: 0x6a0a14, emissiveIntensity: 0.6, flatShading: true });
+            add(new THREE.DodecahedronGeometry(0.55, 0), nm(type === 'silver' ? 0x4a4a52 : 0x6a5a56), 0, 0.3, 0).scale.set(1.2, 0.85, 1);
+            const m = SHINY[type]();
             for (let i = 0; i < (type === 'silver' ? 8 : 5); i++) { const c = add(type === 'silver' ? new THREE.BoxGeometry(0.22, 0.03, 0.04) : new THREE.OctahedronGeometry(0.08), m, (rng() - 0.5) * 0.9, 0.25 + rng() * 0.4, (rng() - 0.5) * 0.7); c.rotation.set(rng() * 3, rng() * 3, rng() * 3); if (type === 'gems') c.scale.y = 1.8; }
             break;
         }
         case 'web': {   /* (Harvest) two dead stakes and a web strung between */
-            for (const x of [-0.6, 0.6]) add(new THREE.CylinderGeometry(0.04, 0.06, 1.6, 5), flat(0x4a3a2a), x, 0.8, 0).rotation.z = x * 0.15;
-            const w = new THREE.Mesh(new THREE.CircleGeometry(0.55, 8, 0, Math.PI * 2), new THREE.MeshBasicMaterial({ color: 0xe8e8f0, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })); w.position.set(0, 1.0, 0); g.add(w);
-            for (let i = 0; i < 4; i++) { const t = add(new THREE.BoxGeometry(1.1, 0.008, 0.008), flat(0xf0f0f8), 0, 1.0, 0.01); t.rotation.z = i * Math.PI / 4; t.castShadow = false; }
+            for (const x of [-0.6, 0.6]) add(new THREE.CylinderGeometry(0.04, 0.06, 1.6, 5), nm(0x4a3a2a), x, 0.8, 0).rotation.z = x * 0.15;
+            const w = new THREE.Mesh(new THREE.CircleGeometry(0.55, 8, 0, Math.PI * 2), SHINY.web()); w.position.set(0, 1.0, 0); g.add(w);
+            for (let i = 0; i < 4; i++) { const t = add(new THREE.BoxGeometry(1.1, 0.008, 0.008), nm(0xf0f0f8), 0, 1.0, 0.01); t.rotation.z = i * Math.PI / 4; t.castShadow = false; }
             break;
         }
         case 'shallows':
             add(new THREE.CircleGeometry(0.8, 14).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x9fd6e8, transparent: true, opacity: 0.3 }), 0, 0.02, 0);
-            for (let i = 0; i < 6; i++) add(new THREE.SphereGeometry(0.06, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2), flat(0x2a2a3a), (rng() - 0.5) * 1.0, 0.0, (rng() - 0.5) * 1.0).scale.set(1.4, 0.6, 1);
+            for (let i = 0; i < 6; i++) add(new THREE.SphereGeometry(0.06, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2), nm(0x2a2a3a), (rng() - 0.5) * 1.0, 0.0, (rng() - 0.5) * 1.0).scale.set(1.4, 0.6, 1);
             break;
         case 'crystal':
-            add(new THREE.DodecahedronGeometry(0.4, 0), flat(0x8a8e96), 0, 0.2, 0);
-            for (let i = 0; i < 5; i++) { const c = add(new THREE.OctahedronGeometry(0.12), new THREE.MeshStandardMaterial({ color: 0xbfe8ff, emissive: 0x6ac8ff, emissiveIntensity: 0.8, flatShading: true }), (rng() - 0.5) * 0.5, 0.45 + rng() * 0.2, (rng() - 0.5) * 0.5); c.scale.y = 2.2; c.rotation.z = (rng() - 0.5) * 0.6; }
+            add(new THREE.DodecahedronGeometry(0.4, 0), nm(0x8a8e96), 0, 0.2, 0);
+            for (let i = 0; i < 5; i++) { const c = add(new THREE.OctahedronGeometry(0.12), SHINY.crystal(), (rng() - 0.5) * 0.5, 0.45 + rng() * 0.2, (rng() - 0.5) * 0.5); c.scale.y = 2.2; c.rotation.z = (rng() - 0.5) * 0.6; }
             break;
         case 'fishing':   // rings spreading on the water where fish rise (animated below)
             for (let i = 0; i < 3; i++) { const r = add(new THREE.RingGeometry(0.3, 0.36, 18).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xd8f0ff, transparent: true, opacity: 0.5, depthWrite: false }), 0, 0.03, 0); r.userData.ripple = i / 3; r.castShadow = false; }
             break;
         case 'reeds':
-            for (let i = 0; i < 14; i++) { const r = add(new THREE.ConeGeometry(0.025, 1.2 + rng() * 0.5, 3), flat(0x9aab5c), (rng() - 0.5) * 0.7, 0.6, (rng() - 0.5) * 0.7); r.rotation.set((rng() - 0.5) * 0.3, 0, (rng() - 0.5) * 0.3); }
+            for (let i = 0; i < 14; i++) { const r = add(new THREE.ConeGeometry(0.025, 1.2 + rng() * 0.5, 3), nm(0x9aab5c), (rng() - 0.5) * 0.7, 0.6, (rng() - 0.5) * 0.7); r.rotation.set((rng() - 0.5) * 0.3, 0, (rng() - 0.5) * 0.3); }
             break;
     }
     return g;
@@ -81,8 +91,10 @@ export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd
     const BITE_MS = 900, WAIT_MIN = 2500, WAIT_MAX = 7000;
     let fish = null;   /* { n, phase: 'wait' | 'bite', biteAt, biteEnd, at, bob, line } */
     const lineMat = new THREE.LineBasicMaterial({ color: 0xece6d6, transparent: true, opacity: 0.75 });
+    let bobModel = null, lineModel = null;   /* built once, put out and taken in each cast */
     function makeBob() {
-        const g = new THREE.Group();
+        if (bobModel) return bobModel;
+        const g = bobModel = new THREE.Group();
         const lo = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), flat(0xd8362a));
         const hi = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), flat(0xf4f0e4));
         const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.12, 4), flat(0x2a2014)); stem.position.y = 0.1;
@@ -90,7 +102,7 @@ export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd
     }
     function castLine(n, now, player) {
         const bob = makeBob(); bob.position.copy(n.pos); scene.add(bob);
-        const line = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(6), 3)), lineMat);
+        const line = lineModel ??= new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(6), 3)), lineMat);
         line.frustumCulled = false; scene.add(line);
         fish = { n, phase: 'wait', biteAt: now + WAIT_MIN + rng() * (WAIT_MAX - WAIT_MIN), at: player ? { x: player.pos.x, z: player.pos.z } : null, bob, line };
         onWork?.('fishing_rod', 'fishing', n.pos, WAIT_MAX + BITE_MS + 4000);   /* the rod stays out while you wait */
@@ -98,8 +110,8 @@ export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd
     }
     function endFishing(msg) {
         if (!fish) return;
-        fish.bob.parent?.remove(fish.bob); fish.bob.traverse(o => o.geometry?.dispose());
-        fish.line.parent?.remove(fish.line); fish.line.geometry.dispose();
+        fish.bob.parent?.remove(fish.bob);
+        fish.line.parent?.remove(fish.line);
         fish = null; onWorkEnd?.();
         if (msg) hud.message(msg);
     }
