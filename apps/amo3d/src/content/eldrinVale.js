@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { flat, faceShade, fbm, smoothstep, Particles, radialTexture, NO_DECOR, DECOR } from '../engine/lib.js';
+import { buildCraftStation } from './craftStations.js';
 
 const T = { x: -60, z: -44 };
 const F = new THREE.Vector2(T.x, T.z).normalize();          // forward (away from spawn)
@@ -328,11 +329,13 @@ export function buildEldrin({ scene, heightAt, addCollider, rng, keepClear = () 
     const cauldron = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6, 0, Math.PI * 2, Math.PI * 0.35), M.iron);
     cauldron.position.set(1.6, 0.45, -1.0);
     pav.add(cauldron);
+    { const f = buildCraftStation('forge'); f.scale.setScalar(0.75); f.position.set(-PW / 2 - 1.3, 0, -0.6); f.rotation.y = Math.PI; pav.add(f); }   /* the small forge (0.63 S5), its working side toward the meadow */
     place(pav, PAVILION.u, PAVILION.v, TY, 0.15);
     pav.updateMatrixWorld(true);
     const stations = [   // the pavilion's workbench and its cauldron are crafting stations
         { mode: 'workbench', pos: pav.localToWorld(new THREE.Vector3(0, 0, -0.3)) },
         { mode: 'alchemy', pos: pav.localToWorld(new THREE.Vector3(1.6, 0, -1.0)) },
+        { mode: 'small_forge', pos: pav.localToWorld(new THREE.Vector3(-PW / 2 - 1.3, 0, -1.6)) },   /* (0.63 S5: beside the pavilion) */
     ];
     for (const [du, dv] of [[-2.1, -1.6], [2.1, -1.6], [-2.1, 1.6], [2.1, 1.6], [0, 1.2], [0, -0.3]]) addCollider({ ...W(PAVILION.u - du, PAVILION.v + dv), r: du === 0 ? 1.1 : 0.2, kind: 'wall' }, 3);
 

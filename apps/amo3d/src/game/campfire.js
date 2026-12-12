@@ -16,15 +16,23 @@ const MODES = {
     campfire:  { title: 'Campfire', verb: 'Cook', kind: 'cooking', rest: true, list: s => St.availableRecipes(COOKING_RECIPES, 'cooking', { station: null }, s.knownRecipes ?? [], locked) },
     hearth:    { title: 'The Hearth', verb: 'Cook', kind: 'cooking', list: s => St.availableRecipes(COOKING_RECIPES, 'cooking', { station: 'hearth', rank: 3 }, s.knownRecipes ?? [], locked) },   /* (every rank shown: the trade level locks them, 0.63) */
     alchemy:   { title: 'Alchemy', verb: 'Brew', kind: 'alchemy', list: s => St.availableRecipes(POTION_RECIPES, 'alchemy', { station: 'alchemy', rank: 3 }, s.knownRecipes ?? [], locked) },
-    workbench: { title: 'Workbench', verb: 'Craft', kind: null, list: () => craftingRecipes.CRAFTING_RECIPES },
+    /* the trades' stations (0.63 S5): each makes its trade's recipes; the workbench (woodworking) also does the first
+       steps of leather and cloth (tier 1), so the homestead can start everything; the small forge (homestead) tier 1 */
+    workbench: { title: 'Workbench', verb: 'Craft', kind: null, trades: ['woodworking', 'leatherworking', 'tailoring'], list: () => byTrade(['woodworking']).concat(byTrade(['leatherworking', 'tailoring'], 1)) },
+    forge:     { title: 'Forge and Anvil', verb: 'Forge', kind: null, trades: ['smithing'], list: () => byTrade(['smithing']) },
+    small_forge: { title: 'Small Forge', verb: 'Forge', kind: null, trades: ['smithing'], list: () => byTrade(['smithing'], 1) },
+    tanning:   { title: 'Tanning Rack', verb: 'Make', kind: null, trades: ['leatherworking'], list: () => byTrade(['leatherworking']) },
+    loom:      { title: 'The Loom', verb: 'Make', kind: null, trades: ['tailoring'], list: () => byTrade(['tailoring']) },
+    jeweller:  { title: "Jeweller's Bench", verb: 'Make', kind: null, trades: ['jewelcrafting'], list: () => byTrade(['jewelcrafting']) },
 };
+function byTrade(trades, maxTier = 9) { return craftingRecipes.CRAFTING_RECIPES.filter(r => trades.includes(TR.recipeTrade(r)) && (r.tier ?? 1) <= maxTier); }
 export const STATION_PROMPT = {
     portal: 'G — Step through the Obsidian Gate',
     mount: 'G — Ride your horse',
     boat: 'G — Board the boat',
     campfire: 'G — Cook or rest at the campfire', hearth: 'G — Cook at the hearth',
     bed: 'G — Sleep until morning', lever: 'G — Pull the lever', rune: 'G — Touch the rune stone', brazier: 'G — Light the brazier',
-    alchemy: 'G — Brew at the cauldron', workbench: 'G — Craft at the workbench', chest: 'G — Open the chest', gate: 'G — Touch the monolith', sign: 'G — Read', cairn: 'G — Touch the cairn', shrine: 'G — Pray at the shrine', board: 'G — Read the bounty board', desk: 'G — Sit and write up the codex',
+    alchemy: 'G — Brew at the cauldron', workbench: 'G — Craft at the workbench', forge: 'G — Work at the forge', small_forge: 'G — Work at the small forge', tanning: 'G — Work at the tanning rack', loom: 'G — Weave at the loom', jeweller: "G — Work at the jeweller's bench", chest: 'G — Open the chest', gate: 'G — Touch the monolith', sign: 'G — Read', cairn: 'G — Touch the cairn', shrine: 'G — Pray at the shrine', board: 'G — Read the bounty board', desk: 'G — Sit and write up the codex',
 };
 const CSS = `
 #camp { position: fixed; inset: 0; z-index: 8; display: none; place-items: center; background: #05060acc;
@@ -131,7 +139,7 @@ export function createCampfire({ stats, hud, onRest, onCraft, codexPending = () 
         close.onclick = () => toggle();
         top.append(close);
         const lvText = t => { const p = TR.progressOf(stats.trades?.[t] ?? 0); return `${TR.TRADES[t].label} ${p.level}${p.need ? ` · ${p.need - p.into} to the next` : ''}`; };
-        const meta = M.kind ? lvText(M.kind) : 'Gear, tools, arrows and quivers — each by its trade';
+        const meta = M.kind ? lvText(M.kind) : (M.trades ?? []).map(lvText).join(' · ');
         panel.append(top, el('h2', null, M.title), el('div', 'meta', meta));
         const list = M.list(stats);
         const sorted = [...list].sort((a, b) => Number(canCook(b)) - Number(canCook(a)));

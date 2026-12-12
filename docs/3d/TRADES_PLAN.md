@@ -66,6 +66,12 @@ Eldrin's homestead — the pavilion's workbench, a small forge, the cauldron, th
   linen, silk ÷2 → cloth, hides → leather, pelts → fur; arrows and bolts keep raw ore); trades_prices --apply: 33 sell
   prices up; audit: 129 of 155 recipes earn, no loops, no unknown icons.
 - **S5 — stations**: Thaloria and the homestead; each station makes its trade's recipes.
+  **Done 2026-12-11**: `content/craftStations.js` (code-built forge, anvil, tanning rack, loom, jeweller's bench,
+  workbench); campfire.js modes forge (smithing, 28 recipes), small_forge (smithing tier 1, 6), tanning
+  (leatherworking, 11), loom (tailoring, 14), jeweller (jewelcrafting, 8), workbench (woodworking + tier-1 leather and
+  cloth, 29); the header shows each trade's level. Thaloria: a crafters' row in the open band south of the market hall
+  (tanning rack, forge + anvil, loom, jeweller's bench) and a workbench north of it, beside the hearth and cauldron
+  already there. Homestead: a small forge beside the pavilion (its workbench and cauldron stay; the tower's hearth).
 - **S6 — cooking and alchemy** moments and quality.
 - **S7 — the making moments** for smithing, leatherworking, tailoring, jewelcrafting, woodworking.
 - **S8 — balance and play**: the audit, the loop on a phone, release notes.

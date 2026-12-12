@@ -18,6 +18,7 @@ import { INTERIOR_IDS } from './thaloria.js';
 import { thaloriaLand, thaloriaColor, CITY as GC } from './world/thaloriaGorge.js';
 import DOORS from '../../../../packages/rules/src/data/maps/interiors/doors.json';
 import { thaloriaMap, bounties as BOUNTIES } from '@rules';
+import { buildCraftStation } from './craftStations.js';
 
 const CROWN = PLAN.crown, KNOLL = [-100, 62];
 const sm = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -452,6 +453,14 @@ export function createThaloriaCity({ quality }) {
       const bb = (thaloriaMap.default.spawns.bountyBoards ?? [])[0];
       stations.push({ mode: 'board', key: BOUNTIES.boardIdFor('thaloria'), region: bb?.region ?? 'thaloria', place: 'Thaloria', pos: new THREE.Vector3(x + (mk.x - x) * 0.06, heightAt(x, z), z + (mk.z - z) * 0.06) }); }
     for (const [type, dx, dz] of [['hearth', -12, 12], ['alchemy', -15, 6]]) stations.push({ mode: type, pos: new THREE.Vector3(mk.x + dx, heightAt(mk.x + dx, mk.z + dz), mk.z + dz) });
+    // the crafters' row (0.63 S5, Trades): in the open band south of the market hall (it spans ±13 m east–west, ±6 m
+    // north–south) the tanning rack, the forge and anvil, the loom, the jeweller's bench; a workbench north; each faces the hall
+    for (const [kind, mode, dx, dz, r] of [['forge', 'forge', -8, -10.5, 1.0], ['anvil', 'forge', -5.3, -11.6, 0.6], ['tanning', 'tanning', -13.5, -9.5, 1.0], ['loom', 'loom', -1, -12.5, 0.9], ['jeweller', 'jeweller', 3.6, -12.5, 0.8], ['workbench', 'workbench', 5, 11, 1.0]]) {
+        const x = mk.x + dx, z = mk.z + dz, y = heightAt(x, z), m = buildCraftStation(kind), ry = Math.atan2(-dx, -dz);
+        m.position.set(x, y, z); m.rotation.y = ry; scene.add(m);
+        colliders.push({ x, z, r, kind: 'wall', y0: y - 1, y1: y + 2.2 });
+        if (kind !== 'anvil') stations.push({ mode, pos: new THREE.Vector3(x + Math.sin(ry) * 1.1, y, z + Math.cos(ry) * 1.1) });
+    }
     stations.push({ mode: 'sign', text: 'THE LOOKOUT. From the bridge the Citadel stands as it does on the old painting: across the gorge, the river white beneath it, the peaks behind. Painters come at sunset. Scholars come to argue about which window is the Archive.', pos: new THREE.Vector3(BRIDGE.x + 1.6, BRIDGE.h, BRIDGE.z0 - 6) });
 
     // ---------- the townsfolk: their old schedules, their spots moved into the new city ----------
