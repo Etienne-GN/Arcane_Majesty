@@ -19,7 +19,6 @@ const glyphKey = d => d.slot === 'weapon' || d.slot === 'offHand' || d.ammo || d
 const { ITEMS } = I;
 const name = id => ITEMS[id]?.name ?? `?${id}`;
 const sell = id => ITEMS[id]?.sellPrice ?? 0;
-const cur = id => E.itemCurrency(id);
 const ing = r => r.ingredients ?? [r.input ?? []].flat().map(id => ({ id, qty: 1 }));
 
 /* every recipe, one list */
@@ -60,7 +59,7 @@ const fine = out.recipes.filter(r => !r.flag).length;
 console.log(`  (${fine} of ${out.recipes.length} recipes within 1×–4× their ingredients' worth)`);
 
 console.log('\n== Gathered, but nothing uses it (only to sell) ==');
-for (const [id, pools] of gathered) if (!usedIn.has(id)) { out.deadGathered.push(id); console.log(`  ${name(id).padEnd(24)} sells ${sell(id)} ${cur(id)}  from ${pools.join(', ')}`); }
+for (const [id, pools] of gathered) if (!usedIn.has(id)) { out.deadGathered.push(id); console.log(`  ${name(id).padEnd(24)} sells ${sell(id)} gold  from ${pools.join(', ')}`); }
 
 console.log('\n== Made, but worth nothing and no use (no onUse, no slot, no recipe) ==');
 for (const [id] of made) { const d = ITEMS[id]; if (d && !d.onUse && !d.slot && !d.ammo && !usedIn.has(id) && !d.effect && !d.heal && !d.buff) { out.deadMade.push(id); console.log(`  ${name(id)}`); } }
@@ -68,7 +67,7 @@ for (const [id] of made) { const d = ITEMS[id]; if (d && !d.onUse && !d.slot && 
 console.log('\n== Shops: bought for less than it sells for (an endless loop) ==');
 for (const [id, list] of sold) for (const s of list) { const unit = s.price / s.qty, biased = E.shopPrice(s, s.currency === 'gold' ? 'rural' : 'outskirt') / s.qty;
     const pay = TS.sellValue(id, sell(id), s.shop);   /* (a specialist pays more for its own trade's work) */
-    if (biased <= pay && pay > 0) { out.arbitrage.push({ id, ...s, sell: pay }); console.log(`  ${name(id).padEnd(24)} ${s.shop}: ${unit}${biased !== unit ? ` (${biased} favoured)` : ''} ${s.currency}, sells ${pay} ${cur(id)}`); } }
+    if (biased <= pay && pay > 0) { out.arbitrage.push({ id, ...s, sell: pay }); console.log(`  ${name(id).padEnd(24)} ${s.shop}: ${unit}${biased !== unit ? ` (${biased} favoured)` : ''} ${s.currency}, sells ${pay} gold`); } }
 
 console.log('\n== Items drawn with the unknown icon ==');
 for (const [id, d] of Object.entries(ITEMS)) if (glyphKey(d) === 'unknown') out.unknownIcons.push(id);

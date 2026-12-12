@@ -16,7 +16,6 @@ export function isArcane(itemId) {
     if (def.slot === 'weapon' && ARCANE_WEAPONS.has(def.weaponType)) return true;
     return !!(def.enchant || ARCANE_RARITY.has(def.rarity));
 }
-export const itemCurrency = () => 'gold';   /* (kept for callers: everything is paid in gold) */
 
 // 20% off when the map favours the kind of goods (rural → mundane, outskirt → arcane).
 export function shopPrice(entry, bias) {

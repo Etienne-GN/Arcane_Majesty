@@ -252,8 +252,8 @@ export function createShop({ stats, hud, save }) {
             if (!def?.sellPrice || seen.has(it.id)) continue;
             seen.add(it.id);
             const have = owned(it.id), inB = basket.sell.get(it.id) ?? 0, k = `s|${it.id}`;
-            g2.append(tile(def, { key: k, priceText: price(pays(it.id), E.itemCurrency(it.id)), count: have, inBasket: inB, poor: inB >= have,
-                info: { def, key: k, text: `They pay ${price(pays(it.id), E.itemCurrency(it.id))} each${specialty(it.id) ? ' — their trade: a better price' : ''}` },
+            g2.append(tile(def, { key: k, priceText: price(pays(it.id)), count: have, inBasket: inB, poor: inB >= have,
+                info: { def, key: k, text: `They pay ${price(pays(it.id))} each${specialty(it.id) ? ' — their trade: a better price' : ''}` },
                 onTap: () => { if (inB < have) basket.sell.set(it.id, inB + 1); done = ''; render(); } }));
         }
         bag.append(g2);
@@ -285,23 +285,21 @@ export function createShop({ stats, hud, save }) {
         }
         if (basket.sell.size) {
             L.append(el('h4', null, 'Selling'));
-            for (const [id, n] of basket.sell) L.append(line(ITEMS[id].name, n, `+ ${price(pays(id) * n, E.itemCurrency(id))}`,
+            for (const [id, n] of basket.sell) L.append(line(ITEMS[id].name, n, `+ ${price(pays(id) * n)}`,
                 () => (n > 1 ? basket.sell.set(id, n - 1) : basket.sell.delete(id)), () => basket.sell.set(id, Math.min(owned(id), n + 1))));
         }
         const T = totals();
         if (T.empty && !done) L.append(el('div', 'none', 'The basket is empty.'));
         if (!T.empty) {
             const tot = el('div', 'tot');
-            for (const c of ['gold']) {
-                if (!T.cost[c] && !T.gain[c]) continue;
-                const net = T.gain[c] - T.cost[c], r = el('div', 'r');
-                r.append(el('span', null, `${c[0].toUpperCase() + c.slice(1)}${T.cost[c] ? ` −${T.cost[c]}` : ''}${T.gain[c] ? ` +${T.gain[c]}` : ''}`), el('span', null, `${net >= 0 ? '+' : '−'}${Math.abs(net)} ${CUR[c].mark}`));
-                const a = el('div', 'r after'); a.append(el('span', null, `Then you have`), el('span', null, `${T.after[c]} ${c}`));
+            if (T.cost.gold || T.gain.gold) {
+                const net = T.gain.gold - T.cost.gold, r = el('div', 'r');
+                r.append(el('span', null, `Gold${T.cost.gold ? ` −${T.cost.gold}` : ''}${T.gain.gold ? ` +${T.gain.gold}` : ''}`), el('span', null, `${net >= 0 ? '+' : '−'}${Math.abs(net)} ${CUR.gold.mark}`));
+                const a = el('div', 'r after'); a.append(el('span', null, `Then you have`), el('span', null, `${T.after.gold} gold`));
                 tot.append(r, a);
             }
             L.append(tot);
-            const poorIn = T.after.gold < 0 ? ['gold'] : [];
-            if (poorIn.length) L.append(el('div', 'warn', `Not enough ${poorIn.join(' or ')} — sell something, or take something out.`));
+            if (T.after.gold < 0) L.append(el('div', 'warn', `Not enough gold — sell something, or take something out.`));
             else if (T.need > T.room) L.append(el('div', 'warn', `Room for ${Math.max(0, T.room)} more in the satchel — some may not fit.`));
         }
         if (done) L.append(el('div', 'done', done));

@@ -38,14 +38,14 @@ export function setRespawnPoint(stats, mapId, x, y, label = null, layout = 1) {
 // Lose 10% of gold (rounded down; it was glint before the merge, 0.63); come back at half HP and full MP.
 export function applyDeathPenalty(stats) {
     const gold = Math.max(0, stats.gold ?? 0);
-    const glintLost = Math.floor(gold * 0.10);   /* (the name kept for callers) */
-    stats.gold = gold - glintLost;
+    const goldLost = Math.floor(gold * 0.10);
+    stats.gold = gold - goldLost;
     stats.health = Math.max(1, Math.ceil(stats.maxHealth * 0.5));
     stats.mana = stats.maxMana;
     stats.manaExhausted = false;
     stats.manaCollapsed = false;
     stats._exhaustionTimer = 0;
-    return { glintLost };
+    return { goldLost };
 }
 
 // Settle a death the moment it happens, whichever Game Over button follows:
@@ -53,11 +53,11 @@ export function applyDeathPenalty(stats) {
 // so neither "Return to Menu" nor closing the tab dodges it. Online keeps the
 // old behaviour (no penalty, the default map).
 export function resolveDeath(stats, deathMapId, mapExists = () => true, { online = false, layoutOf = () => 1 } = {}) {
-    if (online) return { glintLost: 0, target: { mapId: undefined, spawnX: undefined, spawnY: undefined, label: null } };
-    const { glintLost } = applyDeathPenalty(stats);
+    if (online) return { goldLost: 0, target: { mapId: undefined, spawnX: undefined, spawnY: undefined, label: null } };
+    const { goldLost } = applyDeathPenalty(stats);
     const target = respawnTarget(stats, deathMapId, mapExists, layoutOf);
     stats.location = stampLayout({ mapId: target.mapId, x: target.spawnX, y: target.spawnY }, layoutOf(target.mapId));
-    return { glintLost, target };
+    return { goldLost, target };
 }
 
 // A slain map creature only comes back when the player is out of the way.

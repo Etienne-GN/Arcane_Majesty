@@ -96,7 +96,7 @@ class QuestManager {
     _giveReward(quest) {
         const r = quest.reward;
         if (!r) return;
-        if (r.gold || r.glint) playerStats.gold += (r.gold ?? 0) + (r.glint ?? 0);   /* (glint merged into gold, 0.63) */
+        if (r.gold) playerStats.gold += r.gold;
         if (r.xp)    playerStats.gainXp(r.xp);
         r.items?.forEach(id => playerStats.addItem(id));
         if (r.recipe) playerStats.learnRecipe(r.recipe);
