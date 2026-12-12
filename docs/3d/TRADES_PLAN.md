@@ -79,6 +79,11 @@ Eldrin's homestead — the pavilion's workbench, a small forge, the cauldron, th
   more, 1.5× xp ("done to a turn", "a clear brew"); good: as before; before the mark: undercooked / a thin brew (made,
   half the xp); after it or no tap: charred / a murky brew (lost, 0.3× xp). onDone gives each strike's side.
 - **S7 — the making moments** for smithing, leatherworking, tailoring, jewelcrafting, woodworking.
+  **Done 2026-12-11**: campfire.js `work()` — gear: three strikes (smithing "strike while it glows", leather and cloth
+  "stitch on the mark", woodworking "cut to the line"), two for the jeweller ("set the stone true"); a worked material
+  one ("pour as it runs clear", "scrape it clean", "beat the weft"). All perfect: a material gives one more ("a fine
+  batch"), gear gives half its ingredients back ("masterwork, nothing wasted"); mostly missed: "rough work" (made, half
+  the xp); xp × (0.5 + score). Gear is never lost. A sound per strike (the hammer rings at the forge).
 - **S8 — balance and play**: the audit, the loop on a phone, release notes.
 
 ## What the audit found (2026-12-11)

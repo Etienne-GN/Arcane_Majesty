@@ -8,6 +8,7 @@ import { items as itemRules, stations as St, recipeScrolls, craftingRecipes } fr
 import { flat } from '../engine/lib.js';
 import { tradeGain, tradeRules as TR } from './trades.js';
 import { createMoment } from './moment.js';
+import { sfx } from '../engine/sfx.js';
 
 const { ITEMS, COOKING_RECIPES, POTION_RECIPES } = itemRules;
 const locked = recipeScrolls.isLocked;
@@ -121,23 +122,47 @@ export function createCampfire({ stats, hud, onRest, onCraft, codexPending = () 
         const M = MODES[mode];
         for (const n of needs(r)) stats.removeItem(n.id, n.qty);
         const trade = tradeOf(r), lv = TR.tradeLevel(stats, trade), Q = QUALITY[M.kind];
-        if (!Q) { make(r, M, trade, lv, 'good'); return; }
+        if (!Q) { work(r, M, trade, lv); return; }
         root.classList.add('busy');
         moment.start({ title: `${r.label} — ${Q.title}`, raf: true, zone: 0.22 * TR.windowScale(lv), speed: 0.9,
             onDone: ([g], [side]) => { root.classList.remove('busy'); make(r, M, trade, lv, g === 'miss' ? side : g, Q); } });
     }
-    function make(r, M, trade, lv, q, Q = null) {
+    // The making moments (0.63 S7): a few strikes on the bar — hammer blows at the forge, stitches at the rack and the loom,
+    // settings at the jeweller's bench, cuts at the workbench; a material (smelting, tanning, weaving) takes one.
+    // All perfect: a worked material gives one more; a piece of gear wastes nothing (half the ingredients back).
+    // Mostly missed: rough work (made, half the xp). Gear is never lost.
+    const WORK = {
+        smithing: [3, 'strike while it glows'], leatherworking: [3, 'stitch on the mark'], tailoring: [3, 'stitch on the mark'],
+        jewelcrafting: [2, 'set the stone true'], woodworking: [3, 'cut to the line'],
+    };
+    const MATERIAL_VERB = { smithing: 'pour as it runs clear', leatherworking: 'scrape it clean', tailoring: 'beat the weft' };
+    function work(r, M, trade, lv) {
+        const mat = r.category === 'material', [n, verb] = mat ? [1, MATERIAL_VERB[trade] ?? 'on the mark'] : (WORK[trade] ?? [2, 'on the mark']);
+        root.classList.add('busy');
+        moment.start({ title: `${r.label} — ${verb}`, raf: true, strikes: n, zone: 0.2 * TR.windowScale(lv), speed: 1.0,
+            onStrike: () => (trade === 'smithing' ? sfx.parry : trade === 'woodworking' ? sfx.hit : sfx.hop)?.(),
+            onDone: grades => {
+                root.classList.remove('busy');
+                const score = grades.reduce((a, g) => a + ({ perfect: 1, good: 0.5, miss: 0 })[g], 0) / grades.length;
+                const flawless = grades.every(g => g === 'perfect'), rough = score < 0.34;
+                if (flawless && !mat) for (const it of needs(r)) { const back = Math.floor(it.qty / 2); if (back) stats.addItem(it.id, back); }
+                make(r, M, trade, lv, flawless ? 'perfect' : 'good', null, {
+                    extra: flawless && mat ? 1 : 0, xp: 0.5 + score,
+                    note: flawless ? (mat ? ' — a fine batch' : ' — masterwork, nothing wasted') : rough ? ' — rough work' : '' });
+            } });
+    }
+    function make(r, M, trade, lv, q, Q = null, w = null) {
         const lost = q === 'late', bonus = !lost && Math.random() < TR.doubleChance(lv);
-        const qty = lost ? 0 : (r.makes ?? 1) * (bonus ? 2 : 1) + (q === 'perfect' ? 1 : 0);
+        const qty = lost ? 0 : (r.makes ?? 1) * (bonus ? 2 : 1) + (w ? w.extra : q === 'perfect' ? 1 : 0);
         if (qty && !stats.addItem(r.output, qty)) hud.message('Your satchel is full');
         if (M.kind && !lost) {
             stats.craftCounts = { cooking: 0, alchemy: 0, ...(stats.craftCounts ?? {}) };
             stats.craftCounts[M.kind]++;
         }
-        tradeGain(stats, hud, trade, TR.makeXp(tierOf(r)) * ({ perfect: 1.5, good: 1, early: 0.5, late: 0.3 })[q]);
+        tradeGain(stats, hud, trade, TR.makeXp(tierOf(r)) * (w ? w.xp : ({ perfect: 1.5, good: 1, early: 0.5, late: 0.3 })[q]));
         if (!lost) onCraft?.(r.output);
-        const note = Q && q !== 'good' ? ` — ${Q[q]}` : '';
-        hud.message(`${r.label}${note}${bonus ? ' · a double batch' : ''}${qty > 1 && !bonus && q === 'perfect' ? ` (×${qty})` : ''}`);
+        const note = w ? w.note : Q && q !== 'good' ? ` — ${Q[q]}` : '';
+        hud.message(`${r.label}${note}${bonus ? ' · a double batch' : ''}${qty > 1 && !bonus && (w ? w.extra : q === 'perfect') ? ` (×${qty})` : ''}`);
         render();
     }
 
