@@ -7,6 +7,7 @@
 // (update(now)); a station's menu pauses the game, so there it runs on its own (start({ raf: true })).
 // onDone(grades, sides): each strike's grade and side — 'early' (before the mark) or 'late' (after it, or no tap).
 import { sfx } from '../engine/sfx.js';
+import { settings } from '../engine/settings.js';
 
 const CSS = `
 #moment { position: fixed; left: 50%; top: calc(58% + 34px); transform: translateX(-50%); width: min(300px, 70vw); pointer-events: auto;
@@ -62,6 +63,11 @@ function makeMoment() {
     const api = {
         /* start({ title, strikes = 1, zone = 0.18 (a fraction of the bar), speed = 1.15 (sweeps a second), onStrike, onDone }) */
         start({ title = '', strikes = 1, zone = 0.18, speed = 1.15, onStrike = null, onDone = null, raf = false }) {
+            if (settings.moments === false) {   /* (the option is off: every strike is "good", nothing shown) */
+                const g = Array(strikes).fill('good');
+                g.forEach((_, i) => onStrike?.(i, 'good')); onDone?.(g, g.map(() => 'early'));
+                return;
+            }
             if (raf) lastNow = performance.now();
             m = { strikes, zone: Math.min(0.6, zone), speed, grades: [], sides: [], onStrike, onDone, lastNow, raf };
             $t.textContent = title; place(); el.classList.add('on');
