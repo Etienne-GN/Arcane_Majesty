@@ -337,6 +337,7 @@ export function buildEldrin({ scene, heightAt, addCollider, rng, keepClear = () 
         { mode: 'alchemy', pos: pav.localToWorld(new THREE.Vector3(1.6, 0, -1.0)) },
         { mode: 'small_forge', pos: pav.localToWorld(new THREE.Vector3(-PW / 2 - 1.3, 0, -1.6)) },   /* (0.63 S5: beside the pavilion) */
     ];
+    { const c = pav.localToWorld(new THREE.Vector3(-PW / 2 - 1.3, 0, -0.6)); addCollider({ x: c.x, z: c.z, r: 0.75, kind: 'wall' }, 3.2); }   /* (the small forge: solid) */
     for (const [du, dv] of [[-2.1, -1.6], [2.1, -1.6], [-2.1, 1.6], [2.1, 1.6], [0, 1.2], [0, -0.3]]) addCollider({ ...W(PAVILION.u - du, PAVILION.v + dv), r: du === 0 ? 1.1 : 0.2, kind: 'wall' }, 3);
 
     // ===== stone stairs down from the door =====
