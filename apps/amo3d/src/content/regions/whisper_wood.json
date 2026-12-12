@@ -96,12 +96,7 @@
     }
   },
   "rocks": 70,
-  "gather": {
-    "mushroom": 10,
-    "herb": 6,
-    "wood": 6,
-    "berry": 4
-  },
+  "gather": {"mushroom": 10, "herb": 6, "wood": 6, "berry": 4, "web": 5},
   "gates": [
     {
       "id": "wood_monolith",

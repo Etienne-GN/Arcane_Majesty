@@ -40,6 +40,18 @@ function buildNode(type, rng) {
             add(new THREE.DodecahedronGeometry(0.55, 0), flat(0x77736c), 0, 0.3, 0).scale.set(1.2, 0.8, 1);
             for (let i = 0; i < 6; i++) add(new THREE.OctahedronGeometry(0.07), new THREE.MeshStandardMaterial({ color: 0xc8d4ff, metalness: 0.8, roughness: 0.3, flatShading: true }), (rng() - 0.5) * 0.9, 0.3 + rng() * 0.3, (rng() - 0.5) * 0.7);
             break;
+        case 'silver': case 'gems': {   /* (Harvest) a dark rock shot with silver threads, or with red crystals */
+            add(new THREE.DodecahedronGeometry(0.55, 0), flat(type === 'silver' ? 0x4a4a52 : 0x6a5a56), 0, 0.3, 0).scale.set(1.2, 0.85, 1);
+            const m = type === 'silver' ? new THREE.MeshStandardMaterial({ color: 0xe8ecf4, metalness: 0.9, roughness: 0.25, flatShading: true }) : new THREE.MeshStandardMaterial({ color: 0xc8303a, emissive: 0x6a0a14, emissiveIntensity: 0.6, flatShading: true });
+            for (let i = 0; i < (type === 'silver' ? 8 : 5); i++) { const c = add(type === 'silver' ? new THREE.BoxGeometry(0.22, 0.03, 0.04) : new THREE.OctahedronGeometry(0.08), m, (rng() - 0.5) * 0.9, 0.25 + rng() * 0.4, (rng() - 0.5) * 0.7); c.rotation.set(rng() * 3, rng() * 3, rng() * 3); if (type === 'gems') c.scale.y = 1.8; }
+            break;
+        }
+        case 'web': {   /* (Harvest) two dead stakes and a web strung between */
+            for (const x of [-0.6, 0.6]) add(new THREE.CylinderGeometry(0.04, 0.06, 1.6, 5), flat(0x4a3a2a), x, 0.8, 0).rotation.z = x * 0.15;
+            const w = new THREE.Mesh(new THREE.CircleGeometry(0.55, 8, 0, Math.PI * 2), new THREE.MeshBasicMaterial({ color: 0xe8e8f0, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })); w.position.set(0, 1.0, 0); g.add(w);
+            for (let i = 0; i < 4; i++) { const t = add(new THREE.BoxGeometry(1.1, 0.008, 0.008), flat(0xf0f0f8), 0, 1.0, 0.01); t.rotation.z = i * Math.PI / 4; t.castShadow = false; }
+            break;
+        }
         case 'shallows':
             add(new THREE.CircleGeometry(0.8, 14).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x9fd6e8, transparent: true, opacity: 0.3 }), 0, 0.02, 0);
             for (let i = 0; i < 6; i++) add(new THREE.SphereGeometry(0.06, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2), flat(0x2a2a3a), (rng() - 0.5) * 1.0, 0.0, (rng() - 0.5) * 1.0).scale.set(1.4, 0.6, 1);
@@ -101,7 +113,7 @@ export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd
     // The timed moment (0.63 S2): picking — one tap as the glint crosses the mark (careful picking: more, rarer);
     // the pickaxe and the axe — three strikes, each on the mark (perfect strikes crack out a bonus, and the node breaks
     // apart). The mark widens with the trade's level.
-    const STRIKE_TYPES = new Set(['mineral', 'crystal', 'wood', 'chopping']);
+    const STRIKE_TYPES = new Set(['mineral', 'crystal', 'wood', 'chopping', 'silver', 'gems']);
     const moment = createMoment();
     let work = null;   /* { n, tool } while a moment runs */
     function startMoment(n, tool, now) {
@@ -151,7 +163,7 @@ export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd
 
     // Chips flying off a struck node (ore, crystal, wood), falling and fading.
     const chipGeo = new THREE.DodecahedronGeometry(0.07, 0), chipMat = {}, chips = [];
-    const CHIP_COLOR = { mineral: 0x77736c, crystal: 0xbfe8ff, wood: 0x8a5e36, chopping: 0x8a5e36 };
+    const CHIP_COLOR = { mineral: 0x77736c, crystal: 0xbfe8ff, wood: 0x8a5e36, chopping: 0x8a5e36, silver: 0xd8dce4, gems: 0xc8303a };
     function chipsAt(n, k) {
         if (!scene) return;
         const c = CHIP_COLOR[n.def.type] ?? 0x888888, mat = chipMat[c] ??= flat(c);

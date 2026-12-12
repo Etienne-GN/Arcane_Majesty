@@ -203,11 +203,7 @@
     }
   },
   "rocks": 120,
-  "gather": {
-    "mineral": 4,
-    "herb": 3,
-    "wood": 3
-  },
+  "gather": {"mineral": 4, "herb": 3, "wood": 3, "silver": 2},
   "gates": [
     {
       "id": "graywatch_monolith",

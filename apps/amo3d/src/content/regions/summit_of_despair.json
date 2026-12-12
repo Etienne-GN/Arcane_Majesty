@@ -159,12 +159,7 @@
     }
   },
   "rocks": 90,
-  "gather": {
-    "herb": 3,
-    "crystal": 3,
-    "wood": 2,
-    "mineral": 2
-  },
+  "gather": {"herb": 3, "crystal": 3, "wood": 2, "mineral": 2, "gems": 2},
   "gatherYields": {
     "herb": "mountain_herbs"
   },

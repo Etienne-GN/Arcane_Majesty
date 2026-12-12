@@ -298,11 +298,7 @@
     }
   },
   "rocks": 50,
-  "gather": {
-    "mushroom": 6,
-    "herb": 4,
-    "wood": 5
-  },
+  "gather": {"mushroom": 6, "herb": 4, "wood": 5, "web": 3},
   "gates": [
     {
       "id": "duskmeet_monolith",

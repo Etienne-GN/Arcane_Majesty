@@ -57,7 +57,7 @@ export const rankOfLevel = level => (level >= 16 ? 3 : level >= 8 ? 2 : 1);
 
 // Which trade a gathering node feeds (gathering.js NODE_TYPES); null = no trade (the well, milking, the hens).
 export const NODE_TRADE = { herb: 'herbalism', mushroom: 'herbalism', berry: 'herbalism', reeds: 'herbalism', shallows: 'herbalism', garden: 'herbalism',
-    mineral: 'mining', crystal: 'mining', wood: 'woodcutting', chopping: 'woodcutting', fishing: 'fishing', carcass: 'skinning' };
+    mineral: 'mining', crystal: 'mining', wood: 'woodcutting', chopping: 'woodcutting', fishing: 'fishing', carcass: 'skinning', silver: 'mining', gems: 'mining', web: 'herbalism' };
 export const nodeTrade = type => NODE_TRADE[type] ?? null;
 
 // Skinning (0.63 S3): hides and pelts no longer drop as loot — a slain beast's carcass is skinned (one clean cut).

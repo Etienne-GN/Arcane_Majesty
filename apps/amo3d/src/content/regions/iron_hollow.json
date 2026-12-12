@@ -347,11 +347,7 @@
     }
   },
   "rocks": 140,
-  "gather": {
-    "wood": 3,
-    "herb": 2,
-    "mineral": 6
-  },
+  "gather": {"wood": 3, "herb": 2, "mineral": 6, "silver": 3, "gems": 2},
   "gates": [
     {
       "id": "hollow_monolith",

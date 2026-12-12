@@ -2000,7 +2000,7 @@ export const ITEMS = {
     },
     ruby_dust: {
         id: 'ruby_dust', name: 'Ruby Dust',
-        description: 'Red grit from a spider\'s crop — it has been swallowing stones. Alchemists and jewellers buy it.',
+        description: 'Red grit from a gem vein (or a great spider\'s crop — they swallow stones). Alchemists and jewellers buy it.',
         color: 0xc8303a, icon: 'itm_glowing_dust', stackable: true, buyPrice: 0, sellPrice: 14, onUse: () => false,
     },
     bone_dust: {

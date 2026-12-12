@@ -13,6 +13,13 @@
 // on map load).
 
 export const NODE_TYPES = {
+    // (Harvest: steady sources for the silversmith, the jeweller and the weaver)
+    silver:   { label: 'Silver Seam',     texture: 'mineral_node',    tool: 'iron_pickaxe', yields: 'silver_seam',      rolls: 1, regrowMs: 420000, tint: 0xccccdd, prompt: '#aab0c0',
+                text: 'Bright threads of silver in dark rock. An Iron Pickaxe could break it open.' },
+    gems:     { label: 'Gem Vein',        texture: 'mineral_node',    tool: 'iron_pickaxe', yields: 'gem_vein',         rolls: 1, regrowMs: 480000, tint: 0xc8303a, prompt: '#c86a7a',
+                text: 'Red grit and the odd glint of crystal in a crack. An Iron Pickaxe could chip it out.' },
+    web:      { label: 'Spider Web',      texture: 'web',             tool: null,           yields: 'spider_webs',      rolls: 1, regrowMs: 300000, tint: 0xd8d8e0, prompt: '#c8c8d8',
+                text: 'An old web strung between the trees, its owner long gone. The silk could be wound off by hand.' },
     wood:     { label: 'Deadwood',        texture: 'wood_pile',       tool: 'iron_axe',     yields: 'deadwood',         rolls: 1, regrowMs: 240000, tint: 0x8b5e3c, prompt: '#886633',
                 text: 'Dry timber. An Iron Axe would split it.' },
     mineral:  { label: 'Ore Seam',        texture: 'mineral_node',    tool: 'iron_pickaxe', yields: 'ore_seam',         rolls: 1, regrowMs: 300000, tint: 0x8888aa, prompt: '#667788',
@@ -65,6 +72,9 @@ export const YIELD_TABLES = {
     milk:             [{ id: 'fresh_milk', w: 1, min: 1, max: 2 }],
     well_water:       [{ id: 'well_water', w: 1, min: 1, max: 1 }],
     firewood:         [{ id: 'wood', w: 1, min: 2, max: 3 }, { id: 'stick', chance: 0.5, min: 1, max: 3 }],
+    silver_seam:      [{ id: 'silver_ore', w: 6, min: 1, max: 2 }, { id: 'mineral_ore', w: 3, min: 1, max: 1 }],
+    gem_vein:         [{ id: 'ruby_dust', w: 6, min: 1, max: 2 }, { id: 'mineral_ore', w: 3, min: 1, max: 1 }, { id: 'heart_crystal', chance: 0.08, min: 1, max: 1 }, { id: 'aether_shard', chance: 0.04, min: 1, max: 1 }],
+    spider_webs:      [{ id: 'spider_silk', w: 1, min: 1, max: 2 }],
     sea_fish:         [{ id: 'silver_herring', w: 7, min: 1, max: 1 }, { id: 'sea_bream', w: 3, min: 1, max: 1 }, { id: 'river_pearl', chance: 0.03, min: 1, max: 1 }],
     cave_pool:        [{ id: 'cave_eel', w: 7, min: 1, max: 1 }, { id: 'aether_carp', w: 1, min: 1, max: 1 }],
     shallows:         [{ id: 'freshwater_mussel', w: 7, min: 1, max: 3 }, { id: 'reed_fibre', w: 2, min: 1, max: 2 }, { id: 'river_pearl', w: 1, min: 1, max: 1 }],
