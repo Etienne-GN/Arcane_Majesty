@@ -7,7 +7,9 @@ import { sfx } from '../../engine/sfx.js';
 //   nameplate  — name + health bar over its head while it is engaged or hurt
 // Actors (wolf.js…) supply a model, an AI step and an animation, and call these.
 import * as THREE from 'three';
-import { enemies, enemyAffinities, statuses, elites as EL } from '@rules';
+import { enemies, enemyAffinities, statuses, elites as EL, tradeSkills } from '@rules';
+// How long a slain creature's body lies: as long as its hides wait to be skinned (gathering.js addCarcass).
+export const CORPSE_S = tradeSkills.CARCASS_S;
 import { attachCaster } from './enemyMagic3d.js';
 import { settings } from '../../engine/settings.js';
 

@@ -3,7 +3,7 @@
 //   fighter  — feral boar, black and grizzly bear: wander; come for you inside their sight, wind up, strike
 // Built on the shared enemy core (health, loot, XP, statuses, nameplate, respawn, online sharing).
 import * as THREE from 'three';
-import { createEnemyCore, PX } from './enemyCore.js';
+import { createEnemyCore, PX, CORPSE_S } from './enemyCore.js';
 import { flat } from '../../engine/lib.js';
 import { sfx } from '../../engine/sfx.js';
 import { settings } from '../../engine/settings.js';
@@ -234,7 +234,7 @@ function createAnimal({ scene, map, rng, type, home, layer = type }) {
         ai.t += dt;
         if (!core.tick(dt, ctx)) {
             d.root.rotation.z = Math.min(1, s.deadT / 0.5) * Math.PI / 2;
-            d.root.visible = s.deadT < 10;
+            d.root.visible = s.deadT < CORPSE_S;
             if (!core.net.puppet && s.deadT > core.respawnS) { core.revive(); pos.set(home.x, map.heightAt(home.x, home.z), home.z); d.root.rotation.z = 0; d.root.visible = true; ai.state = 'idle'; }
             core.updatePlate(ctx.camera, K.h * 2 + 0.6);
             return;

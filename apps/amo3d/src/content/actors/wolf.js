@@ -3,7 +3,7 @@ import { sfx } from '../../engine/sfx.js';
 // A pack lives at a den: they wander, notice you, close in fast, circle, and take turns at a
 // crouch-then-lunge bite (a tell you can hop through). Body and AI here; rules in enemyCore.js.
 import * as THREE from 'three';
-import { createEnemyCore, PX } from './enemyCore.js';
+import { createEnemyCore, PX, CORPSE_S } from './enemyCore.js';
 import { flat } from '../../engine/lib.js';
 import { bakeRig } from '../../engine/batch.js';
 import { settings } from '../../engine/settings.js';
@@ -91,7 +91,7 @@ function createWolf({ scene, map, rng, home, tint, layer = 'wolf' }) {
     const d = buildWolf(tint, { layer });
     scene.add(d.root);
     const pos = new THREE.Vector3(home.x, map.heightAt(home.x, home.z), home.z);
-    const core = createEnemyCore({ type: TYPE, name: 'Grey Wolf', pos, rng, respawnS: 25 });
+    const core = createEnemyCore({ type: TYPE, name: 'Grey Wolf', pos, rng, respawnS: CORPSE_S + 2 });
     const DEF = core.DEF, s = core.s;
     const SIGHT = (DEF.sightRange / PX) * TUNE.sight, REACH = (DEF.attackRange / PX) * TUNE.reach, CHASE = (DEF.speed / PX) * TUNE.speed;
     const ai = { state: 'idle', timer: rng() * 3, heading: rng() * 6.28, speed: 0, phase: rng() * 6, target: null, attackCd: 1 + rng() * 2, t: 0, orbit: rng() < 0.5 ? 1 : -1, lunge: 0, bit: false };
@@ -129,8 +129,8 @@ function createWolf({ scene, map, rng, home, tint, layer = 'wolf' }) {
         if (!alive) {
             const k = Math.min(1, s.deadT / 0.5);
             d.root.rotation.z = (Math.PI / 2) * k;
-            d.root.position.set(pos.x, pos.y + 0.2 * k - Math.max(0, s.deadT - 8) * 0.2, pos.z);
-            d.root.visible = s.deadT < 12;
+            d.root.position.set(pos.x, pos.y + 0.2 * k - Math.max(0, s.deadT - (CORPSE_S - 4)) * 0.2, pos.z);
+            d.root.visible = s.deadT < CORPSE_S;
             if (!core.net.puppet && s.deadT > core.respawnS) {
                 core.revive();
                 pos.set(home.x, map.heightAt(home.x, home.z), home.z);

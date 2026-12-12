@@ -8,7 +8,7 @@ import { sfx } from '../../engine/sfx.js';
 // Upright wolf-men: digitigrade legs, a long muzzle, pricked ears, a mane, claws, a tail; grey, brown, black
 // coats; the Alpha bigger, silvered. Built on the shared enemy core (health, damage, XP, codex, nameplate).
 import * as THREE from 'three';
-import { createEnemyCore, PX } from './enemyCore.js';
+import { createEnemyCore, PX, CORPSE_S } from './enemyCore.js';
 import { shapeInPlace } from '../models/v2/props.js';
 
 const CORRUPT = new Set(['void_stalker', 'shadow', 'root_wraith', 'blight_ent', 'corrupted_sentinel', 'mirror_shade', 'void_spawn']);
@@ -95,7 +95,7 @@ function createWerewolf({ scene, map, rng, home, den, alpha, coat, pack }) {
         ai.t += dt; pack.t = Math.max(pack.t, ai.t);
         if (!core.tick(dt, ctx)) {
             const k = Math.min(1, s.deadT / 0.6);
-            root.rotation.z = (Math.PI / 2) * k; root.position.y = map.heightAt(pos.x, pos.z); root.visible = s.deadT < 10;
+            root.rotation.z = (Math.PI / 2) * k; root.position.y = map.heightAt(pos.x, pos.z); root.visible = s.deadT < CORPSE_S;
             if (s.deadT > core.respawnS) { core.revive(); pos.set(home.x, map.heightAt(home.x, home.z), home.z); root.rotation.z = 0; root.visible = true; ai.state = 'patrol'; }
             core.updatePlate(ctx.camera, 2.9);
             return;

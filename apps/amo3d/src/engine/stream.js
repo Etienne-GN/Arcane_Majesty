@@ -18,7 +18,7 @@ import { flat, mulberry32, colliderAt, pushOut, fbm, LITE, overlap, disposeGeome
 import { createOutdoorShell } from './outdoor.js';
 import { splitBigSteps } from './batch.js';
 import { treeKinds, treeLods } from '../content/models/flora.js';
-import { coreOf, registerCore } from '../content/actors/enemyCore.js';
+import { coreOf, registerCore, CORPSE_S } from '../content/actors/enemyCore.js';
 
 const TILE = 128, VIEW = 6, SLICE_MS = 6, WATER = -2, SWIM_DEPTH = 1.35, NOSLOPE = { k: 0, dx: 0, dz: 0 };
 const KIND_ORDER = ['pine', 'broad', 'birch', 'dead', 'palm', 'banana', 'cactus', 'bush'];   // (the tree kinds a biome may grow: content/models/flora.js)
@@ -537,7 +537,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             const w = wild[i], d = Math.hypot(w.h.pos.x - P.x, w.h.pos.z - P.z);
             w.deadT = w.h.alive === false ? (w.deadT ?? 0) + 1.5 : 0;
             if (w.haunt) continue;   /* (a haunt's creature comes back to its post itself; it goes with its haunt, below) */
-            if (d > 260 || w.deadT > 20) { w.h.root?.parent?.remove(w.h.root); disposeGeometries(w.h.root); wild.splice(i, 1); changed = true; }
+            if (d > 260 || w.deadT > CORPSE_S) { w.h.root?.parent?.remove(w.h.root); disposeGeometries(w.h.root); wild.splice(i, 1); changed = true; }
         }
         // haunts: fixed creature posts in the open land (the East Road's crowd spread round it): there as you come near
         for (const hn of haunts) {

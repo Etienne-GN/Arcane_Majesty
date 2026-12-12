@@ -7,7 +7,7 @@ import { sfx } from '../../engine/sfx.js';
 // AI: idle / wander near home → notice → close in (pathfinding) → wind-up (a tell) → strike → recover.
 import * as THREE from 'three';
 import { clearOfGates } from '../../engine/gates.js';
-import { createEnemyCore, PX, SIGHT } from './enemyCore.js';
+import { createEnemyCore, PX, SIGHT, CORPSE_S } from './enemyCore.js';
 import { flat } from '../../engine/lib.js';
 import { bakeRig } from '../../engine/batch.js';
 import { elites as EL, enemies as ENM } from '@rules';
@@ -337,7 +337,7 @@ function createBeast({ scene, map, rng, type, home, elite = null, name = null, l
             const k = Math.min(1, s.deadT / 0.6);
             root.rotation.z = (swimmer ? Math.PI : Math.PI / 2) * k;
             root.position.y = swimmer ? surfaceAt(pos.x, pos.z) - 0.15 * k - (parts.depth ?? 0.5) * (1 - k) : map.heightAt(pos.x, pos.z) + (flyer ? 0.2 : 0);   /* (a fish floats belly up) */
-            root.visible = s.deadT < 28;   /* (0.63: the carcass waits to be skinned — tradeSkills.CARCASS_S) */
+            root.visible = s.deadT < CORPSE_S;
             if (!core.net.puppet && s.deadT > core.respawnS) { core.revive(); pos.set(home.x, map.heightAt(home.x, home.z), home.z); root.rotation.z = 0; root.visible = true; ai.state = 'idle'; }
             core.updatePlate(ctx.camera, flyer ? 3.4 : 2.8);
             return;
