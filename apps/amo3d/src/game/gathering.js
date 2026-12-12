@@ -106,15 +106,16 @@ export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd
     let work = null;   /* { n, tool } while a moment runs */
     function startMoment(n, tool, now) {
         const trade = TR.nodeTrade(n.def.type), lv = trade ? tradeLevel(stats, trade) : 1, ws = TR.windowScale(lv), strikes = STRIKE_TYPES.has(n.def.type);
-        const { type } = resolveNode(n.def);
+        const label = n.def.type === 'carcass' ? 'Carcass' : resolveNode(n.def).type.label, skin = n.def.type === 'carcass';
         work = { n, tool };
         if (strikes) onWork?.(tool, n.def.type, n.pos, 4000, true);   /* (the tool comes out, no blow yet) */
         moment.start({
-            title: strikes ? `${type.label} — strike on the mark` : `${type.label} — pick as it glints`,
+            title: strikes ? `${label} — strike on the mark` : skin ? 'Skinning — one clean cut' : `${label} — pick as it glints`,
             strikes: strikes ? 3 : 1, zone: (strikes ? 0.17 : 0.2) * ws, speed: strikes ? 1.25 : 1.05,
             onStrike: (i, g) => { if (strikes) { onWork?.(tool, n.def.type, n.pos, 1500); if (g === 'perfect') chipsAt(n, 4); } },
             onDone: grades => {
                 work = null;
+                if (skin) { onWork?.(null, 'carcass', n.pos); skinIt(n, grades[0]); return; }
                 const score = grades.reduce((a, g) => a + GRADE_SCORE[g], 0) / grades.length;   /* 0..1 */
                 if (!strikes) onWork?.(tool, n.def.type, n.pos);
                 const perfect = grades.filter(g => g === 'perfect').length;
@@ -124,6 +125,28 @@ export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd
                 give(n, now, 0.6 + score * 0.9, { extra, rare: 1 + perfect * 0.25 });
             },
         });
+    }
+
+    // Carcasses (0.63 S3): a slain beast's hides and pelts wait on its body for CARCASS_S seconds (main.js dropLoot).
+    function addCarcass(at, skins) {
+        if (!scene) return;
+        const mesh = new THREE.Group(); mesh.position.set(at.x, at.y, at.z); scene.add(mesh);
+        const n = { def: { type: 'carcass' }, skins, mesh, pos: mesh.position, readyAt: 0, until: lastNow + TR.CARCASS_S * 1000, temp: true };
+        nodes.push(n);
+    }
+    function dropNode(n) { n.mesh.parent?.remove(n.mesh); nodes = nodes.filter(o => o !== n); if (nearest === n) nearest = null; }
+    function skinIt(n, grade) {
+        const lv = tradeLevel(stats, 'skinning'), got = TR.skinRoll(n.skins, grade, lv, rng);
+        tradeGain(stats, hud, 'skinning', TR.GATHER_XP * (grade === 'perfect' ? 1.5 : grade === 'good' ? 1 : 0.6));
+        if (grade === 'perfect') hud.floater(n.pos.clone().setY(n.pos.y + 1.6), 'Clean cut!', '#ffe27a');
+        else if (grade === 'miss') hud.message(got.length ? 'A ragged cut' : 'The hide tore — nothing worth keeping');
+        let full = false;
+        for (const { id, qty } of got) {
+            if (stats.addItem(id, qty)) { onGather?.(id, qty); hud.floater(n.pos.clone().setY(n.pos.y + 1.2), `+${qty} ${ITEMS[id]?.name ?? id}`, '#bfe6a0'); }
+            else full = true;
+        }
+        if (full) hud.message('Your satchel is full');
+        dropNode(n);
     }
 
     // Chips flying off a struck node (ore, crystal, wood), falling and fading.
@@ -160,7 +183,7 @@ export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd
         if (fresh) { endFishing(); if (work) { moment.cancel(); work = null; } }
         if (fresh) { for (const n of nodes) n.mesh.parent?.remove(n.mesh); nodes = []; bySpot = new Map(); waiting = []; }
         else for (const [sp, n] of bySpot) if (!keep.has(sp)) n.mesh.parent?.remove(n.mesh); else next.set(sp, n);
-        nodes = [...next.values()]; bySpot = next;
+        nodes = [...next.values(), ...(fresh ? [] : nodes.filter(n => n.temp))]; bySpot = next;   /* (carcasses stay while the world streams) */
         scene = map.scene;
         for (const spot of spots) {
             if (bySpot.has(spot)) continue;
@@ -181,8 +204,9 @@ export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd
         if (moment.active) { moment.press(now); return true; }
         const n = nearest;
         if (!n || now < n.readyAt) return false;
-        const { type, tool } = resolveNode(n.def);
+        const { type, tool } = n.def.type === 'carcass' ? { type: null, tool: null } : resolveNode(n.def);
         if (!hasTool(tool)) { hud.message(`${type.label}: needs the ${ITEMS[tool]?.name ?? tool}`); return false; }
+        if (n.def.type === 'carcass') { startMoment(n, null, now); return true; }
         if (n.def.type === 'fishing') { castLine(n, now, lastPlayer); return true; }
         startMoment(n, tool, now);   // the timed moment; the hero takes out the tool and works the node (main.js)
         return true;
@@ -228,6 +252,7 @@ export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd
         for (let k = 0; k < 3 && waiting.length; k++) { const [m, sp] = waiting.shift(); if (bySpot.get(sp)?.mesh === m && scene) scene.add(m); }   /* (a place's new nodes, three a frame) */
         nearest = null;
         let best = Infinity;
+        for (let i = nodes.length - 1; i >= 0; i--) if (nodes[i].until && now > nodes[i].until && work?.n !== nodes[i]) dropNode(nodes[i]);   /* (carcasses left too long) */
         for (const n of nodes) {
             const d = Math.hypot(n.pos.x - player.pos.x, n.pos.z - player.pos.z), reach = n.def.type === 'fishing' ? 3.4 : REACH;   // (a line reaches further than a hand)
             n.mesh.visible = d < SHOW_M;   // (2026-11-25: every node of the open world was drawn, ~1,000 draw calls of reeds and herbs km away)
@@ -241,9 +266,10 @@ export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd
         if (fish) { const pr = fishTick(now, player); if (pr) return pr; }
         if (work) return 'G — now!';
         if (!nearest) return null;
+        if (nearest.def.type === 'carcass') return 'G — Skin';
         const { type, tool } = resolveNode(nearest.def);
         return `G — Gather ${type.label}${tool && !hasTool(tool) ? ` (needs ${ITEMS[tool]?.name ?? tool})` : ''}`;
     }
 
-    return { setMap, harvest, update, get fishing() { return fish?.phase ?? null; }, get busy() { return !!work; }, get nearPos() { return nearest?.pos ?? null; }, get nearDist() { return nearest && lastPlayer ? Math.hypot(nearest.pos.x - lastPlayer.pos.x, nearest.pos.z - lastPlayer.pos.z) : Infinity; }, get near() { return !!nearest; }, get nearType() { return nearest?.def.type ?? null; }, get count() { return nodes.length; } };
+    return { setMap, harvest, update, addCarcass, get fishing() { return fish?.phase ?? null; }, get busy() { return !!work; }, get nearPos() { return nearest?.pos ?? null; }, get nearDist() { return nearest && lastPlayer ? Math.hypot(nearest.pos.x - lastPlayer.pos.x, nearest.pos.z - lastPlayer.pos.z) : Infinity; }, get near() { return !!nearest; }, get nearType() { return nearest?.def.type ?? null; }, get count() { return nodes.length; } };
 }

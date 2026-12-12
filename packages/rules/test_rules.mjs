@@ -36,5 +36,11 @@ check(typeof rules.enemyAffinities.affinityMult === 'function', 'enemyAffinities
 check(!!rules.statuses.STATUS_DEFS.burning, 'statuses.STATUS_DEFS.burning');
 check(typeof rules.SaveManager.SaveManager.save === 'function', 'SaveManager.save');
 
+// 4. Skinning (0.63): hides leave the loot table; a perfect cut always takes them.
+{ const T = rules.tradeSkills, { loot, skins } = T.splitSkins([{ id: 'deer_meat', chance: 0.8 }, { id: 'deer_hide', chance: 0.5 }]);
+  check(loot.length === 1 && skins.length === 1 && skins[0].id === 'deer_hide', 'tradeSkills.splitSkins');
+  check(T.skinRoll(skins, 'perfect', 1, () => 0.99).length === 1, 'tradeSkills.skinRoll perfect');
+  check(T.skinRoll(skins, 'miss', 1, () => 0.99).length === 0, 'tradeSkills.skinRoll miss'); }
+
 console.log(failed ? `rules: ${failed} problem(s)` : `rules: ${names.length} modules, ${seen.size} files, engine-free ✓`);
 process.exit(failed ? 1 : 0);

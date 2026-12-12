@@ -5,6 +5,7 @@ import { installMatte } from './engine/matte.js';
 import * as THREE from 'three';
 import { spells as spellsAll, mastery as masteryRules, abilityData } from '@rules';
 import { gameClock as clockRules, weather as weatherRules, eastRoadMap, thaloriaMap } from '@rules';
+import { tradeSkills } from '@rules';
 import { movementRules, PlayerStats as PS, items as itemRules, weapons as weaponRules, talents as talentRules } from '@rules';
 import { pickQuality, nextQuality, setQualityName, setTweaks } from './engine/quality.js';
 import { settings } from './engine/settings.js';
@@ -637,7 +638,7 @@ function writeCodex() {
     clockRules.advanceClock(stats, Math.min(60, 15 * n) * 1000);
     sfx.pageTurn?.(); hud.banner(`Codex — ${n} page${n > 1 ? 's' : ''} written up`); save();
 }
-const dropLoot = (table, at) => { const n = loot.drop(table, at); codex.dropped(loot.lastIds); return n; };
+const dropLoot = (table, at) => { const { loot: rest, skins } = tradeSkills.splitSkins(table ?? []); if (skins.length) gathering.addCarcass(at, skins); const n = loot.drop(rest, at); codex.dropped(loot.lastIds); return n; };   /* (0.63: hides and pelts are skinned off the carcass, not dropped) */
 questHooks.onKill = (type, extra = {}) => { quests.onKill(type, { ...extra, mapId: world.current?.id ?? null }); codex.killed(type); };   // mapId: bounty kills count in their region only
 const thaloriaBias = () => 'neutral';   // amo: Thaloria's currencyBias
 const dialogue = createDialogue({

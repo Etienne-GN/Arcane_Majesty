@@ -57,8 +57,31 @@ export const rankOfLevel = level => (level >= 16 ? 3 : level >= 8 ? 2 : 1);
 
 // Which trade a gathering node feeds (gathering.js NODE_TYPES); null = no trade (the well, milking, the hens).
 export const NODE_TRADE = { herb: 'herbalism', mushroom: 'herbalism', berry: 'herbalism', reeds: 'herbalism', shallows: 'herbalism', garden: 'herbalism',
-    mineral: 'mining', crystal: 'mining', wood: 'woodcutting', chopping: 'woodcutting', fishing: 'fishing' };
+    mineral: 'mining', crystal: 'mining', wood: 'woodcutting', chopping: 'woodcutting', fishing: 'fishing', carcass: 'skinning' };
 export const nodeTrade = type => NODE_TRADE[type] ?? null;
+
+// Skinning (0.63 S3): hides and pelts no longer drop as loot — a slain beast's carcass is skinned (one clean cut).
+// splitSkins(table) → { loot, skins }; skinRoll(skins, grade, level, rng) → [{ id, qty }].
+// A clean cut (good) takes each hide at 1.5× its old drop chance, a perfect one surely and sometimes a second;
+// a botched cut (miss) tears it: 0.6×. The level adds its extra-roll chance.
+export const SKIN_ITEMS = new Set(['deer_hide', 'wolf_pelt']);
+export const CARCASS_S = 28;   /* how long a carcass waits to be skinned */
+export function splitSkins(table = []) {
+    const loot = [], skins = [];
+    for (const e of table) (SKIN_ITEMS.has(e.id) ? skins : loot).push(e);
+    return { loot, skins };
+}
+const SKIN_MULT = { perfect: Infinity, good: 1.5, miss: 0.6 };
+export function skinRoll(skins, grade = 'good', level = 1, rng = Math.random) {
+    const out = [];
+    for (const e of skins) {
+        let qty = rng() < Math.min(1, (e.chance ?? 1) * SKIN_MULT[grade]) ? 1 : 0;
+        if (qty && grade === 'perfect' && rng() < 0.35) qty++;
+        if (qty && rng() < extraRollChance(level)) qty++;
+        if (qty) out.push({ id: e.id, qty });
+    }
+    return out;
+}
 
 // Which trade makes a gear recipe: by what it makes.
 const JEWEL = /ring|amulet|pendant|circlet|necklace|bracer|gem/;

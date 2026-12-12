@@ -130,12 +130,12 @@ export function createDeer({ home, stag = false, rng, map }) {
         let want = 0, lookAtPlayer = false, grazing = false;
 
         if (s.state === 'dead') {
-            if (s.deadT === 0) dropLoot?.([{ id: 'deer_meat', chance: 1 }, { id: 'bone_fragment', chance: 0.5 }], pos.clone(), rng);   // venison for the fire
+            if (s.deadT === 0) dropLoot?.([{ id: 'deer_meat', chance: 1 }, { id: 'bone_fragment', chance: 0.5 }, { id: 'deer_hide', chance: 0.5 }], pos.clone(), rng);   // venison for the fire
             s.deadT += dt;
             const k = Math.min(1, s.deadT / 0.6);
             d.root.rotation.z = (Math.PI / 2) * k * k;
-            d.root.position.y = pos.y + 0.25 * k - (s.deadT > 10 ? (s.deadT - 10) * 0.25 : 0);
-            if (s.deadT > 16) { // a new deer wanders in at home
+            d.root.position.y = pos.y + 0.25 * k - (s.deadT > 26 ? (s.deadT - 26) * 0.25 : 0);
+            if (s.deadT > 32) { // (0.63: it lies 26 s to be skinned) a new deer wanders in at home
                 Object.assign(s, { state: 'graze', hp: 50, timer: 3, burning: 0 });
                 pos.set(home.x, map.heightAt(home.x, home.z), home.z);
                 d.root.rotation.z = 0;

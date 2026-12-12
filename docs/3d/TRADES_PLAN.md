@@ -55,6 +55,10 @@ Eldrin's homestead — the pavilion's workbench, a small forge, the cauldron, th
   each — two perfect = +1 roll, three = +2 ("Flawless!"); chips fly off the node on perfect strikes and when it breaks.
   Walking off leaves it. Sounds `sfx.perfect / good / miss`.
 - **S3 — skinning**: slain beasts can be skinned (hides and pelts move from loot to skinning).
+  **Done 2026-12-11**: rules `tradeSkills.splitSkins / skinRoll` (Deer Hide, Wolf Pelt); main.js `dropLoot` drops the
+  rest and leaves a carcass (`gathering.addCarcass`) for 28 s (beasts and deer now lie that long); "G — Skin" → the
+  timed moment, one cut: perfect = sure, sometimes two ("Clean cut!"), good = 1.5× the old drop chance, miss = 0.6×
+  (torn); skinning xp; the level's extra roll. The passive deer now gives a hide too (it gave none).
 - **S4 — worked materials**: ingots, leather, fur, linen, silk cloth; the recipes rewritten; prices again.
 - **S5 — stations**: Thaloria and the homestead; each station makes its trade's recipes.
 - **S6 — cooking and alchemy** moments and quality.
