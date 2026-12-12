@@ -34,6 +34,15 @@ export function createDialogue({ stats, hud, onShop, onQuest, onTeach, onTalked,
 
     let lines = [], i = 0, shown = 0, open = false, onDone = null, full = '';
     const flags = () => (stats.flags ??= {});
+    // A teacher's or shopkeeper's request is offered on one talk, the lesson or the shop on the next (a "Not now" must not
+    // lock them away): asked = the ones whose last talk was an offer.
+    const asked = new Set();
+    const requestFirst = (npc, name) => {
+        const offer = asked.has(npc.id) ? null : lines => { asked.add(npc.id); start(lines); };
+        if (onTalked?.(npc.id, name, offer)) return true;
+        asked.delete(npc.id);
+        return false;
+    };
     const fits = l => (!l.ifFlag || flags()[l.ifFlag]) && (!l.unlessFlag || !flags()[l.unlessFlag]);
 
     function start(key, done = null) {
@@ -111,7 +120,7 @@ export function createDialogue({ stats, hud, onShop, onQuest, onTeach, onTalked,
         const name = npc.name.replace(/^./, c => c.toUpperCase());
         // Teachers — amo's lessons: one a day, each dearer than the last, only during working hours.
         if (npc.teaches || npc.teachesElement) {
-            if (onTalked?.(npc.id, name, lines => start(lines))) return;   /* (Harvest: a teacher may have a request first) */
+            if (requestFirst(npc, name)) return;   /* (Harvest: a teacher may have a request first) */
             if (person.activity && person.activity !== 'work') { say(person, `I teach during working hours.`); return; }
             const line = (text, choices) => start([{ speaker: name, text, ...(choices ? { choices } : {}) }]);
             const d = day();
@@ -151,7 +160,7 @@ export function createDialogue({ stats, hud, onShop, onQuest, onTeach, onTalked,
         }
         if (npc.isShop) {
             if (person.activity && person.activity !== 'work') { say(person, 'Closed — come back in the morning.'); return; }   // amo: only while working
-            if (flags()[talkedKey] && onTalked?.(npc.id, name, lines => start(lines))) return;   /* (Harvest: a shopkeeper may have a request) */
+            if (flags()[talkedKey] && requestFirst(npc, name)) return;   /* (Harvest: a shopkeeper may have a request) */
             if (!flags()[talkedKey]) { flags()[talkedKey] = true; start(npc.dialogue, () => onShop?.(npc, person)); }
             else onShop?.(npc, person);
             return;

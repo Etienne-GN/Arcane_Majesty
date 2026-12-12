@@ -406,7 +406,7 @@ table(['Ingredient', 'Used in', 'Source'], [...ingredientIds].map(id => {
 
 // ------------------------------------------------------------------ shops
 P('## Shops');
-P(`Merchant catalogue (${MERCHANT_CATALOG.length} entries). Each item has one price, in gold (mundane goods) or glint (arcane goods).`);
+P(`Merchant catalogue (${MERCHANT_CATALOG.length} entries). Each item has one price, in gold (glint, the old arcane coin, was merged into gold in 0.63).`);
 P();
 table(['Item', 'Price', 'Currency'], MERCHANT_CATALOG.map(m => [`${name(m.id)}${m.qty > 1 ? ` ×${m.qty}` : ''}`, m.price, m.currency]));
 

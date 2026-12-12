@@ -2,7 +2,7 @@
 // Pure: levels from experience, what a level does, which trade a node or a recipe belongs to, the level a recipe asks.
 // Saved as stats.trades = { <trade>: xp } (SaveManager). Plan: docs/3d/TRADES_PLAN.md.
 import { CRAFTING_RECIPES } from './craftingRecipes.js';
-import { STATION_RECIPES } from './stations.js';
+import { STATION_RECIPES, craftRank } from './stations.js';
 
 export const TRADES = {
     herbalism:      { label: 'Herbalism',      kind: 'gather', blurb: 'Herbs, mushrooms, berries and reeds' },
@@ -128,8 +128,13 @@ export const canMake = (stats, recipe, trade = recipeTrade(recipe)) => tradeLeve
 // Every gear recipe's trade (for the workbench split and the audit).
 export const gearByTrade = () => { const o = {}; for (const r of CRAFTING_RECIPES) (o[recipeTrade(r)] ??= []).push(r.output); return o; };
 
-// An older save: its cooking and alchemy counts become experience (15 a dish or potion made).
+// An older save: its cooking and alchemy counts become experience (15 a dish or potion made), never less than the
+// level its old rank reads as (craftRank 2 → level 8, 3 → 16), so no recipe or shop entry it had closes again.
+const RANK_LEVEL = { 1: 1, 2: 8, 3: 16 };
 export function migrateCounts(stats) {
     stats.trades ??= {};
-    for (const k of ['cooking', 'alchemy']) if (stats.trades[k] === undefined && stats.craftCounts?.[k]) stats.trades[k] = stats.craftCounts[k] * 15;
+    for (const k of ['cooking', 'alchemy']) {
+        const c = stats.craftCounts?.[k];
+        if (stats.trades[k] === undefined && c) stats.trades[k] = Math.max(c * 15, xpForLevel(RANK_LEVEL[craftRank(c)]));
+    }
 }

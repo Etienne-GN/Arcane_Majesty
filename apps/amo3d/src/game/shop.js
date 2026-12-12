@@ -90,6 +90,7 @@ export function createShop({ stats, hud, save }) {
 
     let cat = null;   /* (Harvest: a specialist pays more for its own trade's work — tradeSkills.sellValue) */
     const pays = id => T.sellValue(id, ITEMS[id]?.sellPrice ?? 0, cat);
+    const specialty = id => T.isSpecialty(id, cat);   /* (here, not in render: render's own T and cat shadow these) */
     const catalog = () => {
         const known = new Set(stats.knownRecipes ?? []);
         return entries.filter(e => ITEMS[e.id]
@@ -252,7 +253,7 @@ export function createShop({ stats, hud, save }) {
             seen.add(it.id);
             const have = owned(it.id), inB = basket.sell.get(it.id) ?? 0, k = `s|${it.id}`;
             g2.append(tile(def, { key: k, priceText: price(pays(it.id), E.itemCurrency(it.id)), count: have, inBasket: inB, poor: inB >= have,
-                info: { def, key: k, text: `They pay ${price(pays(it.id), E.itemCurrency(it.id))} each${T.isSpecialty(it.id, cat) ? ' — their trade: a better price' : ''}` },
+                info: { def, key: k, text: `They pay ${price(pays(it.id), E.itemCurrency(it.id))} each${specialty(it.id) ? ' — their trade: a better price' : ''}` },
                 onTap: () => { if (inB < have) basket.sell.set(it.id, inB + 1); done = ''; render(); } }));
         }
         bag.append(g2);

@@ -10,9 +10,9 @@ import { sfx } from '../engine/sfx.js';
 import { settings } from '../engine/settings.js';
 
 const CSS = `
-#moment { position: fixed; left: 50%; top: calc(58% + 34px); transform: translateX(-50%); width: min(300px, 70vw); pointer-events: auto;
+#moment { position: fixed; left: 50%; top: calc(58% + 34px); transform: translateX(-50%); width: min(300px, 70vw); pointer-events: none;
   opacity: 0; transition: opacity .15s; z-index: 9; touch-action: none; user-select: none; }
-#moment.on { opacity: 1; }
+#moment.on { opacity: 1; pointer-events: auto; }   /* (hidden, it must not eat taps on the panels and the game under it) */
 #moment .t { text-align: center; font-size: calc(13px * var(--ui, 1)); letter-spacing: .1em; color: #e9dcb4; margin-bottom: 5px; text-shadow: 0 1px 2px #000; }
 #moment .bar { position: relative; height: 16px; border-radius: 8px; background: rgba(12,10,8,.72); border: 1px solid rgba(240,220,170,.35); overflow: hidden; }
 #moment .mark { position: absolute; top: 0; bottom: 0; background: rgba(240,200,90,.35); border-left: 1px solid rgba(255,220,120,.7); border-right: 1px solid rgba(255,220,120,.7); }
