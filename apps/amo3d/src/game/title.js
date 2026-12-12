@@ -97,12 +97,15 @@ export function createTitle({ camera, hasSave, quality, onStart, onNewGame, onQu
     root.append(sigil, h1, press, menu, panel);
     document.body.append(root);
     document.body.classList.add('title-on');   // the game HUD waits until you play
+    let booting = false;   /* (the loading screen still up: no key or tap wakes the menu under it — a Continue then would be lost when it lifts) */
     if (document.getElementById('boot') && window.__bootOut) {   /* the loading logo (index.html) is centred: the title's starts there, and rises as the name comes */
         root.classList.add('from-intro');
+        booting = true;
         let ok = 0, last = performance.now();
-        const smooth = () => { const now = performance.now(); ok = now - last < 70 ? ok + 1 : 0; last = now; if (ok >= 10) window.__bootOut(); else requestAnimationFrame(smooth); };   /* (the title drawn smoothly ten frames running: the loading screen may lift) */
+        const T0 = last;   /* (a device never smooth ten frames running: the loading screen lifts after 45 s anyway, as in main.js) */
+        const smooth = () => { const now = performance.now(); ok = now - last < 70 ? ok + 1 : 0; last = now; if (ok >= 10 || now - T0 > 45000) window.__bootOut(); else requestAnimationFrame(smooth); };   /* (the title drawn smoothly ten frames running: the loading screen may lift) */
         requestAnimationFrame(smooth);
-        addEventListener('boot-out', () => { root.classList.add('lit'); setTimeout(() => root.classList.remove('from-intro'), 500); }, { once: true });
+        addEventListener('boot-out', () => { booting = false; root.classList.add('lit'); setTimeout(() => root.classList.remove('from-intro'), 500); }, { once: true });
     } else { document.body.classList.add('booted'); document.getElementById('boot')?.remove(); requestAnimationFrame(() => root.classList.add('lit')); }
 
     const music = new Audio(titleTrack);
@@ -222,7 +225,7 @@ export function createTitle({ camera, hasSave, quality, onStart, onNewGame, onQu
     if (!hasSave) cont.style.display = 'none';   // no save yet: no Continue at all
 
     function wake() {
-        if (stage !== 'press') return;
+        if (stage !== 'press' || booting) return;
         stage = 'menu';
         root.classList.add('menu-on');
         // the tap (or key) that woke the menu only shows it: its click, landing on the button now under the finger, is swallowed
@@ -258,6 +261,7 @@ export function createTitle({ camera, hasSave, quality, onStart, onNewGame, onQu
         /* (2026-12-06, the user: Continue before the world was loaded showed an empty world, the old buttons, no logo) — at
            black, the loading sigil until the world round you is ready; the HUD hidden and the creatures blind till then */
         fade.innerHTML = '<div style="text-align:center"><img src="./media/title_sigil.webp" alt="" style="width:min(52vh,70vw);opacity:.9;filter:drop-shadow(0 0 18px #c9a2ff55)"><div style="margin-top:3vh;font:16px Georgia,serif;letter-spacing:.2em;color:#cdb98a;opacity:.75">Loading the world…</div></div>';
+        document.getElementById('boot')?.remove();   /* (the loading screen, if still fading out: un-booted it would come back over the fade) */
         document.body.classList.remove('booted');
         document.body.append(fade);
     }

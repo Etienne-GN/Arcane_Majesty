@@ -32,9 +32,13 @@
         @keyframes bootIn { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
         @keyframes bootGlowIn { to { opacity: .55; } }
         @keyframes bootPulse { 0%, 100% { opacity: .55; transform: scale(1); } 50% { opacity: .95; transform: scale(1.025); } }
+        body:not(.booted) #boot { pointer-events: auto; }   /* (while it loads, taps do not reach the game or the title under it) */
         body.booted #boot .bg { opacity: 0; }
-        body.booted #boot .base { animation: none; opacity: 0; transition: opacity 1.4s ease; }
-        body.booted #boot .glow { animation: none; opacity: 0; transition: opacity .6s ease; }
+        /* (fade-outs as animations: a transition does not start from an animated value, the logo would vanish at once) */
+        body.booted #boot .base { opacity: 0; animation: bootBaseOut 1.4s ease forwards; }
+        body.booted #boot .glow { opacity: 0; animation: bootGlowOut .6s ease forwards; }
+        @keyframes bootBaseOut { from { opacity: 1; } to { opacity: 0; } }
+        @keyframes bootGlowOut { from { opacity: .55; } to { opacity: 0; } }
         body.booted #boot .grey { animation: bootGrey 1.8s ease forwards; }
         body.booted #boot .cap { opacity: 0 !important; transition: opacity .5s; }
         @keyframes bootGrey { 0% { opacity: 0; } 35% { opacity: .75; } 100% { opacity: 0; } }
