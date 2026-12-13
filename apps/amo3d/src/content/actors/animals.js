@@ -187,6 +187,37 @@ function buildClassic(kind) {
     return { root, body, parts, K };
 }
 
+// An animal's motion (0.64: shared with the Sculptor): ai = { speed, state, t, fly, legPh }; graze: it lowers its head at rest
+export function animateAnimal(d, K, ai, dt, graze) {
+    const gait = Math.min(1, ai.speed / 1.5);
+    ai.legPh = (ai.legPh ?? 0) + dt * (2 + ai.speed * 2.6 / Math.max(0.45, K.h));
+    const ph = ai.legPh, swing = 0.5 + 0.2 * Math.min(1, ai.speed / 4);
+    for (const L of d.parts.legs) L.g.rotation.x = Math.sin(ph + L.ph) * swing * gait;
+    if (d.parts.spine) d.parts.spine.forEach((sg, i) => { sg.rotation.y = Math.sin(ai.t * 6 - i * 0.8) * (0.25 + 0.2 * gait); });   // (a snake: waves along its body, even at rest)
+    if (K.bird) {
+        const flap = ai.fly > 0.1 ? Math.sin(ai.t * (K.moth ? 30 : 22)) * 0.9 : (ai.state === 'flee' ? Math.sin(ai.t * 18) * 0.5 : 0);
+        d.parts.wingL.rotation.z = flap; d.parts.wingR.rotation.z = -flap;
+        d.parts.head.position.y = (d.parts.headY ?? K.h * 0.35) + (ai.state === 'idle' && !K.moth ? Math.max(0, Math.sin(ai.t * 3)) * -0.08 : 0);   // pecking
+    } else {
+        d.body.position.y = K.h + Math.abs(Math.sin(ph)) * 0.04 * gait - (ai.state === 'windup' ? 0.1 : 0);
+        d.parts.head.rotation.x = ai.state === 'idle' && graze ? 0.6 + Math.sin(ai.t) * 0.1 : ai.state === 'windup' ? 0.3 : 0;
+        if (d.parts.tail) d.parts.tail.rotation.y = Math.sin(ai.t * (K.tail === 'thick' ? 1.5 : 4)) * (K.tail === 'thick' ? 0.08 : 0.3);   // (a crocodile's heavy tail barely sways)
+    }
+}
+export const kindOf = kind => KINDS[kind];
+// its animations in the Sculptor (each { label, len, at(k) → state }; a bird flies, a fighter bites)
+export function animalAnims(kind) {
+    const K = KINDS[kind], A = {
+        idle: { label: K.bird ? 'Idle (pecking)' : 'Idle (grazing, if it grazes)', len: 3, at: () => ({ speed: 0, state: 'idle', fly: K.hover ? 1 : 0 }) },
+        walk: { label: 'Walk', len: 2, at: () => ({ speed: 1.2, state: 'wander', fly: K.hover ? 1 : 0 }) },
+        run: { label: 'Run (flee)', len: 2, at: () => ({ speed: 4.5, state: 'flee', fly: K.hover ? 1 : 0 }) },
+        windup: { label: 'Attack (windup, then charge)', len: 1.6, at: k => (k < 0.35 ? { speed: 0, state: 'windup' } : k < 0.6 ? { speed: 5, state: 'chase' } : { speed: 0, state: 'idle' }) },
+        death: { label: 'Death', len: 2.5, at: () => ({ speed: 0, state: 'idle' }), fall: 0.5 },
+    };
+    if (K.flies) A.fly = { label: 'Flying', len: 2, at: () => ({ speed: 3, state: 'flee', fly: 1 }) };
+    return A;
+}
+
 export function createAnimals({ scene, map, rng, type, posts, layer = type }) {
     return posts.map(home => createAnimal({ scene, map, rng, type, home, layer }));
 }
@@ -286,20 +317,7 @@ function createAnimal({ scene, map, rng, type, home, layer = type }) {
         // (2026-12-06, the user: "some animals… walk/run animation really fucked up") the stride's phase runs on, at a rate set by
         // the speed and the animal's size (a big one takes slower, longer strides) — it was time × speed, so every change of
         // speed threw the legs to another point of the stride (they flailed whenever an animal sped up or slowed down)
-        const gait = Math.min(1, ai.speed / 1.5);
-        ai.legPh = (ai.legPh ?? 0) + dt * (2 + ai.speed * 2.6 / Math.max(0.45, K.h));
-        const ph = ai.legPh, swing = 0.5 + 0.2 * Math.min(1, ai.speed / 4);
-        for (const L of d.parts.legs) L.g.rotation.x = Math.sin(ph + L.ph) * swing * gait;
-        if (d.parts.spine) d.parts.spine.forEach((sg, i) => { sg.rotation.y = Math.sin(ai.t * 6 - i * 0.8) * (0.25 + 0.2 * gait); });   // (a snake: waves along its body, even at rest)
-        if (K.bird) {
-            const flap = ai.fly > 0.1 ? Math.sin(ai.t * (K.moth ? 30 : 22)) * 0.9 : (ai.state === 'flee' ? Math.sin(ai.t * 18) * 0.5 : 0);
-            d.parts.wingL.rotation.z = flap; d.parts.wingR.rotation.z = -flap;
-            d.parts.head.position.y = (d.parts.headY ?? K.h * 0.35) + (ai.state === 'idle' && !K.moth ? Math.max(0, Math.sin(ai.t * 3)) * -0.08 : 0);   // pecking
-        } else {
-            d.body.position.y = K.h + Math.abs(Math.sin(ph)) * 0.04 * gait - (ai.state === 'windup' ? 0.1 : 0);
-            d.parts.head.rotation.x = ai.state === 'idle' && (DEF.grazes || type === 'rabbit') ? 0.6 + Math.sin(ai.t) * 0.1 : ai.state === 'windup' ? 0.3 : 0;
-            if (d.parts.tail) d.parts.tail.rotation.y = Math.sin(ai.t * (K.tail === 'thick' ? 1.5 : 4)) * (K.tail === 'thick' ? 0.08 : 0.3);   // (a crocodile's heavy tail barely sways)
-        }
+        animateAnimal(d, K, ai, dt, DEF.grazes || type === 'rabbit');
         core.tell(ai.state === 'windup', ai.heading, REACH);
         core.updatePlate(ctx.camera, K.h * 2 + 0.6);
     }

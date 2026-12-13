@@ -367,7 +367,7 @@ addEventListener('resize', layoutBars); setTimeout(layoutBars, 0);
 function resize() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); const d = (camera.aspect < 0.6 ? 11.5 : camera.aspect < 1 ? 9 : 6) * (LINEUP ? 1.55 : 1); /* (a phone held upright: further back, both bodies whole) */ camera.position.set(0, 1.1, d); camera.lookAt(0, 0.95, 0); }
 addEventListener('resize', resize); resize();
 window.__lab_models = models; window.__THREE = THREE;   // (tools/models/shots.mjs: the stage's models, framed by their size)
-window.__lab = { preview: (layer, data) => liveLayer(layer, data), points: i => { const sm = bodyMesh(i), T = pointTable(sm), pm = sm.userData.points; return { keys: T.keys, names: T.keys.map(k => pm?.get(k)?.t ?? ''), P: Array.from(T.P) }; },   /* (points: every structural point's key and rest position — tools/models/fit_body.py) */ ground: () => models.map(m => [-0.4, -0.45, -0.48].map(y => m.rig.legs.L.shin.localToWorld(new THREE.Vector3(0, y, 0)).y.toFixed(3)).join(',')).join(' / '), plain: () => { floor.visible = false; scene.background.set(0x3b3b3b); for (const id of ['bar', 'labels']) document.getElementById(id).style.display = 'none'; }, solo: i => { models.forEach((m, j) => { m.root.visible = j === i; m.root.position.x = 0; }); }, tris: () => models.map(m => { let t = 0; m.root.traverse(o => { if (o.isMesh && o.visible && o.userData.v2) t += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return Math.round(t); }).join(' / '), setYaw: v => { yaw = v; spin = false; refresh(); }, anim: (id, o = {}) => { anim = id; animT = 0; animN = o.n ?? 0; animRate = o.rate ?? 1; freezeK = o.k ?? null; if (o.weapon !== undefined) { weap = o.weapon; offW = o.off ?? ''; setHands(); } refresh(); return 1; }, animList: () => ({ hero: Object.keys(HERO_ANIMS), creature: Object.keys(models.find(m => m.anims)?.anims ?? {}) }), setMode: v => { mode = v; refresh(); }, zoom: (d, y, x = 0) => { camera.position.set(x, y, d); camera.lookAt(x, y - 0.05, 0); }, cam: (p, t) => { camera.position.set(...p); camera.lookAt(...t); } };
+window.__lab = { preview: (layer, data) => liveLayer(layer, data), points: i => { const sm = bodyMesh(i), T = pointTable(sm), pm = sm.userData.points; return { keys: T.keys, names: T.keys.map(k => pm?.get(k)?.t ?? ''), P: Array.from(T.P) }; },   /* (points: every structural point's key and rest position — tools/models/fit_body.py) */ ground: () => models.map(m => [-0.4, -0.45, -0.48].map(y => m.rig.legs.L.shin.localToWorld(new THREE.Vector3(0, y, 0)).y.toFixed(3)).join(',')).join(' / '), plain: () => { floor.visible = false; scene.background.set(0x3b3b3b); for (const id of ['bar', 'labels']) document.getElementById(id).style.display = 'none'; }, solo: i => { models.forEach((m, j) => { m.root.visible = j === i; m.root.position.x = 0; }); }, tris: () => models.map(m => { let t = 0; m.root.traverse(o => { if (o.isMesh && o.visible && o.userData.v2) t += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return Math.round(t); }).join(' / '), setYaw: v => { yaw = v; spin = false; refresh(); }, anim: (id, o = {}) => { anim = id; animT = 0; animN = o.n ?? 0; animRate = o.rate ?? 1; freezeK = o.k ?? null; if (o.weapon !== undefined) { weap = o.weapon; offW = o.off ?? ''; setHands(); } refresh(); return 1; }, animList: () => ({ hero: Object.keys(HERO_ANIMS), creature: Object.keys(models.find(m => m.anims)?.anims ?? {}) }), setMode: v => { mode = v; refresh(); }, zoom: (d, y, x = 0) => { camera.position.set(x, y, d); camera.lookAt(x, y - 0.05, 0); }, cam: (p, t) => { const tx = Math.sin(yaw) * camTravel, tz = Math.cos(yaw) * camTravel; camera.position.set(p[0] + tx, p[1], p[2] + tz); camera.lookAt(t[0] + tx, t[1], t[2] + tz); } };
 // ---- the Blender round trip (docs/3d/characters/BLENDER.md): Export a base body as .glb (one vertex per point, its id in
 // the UV's u), edit it in Blender moving points only, Import the .glb back: each moved point is saved by its key ----
 function bodyMesh(i) {   // (the subject's own mesh — a garment's shell, not the body it is worn on; a body, not its skirt)
@@ -647,6 +647,7 @@ if (!LINEUP) topBtn('+ New character', async () => { const name = prompt('The ne
 if (Q.get('tab') === 'dress') { const i = dressable(+(Q.get('edit') ?? 0)) ? +(Q.get('edit') ?? 0) : 0; setTimeout(() => openDress(i), 80); }
 window.__dress = { open: openDress, tab: dressTab, get models() { return models; } };
 let last = performance.now(), st = 0;
+let camTravel = 0;   /* (how far the camera has followed a step forward) */
 renderer.setAnimationLoop(now => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now; st = (st + dt) % 1.2;
     if (spin) yaw += dt * 0.5;
@@ -665,11 +666,16 @@ renderer.setAnimationLoop(now => {
             const stt = A.strike ? heroStrike(A, k, animN, m.mainType ?? weap) : A.dir || A.atk || A.combo2 ? heroAttack(A, k, m.mainType ?? weap, offW) : A.state(k, animN);
             m.root.rotation.order = 'YXZ'; m.root.rotation.x = A.death ? -Math.min(1, k * A.len / 0.6) * Math.PI / 2 * 0.95 : 0;
             m.update(ddt, { speed: 0, sprinting: false, hopK: null, ...stt });
+            m.home ??= m.root.position.clone();   /* (an attack with a step: the body travels forward, back to its place each loop) */
+            m.root.position.set(m.home.x + Math.sin(yaw) * (stt.travel ?? 0), m.root.position.y, m.home.z + Math.cos(yaw) * (stt.travel ?? 0));
+            if (m === models.find(q => !q.creature)) { const tv = stt.travel ?? 0, dv = tv - camTravel; camera.position.x += Math.sin(yaw) * dv; camera.position.z += Math.cos(yaw) * dv; camTravel = tv; }   /* (the camera goes with it: the floor shows the ground covered) */
         }
         editor?.frame();
         renderer.setViewport(0, 0, innerWidth, innerHeight); renderer.render(scene, camera); return;
     }
     for (const m of models) { if (m.root.rotation.x && !m.creature) m.root.rotation.x = 0;
+        if (m.home) { m.root.position.x = m.home.x; m.root.position.z = m.home.z; m.home = null; }
+        if (camTravel) { camera.position.x -= Math.sin(yaw) * camTravel; camera.position.z -= Math.cos(yaw) * camTravel; camTravel = 0; }   /* (back where it stood after a step forward) */
         if (m.lift) m.root.position.y = editor?.on ? 0 : m.lift;
         m.root.rotation.y = yaw; m.update(dt, { speed, sprinting: pose === 'run', strikeK: pose === 'strike' ? Math.min(1, st / 0.6) : null, strikeHand: 'R' });
         if (pose === 'apose' && m.rig) {   // the reference sheet's pose: arms out and down, legs a little apart, standing straight

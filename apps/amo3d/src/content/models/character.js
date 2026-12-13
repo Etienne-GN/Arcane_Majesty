@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { bakeRig } from '../../engine/batch.js';
 import { buildWeapon } from './weapons.js';
-import { ATTACKS, attackFor, TWO_HANDED } from './strikes.js';
+import { ATTACKS, attackFor, TWO_HANDED, lungePose } from './strikes.js';
 import { buildHair, buildFacialHair } from './parts/hair.js';
 import { DEFAULT_LOOK, normalizeLook, BODY_PRESETS, RACES, handSpec } from './look.js';
 import { PART_CATALOG, partDef, COVERING_HEADGEAR } from './parts/index.js';
@@ -358,7 +358,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     // ---- the attacks (strikes.js): a blow's keyed poses, eased from one to the next, over the guard it starts from ----
     const POSE_KEYS = ['ux', 'uz', 'fx', 'm', 'sy', 'hy', 'sx', 'cr', 'st', 'hd', 'bx', 'bz', 'bf'];
     const pose0 = {}, poseK = {};
-    function playAttack(id, k, h) {
+    function playAttack(id, k, h, lunge = 0) {
         const atk = ATTACKS[id]; if (!atk) return;
         const Hh = h, Bh = h === 'R' ? 'L' : 'R', A = arms[Hh], B = arms[Bh], sz = h === 'R' ? 1 : -1;
         Object.assign(pose0, { ux: A.upper.rotation.x, uz: A.upper.rotation.z * sz, fx: A.fore.rotation.x, m: h === 'R' ? mainMount.rotation.x : offMount.rotation.x + 0.75,
@@ -376,6 +376,8 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         spine.rotation.x += p.sx; head.rotation.x += p.hd - p.sx * 0.5;
         if (p.cr) { body.position.y -= 0.13 * p.cr; for (const L of [legs.L, legs.R]) { L.thigh.rotation.x -= 0.45 * p.cr; L.shin.rotation.x += 0.85 * p.cr; } }
         if (p.st) { legs[Bh].thigh.rotation.x -= 0.6 * p.st; legs[Bh].shin.rotation.x += 0.3 * Math.abs(p.st); legs[Hh].thigh.rotation.x += 0.35 * p.st; legs[Hh].shin.rotation.x += 0.25 * Math.abs(p.st); body.position.y -= 0.04 * Math.abs(p.st); }
+        const w = lunge * lungePose(k);   /* (a step forward: the front knee bent deep, the back leg stretched behind, the body low and leaning in) */
+        if (w) { legs[Bh].thigh.rotation.x -= 0.3 * w; legs[Bh].shin.rotation.x += 0.35 * w; legs[Hh].thigh.rotation.x += 0.3 * w; legs[Hh].shin.rotation.x += 0.05 * w; body.position.y -= 0.05 * w; spine.rotation.x += 0.15 * w; head.rotation.x -= 0.1 * w; }
     }
     // the arm solver: the hand (the arm's mount) put on a point of the weapon held in the other — a two-handed grip
     const GRIP_GAP = { greatsword: 0.11, claymore: 0.12, spear: 0.5, halberd: 0.5, bo: 0.55 };
@@ -561,7 +563,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         // one asked for (attack); a skill's move 'atk:<id>' plays one too.
         const atkMove = !!move?.id?.startsWith('atk:');
         if (strikeK != null) playAttack(attack ?? attackFor(strikeHand === 'R' ? mainType : offType, strikeCombo), Math.min(1, strikeK), strikeHand);
-        else if (atkMove) playAttack(move.id.slice(4), Math.min(1, move.k), move.hand ?? 'R');
+        else if (atkMove) playAttack(move.id.slice(4), Math.min(1, move.k), move.hand ?? 'R', move.lunge ?? 0);
         // A style skill's own move (move = { id, k 0..1, hand }): each pose winds up, lands its moment, and comes back.
         if (move && !atkMove) {
             const { A, B, sz, mount: m } = side(move.hand ?? 'R'), k = Math.min(1, move.k);

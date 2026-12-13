@@ -1,4 +1,5 @@
 import { sfx } from '../engine/sfx.js';
+import { lungeAt, LUNGE_M } from '../content/models/strikes.js';
 import { settings } from '../engine/settings.js';
 // The player: an amo character sheet (PlayerStats) driving a 3D body. Movement, Vigor, sprint
 // and hop come from amo's movementRules; the fireball from amo's SPELLS; getting hurt uses amo's
@@ -729,7 +730,11 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         hero.root.position.y += lift + (p.mounted ? p.mounted.saddle - 0.55 : 0) + (p.diving ? p.diving.depth : 0);   // in the saddle (seated: the hips drop to it); under water when diving
         if (p.spin) { p.spin.t += dt / (p.spin.dur ?? 0.4); if (p.spin.t >= 1) p.spin = null; }
         if (p.move) {
-            p.move.t += dt / p.move.dur;
+            const t0 = p.move.t; p.move.t += dt / p.move.dur;
+            if (p.move.lunge) {   /* (0.64) an attack with a step forward: the hero travels with the blow (not through a wall) */
+                const d = (lungeAt(Math.min(1, p.move.t)) - lungeAt(t0)) * LUNGE_M * p.move.lunge, nx = p.pos.x + Math.sin(p.facing) * d, nz = p.pos.z + Math.cos(p.facing) * d;
+                if (d > 0 && !blockedPx(nx * PX, nz * PX)) { const mm = map(); p.pos.x = nx; p.pos.z = nz; p.pos.y = mm.groundAt ? mm.groundAt(nx, nz, p.pos.y + 0.4) : mm.heightAt(nx, nz); }
+            }
             if (p.move.fin && !p.move.hit && p.move.t >= p.move.hitAt) { p.move.hit = true; strikeHits(ctx, p.move.strikeType, p.move.fin); }
             if (p.move.t >= 1) p.move = null;
         }
@@ -738,7 +743,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         if (p.shot) { p.shot.t += dt / 0.3; if (p.shot.t >= 1) p.shot = null; }
         hero.root.rotation.y = p.facing + (p.spin ? p.spin.t * Math.PI * 2 * (p.spin.turns ?? 1) : 0);
         if (p.landing) { p.landing.k += dt / p.landing.dur; if (p.landing.k >= 1) p.landing = null; }
-        hero.update(dt, { look: p.lookAt ?? null, hurtK: p.sinceHurt < 0.4 && !p.dead ? p.sinceHurt / 0.4 : null, hurtSide: p.hurtSide ?? 0, limp: !p.dead && stats.health < stats.maxHealth * 0.25 ? 1 : 0, swim: swimNow ? { moving: p.speed > 0.3, dive: !!p.diving } : null, fallV: p.hop || p.drift ? 0 : p.vy, landing: p.landing ? { k: p.landing.k, heavy: p.landing.heavy } : null, seated: !!p.mounted, speed: p.mounted ? 0 : p.speed, sprinting: p.sprinting, hopK: p.hop && !p.hop.roll ? p.hop.t : null, rollK: p.hop?.roll ? p.hop.t : null, castK: p.cast ? p.cast.t : p.shot ? p.shot.t : null, incant: !!p.cast?.incant, castHand: p.cast?.hand ?? 'R', strikeK: p.strike ? p.strike.t : null, thrust: !!p.strike?.thrust, strikeHand: p.strike?.hand ?? 'R', strikeCombo: p.strike?.combo ?? 1, blockK: p.block ? Math.min(1, p.block.t / 0.12) : null, move: p.move ? { id: p.move.id, k: p.move.t, hand: p.move.hand } : null });
+        hero.update(dt, { look: p.lookAt ?? null, hurtK: p.sinceHurt < 0.4 && !p.dead ? p.sinceHurt / 0.4 : null, hurtSide: p.hurtSide ?? 0, limp: !p.dead && stats.health < stats.maxHealth * 0.25 ? 1 : 0, swim: swimNow ? { moving: p.speed > 0.3, dive: !!p.diving } : null, fallV: p.hop || p.drift ? 0 : p.vy, landing: p.landing ? { k: p.landing.k, heavy: p.landing.heavy } : null, seated: !!p.mounted, speed: p.mounted ? 0 : p.speed, sprinting: p.sprinting, hopK: p.hop && !p.hop.roll ? p.hop.t : null, rollK: p.hop?.roll ? p.hop.t : null, castK: p.cast ? p.cast.t : p.shot ? p.shot.t : null, incant: !!p.cast?.incant, castHand: p.cast?.hand ?? 'R', strikeK: p.strike ? p.strike.t : null, thrust: !!p.strike?.thrust, strikeHand: p.strike?.hand ?? 'R', strikeCombo: p.strike?.combo ?? 1, blockK: p.block ? Math.min(1, p.block.t / 0.12) : null, move: p.move ? { id: p.move.id, k: p.move.t, hand: p.move.hand, lunge: p.move.lunge ?? 0 } : null });
 
         // Doors.
         let nearLabel = null, inside = false;
@@ -763,7 +768,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         statsMult: () => buffMult('statsMult'),
         playStrike: () => { p.strike = { t: 0, hit: true, type: 'staff', thrust: false }; },
         playSpin: () => { p.spin = { t: 0 }; },
-        playMove(id, dur = 0.6, hand = 'R') { p.move = { id, t: 0, dur, hand }; p.strike = null; },   // a style skill's own pose (character.js move)
+        playMove(id, dur = 0.6, hand = 'R', lunge = 0) { p.move = { id, t: 0, dur, hand, lunge }; p.strike = null; },   // a style skill's own pose (character.js move)
         spinFor(sec, turns = 1) { p.spin = { t: 0, dur: sec, turns }; },
         overpower,
         raiseShield() { if (p.dead || p.cast || p.block || (p.blockCd ?? 0) > 0) return false; p.block = { t: 0 }; p.blockCd = 1.2; return true; },

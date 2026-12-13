@@ -3,7 +3,7 @@
 // HERO: for a body on character.js — each entry { label, group, len (s, the loop), state(k, n) → update()'s state } with k
 // 0…1 through the loop and n the loop's count (a combo alternates). weapon: what the hands hold while it plays.
 import { weapons as weaponRules } from '@rules';
-import { ATTACKS, attackDir, DIRECTIONS, DIR_LABEL, COMBOS, comboAt, comboLen } from '../content/models/strikes.js';
+import { ATTACKS, attackDir, DIRECTIONS, DIR_LABEL, COMBOS, comboAt, comboLen, lungeAt, LUNGE_M } from '../content/models/strikes.js';
 
 const { WEAPON_TYPES } = weaponRules;
 const STRIKE_S = 0.32;   /* (player.js STRIKE_TIME) */
@@ -42,6 +42,7 @@ export const HERO = {
     combo: { label: 'Basic hit — combo (1, 2)', group: 'Fight', len: 0.7, strike: true, combo: true },
     strikeL: { label: 'Basic hit — off hand', group: 'Fight', len: 0.9, strike: true, hand: 'L' },
     ...Object.fromEntries(DIRECTIONS.map(d => [`dir_${d}`, { label: DIR_LABEL[d], group: 'Attacks — the weapon held, right hand', len: 1, dir: d }])),
+    ...Object.fromEntries(DIRECTIONS.map(d => [`dirS_${d}`, { label: `${DIR_LABEL[d]} + step`, group: 'Attacks with a step forward', len: 1.2, dir: d, lunge: 1 }])),
     ...Object.fromEntries(DIRECTIONS.map(d => [`dirL_${d}`, { label: DIR_LABEL[d], group: 'Attacks — the left hand', len: 1, dir: d, hand: 'L' }])),
     ...Object.fromEntries(Object.entries(ATTACKS).map(([id, a]) => [`atk_${id}`, { label: a.label, group: 'Every attack', len: 1, atk: id }])),
     ...Object.fromEntries(Object.entries(COMBOS).map(([id, c]) => [`cmb_${id}`, { label: c.label, group: 'Combos', len: comboLen(c) + 0.5, combo2: c }])),
@@ -52,9 +53,10 @@ export const HERO = {
 };
 // an attack by direction (for the weapon held) or by name: played as a skill plays it (a move 'atk:<id>')
 export function attackState(def, k, type, offType) {
-    if (def.combo2) { const c = comboAt(def.combo2, type, k * def.len); return c?.id ? { move: { id: `atk:${c.id}`, k: Math.min(1, c.k), hand: 'R' } } : {}; }
+    if (def.combo2) { const c = comboAt(def.combo2, type, k * def.len); return c?.id ? { move: { id: `atk:${c.id}`, k: Math.min(1, c.k), hand: 'R', lunge: c.lunge }, travel: c.travel } : {}; }
     const id = def.atk ?? attackDir(def.hand === 'L' ? offType || type : type, def.dir);
-    return id ? { move: { id: `atk:${id}`, k: after(k, 0.45) ?? 1, hand: def.hand ?? 'R' } } : {};
+    const ka = after(k, 0.45) ?? 1;
+    return id ? { move: { id: `atk:${id}`, k: ka, hand: def.hand ?? 'R', lunge: def.lunge ?? 0 }, travel: def.lunge ? lungeAt(ka) * LUNGE_M * def.lunge : 0 } : {};
 }
 // the basic hit's state for the weapon held (thrusting weapons stab: weapons.js anim)
 export function strikeState(def, k, n, type) {

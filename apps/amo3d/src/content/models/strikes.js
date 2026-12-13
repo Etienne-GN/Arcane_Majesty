@@ -111,6 +111,7 @@ const CHAIN = { sword: ['diag_dl', 'diag_ur'], dagger: ['poke', 'right'], greats
 // played with the weapon held; a power step holds its wind-up, then lands harder (skills chain them the same way)
 export const COMBOS = {
     down_up_power: { label: 'Down, up, power down', steps: [{ dir: 'down' }, { dir: 'up' }, { dir: 'down', power: true }] },
+    advance: { label: 'Advancing: ↙ step, ↘ step, poke step', steps: [{ dir: 'diag_dl', lunge: 1 }, { dir: 'diag_dr', lunge: 1 }, { dir: 'poke', power: true, lunge: 1 }] },
     cross: { label: 'Cross (↙ then ↘)', steps: [{ dir: 'diag_dl' }, { dir: 'diag_dr' }] },
     whirl: { label: 'Right, left, poke', steps: [{ dir: 'right' }, { dir: 'left' }, { dir: 'poke', power: true }] },
     rising: { label: 'Rising X (↗ ↖ then down)', steps: [{ dir: 'diag_ur' }, { dir: 'diag_ul' }, { dir: 'down', power: true }] },
@@ -120,14 +121,22 @@ export const STEP_S = 0.55, POWER_S = 0.95;   /* a step's length (s), a power st
 export const powerK = t => (t < 0.5 ? t * 0.6 : 0.3 + (t - 0.5) * 1.4);
 // a combo at time t (s) for a weapon: { id, k, step } or null once done
 export function comboAt(combo, type, t) {
+    let went = 0;   /* (the ground covered by the steps already made, m) */
     for (const [i, st] of combo.steps.entries()) {
-        const len = st.power ? POWER_S : STEP_S;
-        if (t < len) { const k = t / len; return { id: attackDir(type, st.dir), k: st.power ? powerK(k) : k, step: i }; }
-        t -= len;
+        const len = st.power ? POWER_S : STEP_S, lu = st.lunge ?? 0;
+        if (t < len) { const k = st.power ? powerK(t / len) : t / len; return { id: attackDir(type, st.dir), k, step: i, lunge: lu, travel: went + lungeAt(k) * LUNGE_M * lu }; }
+        t -= len; went += LUNGE_M * lu;
     }
     return null;
 }
 export const comboLen = combo => combo.steps.reduce((a, st) => a + (st.power ? POWER_S : STEP_S), 0);
+// a step forward with an attack (the user 2026-12-12: "combine one attack with a step forward"): any attack may lunge — the
+// body travels LUNGE_M (× its lunge, 0…1) as the blow comes in, front knee bent, back leg stretched; lungeAt(k): the
+// share of the step made at k (none in the wind-up, all of it by the blow, held through the follow-through)
+export const LUNGE_M = 0.9;
+export const lungeAt = k => { const f = Math.min(1, Math.max(0, (k - 0.18) / 0.36)); return f * f * (3 - 2 * f); };
+/* the stance's weight at k: in with the step, out over the recovery */
+export const lungePose = k => lungeAt(k) * (k < 0.78 ? 1 : Math.max(0, 1 - (k - 0.78) / 0.22));
 // a weapon's attack in a direction (a wand pokes with its flick, a dagger with its stab)
 export const attackDir = (type, dir) => { const fam = WEAPON_FAMILY[type] ?? 'fist'; const id = type === 'wand' && dir === 'poke' ? 'wand_poke' : `${fam}_${dir}`; return ATTACKS[id] ? id : null; };
 export const WEAPON_ATTACKS = Object.fromEntries(Object.keys(WEAPON_FAMILY).map(w => [w, DIRECTIONS.map(d => attackDir(w, d)).filter(Boolean)]));
