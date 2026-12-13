@@ -75,6 +75,12 @@ for (const [fam, F] of Object.entries(FAMILY)) for (const dir of DIRECTIONS) {
     ATTACKS[`${fam}_${dir}`] = { label: `${F.label} — ${DIR_LABEL[dir]}`, hit: HIT, two: F.two ?? null,
         keys: SWINGS[dir].map(([t, p]) => { const q = F.shape(p); if (dir === 'poke' && fam in POKE_M) q.m = p.m; return [t, q]; }) };
 }
+// (the two-handed sheet, 04–05) the great blade's crush: raised overhead with the blade lying back, the weight back; brought
+// down in a vertical arc to the ground before you, knees deep
+ATTACKS.blade2_down = { label: 'Two-handed — Top → down (crush)', hit: HIT, two: 0.11, keys: [
+    [0.32, { ux: -2.95, uz: -0.2, fx: -1.5, m: 3.0, sy: 0.15, sx: -0.2, hd: -0.15, cr: 0.25, st: -0.2 }],
+    [0.54, { ux: -1.0, uz: 0.1, fx: -0.1, m: 3.0, sy: -0.1, sx: 0.45, cr: 0.75, st: 0.9, hd: 0.2 }],
+    [0.76, { ux: -0.65, uz: 0.12, fx: -0.2, m: 3.05, sx: 0.4, cr: 0.7, st: 0.85, hd: 0.15 }]] };
 // the dagger's own: a quick stab from the guard, and an icepick stab down
 ATTACKS.dagger_poke = { label: 'Dagger — Quick stab', hit: 0.42, keys: [
     [0.24, { ux: -0.7, uz: -0.25, fx: -1.9, m: 1.6, sy: 0.4, hy: 0.2, cr: 0.2, bx: -1.2, bz: 0.3, bf: -1.5 }],
@@ -128,7 +134,7 @@ ATTACKS.wand_poke = { label: 'Wand — Flick', hit: 0.42, keys: [   /* (the user
 // each weapon's family, and its basic blows 1 and 2 (the third is its finisher, player.js FINISHER)
 export const WEAPON_FAMILY = { sword: 'blade', wand: 'blade', dagger: 'dagger', greatsword: 'blade2', claymore: 'blade2', axe: 'head', mace: 'head', torch: 'head',
     spear: 'pole', halberd: 'pole', bo: 'pole', staff: 'pole', fists: 'fist' };
-const CHAIN = { sword: ['diag_dl', 'diag_ur'], dagger: ['poke', 'right'], greatsword: ['diag_dl', 'left'], claymore: ['diag_dl', 'left'], axe: ['diag_dl', 'diag_dr'], mace: ['diag_dl', 'right'],
+const CHAIN = { sword: ['diag_dl', 'diag_ur'], dagger: ['poke', 'right'], greatsword: ['down', 'right'], claymore: ['down', 'right'],   /* (the two-handed sheet: an overhead crush, then a sweep) */ axe: ['diag_dl', 'diag_dr'], mace: ['diag_dl', 'right'],
     torch: ['right', 'left'], spear: ['poke', 'poke'], halberd: ['diag_dl', 'poke'], bo: ['diag_dl', 'left'], staff: ['diag_dl', 'poke'], wand: ['poke', 'right'], fists: ['poke', 'right'] };
 // combos (the user 2026-12-12: "create combo after this like down up power down"): a list of steps, each a direction
 // played with the weapon held; a power step holds its wind-up, then lands harder (skills chain them the same way)

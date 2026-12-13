@@ -304,7 +304,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
 
     // main / off: { type, accent } (amo weapon type + the item's colour), false for an empty main
     // hand, or null for an empty off hand. Shields can go in either hand.
-    const SHEATHE_AFTER = 5, PUT_S = 1.1, PUT_IN = 0.78, DRAW_S = 0.16;   /* (the flourish and the blade home, s; the moment it goes in; a draw-cut's reach for the hilt) */
+    const SHEATHE_AFTER = 5, SHEATHE_GREAT = 10, READY_GREAT = 4, PUT_S = 1.1, PUT_IN = 0.78, DRAW_S = 0.16;   /* (the flourish and the blade home, s; the moment it goes in; a draw-cut's reach for the hilt) */
     const EDGED = new Set(['sword', 'greatsword', 'claymore', 'dagger', 'axe']);   // turned in the hand so they cut edge-first
     // An axe has one edge (its blade is modelled on +x): turn it so that edge faces ahead, away from the wielder.
     const edgeTurn = type => (type === 'axe' ? -Math.PI / 2 : Math.PI / 2);
@@ -312,17 +312,18 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     // (2026-12-13, the user's sword sheets: a belt scabbard, or a back scabbard bought) on the back, the hilt over the
     // right shoulder, the scabbard slanting down to the left hip
     let scabbardAt = 'belt', lastWeapons = null;
-    function buildScabbard(h) {
+    const GREAT = { greatsword: 1.45, claymore: 1.6 };   /* (a great blade's scabbard, ×; always worn on the back — the user's two-handed sheet, 02 / 08) */
+    function buildScabbard(h, type = 'sword') {
         const holder = new THREE.Group();
         const sx = h === 'R' ? 1 : -1;   // a right-hand sword hangs on the left hip
-        const back = scabbardAt === 'back' && h === 'R';
-        if (back) { holder.position.set(-0.15, 0.47, -0.17); holder.rotation.set(Math.PI, 0, -0.5); }
+        const big = GREAT[type] ?? 1, back = (scabbardAt === 'back' || big > 1) && h === 'R';
+        if (back) { holder.position.set(-0.15 - 0.1 * (big - 1), 0.47 + 0.45 * (big - 1), -0.18); holder.rotation.set(Math.PI, 0, -0.5 - 0.2 * (big - 1)); }   /* (a great blade: higher and flatter, the point at the thigh) */
         else { holder.position.set(0.2 * sx, 0.03, -0.03); holder.rotation.set(Math.PI + 0.55, 0, -0.18 * sx); }   // pointing down and back
         const leather = new THREE.MeshStandardMaterial({ color: 0x3a2214, flatShading: true, roughness: 0.8 });
-        const sc = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.82, 0.03), leather);
-        sc.position.y = 0.52; holder.add(sc);
-        const chape = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.08, 4), M.gold); chape.position.y = 0.97; chape.scale.z = 0.4; holder.add(chape);
-        const throat = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.04, 0.04), M.gold); throat.position.y = 0.12; holder.add(throat);
+        const sc = new THREE.Mesh(new THREE.BoxGeometry(0.075 * big, 0.82 * big, 0.03), leather);
+        sc.position.y = 0.12 + 0.4 * big; holder.add(sc);
+        const chape = new THREE.Mesh(new THREE.ConeGeometry(0.04 * big, 0.08, 4), M.gold); chape.position.y = 0.15 + 0.82 * big; chape.scale.z = 0.4; holder.add(chape);
+        const throat = new THREE.Mesh(new THREE.BoxGeometry(0.085 * big, 0.04, 0.04), M.gold); throat.position.y = 0.12; holder.add(throat);
         (back ? spine : hips).add(holder);
         return holder;
     }
@@ -355,7 +356,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
             crystal = m.crystal; tip = m.tip; mainType = type;
             mount(mainMount, type, true);
             if (EDGED.has(type)) m.group.rotation.y = edgeTurn(type);   // the edge leads the cut, not the flat
-            if (type === 'sword') { sheath.R = { holder: buildScabbard('R'), group: m.group, home: m.group.rotation.clone(), on: false, last: -99 }; }
+            if (type === 'sword' || GREAT[type]) { sheath.R = { holder: buildScabbard('R', type), group: m.group, home: m.group.rotation.clone(), on: false, last: -99 }; }
         }
         offType = off?.type ?? null; offTip = null;
         if (off) {
@@ -374,7 +375,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     function setScabbard(where) { if (where === scabbardAt) return; scabbardAt = where; if (lastWeapons) setWeapons(...lastWeapons); }
 
     let phase = 0, amp = 0, run = 0, air = 0, t = 0, swimW = 0, swimMove = 0, diveW = 0, stroke = 0, fallW = 0;
-    let lastYaw = null, turn = 0, lastSpeed = 0, accel = 0, idleT = 0, lookW = 0, lookY = 0, limpW = 0, stanceW = 0, fightT = -99, readyW = 0, fidget = null;   /* (0.64: turns, starts and stops, idling, looking) */
+    let lastYaw = null, turn = 0, lastSpeed = 0, accel = 0, idleT = 0, lookW = 0, lookY = 0, limpW = 0, stanceW = 0, shoulderW = 0, fightT = -99, readyW = 0, fidget = null;   /* (0.64: turns, starts and stops, idling, looking) */
     const hipsY0 = hips.position.y;
     const GUARD_MOUNT = 2.75;   // a blade at rest: pointing ahead and a little down
     const calm = new THREE.Color(0x3ce0d0), blaze = new THREE.Color(0xff7a20);
@@ -520,9 +521,12 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         // A spear (the same day, "the way it's held doesn't work") in a ready guard: the same stance, a little less deep.
         // (the user's wand sheet, 2026-12-13: 03 "ready stance") a wand after a fight: a few seconds on guard, feet apart
         if (castK != null || strikeK != null || move) fightT = t;
-        const wandR = mainType === 'wand' || (mainType === 'sword' && !sheath.R?.on && sheath.R?.put == null);
-        readyW += ((wandR && !busy && t - fightT < 5 ? (1 - amp) * g : 0) - readyW) * ease(5);
-        const heavy = !offType && !sheath.R?.on ? STANCE[mainType] ?? 0 : 0;
+        const great = !!GREAT[mainType] && !offType;
+        const wandR = mainType === 'wand' || ((mainType === 'sword' || great) && !sheath.R?.on && sheath.R?.put == null);
+        readyW += ((wandR && !busy && t - fightT < (great ? READY_GREAT : 5) ? (1 - amp) * g : 0) - readyW) * ease(5);
+        /* (the two-handed sheet: 03 the heavy stance only on guard after a fight; out of it, 01 the blade on the shoulder) */
+        const heavy = !offType && !sheath.R?.on ? (STANCE[mainType] ?? 0) * (great ? readyW : 1) : 0;
+        shoulderW += ((great && !sheath.R?.on && sheath.R?.put == null && !busy && hopK == null && t - fightT >= READY_GREAT ? 1 : 0) - shoulderW) * ease(5);
         stanceW += ((!busy ? Math.max(heavy, (mainType === 'sword' ? 0.75 : 0.6) * readyW) * (1 - amp) * g : 0) - stanceW) * ease(6);
         if (stanceW > 0.01) {
             const w = stanceW;
@@ -588,7 +592,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
             const sh = sheath[h]; if (!sh) continue;
             if (putK != null && h === 'R') { sh.put = t - putK * PUT_S; sh.last = t - SHEATHE_AFTER - 1; setSheathed('R', putK >= PUT_IN); continue; }   /* (the Sculptor: the flourish scrubbed) */
             if ((strikeK != null && strikeHand === h) || (move && ((move.hand ?? 'R') === h || move.id === 'cross')) || (move && blockK == null && h === 'R' && move.id !== 'wall') || (plunge && h === 'R')) { sh.last = t; sh.put = null; if (sh.on) sh.drawT = t; setSheathed(h, false); }   // a skill's move draws too
-            else if (!sh.on && t - sh.last > SHEATHE_AFTER) {
+            else if (!sh.on && t - sh.last > (GREAT[mainType] && h === 'R' ? SHEATHE_GREAT : SHEATHE_AFTER)) {
                 if (h === 'L' || busyArm) { setSheathed(h, true); sh.put = null; }
                 else { sh.put ??= t; if (t - sh.put >= PUT_IN * PUT_S) setSheathed(h, true); }
             } else if (sh.on && sh.put != null && t - sh.put >= PUT_S) sh.put = null;
@@ -599,7 +603,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         // and back, the free hand open before you; put away with a flourish (04: the blade twirled round the wrist) and
         // guided home (08: across to the left hip, or over the right shoulder).
         const mixR = (o, k, v, w) => { o[k] += (v - o[k]) * w; };
-        const HILT = scabbardAt === 'back' ? { x: -2.7, z: -0.35, f: -1.7, m: 0.3 } : { x: -0.35, z: 0.62, f: -1.5, m: 4.0 };
+        const HILT = scabbardAt === 'back' || GREAT[mainType] ? { x: -2.7, z: -0.35, f: -1.7, m: 1.4 } : { x: -0.35, z: 0.62, f: -1.5, m: 4.0 };
         if (mainType === 'sword') {
             const A = arms.R, B = arms.L;
             if (readyW > 0.01 && !sheath.R?.on) {
@@ -616,6 +620,19 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
                 mixR(A.upper.rotation, 'x', HILT.x, home); mixR(A.upper.rotation, 'z', HILT.z, home); mixR(A.fore.rotation, 'x', HILT.f, home);
                 if (u >= 0.42 && !sheath.R.on) mixR(mainMount.rotation, 'x', HILT.m, home);
                 head.rotation.x += 0.15 * home * (scabbardAt === 'back' ? -1 : 1);
+            }
+        }
+        // (the two-handed sheet, 01) out of a fight the great blade rests on the right shoulder, one hand on the grip; (08)
+        // stowed over the shoulder into the back scabbard, no twirl
+        if (GREAT[mainType]) {
+            const A = arms.R, w = shoulderW;
+            if (w > 0.01) { mixR(A.upper.rotation, 'x', -0.55, w); mixR(A.upper.rotation, 'z', 0.2, w); A.upper.rotation.y *= 1 - w; mixR(A.fore.rotation, 'x', -1.95, w); mixR(mainMount.rotation, 'x', 1.35, w); }
+            const put = sheath.R?.put;
+            if (put != null) {
+                const u = Math.min(1, (t - put) / PUT_S), home = Math.sin(Math.min(1, u / 0.95) * Math.PI);
+                mixR(A.upper.rotation, 'x', HILT.x, home); mixR(A.upper.rotation, 'z', HILT.z, home); mixR(A.fore.rotation, 'x', HILT.f, home);
+                if (!sheath.R.on) mixR(mainMount.rotation, 'x', HILT.m, home);
+                head.rotation.x -= 0.12 * home;
             }
         }
         // The wand (the user's sheet): on guard after a fight — the wand angled up, the free hand open, low and forward;
@@ -931,7 +948,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         // (a spear, a staff), wherever the blow takes the weapon — at rest and striking; not swimming, falling, in the
         // saddle, nor in a move that uses both arms its own way.
         const atkNow = strikeK != null ? ATTACKS[attack ?? attackFor(strikeHand === 'R' ? mainType : offType, strikeCombo)] : atkMove ? ATTACKS[move.id.slice(4)] : null;
-        const two = (TWO_HANDED.has(mainType) || (atkNow?.two && !offType && (strikeK != null ? strikeHand : move.hand ?? 'R') === 'R')) && !sheath.R?.on && swimW < 0.3 && fallW < 0.3 && !seated && rollK == null && castK == null && blockK == null
+        const two = shoulderW < 0.5 && sheath.R?.put == null && (TWO_HANDED.has(mainType) || (atkNow?.two && !offType && (strikeK != null ? strikeHand : move.hand ?? 'R') === 'R')) && !sheath.R?.on && swimW < 0.3 && fallW < 0.3 && !seated && rollK == null && castK == null && blockK == null
             && (!move || atkMove || GRIP_MOVES.has(move.id));
         if (two) gripWith(arms.L, mainMount, atkNow?.two ?? GRIP_GAP[mainType] ?? 0.12);
         M.crystal.emissive.copy(calm).lerp(blaze, blazeK);

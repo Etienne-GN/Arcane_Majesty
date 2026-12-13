@@ -679,6 +679,8 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
                     spendBlow(stats, blowCost(h.plunge, 0.5, two));
                     strikeHits(ctx, h.plunge, { around: true, reach: two ? 1.1 : 0.9 });
                     sfx.whoosh?.();
+                    fireballs.blastAt?.(p.pos.clone(), { element: 'earth' }, 1, 0, [], { small: true });   /* (dust thrown up where the blade goes in) */
+                    if (two) sfx.boom?.();
                     p.strikeCd = 0.35;
                 }
                 p.hop = null;
