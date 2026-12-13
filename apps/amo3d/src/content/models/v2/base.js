@@ -63,7 +63,8 @@ export function stackFace(layers) {
     const f = { eyeX: 0, eyeY: 0, browX: 0, browY: 0, mouthY: 0, eyeS: 1, browS: 1, mouthW: 1, mouthH: 1 };
     for (const L of layers) { const F = L?.['@face']; if (!F || typeof F !== 'object') continue;
         for (const k of FACE_OFF) if (Number.isFinite(F[k]) && Math.abs(F[k]) < 0.04) f[k] += F[k];
-        for (const k of FACE_K) if (Number.isFinite(F[k]) && F[k] > 0.3 && F[k] < 3) f[k] *= F[k]; }
+        for (const k of FACE_K) if (Number.isFinite(F[k]) && F[k] > 0.3 && F[k] < 3) f[k] *= F[k];
+        if (typeof F.noMouth === 'boolean') f.noMouth = F.noMouth; }   /* (2026-12-13, the user: the drawn mouth removed, saved — the last layer that says wins) */
     return f;
 }
 function faceOf(ctx, sex) { const sc = ctx.look?.sculpt, swap = sc?.swap ?? {}; return stackFace([...layerNames(ctx, sex).map(n => (Object.hasOwn(swap, n) && swap[n] && typeof swap[n] === 'object' ? swap[n] : LAYERS[n])), sc?.points]); }
@@ -749,8 +750,10 @@ function* genBaseSteps(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530',
         const across = (w, f) => Array.from({ length: 7 }, (_, i) => { const u = (i / 6) * 2 - 1; return f(u * w, u); });
         band(across(MW * 0.72, (x, u) => [x, MY - 0.0075 + 0.0012 * u * u, 0.0055 * (1 - 0.5 * u * u)]), tone(0.9), 0.0008);                 // the shadow under the lower lip
         band(across(MW * 0.75, (x, u) => [x, MY - 0.0052 - 0.0006 * u * u, 0.005 * (1 - 0.6 * u * u)]), tone(F ? 0.9 : 0.92, F ? 0.22 : 0.1), 0.0011);   // the lower lip
-        band(across(MW, (x, u) => [x, MY - 0.0012 * u * u - 0.0009, 0.0022 * (1 - 0.35 * u * u)]), tone(0.5, 0.12), 0.0015);   // (darker: 2026-11-23, "more visible")                  // the lip line
-        ms.build().userData.mouth = true;
+        if (!FM.noMouth) {
+            band(across(MW, (x, u) => [x, MY - 0.0012 * u * u - 0.0009, 0.0022 * (1 - 0.35 * u * u)]), tone(0.5, 0.12), 0.0015);   // (darker: 2026-11-23, "more visible")                  // the lip line
+            ms.build().userData.mouth = true;
+        }
         // the beards, laid on the face as the mouth is (a grid of cells projected onto it, lifted: stubble a shadow, a full
         // beard thickest at the chin), the mouth and the cheeks left bare — a piece of its own (beard_v2_<style>)
         if (!F && ['stubble', 'beard', 'moustache', 'goatee', 'muttonchops', 'chinstrap'].includes(BEARD)) {

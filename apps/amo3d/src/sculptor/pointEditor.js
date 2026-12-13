@@ -511,17 +511,23 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         const inp = make('input', '', faceBox); Object.assign(inp, { type: 'range', min, max, step, value: def });
         inp.oninput = () => { const v = +inp.value; val.textContent = def ? `×${v.toFixed(2)}` : `${v > 0 ? '+' : ''}${(v * 1000).toFixed(1)} mm`; }; faceIn[k] = { inp, val, def };
     }
+    /* the drawn mouth on or off (2026-12-13, the user: "remove the drawn mouth, or make it savable that it is removed"): saved with the face */
+    let noMouth = false, offBelow = false;
+    const mouthRow = make('div', 'pe-row', faceBox), mouthSw = button(mouthRow, 'Mouth drawn', () => { noMouth = !noMouth; mouthSw.classList.toggle('on', !noMouth); if (mouthMesh) mouthMesh.visible = !noMouth && mouthOn && headShown(); }, 'The lip line drawn on the face — off: no mouth on this layer\'s bodies (Apply face saves it)');
+    mouthSw.classList.add('pe-sw', 'wide', 'on');
     const faceRow = make('div', 'pe-row', faceBox);
     button(faceRow, 'Apply face', async () => {
         const v = {}; for (const [k, { inp, def }] of Object.entries(faceIn)) if (Math.abs(+inp.value - def) > 1e-6) v[k] = +(+inp.value).toFixed(4);
+        if (noMouth) v.noMouth = true; else if (offBelow) v.noMouth = false;   /* (a layer below hides it: this one brings it back) */
         info.textContent = 'Saving the face…'; await saveTo(B?.alt?.layer === layer ? B.alt.name : null, null, { '@face': Object.keys(v).length ? v : null });
     }, 'Save the eyes, brows and mouth into this layer (every body that stacks it; Undo last save takes it back)');
-    button(faceRow, 'Reset', () => { for (const f of Object.values(faceIn)) { f.inp.value = f.def; f.inp.oninput(); } }, "Back to the builder's places and sizes (then Apply)");
+    button(faceRow, 'Reset', () => { for (const f of Object.values(faceIn)) { f.inp.value = f.def; f.inp.oninput(); } noMouth = false; mouthSw.classList.add('on'); }, "Back to the builder's places and sizes, the mouth drawn (then Apply)");
     const hasFace = () => layer !== 'override' && ['common', 'male_base', 'female_base'].includes(stackOf()[0]);   // (the human bodies' stacks)
     async function showFace() {
         faceH4.style.display = faceBox.style.display = hasFace() ? '' : 'none'; if (!hasFace() || !B) return;
         const F = (await readL(layer).catch(() => ({})))?.['@face'] ?? {};
         for (const [k, f] of Object.entries(faceIn)) { f.inp.value = Number.isFinite(F[k]) ? F[k] : f.def; f.inp.oninput(); }
+        offBelow = typeof F.noMouth !== 'boolean' && !T?.mouthGeo; noMouth = F.noMouth === true || offBelow; mouthSw.classList.toggle('on', !noMouth);
     }
     make('h4', '', panel, 'Point');
     const ptRow = make('div', 'pe-row', panel);
