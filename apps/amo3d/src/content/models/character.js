@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { bakeRig } from '../../engine/batch.js';
 import { buildWeapon } from './weapons.js';
-import { ATTACKS, attackFor, attackDir, TWO_HANDED, lungePose } from './strikes.js';
+import { ATTACKS, attackFor, attackDir, TWO_HANDED, lungePose, SPEAR_GAP } from './strikes.js';
 import { buildHair, buildFacialHair } from './parts/hair.js';
 import { DEFAULT_LOOK, normalizeLook, BODY_PRESETS, RACES, handSpec } from './look.js';
 import { PART_CATALOG, partDef, COVERING_HEADGEAR } from './parts/index.js';
@@ -398,8 +398,9 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         if (w) { legs[Bh].thigh.rotation.x -= 0.3 * w; legs[Bh].shin.rotation.x += 0.35 * w; legs[Hh].thigh.rotation.x += 0.3 * w; legs[Hh].shin.rotation.x += 0.05 * w; body.position.y -= 0.05 * w; spine.rotation.x += 0.15 * w; head.rotation.x -= 0.1 * w; }
     }
     // the arm solver: the hand (the arm's mount) put on a point of the weapon held in the other — a two-handed grip
-    const TWO_Y = 0.3;
-    const GRIP_GAP = { greatsword: 0.11, claymore: 0.12, spear: 0.5, halberd: 0.5, bo: 0.55 };
+    const TWO_Y = 0.3;   /* (a spear: SPEAR_GAP < 0, the left hand ahead of the right, toward the point) */
+    const STANCE = { greatsword: 1, claymore: 1, spear: 0.75 };
+    const GRIP_GAP = { greatsword: 0.11, claymore: 0.12, spear: SPEAR_GAP, halberd: 0.5, bo: 0.55 };
     const STYLE_CUT = { cleave: 'right', sweep: 'left', sidelong: 'right' };
     const GRIP_MOVES = new Set(['parry', 'riposte', 'guard', 'cleave', 'sweep', 'overhead', 'sidelong', 'chop', 'spinhigh']);
     const _gv = new THREE.Vector3(), _gh = new THREE.Vector3(), _gq = new THREE.Quaternion(), _ge = new THREE.Vector3(), _gp = new THREE.Vector3();
@@ -507,8 +508,9 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         }
         // (2026-12-13, the user: "2-hand swords are heavy, spreading legs is important for weight") a great blade held at
         // rest: the feet set wide, the left one ahead, knees bent, the hips low and turned, the shoulders back toward the front.
-        const heavy = (mainType === 'greatsword' || mainType === 'claymore') && !offType && !sheath.R?.on;
-        stanceW += ((heavy && !busy ? (1 - amp) * g : 0) - stanceW) * ease(6);
+        // A spear (the same day, "the way it's held doesn't work") in a ready guard: the same stance, a little less deep.
+        const heavy = !offType && !sheath.R?.on ? STANCE[mainType] ?? 0 : 0;
+        stanceW += ((!busy ? heavy * (1 - amp) * g : 0) - stanceW) * ease(6);
         if (stanceW > 0.01) {
             const w = stanceW;
             legs.L.thigh.rotation.z += 0.26 * w; legs.R.thigh.rotation.z -= 0.26 * w;
@@ -551,6 +553,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         const REST = {
             sword: { k: 0.5, x: -0.3, z: -0.22, fore: -0.6, mount: GUARD_MOUNT }, greatsword: { k: 0.25, x: -0.35, z: 0.25, fore: -0.7, mount: 1.9 },
             claymore: { k: 0.25, x: -0.35, z: 0.25, fore: -0.7, mount: 1.9 },
+            spear: { k: 0.2, x: 0.05, z: -0.1, fore: -1.5, mount: 2.8 },   /* (a ready guard: the right hand back at the hip, the point ahead and a little up) */
             dagger: { k: 0.55, x: -0.2, z: -0.22, fore: -0.95, mount: GUARD_MOUNT + 0.4 },   // (2026-11-26: a ready forward grip — forearms raised, arms a little out, the blades ahead and down, as Seraphina Rebel's sheet; the reverse grip, blade hanging from the fist, "looked so dumb")
             axe: { k: 0.7, x: 0.0, z: -0.2, fore: -0.38, mount: 1.15 }, mace: { k: 0.7, x: 0.0, z: -0.2, fore: -0.38, mount: 1.15 },
             bow: { k: 0.6, x: -0.08, z: -0.3, fore: -0.42, mount: 1.0 }, crossbow: { k: 0.5, x: -0.1, z: -0.15, fore: -0.45, mount: 2.45 },

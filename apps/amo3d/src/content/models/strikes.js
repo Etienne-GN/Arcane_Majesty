@@ -84,6 +84,14 @@ ATTACKS.dagger_down = { label: 'Dagger — Top → down (stab)', hit: 0.5, keys:
     [0.3, { ux: -2.8, uz: -0.3, fx: -0.6, m: 0.2, sy: 0.25, sx: -0.12, bx: -1.3, bz: 0.3, bf: -1.3 }],
     [0.52, { ux: -1.0, uz: 0.15, fx: -0.4, m: 0.15, sy: -0.2, sx: 0.35, cr: 0.45, st: 0.7, bx: -0.8, bz: 0.35, bf: -1.2 }],
     [0.72, { ux: -0.7, uz: 0.15, fx: -0.5, m: 0.15, sx: 0.3, cr: 0.4, st: 0.6, bx: -0.8, bz: 0.35, bf: -1.2 }]] };
+// the spear's own thrust (2026-12-13, the user: "the way it's held doesn't work, and charging a hit lol" — the pole's poke
+// raised the fist to the shoulder and tipped the point back): both hands on the shaft, the left ahead; drawn back along
+// the line of the point (the weight on the back foot — a charge holds here), driven straight out with a step
+export const SPEAR_GAP = -0.35;
+ATTACKS.spear_poke = { label: 'Spear — Thrust', hit: 0.44, two: SPEAR_GAP, keys: [
+    [0.28, { ux: 0.8, uz: 0.15, fx: -2.35, m: 2.8, sy: 0.2, hy: 0.1, sx: -0.1, cr: 0.3, st: -0.35 }],
+    [0.44, { ux: -1.3, uz: -0.55, fx: -0.25, m: 2.9, sy: -0.2, hy: -0.1, sx: 0.3, cr: 0.45, st: 1.1 }],
+    [0.68, { ux: -1.25, uz: -0.5, fx: -0.3, m: 2.9, sy: -0.18, hy: -0.08, sx: 0.25, cr: 0.4, st: 1.0 }]] };
 // bare hands (and a bow, a crossbow or a shield in hand: they punch) — the other fist guards the chin
 const G = { bx: -1.2, bz: 0.35, bf: -2.0 };
 // fists (the user 2026-12-12: "fist looks curiously like sword — make him punch, 9 directions per hand"): short punches from
@@ -151,7 +159,7 @@ export const lungeAt = k => { const f = Math.min(1, Math.max(0, (k - 0.18) / 0.3
 /* the stance's weight at k: in with the step, out over the recovery */
 export const lungePose = k => lungeAt(k) * (k < 0.78 ? 1 : Math.max(0, 1 - (k - 0.78) / 0.22));
 // a weapon's attack in a direction (a wand pokes with its flick, a dagger with its stab)
-export const attackDir = (type, dir) => { const fam = WEAPON_FAMILY[type] ?? 'fist'; const id = type === 'wand' && dir === 'poke' ? 'wand_poke' : `${fam}_${dir}`; return ATTACKS[id] ? id : null; };
+export const attackDir = (type, dir) => { const fam = WEAPON_FAMILY[type] ?? 'fist'; const id = dir === 'poke' && (type === 'wand' || type === 'spear') ? `${type}_poke` : `${fam}_${dir}`; return ATTACKS[id] ? id : null; };
 export const WEAPON_ATTACKS = Object.fromEntries(Object.keys(WEAPON_FAMILY).map(w => [w, DIRECTIONS.map(d => attackDir(w, d)).filter(Boolean)]));
 // the basic blow: a weapon's first or second attack (combo 1, 2…); anything else punches
 export const attackFor = (type, combo = 1) => { const c = CHAIN[type] ?? CHAIN.fists; return attackDir(WEAPON_FAMILY[type] ? type : 'fists', c[(Math.max(1, combo) - 1) % c.length]); };
