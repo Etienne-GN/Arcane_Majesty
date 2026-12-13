@@ -42,7 +42,7 @@ Left:
 5. [x] A7 NPCs: the townsfolk get the new idle and walk (they share the hero's rig: idle and fidgets, walk, limp; work gestures at their posts wait for 0.71, A living world).
 6. [x] Close (2026-12-13): the plan ticked, build, headless check, release notes (no tag until asked).
 
-Release notes (0.64 "Animations"):
+Release notes (0.64 "Motions" — never tagged, shipped in 0.65.0; motions to be revisited later):
 - Nine attacks per weapon (four straight, four diagonals, a poke), either hand, each with a step forward; combos;
   punches and backhands for bare hands; no grip slide on maces and axes.
 - Bow: shot and reload; crossbow: shot, crank, a new bolt; throwing — small rocks to distract creatures (gathered
