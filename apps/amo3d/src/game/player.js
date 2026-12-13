@@ -33,7 +33,7 @@ const reachOf = type => (WEAPON_TYPES[type].reach / 32) * 2 + 0.4;   // 3D tunin
 // With a weapon in each hand the finisher is a cross-cut with both.
 const COMBO_S = 0.75;
 const FINISHER = {
-    sword: { pose: 'riposte', dur: 0.45, hitAt: 0.42 }, claymore: { pose: 'cleave', dur: 0.6, hitAt: 0.5 }, greatsword: { pose: 'cleave', dur: 0.6, hitAt: 0.5 },
+    sword: { pose: 'riposte', dur: 0.45, hitAt: 0.42 }, claymore: { pose: 'cleave', dur: 0.6, hitAt: 0.5 }, greatsword: { pose: 'cleave', dur: 0.6, hitAt: 0.5 }, battleaxe: { pose: 'cleave', dur: 0.65, hitAt: 0.52 },
     dagger: { pose: 'stab', dur: 0.4, hitAt: 0.4 }, axe: { pose: 'chop', dur: 0.55, hitAt: 0.42 }, mace: { pose: 'overhead', dur: 0.6, hitAt: 0.52 },
     spear: { pose: 'riposte', dur: 0.5, hitAt: 0.42, reach: 1.25 }, halberd: { pose: 'cleave', dur: 0.6, hitAt: 0.5 }, bo: { pose: 'spinhigh', dur: 0.5, hitAt: 0.5, spin: 1, around: true },
     staff: { pose: 'overhead', dur: 0.55, hitAt: 0.52 }, fists: { pose: 'haymaker', dur: 0.55, hitAt: 0.52 },
@@ -577,7 +577,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
                 else { S.shake = 0; if (S.charge > 0.95) hud.floater(p.pos.clone().setY(p.pos.y + 2.2), 'Charged!', '#ffd76a'); }
             }
             if (!S.held) S.t += dt / STRIKE_TIME; else if (S.t < CHARGE_AT) S.t = Math.min(CHARGE_AT, S.t + dt / STRIKE_TIME);   /* (held: up to the top of the wind-up, then it waits) */
-            if (p.strike.t > 0.3 && p.strike.t < 0.62 && hero.bladeWorld && !p.strike.thrust && ['sword', 'greatsword', 'claymore', 'dagger', 'axe', 'mace', 'halberd'].includes(p.strike.type)) {   // the cut leaves a streak behind the blade
+            if (p.strike.t > 0.3 && p.strike.t < 0.62 && hero.bladeWorld && !p.strike.thrust && ['sword', 'greatsword', 'claymore', 'battleaxe', 'dagger', 'axe', 'mace', 'halberd'].includes(p.strike.type)) {   // the cut leaves a streak behind the blade
                 hero.root.updateMatrixWorld(true);
                 const a = new THREE.Vector3(), b = new THREE.Vector3();
                 if (hero.bladeWorld(p.strike.hand ?? 'R', a, b)) fireballs.slash?.(a.lerp(b, 0.3), b);

@@ -125,6 +125,29 @@ export function buildWeapon(type, { accent = 0x8855ff, crystalMat = null, raw = 
             tip.position.set(0, 1.4, 0);
             break;
         }
+        case 'battleaxe': {
+            // (2026-12-13, the user's battle-axe sheet) a long ash haft (the grip a third of the way up, the other hand near the
+            // butt), at the top an iron socket with a crescent bit each side and a short spike above, honed edges bright
+            part(g, new THREE.CylinderGeometry(0.022, 0.026, 1.24, 7), WOOD(), 0, 0.3, 0);
+            part(g, new THREE.CylinderGeometry(0.03, 0.022, 0.05, 7), DARK(), 0, -0.33, 0);                       // butt cap
+            for (const y of [0.0, -0.28]) part(g, new THREE.CylinderGeometry(0.027, 0.027, 0.13, 7), LEATHER(), 0, y, 0);   // the two grips
+            part(g, new THREE.BoxGeometry(0.07, 0.2, 0.06), DARK(), 0, 0.84, 0);                                 // socket
+            part(g, new THREE.ConeGeometry(0.025, 0.12, 4), STEEL(), 0, 1.0, 0);                                 // spike
+            for (const sd of [1, -1]) {
+                const bit = new THREE.Shape();
+                bit.moveTo(0, 0.08); bit.quadraticCurveTo(0.1, 0.07, 0.19, 0.17);                                  // the upper horn
+                bit.quadraticCurveTo(0.25, 0, 0.19, -0.17);                                                        // the crescent edge
+                bit.quadraticCurveTo(0.1, -0.07, 0, -0.08); bit.closePath();
+                const geo = new THREE.ExtrudeGeometry(bit, { depth: 0.018, bevelEnabled: true, bevelSize: 0.005, bevelThickness: 0.005, bevelSegments: 1 });
+                geo.translate(0.03, 0, -0.009); if (sd < 0) geo.scale(-1, 1, 1);
+                part(g, geo, STEEL(), 0, 0.84, 0);
+                const hone = new THREE.CatmullRomCurve3([new THREE.Vector3(0.22 * sd, 0.17, 0), new THREE.Vector3(0.27 * sd, 0, 0), new THREE.Vector3(0.22 * sd, -0.17, 0)]);
+                part(g, new THREE.TubeGeometry(hone, 8, 0.006, 4), mat(0xf2f4f8, { metalness: 0.9, roughness: 0.15 }), 0, 0.84, 0);
+            }
+            part(g, new THREE.CylinderGeometry(0.03, 0.03, 0.025, 7), mat(accent), 0, 0.71, 0);                 // a coloured band under the head
+            tip.position.set(0.27, 0.84, 0);
+            break;
+        }
         case 'axe': {
             // A bearded war axe: an ash haft flaring to a knob at the butt; at the top an iron socket round the haft,
             // a flat poll behind it, and the blade — narrow at the cheek, flaring to a straight cutting edge with a

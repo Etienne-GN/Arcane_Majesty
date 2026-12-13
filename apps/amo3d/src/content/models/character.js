@@ -295,17 +295,23 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     // main / off: { type, accent } (amo weapon type + the item's colour), false for an empty main
     // hand, or null for an empty off hand. Shields can go in either hand.
     const SHEATHE_AFTER = 5, SHEATHE_GREAT = 10, READY_GREAT = 4, PUT_S = 1.1, PUT_IN = 0.78, DRAW_S = 0.16;   /* (the flourish and the blade home, s; the moment it goes in; a draw-cut's reach for the hilt) */
-    const EDGED = new Set(['sword', 'greatsword', 'claymore', 'dagger', 'axe']);   // turned in the hand so they cut edge-first
+    const EDGED = new Set(['sword', 'greatsword', 'claymore', 'dagger', 'axe', 'battleaxe']);   // turned in the hand so they cut edge-first
     // An axe has one edge (its blade is modelled on +x): turn it so that edge faces ahead, away from the wielder.
-    const edgeTurn = type => (type === 'axe' ? -Math.PI / 2 : Math.PI / 2);
+    const edgeTurn = type => (type === 'axe' || type === 'battleaxe' ? -Math.PI / 2 : Math.PI / 2);
     const sheath = { R: null, L: null };
     // (2026-12-13, the user's sword sheets: a belt scabbard, or a back scabbard bought) on the back, the hilt over the
     // right shoulder, the scabbard slanting down to the left hip
     let scabbardAt = 'belt', lastWeapons = null;
-    const GREAT = { greatsword: 1.45, claymore: 1.6 };
+    const GREAT = { greatsword: 1.45, claymore: 1.6, battleaxe: 1.45 };   /* (the battle axe: on a back harness, the head over the right shoulder — the user's sheet, 08) */
     const HEADED = new Set(['axe', 'mace']);   /* (a great blade's scabbard, ×; always worn on the back — the user's two-handed sheet, 02 / 08) */
     function buildScabbard(h, type = 'sword') {
         const holder = new THREE.Group();
+        if (type === 'battleaxe') {   /* (the battle-axe sheet, 08) a harness strap across the back; the haft hung from it, the head up over the right shoulder */
+            holder.position.set(0.02, 0.05, -0.19); holder.rotation.set(0, 0, 0.5);
+            const strap = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.75, 0.015), new THREE.MeshStandardMaterial({ color: 0x3a2214, flatShading: true, roughness: 0.8 }));
+            strap.position.set(0, 0.25, 0.01); strap.rotation.z = -1.0; holder.add(strap);
+            spine.add(holder); return holder;
+        }
         if (HEADED.has(type)) {   /* (the axe sheet, 01 / 08) a loop on the belt at the hand's own hip, the head hanging down by the thigh */
             const s2 = h === 'R' ? -1 : 1;
             holder.position.set(0.21 * s2, 0.04, 0.02); holder.rotation.set(Math.PI - 0.1, 0, 0.12 * s2);
@@ -397,7 +403,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
             if (EDGED.has(type)) m.group.rotation.y = edgeTurn(type);   // the edge leads the cut, not the flat
             if (type === 'bow') { let str = null; m.group.traverse(o => { if (o.name === 'bowString') str = o; }); if (str) bowRig = makeBowRig(str, m.group); quiverMesh = buildQuiver();
                 sheath.R = { holder: buildSling(), group: m.group, home: m.group.rotation.clone(), on: false, last: -99, onRot: new THREE.Euler(0, 0, 0) }; }
-            if (type === 'sword' || type === 'dagger' || HEADED.has(type) || GREAT[type]) { sheath.R = { holder: buildScabbard('R', type), group: m.group, home: m.group.rotation.clone(), on: false, last: -99 }; }
+            if (type === 'sword' || type === 'dagger' || HEADED.has(type) || GREAT[type]) { sheath.R = { holder: buildScabbard('R', type), group: m.group, home: m.group.rotation.clone(), on: false, last: -99, onRot: type === 'battleaxe' ? new THREE.Euler(0, 0, 0) : null }; }   /* (the battle axe's head flat against the back) */
         }
         offType = off?.type ?? null; offTip = null;
         if (off) {
@@ -472,8 +478,8 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     }
     // the arm solver: the hand (the arm's mount) put on a point of the weapon held in the other — a two-handed grip
     const TWO_Y = 0.3;   /* (a spear: SPEAR_GAP < 0, the left hand ahead of the right, toward the point) */
-    const STANCE = { greatsword: 1, claymore: 1, spear: 0.75 };
-    const GRIP_GAP = { greatsword: 0.11, claymore: 0.12, spear: SPEAR_GAP, halberd: 0.5, bo: 0.55 };
+    const STANCE = { greatsword: 1, claymore: 1, battleaxe: 1, spear: 0.75 };
+    const GRIP_GAP = { greatsword: 0.11, claymore: 0.12, battleaxe: 0.3, spear: SPEAR_GAP, halberd: 0.5, bo: 0.55 };
     const STYLE_CUT = { cleave: 'right', sweep: 'left', sidelong: 'right' };
     const GRIP_MOVES = new Set(['parry', 'riposte', 'guard', 'cleave', 'sweep', 'overhead', 'sidelong', 'chop', 'spinhigh']);
     const _gv = new THREE.Vector3(), _gh = new THREE.Vector3(), _gq = new THREE.Quaternion(), _ge = new THREE.Vector3(), _gp = new THREE.Vector3();
@@ -647,7 +653,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         // and ahead. The slash starts from and returns to this.
         const REST = {
             sword: { k: 0.5, x: -0.3, z: -0.22, fore: -0.6, mount: GUARD_MOUNT }, greatsword: { k: 0.25, x: -0.35, z: 0.25, fore: -0.7, mount: 1.9 },
-            claymore: { k: 0.25, x: -0.35, z: 0.25, fore: -0.7, mount: 1.9 },
+            claymore: { k: 0.25, x: -0.35, z: 0.25, fore: -0.7, mount: 1.9 }, battleaxe: { k: 0.25, x: -0.35, z: 0.25, fore: -0.7, mount: 1.9 },
             wand: { k: 0.5, x: -0.1, z: -0.15, fore: -0.5, mount: 2.9 },   /* (the sheet's 01: low at the side, the tip ahead and down) */
             spear: { k: 0.2, x: 0.05, z: -0.1, fore: -1.5, mount: 2.8 },   /* (a ready guard: the right hand back at the hip, the point ahead and a little up) */
             dagger: { k: 0.55, x: -0.2, z: -0.22, fore: -0.95, mount: GUARD_MOUNT + 0.4 },   // (2026-11-26: a ready forward grip — forearms raised, arms a little out, the blades ahead and down, as Seraphina Rebel's sheet; the reverse grip, blade hanging from the fist, "looked so dumb")
@@ -1082,7 +1088,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         const atkNow = strikeK != null ? ATTACKS[attack ?? attackFor(strikeHand === 'R' ? mainType : offType, strikeCombo)] : atkMove ? ATTACKS[move.id.slice(4)] : null;
         const two = shoulderW < 0.5 && sheath.R?.put == null && (TWO_HANDED.has(mainType) || (atkNow?.two && !offType && (strikeK != null ? strikeHand : move.hand ?? 'R') === 'R')) && !sheath.R?.on && swimW < 0.3 && fallW < 0.3 && !seated && rollK == null && castK == null && blockK == null
             && (!move || atkMove || GRIP_MOVES.has(move.id));
-        if (two) gripWith(arms.L, mainMount, atkNow?.two ?? GRIP_GAP[mainType] ?? 0.12);
+        if (two) gripWith(arms.L, mainMount, (TWO_HANDED.has(mainType) ? GRIP_GAP[mainType] : null) ?? atkNow?.two ?? GRIP_GAP[mainType] ?? 0.12);   /* (a two-handed weapon keeps its own hands' spacing: a battle axe's are wide on the haft) */
         if (drawWish) solveDraw();
         if (bowRig) {
             /* (07) a twirl of the bow in the hand a moment after a shot */

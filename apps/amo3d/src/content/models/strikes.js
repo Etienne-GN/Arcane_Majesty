@@ -138,9 +138,9 @@ ATTACKS.wand_poke = { label: 'Wand — Flick', hit: 0.42, keys: [   /* (the user
     [0.66, { ux: -1.45, uz: 0.05, fx: -0.15, m: 3.0, sy: -0.25, sx: 0.12, cr: 0.25, st: 0.6, bx: 0.35, bz: -0.25, bf: -0.3 }]] };
 
 // each weapon's family, and its basic blows 1 and 2 (the third is its finisher, player.js FINISHER)
-export const WEAPON_FAMILY = { sword: 'blade', wand: 'blade', dagger: 'dagger', greatsword: 'blade2', claymore: 'blade2', axe: 'head', mace: 'head', torch: 'head',
+export const WEAPON_FAMILY = { sword: 'blade', wand: 'blade', dagger: 'dagger', greatsword: 'blade2', claymore: 'blade2', battleaxe: 'blade2', axe: 'head', mace: 'head', torch: 'head',
     spear: 'pole', halberd: 'pole', bo: 'pole', staff: 'pole', fists: 'fist' };
-const CHAIN = { sword: ['diag_dl', 'diag_ur'], dagger: ['poke', 'right'], greatsword: ['down', 'right'], claymore: ['down', 'right'],   /* (the two-handed sheet: an overhead crush, then a sweep) */ axe: ['down', 'right'],   /* (the axe sheet: 05 an overhead chop, 06 a horizontal hack) */ mace: ['diag_dl', 'right'],
+const CHAIN = { sword: ['diag_dl', 'diag_ur'], dagger: ['poke', 'right'], greatsword: ['down', 'right'], claymore: ['down', 'right'], battleaxe: ['down', 'right'],   /* (the two-handed sheet: an overhead crush, then a sweep) */ axe: ['down', 'right'],   /* (the axe sheet: 05 an overhead chop, 06 a horizontal hack) */ mace: ['diag_dl', 'right'],
     torch: ['right', 'left'], spear: ['poke', 'poke'], halberd: ['diag_dl', 'poke'], bo: ['diag_dl', 'left'], staff: ['diag_dl', 'poke'], wand: ['poke', 'right'], fists: ['poke', 'right'] };
 // combos (the user 2026-12-12: "create combo after this like down up power down"): a list of steps, each a direction
 // played with the weapon held; a power step holds its wind-up, then lands harder (skills chain them the same way)
@@ -177,4 +177,4 @@ export const attackDir = (type, dir) => { const fam = WEAPON_FAMILY[type] ?? 'fi
 export const WEAPON_ATTACKS = Object.fromEntries(Object.keys(WEAPON_FAMILY).map(w => [w, DIRECTIONS.map(d => attackDir(w, d)).filter(Boolean)]));
 // the basic blow: a weapon's first or second attack (combo 1, 2…); anything else punches
 export const attackFor = (type, combo = 1) => { const c = CHAIN[type] ?? CHAIN.fists; return attackDir(WEAPON_FAMILY[type] ? type : 'fists', c[(Math.max(1, combo) - 1) % c.length]); };
-export const TWO_HANDED = new Set(['greatsword', 'claymore', 'spear', 'halberd', 'bo']);
+export const TWO_HANDED = new Set(['greatsword', 'claymore', 'battleaxe', 'spear', 'halberd', 'bo']);

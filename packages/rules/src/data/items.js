@@ -83,6 +83,7 @@ export const MERCHANT_CATALOG = [
     { id: 'adepts_spire',          price: 200, currency: 'gold' },
     { id: 'mossy_branch_staff',    price: 175, currency: 'gold' },
     { id: 'claymore',              price: 210, currency: 'gold' },
+    { id: 'battle_axe',            price: 230, currency: 'gold' },
     { id: 'spell_blade',           price: 180, currency: 'gold' },
     { id: 'arcane_saber',          price: 165, currency: 'gold' },
     { id: 'umbral_dagger',         price: 160, currency: 'gold' },
@@ -1524,6 +1525,12 @@ export const ITEMS = {
             { type: 'weapon', id: 'sword/longsword', itemName: 'behind/longsword', zPos: 5   },
         ],
     },
+    battle_axe: {   /* (2026-12-13, the user's battle-axe sheet: a new weapon) */
+        id: 'battle_axe', name: 'Battle Axe',
+        description: 'A double-bitted axe on a long haft. The heaviest blows of all: slow, crushing, wide. Two hands. +7 STR.',
+        color: 0x9aa3ad, icon: 'itm_pickaxe', stackable: false, slot: 'weapon', tier: 2, weaponType: 'battleaxe', rarity: 'uncommon',
+        stats: { strength: 7 }, buyPrice: 230, sellPrice: 76,
+    },
     novice_staff: {
         id: 'novice_staff', name: 'Novice Staff',
         description: 'Oak wood. Basic arcane focus. +2 INT.',
@@ -2474,7 +2481,7 @@ Object.assign(ITEMS, scrollItems(RECIPE_LABELS));
 
 // Combat C3: one manual per style. Reading it adds 40% and doubles practice (systems/styles.js).
 const WEAPON_NAMES = { sword: 'one-handed sword', greatsword: 'two-handed sword', dagger: 'dagger', spear: 'spear', bo: 'bo staff',
-                       mace: 'mace', axe: 'axe', shield: 'shield', fists: 'fists', bow: 'bow', crossbow: 'crossbow', wand: 'wand', staff: 'staff' };
+                       mace: 'mace', axe: 'axe', battleaxe: 'battle axe', shield: 'shield', fists: 'fists', bow: 'bow', crossbow: 'crossbow', wand: 'wand', staff: 'staff' };
 for (const st of Object.values(STYLES)) {
     const id = manualId(st.id);
     ITEMS[id] = {

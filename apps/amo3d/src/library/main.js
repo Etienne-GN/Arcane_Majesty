@@ -67,7 +67,7 @@ for (const [k, name] of [['forge', 'Forge'], ['anvil', 'Anvil'], ['tanning', 'Ta
     ENTRIES.push({ id: `station_${k}`, cls: ['World', 'Stations'], name, notes: 'item', make: s => { s.add(buildCraftStation(k)); return []; } });
 for (const k of PROPS) ENTRIES.push({ id: `prop_${k}`, cls: ['World', 'Props'], name: title(k), notes: 'item', sculpt: propUrl(`prop_${k}`), make: (s, m, layer) => { const g = layer ? shapedProp(layer, buildProp(k, { raw: true })) : buildProp(k); if (!g || !g.children?.length) throw new Error('no such prop yet'); s.add(g); return []; } });   /* (layer: a clone's own — 2026-12-02) */
 // equipment: weapons on their own; each wearable on a plain figure
-const WEAPONS = ['sword', 'greatsword', 'claymore', 'dagger', 'axe', 'mace', 'spear', 'halberd', 'bo', 'staff', 'rod', 'wand', 'bow', 'crossbow', 'shield', 'torch', 'pickaxe', 'sickle'];
+const WEAPONS = ['sword', 'greatsword', 'claymore', 'battleaxe', 'dagger', 'axe', 'mace', 'spear', 'halberd', 'bo', 'staff', 'rod', 'wand', 'bow', 'crossbow', 'shield', 'torch', 'pickaxe', 'sickle'];
 for (const k of WEAPONS) ENTRIES.push({ id: `weapon_${k}`, cls: ['Equipment', 'Weapons'], name: title(k), notes: 'item', sculpt: propUrl(`weapon_${k}`), make: (s, m, layer) => { const w = layer ? { group: shapedProp(layer, buildWeapon(k, { raw: true }).group) } : buildWeapon(k); const g = w.group ?? w; g.position.y = 1.0; s.add(g); return []; } });
 const PLAIN = Object.fromEntries([...Object.keys(PART_CATALOG), 'left', 'right'].map(k => [k, { id: 'none' }]));
 // the Sculptor's subject for a wearable (2026-12-09): the garments on the new bodies (garment_<slot>_<id>), the rest as pieces (piece_<slot>_<id>)

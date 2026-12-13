@@ -112,7 +112,7 @@ for (const c of LIBRARY) {
     for (const k of ['barrel', 'crate', 'fence', 'stone_wall', 'ruin_wall', 'bench', 'stall', 'cart', 'well', 'lamp', 'signpost', 'boat', 'pier', 'steps', 'arch', 'column', 'pedestal', 'runestone', 'weeping_stone', 'heap', 'flowers', 'rails', 'chimney', 'platform', 'golem', 'keeper', 'crucible', 'mine', 'glass_stair', 'umbral_arch', 'umbral_column', 'umbral_spire', 'ancient_door', 'dead_gate', 'flame_gate', 'keep', 'citadel', 'glow'])
         subj(`prop_${k}`, `Prop · ${title(k)}`, async () => { const { buildProp } = await B2(); return () => buildProp(k, { raw: true }); });
     subj('prop_chest', 'Prop · Chest', async () => { const { buildChest } = await Ch(); return () => { const g = new THREE.Group(); buildChest(g, 0, 0, 0); return g; }; });
-    for (const k of ['sword', 'greatsword', 'claymore', 'dagger', 'axe', 'mace', 'spear', 'halberd', 'bo', 'staff', 'rod', 'wand', 'bow', 'crossbow', 'shield', 'torch', 'pickaxe', 'sickle'])
+    for (const k of ['sword', 'greatsword', 'claymore', 'battleaxe', 'dagger', 'axe', 'mace', 'spear', 'halberd', 'bo', 'staff', 'rod', 'wand', 'bow', 'crossbow', 'shield', 'torch', 'pickaxe', 'sickle'])
         subj(`weapon_${k}`, `Weapon · ${title(k)}`, async () => { const { buildWeapon } = await Wp(); return () => buildWeapon(k, { raw: true }).group; });
     const TREE_COL = { pine: 0x2f5a34, broad: 0x4a7a3a, birch: 0x8aa84a };
     for (const k of ['pine', 'broad', 'birch', 'dead', 'palm', 'banana', 'bush', 'cactus'])   /* (2026-12-09: every kind the Library lists) */

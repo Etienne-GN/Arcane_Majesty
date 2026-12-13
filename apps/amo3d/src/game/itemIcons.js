@@ -16,6 +16,7 @@ const G = {
     wand:       (k, c) => `<path d="M6 19 L15 10" ${S(k, 2)}/><path d="M17 4 L17.8 6.8 L20.5 7.5 L17.8 8.3 L17 11 L16.2 8.3 L13.5 7.5 L16.2 6.8Z" fill="${c}"/>`,
     bow:        (k, c) => `<path d="M7 3 Q20 12 7 21" ${S(c, 2)}/><path d="M7 3 V21 M7 12 H18 M15 9.5 L18 12 L15 14.5" ${S(k, 1.2)}/>`,
     crossbow:   (k, c) => `<path d="M4 9 Q12 4 20 9" ${S(c, 2)}/><path d="M12 6 V21 M4 9 L12 13 L20 9 M10 18 H14" ${S(k, 1.4)}/>`,
+    battleaxe:  (k, c) => `<path d="M5 22 L17 4" ${S(k, 2)}/><path d="M14 3 Q21 2 21 9 L16 7Z M15 9 Q12 15 18 15 L18 10Z" fill="${c}" stroke="${k}" stroke-width="1"/>`,
     axe:        (k, c) => `<path d="M6 21 L15 6" ${S(k, 2)}/><path d="M13 4 Q20 4 20 11 L15 9Z" fill="${c}" stroke="${k}" stroke-width="1"/>`,
     mace:       (k, c) => `<path d="M6 21 L14 9" ${S(k, 2)}/><circle cx="16" cy="7" r="4" fill="${c}" stroke="${k}" stroke-width="1"/><path d="M16 1.5 V3 M21.5 7 H20 M20 3 L19 4" ${S(k, 1.2)}/>`,
     spear:      (k, c) => `<path d="M4 20 L17 7" ${S(k, 1.8)}/><path d="M16 4 L21 3 L20 8 L17 7Z" fill="${c}" stroke="${k}" stroke-width="1"/>`,
