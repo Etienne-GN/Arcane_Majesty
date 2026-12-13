@@ -114,6 +114,7 @@ export class PlayerStats {
         this.styles = emptyStyles();                       // Combat C3: learning bars, manuals, lessons
         this.combos = [];                                  // (0.65) combat styles: combos built in training
         this.comboTraining = {};                           // (0.65) a trainer's level by weapon (slots, steps)
+        this.hiddenCombos = {};                            // (0.65) secret combos found: { practice, revealed }
         this.spellLessons = {};                            // Combat C4: element → lessons taken from a spell teacher
         this.spellLessonDay = {};                          // element → the game day of the last one
         this.skillCooldowns = {};                          // style skill id → ms left (never saved)

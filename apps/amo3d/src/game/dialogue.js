@@ -110,7 +110,7 @@ export function createDialogue({ stats, hud, onShop, onQuest, onTeach, onTalked,
     }
 
     function trainChoices(npc, name) {
-        if (!npc.trains) return [];
+        if (!npc.trains) return [];   /* (and a secret combo's reveal) */
         const rel = CB.relationOf(stats, npc.id, QD.QUESTS), out = [];
         for (const [w, cap] of Object.entries(npc.trains)) {
             const c = CB.trainCheck(stats, w, cap, rel), label = (WP.WEAPON_TYPES[w]?.label ?? w).toLowerCase();
@@ -125,10 +125,20 @@ export function createDialogue({ stats, hud, onShop, onQuest, onTeach, onTalked,
             } };
             out.push(choice);
         }
-        if (out.length < 2) return out;
+        // (step 6) a secret practised enough: the trainer tells what it does
+        const reveals = Object.keys(npc.trains).flatMap(w => CB.readyToReveal(stats, w)).map(id => {
+            const hc = CB.HIDDEN[id], mine = (stats.combos ?? []).find(c => CB.hiddenOf(c) === id);
+            const choice = { text: `Ask about ${mine?.name ?? hc.name}`, onPick: () => {
+                const e = CB.reveal(stats, id); save?.();
+                hud.banner(`${hc.name}: the last blow — ${e.label.toLowerCase()}`);
+                choice.next = [{ speaker: name, text: `You've worked at it, I can see. The old masters called that one ${hc.name}. Land the last blow clean and they'll be ${e.label.toLowerCase()} for a few breaths.` }];
+            } };
+            return choice;
+        });
+        if (out.length < 2) return [...reveals, ...out];
         const priceOf = t => t.match(/\((.*)\)/)?.[1];   /* the weapon list: "The sword (40 gold, an hour)" */
         for (const c of out) c.text = `The ${c.text.replace(/^Train combos with the /, '').replace(/ \(.*$/, '')} (${priceOf(c.text)})`;
-        return [{ text: 'Train combos…', next: [{ speaker: name, text: 'Which weapon? A session is a few drills, longer as you get better.', choices: [...out, { text: 'Not now' }] }] }];
+        return [...reveals, { text: 'Train combos…', next: [{ speaker: name, text: 'Which weapon? A session is a few drills, longer as you get better.', choices: [...out, { text: 'Not now' }] }] }];
     }
 
     function talk(person, ctx) {

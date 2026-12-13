@@ -16,10 +16,19 @@ export function createComboPlay({ stats, player, skills, hud, hands }) {
     let run = null, idle = 0, queued = null, lastHp = null, endT = 0, demo = null;   /* demo: { combo, gap } — Try it (the training page) */
     const stop = why => { if (run?.effects.size && why) hud.message(why); run = null; queued = null; };
 
+    // A whole run that landed a blow on a foe: practice for a secret combo found at a trainer's (step 6)
+    function finish(r) {
+        if (r.counted || !r.landed || r.id === '__try') return; r.counted = true;
+        const c = CB.comboById(stats, r.id), hid = c && CB.hiddenOf(c), h = hid && stats.hiddenCombos?.[hid];
+        if (!h || h.revealed) return;
+        if (CB.practise(stats, c)) hud.banner(`${c.name} feels like yours now — a trainer can tell you what it does`);
+        else if (h.practice < CB.PRACTICE_NEEDED) hud.message(`${c.name} — practised ${h.practice} / ${CB.PRACTICE_NEEDED}`);
+    }
+
     function play(side, idOrCombo) {
         const c = typeof idOrCombo === 'string' ? CB.comboById(stats, idOrCombo) : idOrCombo; if (!c) return false;
         const id = c.id ?? '__try';
-        if (!run || run.id !== id || run.done) run = { ...CB.startRun({ ...c, id }), side };
+        if (!run || run.id !== id || run.done) { if (run?.done) finish(run); run = { ...CB.startRun({ ...c, id }), side }; }
         idle = 0;
         const s = CB.nextStep(run); if (!s) return false;
         const other = side === 'R' ? 'L' : 'R';
@@ -28,7 +37,9 @@ export function createComboPlay({ stats, player, skills, hud, hands }) {
             let aid = attackDir(type, s.dir); if (!ATTACKS[aid]) aid = attackFor(type, 1);
             const two = WEAPON_TYPES[type]?.hands === 2;
             const weak = !MR.spendBlow(stats, MR.blowCost(type, s.charged ? 1 : 0, two) + (s.lunge ? 2 : 0));
-            player.comboBlow({ aid, hand, dur: s.charged ? POWER_S : STEP_S, lunge: !!s.lunge, charge: s.charged ? 1 : 0, weak, effects: [...run.effects], type });
+            const r = run, last = c.steps.findLastIndex(x => x.kind === 'attack') === r.i - 1, hid = last ? CB.hiddenEffect(stats, c) : null;   /* a revealed secret: its effect on the last blow */
+            player.comboBlow({ aid, hand, dur: s.charged ? POWER_S : STEP_S, lunge: !!s.lunge, charge: s.charged ? 1 : 0, weak, effects: [...run.effects], type,
+                status: hid ? { id: hid.status, ms: hid.ms } : null, onHit: () => { r.landed = true; } });
         } else if (s.kind === 'skill') skills.useId(s.id, hands.handType(side), side);
         else if (s.kind === 'effect') {
             const e = CB.EFFECTS[s.id];
@@ -58,7 +69,7 @@ export function createComboPlay({ stats, player, skills, hud, hands }) {
                 stats.mana = Math.max(0, (stats.mana ?? 0) - per * dt);
                 if (stats.mana <= 0) { run.effects.clear(); hud.message('Out of mana — the effect fades'); }
             }
-            if (run.done) { if ((endT -= dt) <= 0) stop(null); }
+            if (run.done) { if ((endT -= dt) <= 0) { finish(run); stop(null); } }
             else if ((idle += dt) > DROP_S) stop('The combo is dropped');
         },
         stop,

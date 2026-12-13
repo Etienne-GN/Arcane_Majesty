@@ -71,7 +71,12 @@
    by one (more combos, more steps) for gold (40 + 45 a level) and in-game time (1 h + ½ h a level); each of their quests
    done takes 15% off (45% at most). The Combos page names who trains the weapon in hand.
    (A training spot's bonus comes with step 6: hidden combos are found only there, beside a trainer.)
-6. Hidden combos: per-weapon secrets, the trainer's "feels natural" hint, practice counted in fights, the trainer's
-   reveal (confusion, paralysis, knockout); masters teach them too.
+6. [x] Hidden combos (combos.js HIDDEN — ten, a secret or two a weapon: a run of blows, direction and charged, in order;
+   effects, casts and skills between them don't count): built (saved or tried) within 8 m of a trainer of the weapon at
+   work, the trainer says it "feels natural — practise it"; each whole run that lands a blow on a foe counts (12); the
+   Combos page shows the practice, then "ask a trainer"; the trainer's "Ask about <your name>" reveals its old name and
+   effect — confused, paralysed or knocked out (3–4.5 s, statuses.js: each stops the foe, by its length and tint) — on the
+   combo's last blow from then on. (Confusion stops the foe like the others: a wandering, mistaken foe would need each
+   creature's AI — later, if wanted.)
 7. Weapon pairs: both hands in one combo; pair bonuses (dual daggers, dual swords, sword + wand "Grey").
 8. Self-test (headless), balance, ready for the user's play.

@@ -470,7 +470,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
             const crit = Math.random() < 0.08 + stats.attributes.agility * 0.012 + sk('keen_eye') * 0.05;
             const dmg = Math.max(1, Math.floor(base * W.dmgMult * mastery.levelDamageMult(lvl) * buffMult('statsMult') * (crit ? 1.6 : 1) * (p.wolf ? 1.8 : 1) * (p.buffs.vanished ? 2 : 1) * (fin ? 1.6 : 1) * (1 + BLOW.CHARGE_DMG * ch) * (weak ? BLOW.WINDED_HIT : 1) * fxB.dmg));   // claws; out of a Vanish, double; a finisher
             if (crit) hud.floater(h.pos.clone().setY(h.pos.y + 2.3), 'Critical!', '#ffd76a');
-            h.hit(dmg, p.pos, 0, ctx, fxId ? { id: combosRules.EFFECTS[fxId].status, ms: 4000 } : null, fxId ? combosRules.EFFECTS[fxId].element : null);
+            h.hit(dmg, p.pos, 0, ctx, cb?.status ?? (fxId ? { id: combosRules.EFFECTS[fxId].status, ms: 4000 } : null), fxId ? combosRules.EFFECTS[fxId].element : null);   /* a secret combo's effect first */
             if (h.alive) coreOf(h.pos)?.shove(p.pos, fin ? 230 : 45 + 140 * ch);   // they flinch; a finisher throws them
             const killed = !h.alive;
             if (h.kind === 'deer') hud.floater(h.pos.clone().setY(h.pos.y + 1.9), `${dmg}`, '#ffe0a0');
@@ -486,6 +486,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
             if (after > before) hud.banner(`${W.label} mastery ${after}`);
             any = true;
         }
+        if (any) cb?.onHit?.();   /* (0.65) a combo's run landed: practice */
         if (any) { cam.kick(fin ? 0.22 : 0.08 + 0.12 * ch); if (ch > 0.5 && !fin) hitStop(0.05); if (p.buffs.vanished) { delete p.buffs.vanished; p.veil = 0; } }
         if (fin) { api.onFinisher?.(type, fin, hitList); if (any) hitStop(0.07); }
     }
@@ -799,7 +800,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         holdHand(side, on) { p.held[side] = !!on; },
         /* (0.65) a combo's blow: an attack from the library (strikes.js), its hit landing at hitAt with the combo's charge
            and effects — o = { aid, hand, dur, lunge, charge, weak, effects, type } */
-        comboBlow(o) { if (p.dead) return false; p.move = { id: `atk:${o.aid}`, t: 0, dur: o.dur, hand: o.hand, lunge: o.lunge ? 1 : 0, hitAt: o.charge ? 0.55 : 0.42, cb: { charge: o.charge, weak: o.weak, effects: o.effects }, strikeType: o.type, hit: false }; p.strike = null; sfx.swing(); return true; },
+        comboBlow(o) { if (p.dead) return false; p.move = { id: `atk:${o.aid}`, t: 0, dur: o.dur, hand: o.hand, lunge: o.lunge ? 1 : 0, hitAt: o.charge ? 0.55 : 0.42, cb: { charge: o.charge, weak: o.weak, effects: o.effects, status: o.status ?? null, onHit: o.onHit ?? null }, strikeType: o.type, hit: false }; p.strike = null; sfx.swing(); return true; },
         get busy() { return !!(p.move || p.cast || p.strike || p.hop || p.dead); },
         castNow: (id, hand) => tryCast(id, hand, null),   /* (0.65) a combo's cast */   /* (0.65) a hand's button held (a charged hit) */
         playMove(id, dur = 0.6, hand = 'R', lunge = 0) { p.move = { id, t: 0, dur, hand, lunge }; p.strike = null; },   // a style skill's own pose (character.js move)

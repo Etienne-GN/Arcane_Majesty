@@ -45,6 +45,10 @@ check(typeof rules.movementRules.hopLanding === 'function', 'movementRules.hopLa
     const rel = C.relationOf(t, 'smith', Q), c = C.trainCheck(t, 'mace', 4, rel), r = C.train(t, 'mace', 4, rel);
     check(rel === 1 && c.price === 34 && !r.reason && t.gold === 66 && t.gameMinutes === 60 && C.trainingOf(t, 'mace') === 1, 'combos: a training session (one quest done: 15% off, an hour)');
     t.comboTraining.mace = 4; check(C.trainCheck(t, 'mace', 4).reason === 'cap', 'combos: a trainer teaches up to his cap'); }
+  { const t = {}, cb = { weapon: 'mace', steps: [{ kind: 'attack', dir: 'up', charged: true }, { kind: 'effect', id: 'fire' }, { kind: 'attack', dir: 'down', charged: true, lunge: true }] };
+    check(C.hiddenOf(cb) === 'bell_ringer' && C.discover(t, cb) === 'bell_ringer' && C.discover(t, cb) === null, 'combos: a secret found once (effects between blows ignored)');
+    let ready = false; for (let i = 0; i < C.PRACTICE_NEEDED; i++) ready = C.practise(t, cb);
+    check(ready && !C.hiddenEffect(t, cb) && C.readyToReveal(t, 'mace')[0] === 'bell_ringer' && C.reveal(t, 'bell_ringer').status === 'knocked_out' && C.hiddenEffect(t, cb)?.ms === 4500, 'combos: practised, then revealed'); }
   check(C.stepsAt(4) === 7 && C.slotsAt(0) === 1 && C.slotsAt(4) === 3 && C.slotsAt(10) === 7, 'combos: steps and slots by training');
   const r1 = C.saveCombo(st, combo, { can }); check(r1.combo && st.combos.length === 1, 'combos: saved');
   check(C.saveCombo(st, { ...combo, name: 'Again' }, { can }).error, 'combos: one slot untrained');

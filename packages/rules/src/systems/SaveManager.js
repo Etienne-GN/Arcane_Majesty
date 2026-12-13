@@ -87,6 +87,7 @@ export class SaveManager {
             styles:        JSON.parse(JSON.stringify(stats.styles ?? emptyStyles())),
             combos:        JSON.parse(JSON.stringify(stats.combos ?? [])),          // (0.65) combat styles: saved combos
             comboTraining: { ...(stats.comboTraining ?? {}) },                     // (0.65) a trainer's levels, by weapon
+            hiddenCombos:  JSON.parse(JSON.stringify(stats.hiddenCombos ?? {})),   // (0.65) secrets found: practice, revealed
             spellLessons:   { ...(stats.spellLessons ?? {}) },     // Combat C4
             spellLessonDay: { ...(stats.spellLessonDay ?? {}) },
             skills:        Object.fromEntries(
@@ -169,6 +170,7 @@ export class SaveManager {
             stats.styles = { ...emptyStyles(), ...(d.styles ? JSON.parse(JSON.stringify(d.styles)) : {}) };   // Combat C3
             stats.combos = d.combos ? JSON.parse(JSON.stringify(d.combos)) : [];   // (0.65)
             stats.comboTraining = { ...(d.comboTraining ?? {}) };
+            stats.hiddenCombos = d.hiddenCombos ? JSON.parse(JSON.stringify(d.hiddenCombos)) : {};
             stats.spellLessons = { ...(d.spellLessons ?? {}) };       // Combat C4 (a load always replaces them)
             stats.spellLessonDay = { ...(d.spellLessonDay ?? {}) };
             if (d.spellCooldowns) stats.spellCooldowns  = { ...(stats.spellCooldowns ?? {}), ...d.spellCooldowns };

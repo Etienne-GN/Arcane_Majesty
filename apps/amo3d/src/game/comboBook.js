@@ -28,7 +28,12 @@ export const COMBO_CSS = id => `
 #${id} .cb-cost { font-size: calc(13px * var(--ui, 1)); color: #4a3a20; margin: 4px 0; }
 `;
 
-export function createComboBook({ stats, hud, hands, comboPlay, save }) {
+export function createComboBook({ stats, hud, hands, comboPlay, save, trainerNear = () => null }) {
+    // (step 6) Built beside a trainer of the weapon, at work: a secret combo is found — "it feels natural, practise it"
+    function atTrainer(combo) {
+        const t = trainerNear(combo.weapon); if (!t) return;
+        if (CB.discover(stats, combo)) { hud.banner(`${t.name}: "That one feels natural. Practise it — in real fights."`); save?.(); }
+    }
     let draft = null, tog = { charged: false, lunge: false, other: false };
     const weapon = () => hands.handType('R') ?? 'fists';
     const off = () => hands.handType('L');
@@ -54,6 +59,9 @@ export function createComboBook({ stats, hud, hands, comboPlay, save }) {
         for (const c of mine) {
             const row = el('div', 'e'), body = el('div', 'body');
             body.append(el('div', 't', c.name));
+            const hid = CB.hiddenOf(c), hs = hid && stats.hiddenCombos?.[hid];   /* a secret found: its practice, then its effect */
+            if (hs) body.append(el('div', 'sub', hs.revealed ? `✦ ${CB.HIDDEN[hid].name} — the last blow: ${CB.HIDDEN_EFFECTS[CB.HIDDEN[hid].effect].label.toLowerCase()}`
+                : hs.practice >= CB.PRACTICE_NEEDED ? '✦ Practised — ask a trainer what it does' : `✦ Feels natural — practised ${hs.practice} / ${CB.PRACTICE_NEEDED} in fights`));
             const st = el('div', 'cb-steps'); for (const s of c.steps) st.append(el('span', `cb-step ${s.kind}`, CB.stepLabel(s, names()))); body.append(st);
             row.append(body);
             const acts = el('div', 'cb-acts'); body.append(acts);   /* the buttons under the name: a phone's page is narrow */
@@ -94,8 +102,8 @@ export function createComboBook({ stats, hud, hands, comboPlay, save }) {
         const errs = CB.validate(draft, { level: lvl, can: C });
         for (const e of errs.filter(e => !/name/.test(e) || draft.steps.length)) R.append(el('div', 'cb-err', e));
         const bar = el('div');
-        const tb = el('button', 'btn', 'Try it'); tb.disabled = !draft.steps.length; tb.onclick = () => { comboPlay.demo(draft); hud.message(`Trying ${draft.name || 'the combo'}…`); api.onTry?.(); };
-        const sb = el('button', 'btn', 'Save'); sb.onclick = () => { draft.name = name.value; const r = CB.saveCombo(stats, draft, { can: C }); if (r.error) return hud.message(r.error); hud.banner(`${r.combo.name} — saved`); draft = JSON.parse(JSON.stringify(r.combo)); save?.(); rerender(); };
+        const tb = el('button', 'btn', 'Try it'); tb.disabled = !draft.steps.length; tb.onclick = () => { atTrainer(draft); comboPlay.demo(draft); hud.message(`Trying ${draft.name || 'the combo'}…`); api.onTry?.(); };
+        const sb = el('button', 'btn', 'Save'); sb.onclick = () => { draft.name = name.value; const r = CB.saveCombo(stats, draft, { can: C }); if (r.error) return hud.message(r.error); hud.banner(`${r.combo.name} — saved`); atTrainer(r.combo); draft = JSON.parse(JSON.stringify(r.combo)); save?.(); rerender(); };
         bar.append(tb, sb); R.append(bar);
     }
     const api = { pages, onTry: null };

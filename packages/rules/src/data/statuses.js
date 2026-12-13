@@ -114,6 +114,10 @@ export const STATUS_DEFS = {
     shaping: { id: 'shaping', label: 'Casting', duration: 1000, tint: null, speedMult: 0 },   // 3D: a creature rooted while it shapes a spell
     staggered: { id: 'staggered', label: 'Staggered', duration: 400, tint: null, speedMult: 0, stunned: true },   // 3D: knocked back, a moment off balance
     dazed:    { id: 'dazed',    label: 'Dazed',    duration: 2000, tint: 0xffee99, speedMult: 0, stunned: true },
+    // 0.65 hidden combos (systems/combos.js HIDDEN_EFFECTS): each stops the foe, by its length and its look
+    confused:    { id: 'confused',    label: 'Confused',    duration: 3500, tint: 0xd0a0ff, speedMult: 0, stunned: true },
+    paralysed:   { id: 'paralysed',   label: 'Paralysed',   duration: 3000, tint: 0xfff080, speedMult: 0, stunned: true },
+    knocked_out: { id: 'knocked_out', label: 'Knocked out', duration: 4500, tint: 0x9a9aaa, speedMult: 0, stunned: true },
     crippled: { id: 'crippled', label: 'Crippled', duration: 4000, tint: 0xbb9977, speedMult: 0.5 },
     sundered: { id: 'sundered', label: 'Sundered', duration: 8000, tint: 0xcc7744, damageTakenMult: 1.3 },
     bleeding: { id: 'bleeding', label: 'Bleeding', duration: 6000, tint: 0xcc2222, dotDmg: 3, dotInterval: 1000 },

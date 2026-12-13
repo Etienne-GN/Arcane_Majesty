@@ -635,7 +635,9 @@ function handAction(side, act) {
 }
 let handsTick = 0, lavaTick = 0, shifting = false;
 const book = createBook({ stats, hud, save: () => save(), hands, classSlot });
-const comboBook = createComboBook({ stats, hud, hands, comboPlay, save: () => save() });   /* (0.65) the training page */
+/* a trainer of the weapon at work, within a few metres: where secret combos are found (0.65 step 6) */
+const trainerNear = weapon => { const m = world.current, pp = player.state.pos, t = m?.town?.nearestPerson?.(pp, 8); const n = t?.r?.npc; return n?.trains?.[weapon] != null && (!t.activity || t.activity === 'work') ? { name: n.name } : null; };
+const comboBook = createComboBook({ stats, hud, hands, comboPlay, save: () => save(), trainerNear });   /* (0.65) the training page */
 const skillBook = createBook({ stats, hud, save: () => save(), hands, classSlot, kind: 'skills', comboBook });
 comboBook.onTry = () => skillBook.toggle(false);
 const pause = createPause({ hud, save: () => save(), onOptions: () => options.toggle(true) });   // (Options from the pause menu: on a PC, Esc is the way in)

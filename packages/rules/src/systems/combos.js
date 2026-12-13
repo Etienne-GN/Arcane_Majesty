@@ -29,6 +29,60 @@ export const slotsAt = level => Math.min(8, 1 + Math.floor(Math.max(0, level) / 
 export const stepsAt = level => Math.min(10, 3 + Math.max(0, level));
 export const trainingOf = (stats, weapon) => stats?.comboTraining?.[weapon] ?? 0;
 
+// Hidden combos (step 6; the user: "each weapon has secret combos, discovered only at a training spot with a trainer —
+// it feels natural, you should practise it; used in real fights, practice counted, no bonus and its effect unknown
+// meanwhile; practised enough, the trainer reveals its effect: confusion, paralysis, knocked out a few seconds").
+// A secret is a run of blows (direction, charged) in order; a combo holds it when its blows are exactly those (its
+// effects, casts and skills between them don't matter, nor the hand or a step forward).
+// stats.hiddenCombos = { <id>: { practice, revealed } } — found when present.
+export const HIDDEN_EFFECTS = {
+    confused:    { label: 'Confusion', status: 'confused',    ms: 3500 },
+    paralysed:   { label: 'Paralysis', status: 'paralysed',   ms: 3000 },
+    knocked_out: { label: 'Knocked out', status: 'knocked_out', ms: 4500 },
+};
+const b = (dir, charged = false) => ({ dir, charged });
+export const HIDDEN = {
+    falling_crescent: { name: 'Falling Crescent', weapon: 'sword',      blows: [b('right'), b('left'), b('down', true)],          effect: 'knocked_out' },
+    vipers_tongue:    { name: "Viper's Tongue",   weapon: 'sword',      blows: [b('poke'), b('poke'), b('poke', true)],           effect: 'paralysed' },
+    millstone:        { name: 'Millstone',        weapon: 'greatsword', blows: [b('right'), b('right'), b('left', true)],         effect: 'confused' },
+    bell_ringer:      { name: 'Bell Ringer',      weapon: 'mace',       blows: [b('up', true), b('down', true)],                  effect: 'knocked_out' },
+    woodsmans_riddle: { name: "Woodsman's Riddle", weapon: 'axe',       blows: [b('diag_dl'), b('diag_dr'), b('up', true)],       effect: 'confused' },
+    wasp_dance:       { name: 'Wasp Dance',       weapon: 'dagger',     blows: [b('poke'), b('left'), b('right'), b('poke')],     effect: 'paralysed' },
+    heron_strike:     { name: 'Heron Strike',     weapon: 'spear',      blows: [b('down'), b('poke'), b('poke', true)],           effect: 'paralysed' },
+    woodpecker:       { name: 'Woodpecker',       weapon: 'bo',         blows: [b('down'), b('up'), b('down'), b('up', true)],    effect: 'confused' },
+    ringing_ears:     { name: 'Ringing Ears',     weapon: 'fists',      blows: [b('left'), b('right'), b('up', true)],            effect: 'knocked_out' },
+    shield_bash:      { name: 'Doorknocker',      weapon: 'shield',     blows: [b('poke'), b('poke', true)],                      effect: 'knocked_out' },
+};
+export const PRACTICE_NEEDED = 12;   // whole runs that landed a blow on a foe
+export function hiddenOf(combo) {
+    const blows = (combo?.steps ?? []).filter(s => s.kind === 'attack');
+    for (const [id, h] of Object.entries(HIDDEN)) {
+        if (h.weapon !== combo.weapon || h.blows.length !== blows.length) continue;
+        if (h.blows.every((x, i) => x.dir === blows[i].dir && !!x.charged === !!blows[i].charged)) return id;
+    }
+    return null;
+}
+// At a training spot, beside a trainer of the weapon: a new secret found → its id (null: none, or known already)
+export function discover(stats, combo) {
+    const id = hiddenOf(combo); if (!id || stats.hiddenCombos?.[id]) return null;
+    (stats.hiddenCombos ??= {})[id] = { practice: 0, revealed: false };
+    return id;
+}
+// A whole run of a combo in a fight (landed at least one blow): practice counted → true when it just became ready
+export function practise(stats, combo) {
+    const id = hiddenOf(combo), h = id && stats.hiddenCombos?.[id];
+    if (!h || h.revealed || h.practice >= PRACTICE_NEEDED) return false;
+    return ++h.practice === PRACTICE_NEEDED;
+}
+export const readyToReveal = (stats, weapon) => Object.entries(stats.hiddenCombos ?? {})
+    .filter(([id, h]) => !h.revealed && h.practice >= PRACTICE_NEEDED && HIDDEN[id]?.weapon === weapon).map(([id]) => id);
+export function reveal(stats, id) { const h = stats.hiddenCombos?.[id]; if (!h) return null; h.revealed = true; return HIDDEN_EFFECTS[HIDDEN[id].effect]; }
+// The effect a combo's last blow carries, once revealed (null otherwise)
+export function hiddenEffect(stats, combo) {
+    const id = hiddenOf(combo);
+    return id && stats.hiddenCombos?.[id]?.revealed ? HIDDEN_EFFECTS[HIDDEN[id].effect] : null;
+}
+
 // Training with a trainer (step 5; the user: "gold and in-game time, cheaper with a better relationship — their quests").
 // A trainer (a townsfolk npc's `trains: { <weapon>: <highest level taught> }`) raises a weapon's level by one a session.
 // relation = how many of the trainer's quests are done: each takes 15% off, at most 45%.
