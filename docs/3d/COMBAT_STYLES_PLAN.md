@@ -82,4 +82,20 @@
    hand — Twin Fangs (two daggers: a blow from the other hand than the last +20%, a quarter less Vigor), Twin Blades (two
    swords: +15%, less Vigor), the Grey (sword + wand: casts and effects a quarter less mana, the blow after a cast +25%).
    The Combos page names the pair held; the cost shown counts it.
-8. Self-test (headless), balance, ready for the user's play.
+8. [x] Self-test (headless, 2026-12-13): a tap 5 Vigor, a full charge 15; a 3-step combo with fire kept on; the Combos
+   page at phone size (build, save, a hand, Try it); a session with the Sergeant (40 gold, an hour, sword 1); a secret
+   practised 10 → 12, revealed, then its last blow knocks out a real feral boar; Twin Blades 22 → 25 damage and 15 → 13.5
+   Vigor on alternate hands; combos, training and secrets survive a save and reload.
+   Balance as it stands: 100 Vigor ≈ 20 taps or 6–7 charged blows; regen waits 0.8 s after a blow (25/s), so a combo pays
+   in full and the bar is back ~4 s after you stop; a blow taken breaks the combo (the effects end); training 40 gold
+   (level 1) to 445 (level 10). Ready for the user's play — numbers to tune from the phone.
+
+## Release notes — 0.65 Combat styles
+- **Blows cost Vigor** — a tap 5, a held hit (the wind-up held, trembling) up to 15 and harder, farther; winded, slower and weaker.
+- **Combos**: build them in the book of Skills (N → Combos) from the 9 directions (light, charged, a step forward, either
+  hand), your skills, effects (fire, ice, storm, poison, earth ward — on to the end, draining mana) and casts; Try it,
+  Save with a name, put it on a hand; one step per press, dropped after 2.5 s or a blow taken.
+- **Trainers** — the Smith, the Sergeant, the Priest: "Train combos…" for gold and an hour or more; their quests make it cheaper.
+- **Secret combos** — built beside a trainer, one may "feel natural": practise it in fights, then ask what it does
+  (confusion, paralysis, a knockout on its last blow).
+- **Weapon pairs** — Twin Fangs, Twin Blades, the Grey (sword + wand).
