@@ -1,15 +1,15 @@
 // Road strips (2026-12-13, the user: "make the roads look better — big squary semi-transparent blocks, I want roads
 // defined"). The roads were only painted into the ground's vertex colours, a point every 2.7 m: soft brown blotches with
 // no edge. Near you (the 3×3 tiles at full detail) each road is now a strip of its own laid on the ground mesh:
-//   the bed — packed earth with two wheel ruts, or cobbles near the towns — a hard edge with a darker lip,
-//   and a narrow verge each side fading from trodden earth into the ground's own colour.
+//   the bed — packed earth with faint wheel ruts, or cobbles near the towns — its edge wavering a little,
+//   and a verge each side fading from trodden earth into the ground's own colour (softened the same day: "an in-between").
 // It lies on the tile's triangles exactly (the same grid and diagonal as stream.js tileGeometryGen), lifted a few
 // centimetres, depth-offset toward the camera. Farther tiles keep the painted colour (it reads fine from afar).
 import * as THREE from 'three';
 import { flat, mulberry32 } from './lib.js';
 
 const STEP = 2;            // a cross-section every 2 m along the road
-const VERGE = 0.7;         // the verge's width each side
+const VERGE = 1.3;         // the verge's width each side (2026-12-13, the user: "a bit too much — an in-between": wider, softer)
 const V_DIRT = 1 / 8, V_COBBLE = 1 / 2.4;   // texture repeats along: the earth every 8 m, the cobbles every 2.4 m (8 rows: 0.3 m each)
 
 function canvasTex(w, h, draw) {
@@ -25,27 +25,25 @@ function dirtTex() {
     return canvasTex(64, 256, (g, w, h) => {
         const r = mulberry32(17);
         g.fillStyle = '#ececec'; g.fillRect(0, 0, w, h);
-        for (let i = 0; i < 900; i++) { const v = 200 + Math.floor(r() * 55); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 2); }
+        for (let i = 0; i < 900; i++) { const v = 222 + Math.floor(r() * 33); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 2); }
         for (const u of [0.3, 0.7]) {   // the ruts: worn darker, a little wavy
-            for (let y = 0; y < h; y++) { const x = u * w + Math.sin(y * 0.07) * 1.5, v = 196 + Math.floor(r() * 16); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x - 3, y, 6, 1); }
+            for (let y = 0; y < h; y++) { const x = u * w + Math.sin(y * 0.07) * 1.5, v = 214 + Math.floor(r() * 12); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x - 3, y, 6, 1); }
         }
-        for (let i = 0; i < 40; i++) { const v = 150 + Math.floor(r() * 40); g.fillStyle = `rgb(${v},${v},${v})`; g.beginPath(); g.arc(4 + r() * (w - 8), r() * h, 0.8 + r() * 1.4, 0, 7); g.fill(); }   // pebbles
-        g.fillStyle = '#a8a8a8'; g.fillRect(1, 0, 2, h); g.fillRect(w - 3, 0, 2, h);   // the lip
+        for (let i = 0; i < 40; i++) { const v = 190 + Math.floor(r() * 30); g.fillStyle = `rgb(${v},${v},${v})`; g.beginPath(); g.arc(4 + r() * (w - 8), r() * h, 0.8 + r() * 1.4, 0, 7); g.fill(); }   // pebbles
         g.fillStyle = '#ffffff'; g.fillRect(0, 0, 1, h); g.fillRect(w - 1, 0, 1, h);
     });
 }
 function cobbleTex() {
     return canvasTex(64, 64, (g, w, h) => {
         const r = mulberry32(29);
-        g.fillStyle = '#7a7a7a'; g.fillRect(0, 0, w, h);   // the joints
+        g.fillStyle = '#b4b4b4'; g.fillRect(0, 0, w, h);   // the joints
         for (let row = 0; row < 8; row++) {   // setts ~0.45 × 0.3 m (the strip is ~5.4 m across, 1.6 m a repeat)
             const y = row * (h / 8), off = row & 1 ? 3.5 : 0;
             for (let x = -off; x < w; x += 7) {
-                const v = 205 + Math.floor(r() * 45), sw = 5.6 + r() * 1;
+                const v = 222 + Math.floor(r() * 33), sw = 5.6 + r() * 1;
                 g.fillStyle = `rgb(${v},${v},${v})`; g.beginPath(); g.roundRect(x + 0.8, y + 0.8, sw, h / 8 - 1.6, 2); g.fill();
             }
         }
-        g.fillStyle = '#9a9a9a'; g.fillRect(0, 0, 2, h); g.fillRect(w - 2, 0, 2, h);   // the kerb
         g.fillStyle = '#ffffff'; g.fillRect(0, 0, 1, h); g.fillRect(w - 1, 0, 1, h);
     });
 }
@@ -93,10 +91,11 @@ export function createRoadStrips({ curves, TILE, half, styleAt, skip, colourAt, 
         const lay = (sec, buf) => {   // its four vertices: verge, bed edge, bed edge, verge
             const base = buf.p.length / 3, V = sec.style === 'cobble' ? V_COBBLE : V_DIRT;
             sample(sec.x, sec.z, ground); colourAt(sec.x, sec.z, ground, bed);   // the bed's colour from the ground at its middle
-            for (const [o, u, edge] of [[-(hw + VERGE), -0.12, 2], [-hw, 0, 1], [hw, 1, 1], [hw + VERGE, 1.12, 2]]) {
+            const wl = hw + 0.35 * Math.sin(sec.s * 0.11) + 0.2 * Math.sin(sec.s * 0.37 + 1), wr = hw + 0.35 * Math.sin(sec.s * 0.13 + 2) + 0.2 * Math.sin(sec.s * 0.29);   /* (the edge wavers a little: no ruler line) */
+            for (const [o, u, edge] of [[-(wl + VERGE), -0.12, 2], [-wl, 0, 1], [wr, 1, 1], [wr + VERGE, 1.12, 2]]) {
                 const x = sec.x + sec.nx * o, z = sec.z + sec.nz * o, h = sample(x, z, ground) ?? 0;
                 if (edge === 2) { buf.c.push(ground.r, ground.g, ground.b); buf.p.push(x, h + 0.02, z); }
-                else { lip.copy(bed).multiplyScalar(0.86); buf.c.push(lip.r, lip.g, lip.b); buf.p.push(x, h + 0.05, z); }
+                else { lip.copy(bed).lerp(ground, 0.12); buf.c.push(lip.r, lip.g, lip.b); buf.p.push(x, h + 0.05, z); }
                 buf.uv.push(u, sec.s * V);
             }
             return base;
