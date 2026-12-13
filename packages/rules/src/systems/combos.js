@@ -29,6 +29,31 @@ export const slotsAt = level => Math.min(8, 1 + Math.floor(Math.max(0, level) / 
 export const stepsAt = level => Math.min(10, 3 + Math.max(0, level));
 export const trainingOf = (stats, weapon) => stats?.comboTraining?.[weapon] ?? 0;
 
+// Training with a trainer (step 5; the user: "gold and in-game time, cheaper with a better relationship — their quests").
+// A trainer (a townsfolk npc's `trains: { <weapon>: <highest level taught> }`) raises a weapon's level by one a session.
+// relation = how many of the trainer's quests are done: each takes 15% off, at most 45%.
+export const TRAIN = { BASE: 40, PER_LEVEL: 45, HOURS: 1, HOURS_PER_LEVEL: 0.5, OFF_PER_QUEST: 0.15, OFF_MAX: 0.45 };
+export const relationOf = (stats, npcId, quests) => Object.entries(stats?.questLog ?? {})
+    .filter(([id, q]) => q?.status === 'completed' && quests?.[id]?.giver === npcId).length;
+export const trainDiscount = relation => Math.min(TRAIN.OFF_MAX, Math.max(0, relation) * TRAIN.OFF_PER_QUEST);
+export function trainCheck(stats, weapon, cap, relation = 0) {
+    const level = trainingOf(stats, weapon), next = level + 1;
+    const price = Math.round((TRAIN.BASE + TRAIN.PER_LEVEL * level) * (1 - trainDiscount(relation)));
+    const hours = TRAIN.HOURS + TRAIN.HOURS_PER_LEVEL * level;
+    if (level >= Math.min(cap ?? MAX_LEVEL, MAX_LEVEL)) return { reason: level >= MAX_LEVEL ? 'max' : 'cap', level, price, hours };
+    if ((stats?.gold ?? 0) < price) return { reason: 'gold', level, price, hours };
+    return { reason: null, level, next, price, hours, slots: slotsAt(next), steps: stepsAt(next) };
+}
+// One session: the gold paid, the hours spent, the level raised. Returns the check (reason set: nothing done).
+export function train(stats, weapon, cap, relation = 0) {
+    const c = trainCheck(stats, weapon, cap, relation);
+    if (c.reason) return c;
+    stats.gold -= c.price;
+    stats.gameMinutes = (stats.gameMinutes ?? 0) + Math.round(c.hours * 60);
+    (stats.comboTraining ??= {})[weapon] = c.next;
+    return c;
+}
+
 // A step's cost: { vigor, mana, manaPerS }. weapon: the hand's weapon type; two: two-handed.
 export function stepCost(step, { weapon = 'fists', off = null, two = false, spellMana = () => 0, skillCost = null } = {}) {
     if (step.kind === 'attack') return { vigor: blowCost(step.hand === 'L' && off ? off : weapon, step.charged ? 1 : 0, two) + (step.lunge ? 2 : 0), mana: 0, manaPerS: 0 };

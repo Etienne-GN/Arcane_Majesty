@@ -41,6 +41,10 @@ check(typeof rules.movementRules.hopLanding === 'function', 'movementRules.hopLa
   check(C.validate(combo, { level: 0, can }).length === 0, 'combos: a valid 3-step combo');
   check(C.validate({ ...combo, steps: [...combo.steps, combo.steps[0]] }, { level: 0, can }).some(e => /At most 3/.test(e)), 'combos: untrained → 3 steps');
   check(C.validate({ ...combo, steps: [{ kind: 'effect', id: 'ice' }] }, { can }).length >= 2, 'combos: ice unknown, no blow');
+  { const t = { gold: 100, gameMinutes: 0, questLog: { q1: { status: 'completed' }, q2: { status: 'active' } } }, Q = { q1: { giver: 'smith' }, q2: { giver: 'smith' } };
+    const rel = C.relationOf(t, 'smith', Q), c = C.trainCheck(t, 'mace', 4, rel), r = C.train(t, 'mace', 4, rel);
+    check(rel === 1 && c.price === 34 && !r.reason && t.gold === 66 && t.gameMinutes === 60 && C.trainingOf(t, 'mace') === 1, 'combos: a training session (one quest done: 15% off, an hour)');
+    t.comboTraining.mace = 4; check(C.trainCheck(t, 'mace', 4).reason === 'cap', 'combos: a trainer teaches up to his cap'); }
   check(C.stepsAt(4) === 7 && C.slotsAt(0) === 1 && C.slotsAt(4) === 3 && C.slotsAt(10) === 7, 'combos: steps and slots by training');
   const r1 = C.saveCombo(st, combo, { can }); check(r1.combo && st.combos.length === 1, 'combos: saved');
   check(C.saveCombo(st, { ...combo, name: 'Again' }, { can }).error, 'combos: one slot untrained');

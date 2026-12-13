@@ -47,17 +47,18 @@ export const THALORIA_TOWN = {
         { id: 'alchemist', role: 'merchant', look: 'look_08', home: 'door_house_market_a', work: 'thaloria_alchemist__counter', evening: 'door_house_market_a' },
         // labour
         // Combat C3: teachers (a `teaches` style, data/styles.js) — one lesson a day during work hours
+        // 0.65: trainers (`trains`: a weapon → the highest combo training they give, systems/combos.js trainCheck)
         { id: 'smith', role: 'labourer', look: 'look_09', home: 'door_house_low_c', work: 'thaloria_smithy__smith', evening: 'inn_seat_7',
-          npc: { id: 'smith', name: 'Smith', teaches: 'crusher' } },
+          npc: { id: 'smith', name: 'Smith', teaches: 'crusher', trains: { mace: 5, axe: 5, greatsword: 3 } } },
         { id: 'sergeant', role: 'labourer', look: 'look_23', home: 'door_barracks', work: 'thaloria_barracks__sergeant', evening: 'door_barracks',
-          npc: { id: 'sergeant', name: 'Sergeant', teaches: 'guard' } },
+          npc: { id: 'sergeant', name: 'Sergeant', teaches: 'guard', trains: { sword: 6, shield: 5, spear: 5, dagger: 3, fists: 4 } } },
         { id: 'labourer_well', role: 'labourer', look: 'look_10', home: 'door_house_low_a', work: 'well', evening: 'inn_seat_8' },
         { id: 'labourer_yard', role: 'labourer', look: 'look_11', home: 'door_house_low_e', work: 'hearth_yard', evening: 'inn_seat_9' },
         { id: 'porter', role: 'labourer', look: 'look_12', home: 'door_house_teal', work: 'woodpile', evening: 'inn_seat_10' },
         // the temple quarter and the Archivist's Guild
         // Combat C4: a spell teacher (a `teachesElement`, systems/spellLearning.js)
         { id: 'priest', role: 'priest', look: 'look_13', home: 'door_temple', work: 'thaloria_temple__altar',
-          npc: { id: 'priest', name: 'Priest', teachesElement: 'arcane' } },
+          npc: { id: 'priest', name: 'Priest', teachesElement: 'arcane', trains: { staff: 4, wand: 4 } } },
         { id: 'acolyte', role: 'priest', look: 'look_14', home: 'door_temple', work: 'temple_steps' },
         { id: 'archivist_master', role: 'priest', look: 'look_15', home: 'door_guild_hall', work: 'thaloria_guild_hall__master',
           npc: { id: 'archivist_master', name: 'Archivist', isShop: true, shopName: "THE ARCHIVIST'S GUILD", catalog: 'guild',

@@ -3,7 +3,7 @@
 // click: finish the line, then the next one; choices are buttons (or 1–4). The game pauses meanwhile.
 // talk(person) follows amo's GameScene._talkToNpc: first the greeting, afterwards the after-dialogue;
 // shops greet once, then open (onShop); teachers offer their style; anyone else answers with a bark.
-import { dialogues as D, barks as B, styleData, styles as ST, spellLearning as SL, spells as SP, weapons as WP } from '@rules';
+import { dialogues as D, barks as B, styleData, styles as ST, spellLearning as SL, spells as SP, weapons as WP, combos as CB, quests as QD } from '@rules';
 
 const { DIALOGUES } = D;
 
@@ -109,6 +109,28 @@ export function createDialogue({ stats, hud, onShop, onQuest, onTeach, onTalked,
         bubbles.push({ el, person, t: 0 });
     }
 
+    function trainChoices(npc, name) {
+        if (!npc.trains) return [];
+        const rel = CB.relationOf(stats, npc.id, QD.QUESTS), out = [];
+        for (const [w, cap] of Object.entries(npc.trains)) {
+            const c = CB.trainCheck(stats, w, cap, rel), label = (WP.WEAPON_TYPES[w]?.label ?? w).toLowerCase();
+            if (c.reason === 'cap' || c.reason === 'max') continue;
+            const h = c.hours === 1 ? 'an hour' : `${c.hours} hours`;
+            const choice = { text: `Train combos with the ${label} (${c.price} gold, ${h})`, onPick: () => {   /* its reply: the choice's next lines */
+                const r = CB.train(stats, w, cap, rel);
+                if (r.reason === 'gold') { choice.next = [{ speaker: name, text: `That is ${r.price} gold. Come back when you have it.` }]; return; }
+                hud.banner(`${label[0].toUpperCase() + label.slice(1)} training ${r.next} — ${r.slots} combo${r.slots > 1 ? 's' : ''}, ${r.steps} steps each`);
+                save?.();
+                choice.next = [{ speaker: name, text: rel ? `${h[0].toUpperCase() + h.slice(1)} of drills. For a friend, a fair price.` : `${h[0].toUpperCase() + h.slice(1)} of drills. You'll feel it tomorrow.` }];
+            } };
+            out.push(choice);
+        }
+        if (out.length < 2) return out;
+        const priceOf = t => t.match(/\((.*)\)/)?.[1];   /* the weapon list: "The sword (40 gold, an hour)" */
+        for (const c of out) c.text = `The ${c.text.replace(/^Train combos with the /, '').replace(/ \(.*$/, '')} (${priceOf(c.text)})`;
+        return [{ text: 'Train combos…', next: [{ speaker: name, text: 'Which weapon? A session is a few drills, longer as you get better.', choices: [...out, { text: 'Not now' }] }] }];
+    }
+
     function talk(person, ctx) {
         const r = person.r, npc = r.npc;
         if (!npc) {
@@ -122,7 +144,9 @@ export function createDialogue({ stats, hud, onShop, onQuest, onTeach, onTalked,
         if (npc.teaches || npc.teachesElement) {
             if (requestFirst(npc, name)) return;   /* (Harvest: a teacher may have a request first) */
             if (person.activity && person.activity !== 'work') { say(person, `I teach during working hours.`); return; }
-            const line = (text, choices) => start([{ speaker: name, text, ...(choices ? { choices } : {}) }]);
+            // (0.65) a trainer's combo training: one choice per weapon still to teach, beside the lesson
+            const training = trainChoices(npc, name);
+            const line = (text, choices) => { const ch = choices ? [...choices.slice(0, -1), ...training, choices.at(-1)] : training.length ? [...training, { text: 'Not now' }] : null; start([{ speaker: name, text, ...(ch ? { choices: ch } : {}) }]); };
             const d = day();
             if (npc.teaches) {
                 const st = styleData.STYLES[npc.teaches], weapon = WP.WEAPON_TYPES[st.weapon].label.toLowerCase();

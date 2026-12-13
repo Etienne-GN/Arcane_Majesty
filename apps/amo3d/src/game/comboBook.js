@@ -3,12 +3,14 @@
 //   Left page: the combos saved for the weapon in hand (slots by a trainer's level), Edit / a hand / Delete.
 //   Right page: the builder — the name, the steps as cards (tap one to take it out), the direction pad with Charged,
 //   Step and Other hand, the skills, effects and casts that can be added, the cost, what is wrong, Try and Save.
-import { combos as CB, styles as styleRules, styleData, spells as SP } from '@rules';
+import { combos as CB, styles as styleRules, styleData, spells as SP, thaloriaTown } from '@rules';
 import { CASTABLE } from './fireball.js';
 
 const { STYLE_SKILLS, STYLES } = styleData;
 const { SPELLS } = SP;
 const MAGIC = new Set(['staff', 'wand']);
+/* who trains a weapon (a resident's npc.trains): 'the Sergeant in Thaloria' */
+const TRAINERS = thaloriaTown.THALORIA_TOWN.residents.filter(r => r.npc?.trains).map(r => ({ name: r.npc.name, trains: r.npc.trains, town: 'Thaloria' }));
 const PAD = [['diag_ul', '↖'], ['up', '↑'], ['diag_ur', '↗'], ['left', '←'], ['poke', '•'], ['right', '→'], ['diag_dl', '↙'], ['down', '↓'], ['diag_dr', '↘']];
 
 export const COMBO_CSS = id => `
@@ -47,6 +49,8 @@ export function createComboBook({ stats, hud, hands, comboPlay, save }) {
         // ---- the left page: what is saved ----
         L.append(el('h2', null, 'Combos'));
         L.append(el('div', 'sub', `For the ${w} in your hand — ${mine.length} of ${CB.slotsAt(lvl)} saved, ${CB.stepsAt(lvl)} steps each (a trainer teaches more). One step per press, put on a hand like a spell.`));
+        const who = TRAINERS.filter(t => (t.trains[w] ?? 0) > lvl).map(t => `the ${t.name} in ${t.town}`);
+        L.append(el('div', 'sub', lvl >= CB.MAX_LEVEL ? 'You have learned all the training there is.' : who.length ? `Training: ${who.join(', ')} (gold and time; cheaper once you have done them a service).` : 'No trainer you know teaches more of this weapon.'));
         for (const c of mine) {
             const row = el('div', 'e'), body = el('div', 'body');
             body.append(el('div', 't', c.name));
