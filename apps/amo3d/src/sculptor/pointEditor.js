@@ -360,7 +360,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     // the wireframe hidden, no point picked by a touch — the model as the game draws it. The reference (its picture and its
     // outline) stays as it is (the user: "polish should NOT remove the reference")
     let polish = false;
-    const setPolish = v => { polish = v; if (dots) dots.visible = !v; if (wire) wire.visible = prefs.wireOn && !v; if (v) { sel = -1; hover = -1; } polishBtn.classList.toggle('on', v); toggles.polish?.(); describe?.(); };
+    const setPolish = v => { polish = v; if (dots) dots.visible = !v; if (wire) wire.visible = prefs.wireOn && !v; if (gripGroup) gripGroup.visible = (prefs.gripOn ?? true) && !v; if (v) { sel = -1; hover = -1; } polishBtn.classList.toggle('on', v); toggles.polish?.(); describe?.(); };
     const polishBtn = button(tools, ICON.polish, () => setPolish(!polish), 'Polish: preview the model as in the game — no points, no wireframe; the reference stays (press again to edit)');
     const hairBtn = button(tools, ICON.hair, () => { hairOn = !hairOn; applyHair(); toggles.hair?.(); hairBtn.classList.toggle('on', hairOn); }, 'Show or hide the hair (hidden: its points can\'t be picked; the scalp shows)');
     function setTool(id) { prefs.tool = id; keep(); addFrom = -1; edgeFrom = -1; fuseFrom = -1; if (typeof layout === 'function' && on) layout(); for (const [k, b] of Object.entries(toolBtns)) b.classList.toggle('on', k === id); describe(); }
@@ -396,6 +396,51 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     toggle('paintbox', 'Paint box', () => prefs.paintBox ?? true, v => { prefs.paintBox = v; keep(); layout(); }, 'The paint box (colour, brush, eraser, eyedropper) — floating at the bottom left on a phone');
     toggle('pad', 'Pad', () => prefs.padOn, v => { prefs.padOn = v; keep(); layout(); }, 'The navigation pad (turn, move, zoom with buttons)');
     toggle('polish', 'Polish', () => polish, v => setPolish(v), 'The model as in the game: no points, no wireframe');
+    /* the hands' grips and a weapon held (2026-12-13, the user: "work on the hands … see how it holds a sword, the points
+       where items attach, and preview holding a dagger"): a marker on each grip (gold: the right hand, violet: the left; its
+       stick the way the blade goes), seen through the fingers; Hold puts a weapon in the right hand as the game does */
+    let gripGroup = null, heldGroup = null;
+    toggle('grips', 'Grips', () => prefs.gripOn ?? true, v => { prefs.gripOn = v; keep(); if (gripGroup) gripGroup.visible = v && !polish; }, 'Where the hands hold a weapon: gold the right, violet the left — the stick points the way the blade goes');
+    const holdRow = make('div', 'pe-pick', panel); make('span', '', holdRow, 'Hold');
+    const holdSel = make('select', '', holdRow); holdSel.title = 'A weapon in the right hand, as the game holds it (the stage too) — to shape the hand round its handle';
+    button(holdRow, 'Reset grips', () => resetGrips(), 'The grips back where the builder puts them (then Save)');
+    holdSel.onchange = () => { prefs.hold = holdSel.value; keep(); if (!B?.hold?.(holdSel.value)) info.textContent = 'This model holds nothing.'; };
+    function showHeld() {
+        const list = B?.weapons ?? []; holdRow.style.display = B?.hold ? '' : 'none'; if (!B?.hold) return;
+        if (holdSel.options.length !== list.length + 1) { holdSel.innerHTML = ''; for (const [v, t] of [['', '— nothing —'], ...list.map(w => [w, w[0].toUpperCase() + w.slice(1)])]) { const o = document.createElement('option'); o.value = v; o.textContent = t; holdSel.append(o); } }
+        const now = B.held?.(); holdSel.value = now && now !== 'fists' ? now : '';
+        gripGroup = new THREE.Group(); gripGroup.visible = (prefs.gripOn ?? true) && !polish; grips = {}; gripDirty = false;
+        for (const G of T.grips ?? []) {
+            const col = G.hand === 'R' ? 0xffc040 : 0xb070ff, mat = new THREE.MeshBasicMaterial({ color: col, depthTest: false, transparent: true, opacity: 0.9 });
+            const g = new THREE.Group(); g.matrixAutoUpdate = false;
+            const ball = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), mat), stick = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.1, 6), mat);
+            stick.position.y = 0.05; ball.renderOrder = stick.renderOrder = 10; g.add(ball, stick); gripGroup.add(g);
+            grips[G.hand] = { ...G, off0: [...G.off], off: [...G.off], marker: g, inv: new THREE.Matrix3().setFromMatrix4(G.fore).invert() };
+        }
+        heldGroup = new THREE.Group(); for (const c of T.held ?? []) heldGroup.add(c);
+        group.add(gripGroup, heldGroup); placeGrips();
+    }
+    /* moving the grips (2026-12-13, the user: "I want to be able to move those grip dots"): Move drags a grip ball like a
+       point, its mirror following; Save writes them into the layer's "@grip" (the game's hands hold there) */
+    let grips = {}, gripDirty = false;
+    const gripAt = (G, off = G.off) => new THREE.Vector3(G.base[0] + off[0], G.base[1] + off[1], G.base[2] + off[2]).applyMatrix4(G.fore);
+    function placeGrips() {
+        for (const G of Object.values(grips)) { const p = new THREE.Vector3(...G.base).add(new THREE.Vector3(...G.off)); G.marker.matrix.copy(G.fore).multiply(new THREE.Matrix4().makeTranslation(p.x, p.y, p.z)).multiply(new THREE.Matrix4().makeRotationX(G.turn)); }
+        if (heldGroup && grips.R) heldGroup.position.copy(gripAt(grips.R)).sub(gripAt(grips.R, grips.R.off0));   /* (the weapon held follows the right grip) */
+    }
+    function moveGrip(h, d) {   // d: a world move; the other hand moves mirrored (across the centre line)
+        for (const [k, w] of [[h, d], [h === 'R' ? 'L' : 'R', new THREE.Vector3(-d.x, d.y, d.z)]]) {
+            const G = grips[k]; if (!G) continue; const l = w.clone().applyMatrix3(G.inv);
+            G.off = G.off.map((v, i) => Math.max(-0.24, Math.min(0.24, v + l.getComponent(i))));
+        }
+        gripDirty = true; placeGrips(); describe();
+    }
+    function resetGrips() { for (const G of Object.values(grips)) G.off = [0, 0, 0]; gripDirty = Object.values(grips).some(G => G.off0.some(v => v)); placeGrips(); describe(); }
+    function pickGrip(e, reach) {
+        if (!gripGroup?.visible) return null; const r = area(); let best = null;
+        for (const [h, G] of Object.entries(grips)) { const v = gripAt(G).project(camera); if (v.z > 1) continue; const d = Math.hypot(r.left + (v.x + 1) / 2 * r.width - e.clientX, r.top + (1 - v.y) / 2 * r.height - e.clientY); if (d < Math.max(reach, 12) && (!best || d < best[0])) best = [d, h]; }
+        return best?.[1] ?? null;
+    }
     // Spotlight (2026-12-10, the user: "a 'my face is a spotlight' option — the back of the crotch is really dark"): a light
     // that sits on the camera and shines where it looks, no shadow — whatever is in view is lit, under the legs included
     const headlight = new THREE.PointLight(0xffffff, 0, 0, 0);
@@ -975,6 +1020,8 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         faceMesh = feature(T.faceGeo); mouthMesh = feature(T.mouthGeo);
         if (faceMesh) { faceMesh.visible = eyesOn; group.add(faceMesh); }
         if (mouthMesh) { mouthMesh.visible = mouthOn; group.add(mouthMesh); }
+        showHeld();
+        if (prefs.hold && B.hold && B.held?.() !== prefs.hold && B.hold(prefs.hold)) return;   /* (the weapon held last time, or before a rebuild: held again) */
         // mirrors: the point at (−x, y, z)
         const by = new Map(); T.keys.forEach((k, i) => by.set(k, i));
         mirrorOf = T.keys.map(k => { const [x, y, z] = keyPos(k); if (Math.abs(x) < 1e-4) return -2; const m = by.get(`${(-x).toFixed(4)},${y.toFixed(4)},${z.toFixed(4)}`); return m ?? -1; });
@@ -1090,7 +1137,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         if (sel < 0) { info.textContent = `${toolName} · ${where} · ${n} unsaved`; return; }
         info.textContent = `${toolName} · point ${sel}${mirrorOf[sel] === -2 ? ' (centre)' : ''} x ${bind[sel * 3].toFixed(3)} y ${bind[sel * 3 + 1].toFixed(3)} z ${bind[sel * 3 + 2].toFixed(3)} · ${where} · ${n} unsaved`;
     }
-    const sessionMoves = () => { let c = Object.keys(paintEdits).length; for (let i = 0; i < (T?.keys.length ?? 0); i++) if (Math.hypot(bind[i * 3] - loaded[i * 3], bind[i * 3 + 1] - loaded[i * 3 + 1], bind[i * 3 + 2] - loaded[i * 3 + 2]) > 1e-6) c++; return c; };
+    const sessionMoves = () => { let c = Object.keys(paintEdits).length + (gripDirty ? 1 : 0); for (let i = 0; i < (T?.keys.length ?? 0); i++) if (Math.hypot(bind[i * 3] - loaded[i * 3], bind[i * 3 + 1] - loaded[i * 3 + 1], bind[i * 3 + 2] - loaded[i * 3 + 2]) > 1e-6) c++; return c; };
     // a layer read and written: the shared layers through /api/v2layer; 'override' (the character's own) through getBody's io
     const readL = n => (n === 'override' ? B.io.read() : fetch(`/api/v2layer?${src(n)}`).then(r => r.json()));
     const writeL = (n, points, alt) => (n === 'override' ? B.io.write(points) : fetch('/api/v2layer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ layer: n, points, ...(alt ? { alt } : {}) }) }));
@@ -1174,6 +1221,11 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
             changed++;
         }
         if (Object.keys(paintEdits).length) { const P = { ...(points['@paint'] ?? {}) }; for (const [k, v] of Object.entries(paintEdits)) { if (v === null && !Object.values(others).some(L => L?.['@paint']?.[k])) delete P[k]; else P[k] = v; } if (Object.keys(P).length) points['@paint'] = P; else delete points['@paint']; changed += Object.keys(paintEdits).length; paintEdits = {}; }   // (painted faces: into this layer; erasing a face another layer paints keeps a null that clears it)
+        if (gripDirty) {   /* (the grips: this layer's own share changed by what was moved here) */
+            const own = points['@grip'] ?? {}, out = {};
+            for (const [h, G] of Object.entries(grips)) { const v = [0, 1, 2].map(i => +((own[h]?.[i] ?? 0) + G.off[i] - G.off0[i]).toFixed(4)); if (v.some(x => Math.abs(x) > 1e-4)) out[h] = v; }
+            if (Object.keys(out).length) points['@grip'] = out; else delete points['@grip']; changed++; gripDirty = false;
+        }
         if (topoAdd) points['@topo'] = [...(points['@topo'] ?? []), ...topoAdd];
         if (replace) { Object.assign(points, replace); for (const [k, v] of Object.entries(replace)) if (v === null) delete points[k]; }   /* (null: the entry goes) */
         if (Array.isArray(points['@topo']) && !points['@topo'].length) delete points['@topo'];
@@ -1224,6 +1276,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
             topoOp('remove', from, i);
             return null;
         }
+        if (t === 'move') { const h = pickGrip(e, reachOf(e)); if (h) { const at = gripAt(grips[h]); return { kind: 'grip', h, plane: new THREE.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()), at), last: at.clone() }; } }
         if (t === 'edge') return { kind: 'tap', x0: e.clientX, y0: e.clientY, pt: e.pointerType };   /* (2026-12-10, the user: turn the model with this tool — a tap picks a line's end, a drag turns the view: edgeTap on lift) */
         return useTool2(e, t, i);
     }
@@ -1296,7 +1349,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         if (drag.kind === 'pan') { panBy(e.clientX - drag.x, e.clientY - drag.y); drag.x = e.clientX; drag.y = e.clientY; return; }
         const r = area(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
         ray.setFromCamera(ndc, camera); const hit = new THREE.Vector3();
-        if (ray.ray.intersectPlane(drag.plane, hit)) { const d = hit.clone().sub(drag.last); drag.last.copy(hit); if (drag.kind === 'gpoint') moveGroup(d.x, d.y, d.z); else movePoint(sel, d.x, d.y, d.z); }
+        if (ray.ray.intersectPlane(drag.plane, hit)) { const d = hit.clone().sub(drag.last); drag.last.copy(hit); if (drag.kind === 'grip') moveGrip(drag.h, d); else if (drag.kind === 'gpoint') moveGroup(d.x, d.y, d.z); else movePoint(sel, d.x, d.y, d.z); }
     }, true);
     function panBy(dx, dy) {   // screen pixels → the view's target moves with the drag (the model follows the pen or finger)
         const r = area(), [ri, u] = camAxes(), k = (2 * dist * Math.tan(camera.fov * Math.PI / 360)) / r.height;
@@ -1367,6 +1420,6 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
             camera.position.copy(target).add(orbitV.set(0, 0, dk).applyQuaternion(orbitQ));
             if (lens) { const r = area(); camera.setViewOffset(r.width, r.height, -lens.x, -lens.y, r.width, r.height); } else if (camera.view?.enabled) camera.clearViewOffset();
         },
-        state: () => ({ who, sex, layer, sel, region, tool: prefs.tool, points: T?.keys.length ?? 0 }), _move: (i, dx, dy, dz) => { sel = i; snapshot(); movePoint(i, dx, dy, dz); }, _mirror: () => ({ mirrorOf, keys: T?.keys ?? [], t: (T?.keys ?? []).map(k => bodyMesh?.userData.points?.get(k)?.t ?? '') }), _save: save, _saveAs: saveTo, _topo: topoOp, _neighbours: i => neighbours(i), _pad: padAct, _target: () => target.toArray(), _paintAround: (i, hex) => { const I = geo.index.array; let n = 0; for (let f = 0; f < I.length / 3; f++) { const ids = [I[f * 3], I[f * 3 + 1], I[f * 3 + 2]]; if (!ids.includes(i)) continue; const k = keyOfFace(ids); if (k) { paintEdits[k] = hex; n++; } } drawPaint(); describe(); return n; },
+        state: () => ({ who, sex, layer, sel, region, tool: prefs.tool, points: T?.keys.length ?? 0 }), _grip: (h, x, y, z) => { moveGrip(h, new THREE.Vector3(x, y, z)); return Object.fromEntries(Object.entries(grips).map(([k, G]) => [k, G.off])); }, _move: (i, dx, dy, dz) => { sel = i; snapshot(); movePoint(i, dx, dy, dz); }, _mirror: () => ({ mirrorOf, keys: T?.keys ?? [], t: (T?.keys ?? []).map(k => bodyMesh?.userData.points?.get(k)?.t ?? '') }), _save: save, _saveAs: saveTo, _topo: topoOp, _neighbours: i => neighbours(i), _pad: padAct, _target: () => target.toArray(), _paintAround: (i, hex) => { const I = geo.index.array; let n = 0; for (let f = 0; f < I.length / 3; f++) { const ids = [I[f * 3], I[f * 3 + 1], I[f * 3 + 2]]; if (!ids.includes(i)) continue; const k = keyOfFace(ids); if (k) { paintEdits[k] = hex; n++; } } drawPaint(); describe(); return n; },
     };
 }

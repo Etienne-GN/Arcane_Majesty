@@ -67,6 +67,15 @@ export function stackFace(layers) {
         if (typeof F.noMouth === 'boolean') f.noMouth = F.noMouth; }   /* (2026-12-13, the user: the drawn mouth removed, saved — the last layer that says wins) */
     return f;
 }
+// the hands' grips (2026-12-13, the user: "move those grip dots"): each layer's "@grip" — { R: [x, y, z], L: [x, y, z] },
+// metres in the forearm's frame, added up the stack: where a weapon's handle sits (character.js mount)
+export function stackGrip(layers) {
+    const g = { R: [0, 0, 0], L: [0, 0, 0] };
+    for (const L of layers) { const G = L?.['@grip']; if (!G || typeof G !== 'object') continue;
+        for (const h of ['R', 'L']) if (Array.isArray(G[h]) && G[h].length === 3 && G[h].every(n => Number.isFinite(n) && Math.abs(n) < 0.25)) G[h].forEach((n, i) => { g[h][i] += n; }); }
+    return g;
+}
+function gripOf(ctx, sex) { const sc = ctx.look?.sculpt, swap = sc?.swap ?? {}; return stackGrip([...layerNames(ctx, sex).map(n => (Object.hasOwn(swap, n) && swap[n] && typeof swap[n] === 'object' ? swap[n] : LAYERS[n])), sc?.points]); }
 function faceOf(ctx, sex) { const sc = ctx.look?.sculpt, swap = sc?.swap ?? {}; return stackFace([...layerNames(ctx, sex).map(n => (Object.hasOwn(swap, n) && swap[n] && typeof swap[n] === 'object' ? swap[n] : LAYERS[n])), sc?.points]); }
 // ---- v3's shape (models/v3/body.js, 2026-11-27) ----
 const SHOULDER_DROP = 0.035;
@@ -824,5 +833,5 @@ function* genBaseSteps(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530',
         extraOut?.update?.(a);
         tail.forEach((g, i) => { if (i) { g.rotation.x = g.userData.base + run * 0.12 + Math.sin(t * 2.1 + i * 0.7) * 0.04 * (1 + amp); g.rotation.z = Math.sin(t * 1.6 + i) * 0.03; } });
     }
-    return { mesh, update, weapon: () => null, pieces: hairPieces };
+    return { mesh, update, weapon: () => null, pieces: hairPieces, grip: gripOf(ctx, sex) };
 }

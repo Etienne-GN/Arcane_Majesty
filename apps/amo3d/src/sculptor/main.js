@@ -446,8 +446,19 @@ function pointTable(sm) {   // unique points (by key) in vertex order, their cur
 // editor shows the pose and turns each drag back into the rest shape (the edits stay in rest-shape positions)
 function posedTable(i) {
     const m = models[i], sm = bodyMesh(i), T = pointTable(sm), keepP = m.root.position.clone(), keepR = m.root.rotation.y;
+    for (const h of ['R', 'L']) m.setSheathed?.(h, false);   /* (a held weapon in the hand, not on the belt: the editor shows it held) */
     m.root.position.set(0, 0, 0); m.root.rotation.y = 0; m.root.updateMatrixWorld(true); sm.skeleton.update();
     const L = [], t = [], v = new THREE.Vector3(), base = new THREE.Vector3();
+    /* the hands' grips and what they hold (2026-12-13, the user: "see where items attach while editing the hands, and preview
+       holding a dagger"): each grip as a matrix (where a weapon's handle sits, its +y the blade — the off hand's weapon is
+       turned 0.75 in its mount: character.js setWeapons), the held pieces copied as they stand */
+    const grips = [], held = [];
+    for (const h of ['R', 'L']) {
+        const g = m.mounts?.[h], fore = m.fore?.[h]; if (!g || !fore) continue;
+        const off = m.grip?.[h] ?? [0, 0, 0], foreM = fore.matrixWorld.clone();   /* (the grip: 0.31 m down the forearm, moved by the layers' "@grip") */
+        grips.push({ hand: h, fore: foreM, off: [...off], base: [0, -0.31, 0], turn: 0.75 });
+        g.traverse(o => { if (!o.isMesh || !o.visible) return; const c = new THREE.Mesh(o.geometry, o.material); c.matrixAutoUpdate = false; c.matrix.copy(o.matrixWorld); held.push(c); });
+    }
     T.firstV.forEach((vi, k) => {
         const p = [T.P[k * 3], T.P[k * 3 + 1], T.P[k * 3 + 2]];
         sm.applyBoneTransform(vi, base.set(...p));
@@ -469,7 +480,7 @@ function posedTable(i) {
     };
     const faceGeo = posed('face'), mouthGeo = posed('mouth');
     m.root.position.copy(keepP); m.root.rotation.y = keepR; m.root.updateMatrixWorld(true);
-    return { ...T, L, t, hair, faceGeo, mouthGeo };
+    return { ...T, L, t, hair, faceGeo, mouthGeo, grips, held };
 }
 const say = t => { const e = document.getElementById('labmsg'); if (e) e.textContent = t; };
 async function exportBody(i) {
@@ -571,6 +582,7 @@ const editor = EDITABLE.length && !LINEUP ? createPointEditor({ bodyTypes: BODY_
     getBody: i => { cmpIdx = 1 - i; const eb = EDITABLE.find(b => b.id === i), cast = eb?.cast, S = SUBJECTS[slots[i].id]; return { table: posedTable(i), mesh: bodyMesh(i), alt: altOf[i], io: cast ? castIO(cast) : eb?.person ? personIO(eb.person) : null, slotKey: i ? 'b' : 'a', refKey: slots[i].id,
         clone: S.cloneAs && (S.cloneAs.body || bodyMesh(i)?.userData.layers?.length === 1) ? { ...S.cloneAs, sculpt: S.cloneSrc ?? slots[i].id, name: S.creature?.name ?? S.name.replace(/ \(body\)$/, '') } : null,   /* (Save as a clone: a one-layer body — a creature, a mob, an object, a piece — or a base body: a new body shape) */ live: async layer => (layer === 'override' ? charLive(i) : altOf[i]?.layer === layer ? false : (await liveLayer(layer)) && (editor.enter(i, layer, true), true)),
         reshape: async v => { patchLook(i, lk => { lk.body = { ...(lk.body ?? {}) }; if (v) lk.body.shape = v; else delete lk.body.shape; }); await rebuildSide(i); editor.enter(i, 'override', true); return true; },   /* (a character's body type: rebuilt live, 2026-12-09) */ liveAlt: async (layer, name) => { if (altOf[i]?.layer !== layer || altOf[i].name !== name) return false; const d = await fetch(`/api/v2layer?layer=${layer}&alt=${name}`).then(r => (r.ok ? r.json() : null)).catch(() => null); if (!d) return false; altData[i] = d; await rebuildSide(i); editor.enter(i, layer, true); return true; },   /* (a save into a work version: shown live, 2026-12-09) */
+        weapons: WEAPON_LIST, held: () => models[i].mainType ?? '', hold: type => { const m = models[i]; if (!m.setWeapons) return false; m.setWeapons(type ? { type } : false, null); editor.enter(i, null, true); return true; },   /* (the editor's Hold: a weapon in the right hand, 2026-12-13) */
         refreshGame: layer => liveLayer(layer), viewGame: layer => new URLSearchParams(location.search).get('view') === layer,   /* (the game's version: refreshed after Apply to game; shown only when asked for) */
         go: ({ alt, ...ch }) => go({ ...ch, [`alt${i}`]: alt ?? null }) }; },
     viewRect: () => ({ left: 0, top: 0, width: split() ? Math.floor(innerWidth / 2) : innerWidth, height: innerHeight }),

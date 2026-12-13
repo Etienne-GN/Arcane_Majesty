@@ -422,7 +422,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
                 grp.position.set(0.06, -0.2, 0.05);
                 grp.rotation.set(0, 0, 0);
             } else {
-                grp.position.set(0, -0.31, 0);
+                grp.position.set(0, -0.31, 0); const gd = v2?.grip?.[isMain ? 'R' : 'L']; if (gd) grp.position.x += gd[0], grp.position.y += gd[1], grp.position.z += gd[2];   /* (the body's grips as sculpted: base.js "@grip") */
                 grp.rotation.set(isMain ? (type === 'bow' || type === 'crossbow' ? 0.1 : 0.75) : 0, 0, 0);
             }
         };
@@ -1214,6 +1214,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     return {
         root, update, setWeapons, setSheathed, setScabbard, get scabbard() { return scabbardAt; },
         rig: { hips, spine, head, arms, legs },   // (the joints: the Sculptor poses them)
+        mounts: { R: mainMount, L: offMount }, get grip() { return v2?.grip ?? null; }, fore: { R: arms.R.fore, L: arms.L.fore },   /* (the hands' grips: the Sculptor shows and moves them, 2026-12-13) */
         get mainType() { return mainType; },
         bladeWorld: (hand, base, tipV) => { const m = hand === 'L' ? offMount : mainMount, tp = hand === 'L' ? offTip : tip; if (!tp) return false; m.getWorldPosition(base); tp.getWorldPosition(tipV); return true; },
         crystalWorld: (v, hand = 'R') => (hand === 'L' ? (offTip ?? arms.L.fore) : (tip ?? arms.R.fore)).getWorldPosition(v),

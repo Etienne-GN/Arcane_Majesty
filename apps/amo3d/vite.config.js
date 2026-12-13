@@ -176,6 +176,10 @@ function v2EditsApi() {
                                 if (!v || typeof v !== 'object' || Array.isArray(v) || !Object.entries(v).every(([fk, n]) => (fk === 'noMouth' && typeof n === 'boolean') || typeof n === 'number' && ((OFF.includes(fk) && Math.abs(n) < 0.04) || (K.includes(fk) && n > 0.3 && n < 3)))) return send(400, { error: 'bad @face' });
                                 out[k] = v; continue;
                             }
+                            if (k === '@grip') {   // the hands' grips moved (2026-12-13): { R: [x, y, z], L: [x, y, z] } metres in the forearm's frame
+                                if (!v || typeof v !== 'object' || Array.isArray(v) || !Object.entries(v).every(([h, d]) => ['R', 'L'].includes(h) && Array.isArray(d) && d.length === 3 && d.every(n => typeof n === 'number' && Math.abs(n) < 0.25))) return send(400, { error: 'bad @grip' });
+                                out[k] = v; continue;
+                            }
                             if (k === '@paint') {   // painted faces: { 'key|key|key': '#rrggbb' | null } (2026-11-27)
                                 if (!v || typeof v !== 'object' || Array.isArray(v) || Object.keys(v).length > 20000 || !Object.entries(v).every(([fk, c]) => fk.split('|').length === 3 && fk.split('|').every(t => keyRe.test(t)) && (c === null || /^#[0-9a-f]{6}$/i.test(c)))) return send(400, { error: 'bad @paint' });
                                 out[k] = v; continue;
