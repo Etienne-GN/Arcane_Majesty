@@ -85,6 +85,8 @@ export class SaveManager {
             quiverLoad:    (stats.quiverLoad ?? []).map(c => ({ id: c.id ?? null, qty: c.qty ?? 0 })),   // Combat C5
             mastery:       JSON.parse(JSON.stringify(stats.mastery ?? { weapons: {}, elements: {} })),
             styles:        JSON.parse(JSON.stringify(stats.styles ?? emptyStyles())),
+            combos:        JSON.parse(JSON.stringify(stats.combos ?? [])),          // (0.65) combat styles: saved combos
+            comboTraining: { ...(stats.comboTraining ?? {}) },                     // (0.65) a trainer's levels, by weapon
             spellLessons:   { ...(stats.spellLessons ?? {}) },     // Combat C4
             spellLessonDay: { ...(stats.spellLessonDay ?? {}) },
             skills:        Object.fromEntries(
@@ -165,6 +167,8 @@ export class SaveManager {
             stats.setTalents?.(talentsFor(characterId));
             SaveManager.migrateCombatC2(stats, d);
             stats.styles = { ...emptyStyles(), ...(d.styles ? JSON.parse(JSON.stringify(d.styles)) : {}) };   // Combat C3
+            stats.combos = d.combos ? JSON.parse(JSON.stringify(d.combos)) : [];   // (0.65)
+            stats.comboTraining = { ...(d.comboTraining ?? {}) };
             stats.spellLessons = { ...(d.spellLessons ?? {}) };       // Combat C4 (a load always replaces them)
             stats.spellLessonDay = { ...(d.spellLessonDay ?? {}) };
             if (d.spellCooldowns) stats.spellCooldowns  = { ...(stats.spellCooldowns ?? {}), ...d.spellCooldowns };

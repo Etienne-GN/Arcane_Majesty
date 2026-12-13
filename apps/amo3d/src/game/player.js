@@ -5,7 +5,7 @@ import { settings } from '../engine/settings.js';
 // and hop come from amo's movementRules; the fireball from amo's SPELLS; getting hurt uses amo's
 // 800 ms invulnerability and the hop's i-frames.
 import * as THREE from 'three';
-import { movementRules, weapons, mastery, items as itemRules, styles as styleRules, statuses } from '@rules';
+import { movementRules, weapons, mastery, items as itemRules, styles as styleRules, statuses, combos as combosRules } from '@rules';
 
 const { STATUS_DEFS } = statuses;
 import { FIREBALL, CASTABLE, isBolt } from './fireball.js';
@@ -450,10 +450,11 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
     // hits everything in a frontal arc; each hit teaches the staff (amo's hitGain, gainWeaponPoints).
     // A finisher (fin) hits harder, reaches a little farther (spear) or all around (bo), and throws them back; every
     // blow makes them flinch (a small knock).
-    function strikeHits(ctx, type = p.strike.type, fin = null) {
+    function strikeHits(ctx, type = p.strike.type, fin = null, cb = null) {   /* cb (0.65): a combo's blow { charge, weak, effects } */
         const m = map();
         const fx = Math.sin(p.facing), fz = Math.cos(p.facing);
-        const ch = !fin ? p.strike?.charge ?? 0 : 0, weak = !fin && !!p.strike?.weak;   /* (0.65) a charged blow, a winded one */
+        const ch = cb ? cb.charge : !fin ? p.strike?.charge ?? 0 : 0, weak = cb ? cb.weak : !fin && !!p.strike?.weak;   /* (0.65) a charged blow, a winded one */
+        const fxB = combosRules.effectBonus(cb?.effects), fxId = cb?.effects?.find(e => combosRules.EFFECTS[e]?.onHit);   /* (0.65) a combo's effects on the blade */
         const W = WEAPON_TYPES[type], reach = reachOf(type) * (fin?.reach ?? 1) + (fin ? 0.3 : 0) + BLOW.CHARGE_REACH * ch;
         let any = false;
         const hitList = [];
@@ -467,9 +468,9 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
             const sk = id => stats.skills?.[id]?.level ?? 0;
             const base = 8 + stats.attributes.strength * 2 + Math.floor(Math.random() * 6) - 2 + sk('basic_strike') * 3 + sk('power_slash') * 6;
             const crit = Math.random() < 0.08 + stats.attributes.agility * 0.012 + sk('keen_eye') * 0.05;
-            const dmg = Math.max(1, Math.floor(base * W.dmgMult * mastery.levelDamageMult(lvl) * buffMult('statsMult') * (crit ? 1.6 : 1) * (p.wolf ? 1.8 : 1) * (p.buffs.vanished ? 2 : 1) * (fin ? 1.6 : 1) * (1 + BLOW.CHARGE_DMG * ch) * (weak ? BLOW.WINDED_HIT : 1)));   // claws; out of a Vanish, double; a finisher
+            const dmg = Math.max(1, Math.floor(base * W.dmgMult * mastery.levelDamageMult(lvl) * buffMult('statsMult') * (crit ? 1.6 : 1) * (p.wolf ? 1.8 : 1) * (p.buffs.vanished ? 2 : 1) * (fin ? 1.6 : 1) * (1 + BLOW.CHARGE_DMG * ch) * (weak ? BLOW.WINDED_HIT : 1) * fxB.dmg));   // claws; out of a Vanish, double; a finisher
             if (crit) hud.floater(h.pos.clone().setY(h.pos.y + 2.3), 'Critical!', '#ffd76a');
-            h.hit(dmg, p.pos, 0, ctx);
+            h.hit(dmg, p.pos, 0, ctx, fxId ? { id: combosRules.EFFECTS[fxId].status, ms: 4000 } : null, fxId ? combosRules.EFFECTS[fxId].element : null);
             if (h.alive) coreOf(h.pos)?.shove(p.pos, fin ? 230 : 45 + 140 * ch);   // they flinch; a finisher throws them
             const killed = !h.alive;
             if (h.kind === 'deer') hud.floater(h.pos.clone().setY(h.pos.y + 1.9), `${dmg}`, '#ffe0a0');
@@ -762,7 +763,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
                 const d = (lungeAt(Math.min(1, p.move.t)) - lungeAt(t0)) * LUNGE_M * p.move.lunge, nx = p.pos.x + Math.sin(p.facing) * d, nz = p.pos.z + Math.cos(p.facing) * d;
                 if (d > 0 && !blockedPx(nx * PX, nz * PX)) { const mm = map(); p.pos.x = nx; p.pos.z = nz; p.pos.y = mm.groundAt ? mm.groundAt(nx, nz, p.pos.y + 0.4) : mm.heightAt(nx, nz); }
             }
-            if (p.move.fin && !p.move.hit && p.move.t >= p.move.hitAt) { p.move.hit = true; strikeHits(ctx, p.move.strikeType, p.move.fin); }
+            if ((p.move.fin || p.move.cb) && !p.move.hit && p.move.t >= p.move.hitAt) { p.move.hit = true; strikeHits(ctx, p.move.strikeType, p.move.fin ?? null, p.move.cb ?? null); }
             if (p.move.t >= 1) p.move = null;
         }
         if (p.block) { p.block.t += dt; if (p.block.t > 0.9) p.block = null; }
@@ -795,7 +796,12 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         statsMult: () => buffMult('statsMult'),
         playStrike: () => { p.strike = { t: 0, hit: true, type: 'staff', thrust: false }; },
         playSpin: () => { p.spin = { t: 0 }; },
-        holdHand(side, on) { p.held[side] = !!on; },   /* (0.65) a hand's button held (a charged hit) */
+        holdHand(side, on) { p.held[side] = !!on; },
+        /* (0.65) a combo's blow: an attack from the library (strikes.js), its hit landing at hitAt with the combo's charge
+           and effects — o = { aid, hand, dur, lunge, charge, weak, effects, type } */
+        comboBlow(o) { if (p.dead) return false; p.move = { id: `atk:${o.aid}`, t: 0, dur: o.dur, hand: o.hand, lunge: o.lunge ? 1 : 0, hitAt: o.charge ? 0.55 : 0.42, cb: { charge: o.charge, weak: o.weak, effects: o.effects }, strikeType: o.type, hit: false }; p.strike = null; sfx.swing(); return true; },
+        get busy() { return !!(p.move || p.cast || p.strike || p.hop || p.dead); },
+        castNow: (id, hand) => tryCast(id, hand, null),   /* (0.65) a combo's cast */   /* (0.65) a hand's button held (a charged hit) */
         playMove(id, dur = 0.6, hand = 'R', lunge = 0) { p.move = { id, t: 0, dur, hand, lunge }; p.strike = null; },   // a style skill's own pose (character.js move)
         spinFor(sec, turns = 1) { p.spin = { t: 0, dur: sec, turns }; },
         overpower,

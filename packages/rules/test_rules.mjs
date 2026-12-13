@@ -35,6 +35,20 @@ check(typeof rules.movementRules.hopLanding === 'function', 'movementRules.hopLa
   check(M.spendBlow(s, 15) && s.vigor === 85, 'spendBlow spends');
   s.vigor = 4; check(M.spendBlow(s, 15) && s.vigor === 0 && s.vigorWinded, 'spendBlow: the last of it, then winded');
   check(!M.spendBlow(s, 5), 'spendBlow: winded → a weaker blow'); }
+{ const C = rules.combos, st = {};
+  const can = { skills: new Set(['cleave']), spells: new Set(['fireball']), elements: new Set(['fire']), offHand: null };
+  const combo = { name: 'Down-up', weapon: 'sword', steps: [{ kind: 'attack', dir: 'down', hand: 'R' }, { kind: 'effect', id: 'fire' }, { kind: 'attack', dir: 'up', hand: 'R', charged: true }] };
+  check(C.validate(combo, { level: 0, can }).length === 0, 'combos: a valid 3-step combo');
+  check(C.validate({ ...combo, steps: [...combo.steps, combo.steps[0]] }, { level: 0, can }).some(e => /At most 3/.test(e)), 'combos: untrained → 3 steps');
+  check(C.validate({ ...combo, steps: [{ kind: 'effect', id: 'ice' }] }, { can }).length >= 2, 'combos: ice unknown, no blow');
+  check(C.stepsAt(4) === 7 && C.slotsAt(0) === 1 && C.slotsAt(4) === 3 && C.slotsAt(10) === 7, 'combos: steps and slots by training');
+  const r1 = C.saveCombo(st, combo, { can }); check(r1.combo && st.combos.length === 1, 'combos: saved');
+  check(C.saveCombo(st, { ...combo, name: 'Again' }, { can }).error, 'combos: one slot untrained');
+  check(C.saveCombo(st, { ...r1.combo, name: 'Renamed' }, { can }).combo && st.combos[0].name === 'Renamed', 'combos: re-saved in place');
+  const c = C.comboCost(combo, { weapon: 'sword' }); check(c.vigor === 20 && c.manaPerS === 3, 'combos: cost 5 + 15 Vigor, fire 3 mana/s');
+  const run = C.startRun(st.combos[0]); C.nextStep(run); const s2 = C.nextStep(run); const s3 = C.nextStep(run);
+  check(s2.kind === 'effect' && run.effects.has('fire') && s3.charged && run.done && !C.nextStep(run), 'combos: one step per press, the effect stays on');
+  const b = C.effectBonus(run.effects); check(Math.abs(b.dmg - 1.15) < 1e-9 && b.statuses[0] === 'burning', 'combos: fire on the blows'); }
 check(!!rules.spells.SPELLS.fireball, 'spells.SPELLS.fireball');
 check(!!rules.enemies.ENEMY_TYPES.mirror_shade, 'enemies.ENEMY_TYPES.mirror_shade');
 check(typeof rules.enemyAffinities.affinityMult === 'function', 'enemyAffinities.affinityMult');

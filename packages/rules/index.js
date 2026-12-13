@@ -24,6 +24,7 @@ export * as characters from './src/data/characters.js';
 
 // ---- movement ----
 export * as movementRules from './src/systems/movementRules.js';
+export * as combos from './src/systems/combos.js';   // (0.65) combat styles: combos built in training
 
 // ---- combat & magic ----
 export * as StatusManager from './src/systems/StatusManager.js';

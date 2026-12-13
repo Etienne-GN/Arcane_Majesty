@@ -6,11 +6,11 @@
 //   their basic blow and their style's skills.
 //   Favourites belong to the kind of thing held (stats.flags.favs[type], e.g. 'staff'), not to the hand: move the
 //   staff to the other hand and its favourites go with it. Set them in the Book (⋯ beside a spell or action).
-//   Actions: 'hit' (the weapon's basic blow), 'spell:<id>', 'skill:<id>'.
+//   Actions: 'hit' (the weapon's basic blow), 'spell:<id>', 'skill:<id>', 'combo:<id>' (0.65: a saved combo, one step per press).
 // Controls: touch — the two buttons and their arches; mouse — left click left hand, right click right hand;
 // keys — R left hand, F right hand, Z / C cycle left / right; gamepad — LT / RT act, LB / RB cycle.
 // (Two of the same kind in both hands share one list for now.)
-import { items as itemRules, weapons as weaponRules, styleData, spells as SP } from '@rules';
+import { items as itemRules, weapons as weaponRules, styleData, spells as SP, combos as CB } from '@rules';
 import { CASTABLE } from './fireball.js';
 import { iconSVG } from './spellIcons.js';
 import { settings } from '../engine/settings.js';
@@ -44,6 +44,7 @@ export function createHands({ stats, hud, isTouch, input }) {
         if (action === 'hit') return true;
         if (action.startsWith('spell:')) return MAGIC.has(type) && CASTABLE.includes(action.slice(6)) && !SPELLS[action.slice(6)]?.utility;   /* (Blink, Drift, Sight, Tear…: the class slot's, not a hand's) */
         if (action.startsWith('skill:')) { const k = STYLE_SKILLS[action.slice(6)]; return !!k && STYLES[k.style]?.weapon === type; }
+        if (action.startsWith('combo:')) return CB.comboById(stats, action.slice(6))?.weapon === type;
         return false;
     };
     function favs(type) {
@@ -175,6 +176,7 @@ export function createHands({ stats, hud, isTouch, input }) {
         if (!action) return '';
         if (action === 'hit') return type === 'staff' || type === 'wand' ? 'Hit' : WEAPON_TYPES[type]?.basic ?? 'Hit';
         if (action.startsWith('spell:')) return SPELLS[action.slice(6)]?.name ?? '';
+        if (action.startsWith('combo:')) return CB.comboById(stats, action.slice(6))?.name ?? '';
         return STYLE_SKILLS[action.slice(6)]?.name ?? '';
     };
     const coin = (bg, path, grey) => `<svg viewBox="0 0 24 24" class="sicon"><circle cx="12" cy="12" r="11.3" fill="${grey ? '#2a2620' : bg}" stroke="${grey ? '#6a6050' : '#e8c878'}"/><path d="${path}" fill="none" stroke="${grey ? '#a89c84' : '#fff4dc'}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -185,6 +187,7 @@ export function createHands({ stats, hud, isTouch, input }) {
         if (!action) return '';
         if (action.startsWith('spell:')) { const s = SPELLS[action.slice(6)]; return s ? iconSVG(s, { locked: grey }) : ''; }
         if (action === 'hit') return coin('#5a3a1a', type === 'fists' ? FIST : SWING, grey);
+        if (action.startsWith('combo:')) return coin('#5a1a2a', 'M4 16 Q7 6 11 12 Q15 18 20 7 M17 7 H20 V10', grey);   /* (a combo: a winding stroke) */
         return coin('#2a3a5a', 'M12 3 L14 10 L21 12 L14 14 L12 21 L10 14 L3 12 L10 10Z', grey);
     }
 

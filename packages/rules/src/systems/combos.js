@@ -1,0 +1,107 @@
+// Combos (0.65 Combat styles — the user's design, 2026-12-13; docs/3d/COMBAT_STYLES_PLAN.md). Pure rules, no engine.
+//
+// A combo is a list of steps built in a training session, saved with a short name, mapped to one of a hand's actions
+// and played one step per press:
+//   { kind: 'attack', dir, hand: 'R' | 'L', charged, lunge }  — one of the 9 directions (strikes.js DIRECTIONS)
+//   { kind: 'skill', id }                                      — a style skill the player has learned
+//   { kind: 'effect', id }                                     — fire, ice, poison, storm, ward: on from this step to
+//                                                                the end of the combo, draining mana each second
+//   { kind: 'cast', id }                                       — a spell, its own mana
+// stats.combos = [{ id, name, weapon, off, steps }]; stats.comboTraining = { <weapon>: level } (a trainer raises it:
+// more combos saved, more steps in each).
+import { blowCost } from './movementRules.js';
+
+export const DIRS = ['right', 'left', 'down', 'up', 'diag_dl', 'diag_dr', 'diag_ul', 'diag_ur', 'poke'];
+
+// An effect: what it adds to every blow while it is on, its mana each second, and the element a known spell must have
+// for the player to use it (ward: any earth spell; poison: nature).
+export const EFFECTS = {
+    fire:   { label: 'Fire',   element: 'fire',      manaPerS: 3, status: 'burning', onHit: true,  dmg: 0.15, colour: 0xff7a30 },
+    ice:    { label: 'Ice',    element: 'ice',       manaPerS: 3, status: 'cold',    onHit: true,  dmg: 0.1,  colour: 0x9fd8ff },
+    storm:  { label: 'Storm',  element: 'lightning', manaPerS: 4, status: 'shocked', onHit: true,  dmg: 0.1,  colour: 0xc8d8ff },
+    poison: { label: 'Poison', element: 'nature',    manaPerS: 2, status: 'poison',  onHit: true,  dmg: 0,    colour: 0x8ad04a },
+    ward:   { label: 'Earth ward', element: 'earth', manaPerS: 3, status: 'warded',  onHit: false, dmg: 0,    colour: 0xc8a060 },
+};
+
+// What a trainer's level gives (0 = untrained): how many combos may be saved, how many steps each may hold
+export const MAX_LEVEL = 10;
+export const slotsAt = level => Math.min(8, 1 + Math.floor(Math.max(0, level) / 2) + (level >= MAX_LEVEL ? 1 : 0));
+export const stepsAt = level => Math.min(10, 3 + Math.max(0, level));
+export const trainingOf = (stats, weapon) => stats?.comboTraining?.[weapon] ?? 0;
+
+// A step's cost: { vigor, mana, manaPerS }. weapon: the hand's weapon type; two: two-handed.
+export function stepCost(step, { weapon = 'fists', off = null, two = false, spellMana = () => 0, skillCost = null } = {}) {
+    if (step.kind === 'attack') return { vigor: blowCost(step.hand === 'L' && off ? off : weapon, step.charged ? 1 : 0, two) + (step.lunge ? 2 : 0), mana: 0, manaPerS: 0 };
+    if (step.kind === 'skill') return skillCost ? skillCost(step.id) : { vigor: blowCost(weapon, 0.6, two), mana: 0, manaPerS: 0 };
+    if (step.kind === 'effect') return { vigor: 0, mana: 0, manaPerS: EFFECTS[step.id]?.manaPerS ?? 0 };
+    if (step.kind === 'cast') return { vigor: 0, mana: spellMana(step.id), manaPerS: 0 };
+    return { vigor: 0, mana: 0, manaPerS: 0 };
+}
+// The whole combo's: summed; manaPerS of the effects on at the end (each runs from its step to the end)
+export function comboCost(combo, ctx) {
+    const t = { vigor: 0, mana: 0, manaPerS: 0 };
+    for (const s of combo.steps) { const c = stepCost(s, ctx); t.vigor += c.vigor; t.mana += c.mana; t.manaPerS += c.manaPerS; }
+    return t;
+}
+
+// What the player may use: { skills: Set, spells: Set, elements: Set, offHand: weapon type or null }
+export function canUseStep(step, can) {
+    if (step.kind === 'attack') return DIRS.includes(step.dir) && (step.hand !== 'L' || !!can.offHand);
+    if (step.kind === 'skill') return can.skills?.has(step.id) ?? false;
+    if (step.kind === 'effect') { const e = EFFECTS[step.id]; return !!e && (can.elements?.has(e.element) ?? false); }
+    if (step.kind === 'cast') return can.spells?.has(step.id) ?? false;
+    return false;
+}
+
+// Problems with a combo (empty: it may be saved): too many steps, a step not available, an effect twice, no blow at all
+export function validate(combo, { level = 0, can = {} } = {}) {
+    const out = [], steps = combo?.steps ?? [];
+    if (!combo?.name?.trim()) out.push('A combo needs a name');
+    if (combo?.name && combo.name.trim().length > 14) out.push('A short name (14 letters at most)');
+    if (!steps.length) out.push('No steps yet');
+    if (steps.length > stepsAt(level)) out.push(`At most ${stepsAt(level)} steps — a trainer can teach you more`);
+    if (!steps.some(s => s.kind === 'attack' || s.kind === 'skill')) out.push('A combo needs at least one blow');
+    const fx = steps.filter(s => s.kind === 'effect').map(s => s.id);
+    if (new Set(fx).size !== fx.length) out.push('The same effect twice');
+    steps.forEach((s, i) => { if (!canUseStep(s, can)) out.push(`Step ${i + 1}: not one you can use yet`); });
+    return out;
+}
+
+// Saving: replaces the combo with the same id, else adds it if a slot is free. Returns the saved combo or an error.
+export function saveCombo(stats, combo, { can = {} } = {}) {
+    const level = trainingOf(stats, combo.weapon), errs = validate(combo, { level, can });
+    if (errs.length) return { error: errs[0] };
+    const list = (stats.combos ??= []);
+    const i = combo.id ? list.findIndex(c => c.id === combo.id) : -1;
+    const mine = list.filter(c => c.weapon === combo.weapon && c.id !== combo.id).length;
+    if (i < 0 && mine >= slotsAt(level)) return { error: `No free combo slot for this weapon (${slotsAt(level)}) — a trainer can give you more` };
+    const saved = { id: combo.id ?? `c${Date.now().toString(36)}${list.length}`, name: combo.name.trim(), weapon: combo.weapon, off: combo.off ?? null, steps: combo.steps.map(s => ({ ...s })) };
+    if (i >= 0) list[i] = saved; else list.push(saved);
+    return { combo: saved };
+}
+export const removeCombo = (stats, id) => { const l = stats.combos ?? []; const i = l.findIndex(c => c.id === id); if (i >= 0) l.splice(i, 1); return i >= 0; };
+export const comboById = (stats, id) => (stats.combos ?? []).find(c => c.id === id) ?? null;
+
+// Playing (one step per press): a run { combo, i, effects: Set } — next(run) gives the step to play and moves on;
+// effects on at step i stay on to the end; the run is over after the last step (or when broken by a hit).
+export const startRun = combo => ({ id: combo.id, combo, i: 0, effects: new Set(), done: false });
+export function nextStep(run) {
+    if (!run || run.done) return null;
+    const s = run.combo.steps[run.i++];
+    if (s?.kind === 'effect') run.effects.add(s.id);
+    if (run.i >= run.combo.steps.length) run.done = true;
+    return s ?? null;
+}
+// A blow's bonus from the effects on: { dmg (×), statuses [ids] }
+export function effectBonus(effects) {
+    let dmg = 1; const statuses = [];
+    for (const id of effects ?? []) { const e = EFFECTS[id]; if (!e) continue; dmg += e.dmg; if (e.onHit) statuses.push(e.status); }
+    return { dmg, statuses };
+}
+// The label a step shows on its card
+export function stepLabel(step, names = {}) {
+    const D = { right: '→', left: '←', down: '↓', up: '↑', diag_dl: '↙', diag_dr: '↘', diag_ul: '↖', diag_ur: '↗', poke: '•' };
+    if (step.kind === 'attack') return `${step.hand === 'L' ? 'L ' : ''}${D[step.dir] ?? '?'}${step.charged ? ' charged' : ''}${step.lunge ? ' + step' : ''}`;
+    if (step.kind === 'effect') return EFFECTS[step.id]?.label ?? step.id;
+    return names[step.id] ?? step.id;
+}

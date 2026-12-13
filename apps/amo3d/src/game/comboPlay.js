@@ -1,0 +1,62 @@
+// Playing a saved combo (0.65 Combat styles — the user, 2026-12-13: "one step per press, the timing in the player's
+// hands"). A hand's action 'combo:<id>': each press plays the next step —
+//   an attack: the library's cut for the weapon (strikes.js), light or charged, with or without a step forward; Vigor;
+//   a skill: as the hand would use it;
+//   an effect: on from now to the end of the combo, its mana each second, its status on every blow;
+//   a cast: the spell, its own mana.
+// A press while the last step still plays is kept a moment (tap-tap-tap). Too long between presses (DROP_S), a blow
+// taken, or the last step done: the combo ends, the effects with it.
+import { combos as CB, movementRules as MR, weapons as weaponRules } from '@rules';
+import { attackDir, ATTACKS, attackFor, STEP_S, POWER_S } from '../content/models/strikes.js';
+
+const DROP_S = 2.5, BUFFER_S = 0.4, END_S = 0.5;
+const { WEAPON_TYPES } = weaponRules;
+
+export function createComboPlay({ stats, player, skills, hud, hands }) {
+    let run = null, idle = 0, queued = null, lastHp = null, endT = 0;
+    const stop = why => { if (run?.effects.size && why) hud.message(why); run = null; queued = null; };
+
+    function play(side, id) {
+        const c = CB.comboById(stats, id); if (!c) return false;
+        if (!run || run.id !== id || run.done) run = { ...CB.startRun(c), side };
+        idle = 0;
+        const s = CB.nextStep(run); if (!s) return false;
+        const other = side === 'R' ? 'L' : 'R';
+        if (s.kind === 'attack') {
+            const hand = s.hand === 'L' ? other : side, type = hands.handType(hand) ?? 'fists';
+            let aid = attackDir(type, s.dir); if (!ATTACKS[aid]) aid = attackFor(type, 1);
+            const two = WEAPON_TYPES[type]?.hands === 2;
+            const weak = !MR.spendBlow(stats, MR.blowCost(type, s.charged ? 1 : 0, two) + (s.lunge ? 2 : 0));
+            player.comboBlow({ aid, hand, dur: s.charged ? POWER_S : STEP_S, lunge: !!s.lunge, charge: s.charged ? 1 : 0, weak, effects: [...run.effects], type });
+        } else if (s.kind === 'skill') skills.useId(s.id, hands.handType(side), side);
+        else if (s.kind === 'effect') {
+            const e = CB.EFFECTS[s.id];
+            if (!e || (stats.mana ?? 0) < e.manaPerS) { run.effects.delete(s.id); hud.message('Not enough mana'); }
+            else { hud.floater(player.state.pos.clone().setY(player.state.pos.y + 2.2), e.label, `#${e.colour.toString(16).padStart(6, '0')}`); player.playMove('flourish', 0.4, side); }
+        } else if (s.kind === 'cast') player.castNow(s.id, side);
+        hud.message(`${c.name} — ${run.i} / ${c.steps.length}${run.effects.size ? ' · ' + [...run.effects].map(e => CB.EFFECTS[e]?.label).join(', ') : ''}`);
+        if (run.done) endT = END_S + (s.kind === 'attack' ? (s.charged ? POWER_S : STEP_S) : 0.4);
+        return true;
+    }
+
+    return {
+        get run() { return run; },
+        press(side, id) { if (player.busy) queued = { side, id, t: BUFFER_S }; else play(side, id); },
+        update(dt) {
+            const hp = stats.health;
+            if (run && lastHp != null && hp < lastHp) stop('The combo is broken');   // a blow taken
+            lastHp = hp;
+            if (queued && (queued.t -= dt) <= 0) queued = null;
+            if (queued && !player.busy) { const q = queued; queued = null; play(q.side, q.id); }
+            if (!run) return;
+            if (run.effects.size) {   // the effects drain mana while they are on
+                let per = 0; for (const e of run.effects) per += CB.EFFECTS[e]?.manaPerS ?? 0;
+                stats.mana = Math.max(0, (stats.mana ?? 0) - per * dt);
+                if (stats.mana <= 0) { run.effects.clear(); hud.message('Out of mana — the effect fades'); }
+            }
+            if (run.done) { if ((endT -= dt) <= 0) stop(null); }
+            else if ((idle += dt) > DROP_S) stop('The combo is dropped');
+        },
+        stop,
+    };
+}

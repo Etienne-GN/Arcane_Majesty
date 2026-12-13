@@ -36,6 +36,7 @@ import { createClassSlot } from './game/classSlot.js';
 import { createSkills } from './game/skills.js';
 import { createArchery } from './game/archery.js';
 import { createThrowing } from './game/throwing.js';
+import { createComboPlay } from './game/comboPlay.js';
 import { createGathering } from './game/gathering.js';
 import { wornLook } from './game/wardrobe.js';
 import { createMapView } from './game/mapview.js';
@@ -591,6 +592,7 @@ registerChapterQuests(stats);   // Eldoria's Prophecy, chapters 6–12   // game
 const bountyBoard = createBountyBoard({ stats, hud, save: () => save() });
 // Two-hand actions (Options): each hand's action button and the arch that cycles its favourites.
 const hands = createHands({ stats, hud, input, isTouch: document.body.classList.contains('touch-mode') });
+const comboPlay = createComboPlay({ stats, player, skills, hud, hands });   /* (0.65) a saved combo on a hand, one step per press */
 hands.render();   /* (2026-12-06, the user: the old controls showed while a game loaded — the two-hand layout's class is set now, not on the first tick of play) */
 // Spell targeting (aiming.js): hold a hand's button with a spell on it, a ring on the ground follows the finger /
 // mouse / right stick; let go to cast there. A tap casts at once as before.
@@ -628,6 +630,7 @@ function handAction(side, act) {
         else { act.strike = true; act.strikeType = t; act.strikeHand = side; player.holdHand(side, true); }   /* (0.65) held: it charges */
     } else if (a.startsWith('spell:')) { if (dualWandJoin(a.slice(6))) return; act.cast = true; act.castSpell = a.slice(6); act.castHand = side; }
     else if (a.startsWith('skill:')) skills.useId(a.slice(6), t, side);
+    else if (a.startsWith('combo:')) comboPlay.press(side, a.slice(6));
 }
 let handsTick = 0, lavaTick = 0, shifting = false;
 const book = createBook({ stats, hud, save: () => save(), hands, classSlot });
@@ -1055,6 +1058,7 @@ function tick(dt) {
     loot.update(dt, player.state, map);
     archery.update(dt);
     throwing.update(dt);
+    comboPlay.update(dt);
     travel.update(dt, map.fx ?? fireballs);
     crossing.update(dt, map.fx ?? fireballs);
     godSpells();
@@ -1121,5 +1125,5 @@ window.__poc = {
     setTime: h => { stats.gameMinutes = Math.floor((stats.gameMinutes ?? 0) / 1440) * 1440 + h * 60; },
     setWeather: w => { weatherOverride = w; },
     strike: () => input.press('strike'),
-    hands, sight, scent, crossing, workNode, loot, inventory, sheet, hotbar, skills, archery, throwing, title, gathering, campfire, chests, mapView, travel, dialogue, shop, quests, codex, net, fireballs, aiming, options, slots, bountyBoard, SPELLS: spellsAll.SPELLS, player: player.state, playerApi: player,
+    hands, comboPlay, sight, scent, crossing, workNode, loot, inventory, sheet, hotbar, skills, archery, throwing, title, gathering, campfire, chests, mapView, travel, dialogue, shop, quests, codex, net, fireballs, aiming, options, slots, bountyBoard, SPELLS: spellsAll.SPELLS, player: player.state, playerApi: player,
 };
