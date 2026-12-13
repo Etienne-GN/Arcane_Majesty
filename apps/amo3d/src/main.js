@@ -605,7 +605,11 @@ hands.onAct = (side, kind, x, y) => {
     if (kind === 'down') { touchAt[side] = { x, y }; input.press(`hand${side}:down:touch`); } else input.press(`hand${side}:up`);
 };
 function handDown(side, how, act) {
-    const a = hands.current(side);
+    const a = hands.current(side), wt = hands.handType(side);
+    if (a === 'hit' && (wt === 'bow' || wt === 'crossbow') && archery.armed()) {   /* (2026-12-13) held: aim the arc; a tap shoots at once */
+        const at = how === 'touch' ? touchAt[side] : mouseAt;
+        if (aiming.downShot(side, how, at.x, at.y, archery.shotSpec())) return;
+    }
     if (a?.startsWith('spell:')) {
         const at = how === 'touch' ? touchAt[side] : mouseAt;
         if (aiming.down(side, a.slice(6), stats.spells?.[a.slice(6)] ?? 1, how, at.x, at.y)) return;   // wait for the release
@@ -615,7 +619,8 @@ function handDown(side, how, act) {
 function handUp(side, act) {
     player.holdHand(side, false);   /* (0.65) a charged hit lands on release */
     if (!aiming.pending || aiming.side !== side) return;
-    const target = aiming.up(side), a = hands.current(side);
+    const shot = aiming.shot, target = aiming.up(side), a = hands.current(side);
+    if (shot) { player.endAim(); archery.shoot(target ? { at: target, draw: shot.drawOf(target.held) } : null); return; }   /* (the bow loosed: aimed, or a tap) */
     if (!a?.startsWith('spell:')) return;
     if (dualWandJoin(a.slice(6))) return;
     act.cast = true; act.castSpell = a.slice(6); act.castHand = side; act.castAt = target;   // target null: a tap, cast as usual
@@ -957,6 +962,7 @@ function tick(dt) {
             if (kind === 'down') handDown(side, how, act); else handUp(side, act);
         }
         aiming.update(dt);
+        if (aiming.shot && aiming.at) player.aimPose(aiming.shot.kind === 'crossbow' ? 'xbowaim' : 'bowdraw', aiming.shot.drawOf(aiming.held), aiming.at);
         { const m = world.current; if (m?.heightAt) drapeAll((x, z) => Math.max(m.groundAt ? m.groundAt(x, z) : m.heightAt(x, z), m.waterAt ? m.waterAt(x, z) : (m.mapInfo?.water ?? -Infinity))); }   // spell rings and marks on the relief
     }
     hands.update();
@@ -1130,5 +1136,5 @@ window.__poc = {
     setTime: h => { stats.gameMinutes = Math.floor((stats.gameMinutes ?? 0) / 1440) * 1440 + h * 60; },
     setWeather: w => { weatherOverride = w; },
     strike: () => input.press('strike'),
-    hands, comboPlay, skillBook, comboBook, sight, scent, crossing, workNode, loot, inventory, sheet, hotbar, skills, archery, throwing, title, gathering, campfire, chests, mapView, travel, dialogue, shop, quests, codex, net, fireballs, aiming, options, slots, bountyBoard, SPELLS: spellsAll.SPELLS, player: player.state, playerApi: player,
+    hands, comboPlay, skillBook, comboBook, aiming, sight, scent, crossing, workNode, loot, inventory, sheet, hotbar, skills, archery, throwing, title, gathering, campfire, chests, mapView, travel, dialogue, shop, quests, codex, net, fireballs, aiming, options, slots, bountyBoard, SPELLS: spellsAll.SPELLS, player: player.state, playerApi: player,
 };

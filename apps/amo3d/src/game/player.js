@@ -803,6 +803,9 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         comboBlow(o) { if (p.dead) return false; p.move = { id: `atk:${o.aid}`, t: 0, dur: o.dur, hand: o.hand, lunge: o.lunge ? 1 : 0, hitAt: o.charge ? 0.55 : 0.42, cb: { charge: o.charge, weak: o.weak, effects: o.effects, mult: o.mult ?? 1, status: o.status ?? null, onHit: o.onHit ?? null }, strikeType: o.type, hit: false }; p.strike = null; sfx.swing(); return true; },
         get busy() { return !!(p.move || p.cast || p.strike || p.hop || p.dead); },
         castNow: (id, hand) => tryCast(id, hand, null),   /* (0.65) a combo's cast */   /* (0.65) a hand's button held (a charged hit) */
+        /* (2026-12-13) aiming a bow / crossbow: its pose held (k = the draw), turned toward the aim */
+        aimPose(id, draw, at) { if (p.dead) return; if (p.move?.id !== id) p.move = { id, t: 0, dur: 1e6, hand: 'R', lunge: 0 }; p.move.t = Math.min(0.99, draw); p.strike = null; if (at) p.facing = Math.atan2(at.x - p.pos.x, at.z - p.pos.z); },
+        endAim() { if (p.move?.id === 'bowdraw' || p.move?.id === 'xbowaim') p.move = null; },
         playMove(id, dur = 0.6, hand = 'R', lunge = 0) { p.move = { id, t: 0, dur, hand, lunge }; p.strike = null; },   // a style skill's own pose (character.js move)
         spinFor(sec, turns = 1) { p.spin = { t: 0, dur: sec, turns }; },
         overpower,

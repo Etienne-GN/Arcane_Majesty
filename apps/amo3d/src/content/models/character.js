@@ -744,6 +744,17 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
                 wmount(H, 1.0 + (1.6 - 1.0) * v);   // the bow upright before you
                 B.upper.rotation.x += (-1.45 + 0.35 * rel - B.upper.rotation.x) * v; B.upper.rotation.z = -sz * (-0.25 - 0.5 * rel) * v; B.fore.rotation.x += (-2.1 + 0.6 * rel - B.fore.rotation.x) * v;
                 spine.rotation.y += sz * 0.35 * v; head.rotation.y = -sz * 0.3 * v;
+            } else if (id === 'bowdraw') {   /* (2026-12-13, aiming) held while you aim: the bow arm out, the string drawn from the nock to the cheek as k (the draw) grows */
+                const e = Math.min(1, k * 4 + 0.35), d = k;
+                A.upper.rotation.x += (-1.55 - A.upper.rotation.x) * e; A.upper.rotation.z = sz * 0.05 * e; A.fore.rotation.x += (-0.05 - A.fore.rotation.x) * e;
+                wmount(H, 1.0 + 0.6 * e);
+                B.upper.rotation.x += (-1.15 - 0.3 * d - B.upper.rotation.x) * e; B.upper.rotation.z = -sz * (-0.75 + 0.5 * d) * e; B.fore.rotation.x += (-1.5 - 0.6 * d - B.fore.rotation.x) * e;
+                spine.rotation.y += sz * (0.3 + 0.05 * d) * e; head.rotation.y = -sz * 0.3 * e;
+            } else if (id === 'xbowaim') {   /* (aiming) the crossbow up at the shoulder, the other hand under it, the head down to the sight */
+                const e = Math.min(1, k * 4 + 0.35);
+                A.upper.rotation.x += (-1.2 - A.upper.rotation.x) * e; A.fore.rotation.x += (-0.35 - A.fore.rotation.x) * e; wmount(H, 2.45);
+                B.upper.rotation.x += (-1.0 - B.upper.rotation.x) * e; B.upper.rotation.z = -sz * -0.3 * e; B.fore.rotation.x += (-1.25 - B.fore.rotation.x) * e;
+                head.rotation.x += 0.12 * e; spine.rotation.y += sz * 0.15 * e;
             } else if (id === 'xbow') {   // the kick of the shot, then the crossbow lowered and the crank wound
                 const kick = sm(0, 0.06) * (1 - sm(0.06, 0.2)), low = sm(0.15, 0.3) * (1 - sm(0.85, 1)), crank = Math.sin(k * Math.PI * 10) * low;
                 A.upper.rotation.x += (-1.2 + 0.3 * kick - A.upper.rotation.x) * (kick + low * 0) + (-0.55 - A.upper.rotation.x) * low;

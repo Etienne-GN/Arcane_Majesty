@@ -41,8 +41,9 @@ export function createAiming({ camera, cam, input, getPlayer, getMap, PX = 32, t
     let st = null;   // { side, spell, level, how, t0, active, pos, start: {x, y}, ptr: {x, y} }
     const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
     const groundY = (x, z, y) => { const m = getMap(); const g = m?.groundAt ? m.groundAt(x, z, y + 3) : (m?.heightAt?.(x, z) ?? y); const w = m?.waterAt ? m.waterAt(x, z) : (m?.mapInfo?.water ?? -Infinity); return Math.max(g, w); };   // (over water: on its surface)
-    const rangeOf = () => ((st.spell.range?.[st.level - 1] ?? 200) / PX) * tuning.rangeMult;
-    const radiusOf = () => (st.spell.targetingType === 'targeted_aoe' ? Math.max(0.9, ((st.spell.radius?.[st.level - 1] ?? 40) / PX) * tuning.radiusMult) : 0.8);   // (a bolt: a small rune where it will strike)
+    const heldS = () => (performance.now() - st.t0) / 1000;
+    const rangeOf = () => (st.shot ? st.shot.reach(heldS()) : ((st.spell.range?.[st.level - 1] ?? 200) / PX) * tuning.rangeMult);
+    const radiusOf = () => (st.shot ? 0.85 : st.spell.targetingType === 'targeted_aoe' ? Math.max(0.9, ((st.spell.radius?.[st.level - 1] ?? 40) / PX) * tuning.radiusMult) : 0.8);   // (a bolt: a small rune where it will strike)
     function clampToRange(v) {
         const p = getPlayer().pos, dx = v.x - p.x, dz = v.z - p.z, d = Math.hypot(dx, dz), r = rangeOf();
         if (d > r) { v.x = p.x + dx / d * r; v.z = p.z + dz / d * r; }
@@ -67,12 +68,20 @@ export function createAiming({ camera, cam, input, getPlayer, getMap, PX = 32, t
         st = { side, spell, level: Math.max(1, level), how, t0: performance.now(), active: false, pos: new THREE.Vector3(), start: { x, y }, ptr: { x, y } };
         return true;
     }
+    // (2026-12-13) a bow or crossbow held: the same ring, its reach growing with the draw, the flight drawn as its arc
+    // through the air; shot: archery.shotSpec(). up() then gives the point (a foe's chest when the ring holds one) and
+    // .held, the seconds drawn.
+    function downShot(side, how, x, y, shot) {
+        st = { side, spell: { targetingType: 'bolt', element: 'earth' }, shot, level: 1, how, t0: performance.now(), active: false, pos: new THREE.Vector3(), start: { x, y }, ptr: { x, y } };
+        return true;
+    }
+    const arcPts = [];
     function begin() {
         st.active = true;
         const p = getPlayer().pos, { f } = camAxes(), r = rangeOf();
         st.pos.set(p.x + f.x * r * 0.6, p.y, p.z + f.z * r * 0.6);
         clampToRange(st.pos);
-        const col = COLOURS[st.spell.element] ?? 0xffffff;
+        const col = st.shot ? 0xf2e2b0 : COLOURS[st.spell.element] ?? 0xffffff;
         mark.mat.map = aimTexture(st.spell.element ?? 'arcane', col); mark.mat.needsUpdate = true;
         reach.mat.color.setHex(col);
         group.visible = true;
@@ -85,7 +94,10 @@ export function createAiming({ camera, cam, input, getPlayer, getMap, PX = 32, t
         if (!st || st.side !== side) return null;
         const s = st; st = null;
         group.visible = false; input.fan.open = false; input.fan.x = input.fan.y = 0;
-        return s.active ? s.pos.clone() : null;
+        if (!s.active) return null;
+        const out = s.pos.clone(); out.held = (performance.now() - s.t0) / 1000;
+        if (s.shot && s.snapped) out.y += 1.0;   /* (a foe: its chest) */
+        return out;
     }
     const cancel = () => { st = null; group.visible = false; input.fan.open = false; };
     function update(dt) {
@@ -113,7 +125,17 @@ export function createAiming({ camera, cam, input, getPlayer, getMap, PX = 32, t
         const gy = (x, z) => groundY(x, z, p.y), pulse = 1 + Math.sin(performance.now() / 220) * 0.03;
         const bolt = st.spell.targetingType !== 'targeted_aoe';
         line.visible = bolt;
-        if (bolt) {
+        if (bolt && st.shot) {   // the arc, dot by dot through the air; the mark where it comes down
+            const land = st.shot.arc(st.pos, heldS(), groundY, arcPts), n = Math.min(LN, arcPts.length / 3), every = Math.max(1, Math.floor(arcPts.length / 3 / LN));
+            for (let i = 0; i < LN; i++) {
+                const j = i * every;
+                if (i >= n || j * 3 >= arcPts.length) { dotM.makeScale(0, 0, 0); line.setMatrixAt(i, dotM); continue; }
+                dotM.makeScale(0.55, 1, 0.55).setPosition(arcPts[j * 3], arcPts[j * 3 + 1], arcPts[j * 3 + 2]); line.setMatrixAt(i, dotM);
+            }
+            line.instanceMatrix.needsUpdate = true;
+            lineMat.color.setHex(0xf2e2b0); lineMat.opacity = st.snapped ? 0.95 : 0.7;
+            st.land = land && Math.hypot(land.x - st.pos.x, land.z - st.pos.z) > 0.8 ? land : null;   /* (it comes down short — a hill in the way: the mark shows where) */
+        } else if (bolt) {
             const L = Math.hypot(st.pos.x - p.x, st.pos.z - p.z), n = Math.min(LN, Math.max(2, Math.floor(L / 0.7))), drift = (performance.now() / 600) % 1;
             for (let i = 0; i < LN; i++) {
                 if (i >= n) { dotM.makeScale(0, 0, 0); line.setMatrixAt(i, dotM); continue; }
@@ -123,9 +145,9 @@ export function createAiming({ camera, cam, input, getPlayer, getMap, PX = 32, t
             line.instanceMatrix.needsUpdate = true;
             lineMat.color.setHex(COLOURS[st.spell.element] ?? 0xffffff); lineMat.opacity = st.snapped ? 0.95 : 0.6;
         }
-        mark.place(st.pos.x, st.pos.z, radiusOf() * pulse, gy);   // lies on the ground under it, whatever its slope
+        { const mp = (st.shot && st.land) || st.pos; mark.place(mp.x, mp.z, radiusOf() * pulse, gy); }   // lies on the ground under it, whatever its slope
         mark.mesh.rotation.y = 0; mark.mat.opacity = st.snapped ? 1 : 0.85 + Math.sin(performance.now() / 300) * 0.15;
         reach.place(p.x, p.z, r, gy, 0.05);
     }
-    return { setScene, down, move, up, update, cancel, get aiming() { return !!st?.active; }, get pending() { return !!st; }, get side() { return st?.side ?? null; } };
+    return { setScene, down, downShot, move, up, update, cancel, get shot() { return st?.shot ?? null; }, get at() { return st?.active ? st.pos : null; }, get held() { return st ? heldS() : 0; }, get aiming() { return !!st?.active; }, get pending() { return !!st; }, get side() { return st?.side ?? null; } };
 }
