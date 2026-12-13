@@ -63,3 +63,18 @@ export function strikeState(def, k, n, type) {
     const s = after(k, STRIKE_S / def.len), hand = def.hand ?? 'R';
     return { strikeK: s, strikeHand: hand, thrust: WEAPON_TYPES[type]?.anim === 'thrust', strikeCombo: def.combo ? 1 + (n % 2) : 1 };
 }
+
+// a creature's animations on the stage: anims { id: { label, len, at(k, n) → its motion's state, fall? (s to fall dead) } } and
+// step(d, state, dt) — the creature's own animate function (wolf.js animateWolf, animals.js animateAnimal…), as the game plays it
+export function creatureDriver(d, anims, step) {
+    const mem = { speed: 0, state: 'idle', t: 0, phase: 0, legPh: 0, fly: 0 };
+    return { anims, animate(id, k, n, dt) {
+        const A = anims[id]; if (!A) return;
+        Object.assign(mem, A.at(k, n)); mem.t += dt;
+        step(d, mem, dt);
+        d.root.rotation.z = A.fall ? (Math.PI / 2) * Math.min(1, (k * A.len) / A.fall) : 0;
+    } };
+}
+// the horse's gaits (horse.js update(dt, speed): the stride by the speed)
+export const HORSE_ANIMS = { idle: { label: 'Standing', len: 2, at: () => ({ speed: 0 }) }, walk: { label: 'Walk', len: 2, at: () => ({ speed: 1.6 }) },
+    trot: { label: 'Trot', len: 2, at: () => ({ speed: 4 }) }, canter: { label: 'Canter', len: 2, at: () => ({ speed: 6.5 }) }, gallop: { label: 'Gallop', len: 2, at: () => ({ speed: 10 }) } };

@@ -30,7 +30,7 @@ import { applyPalette } from '../content/palette.js';
 import { NAMES as BEAST_NAMES } from '../content/actors/beast.js';
 import { NAMES as ANIMAL_NAMES } from '../content/actors/animals.js';
 import { npcCast } from '../content/castList.js';
-import { HERO as HERO_ANIMS, WEAPONS as WEAPON_LIST, OFFHANDS as OFFHAND_LIST, strikeState as heroStrike, attackState as heroAttack } from './anims.js';
+import { HERO as HERO_ANIMS, WEAPONS as WEAPON_LIST, OFFHANDS as OFFHAND_LIST, strikeState as heroStrike, attackState as heroAttack, creatureDriver, HORSE_ANIMS } from './anims.js';
 
 // every cast file (2026-12-02: the characters from the user's sheets too — Kael, Valhen, Acheron, Nychtoros, Anya ×2)
 const CAST = { ...Object.fromEntries(Object.values(import.meta.glob('../content/cast/*.json', { eager: true, import: 'default' })).filter(c => c?.id && c.look).map(c => [c.id, c])), seraphina, seraphina_rebel: seraphinaRebel, eldrin, anya }, Q = new URLSearchParams(location.search);
@@ -67,11 +67,12 @@ const SUBJECTS = {
 // id) stacks on top of the base's layers (look.body.shape: v2/base.js layerNames), so the base's own changes still reach it
 for (const [id, S] of Object.entries(SUBJECTS)) { if (S.cloneAs) continue; const lk = S.look(); S.cloneAs = { base: id, cls: ['People', 'Bodies'], body: { preset: lk.body.preset, v2: lk.v2, sex: S.sex } }; }
 // the creatures (LAYERS_PLAN step 6): each kind's v2 body, shaped in its own layer — the wolf first
-const CREATURES = { wolf: { name: 'Wolf', build: () => import('../content/actors/wolf.js').then(m => m.buildWolf(0x4c505a)) },
-    horse: { name: 'Horse', build: () => import('../content/models/horse.js').then(m => m.buildHorse()) } };
+const CREATURES = { wolf: { name: 'Wolf', build: () => import('../content/actors/wolf.js').then(m => m.buildWolf(0x4c505a)), anim: d => import('../content/actors/wolf.js').then(m => creatureDriver(d, m.WOLF_ANIMS, m.animateWolf)) },
+    horse: { name: 'Horse', build: () => import('../content/models/horse.js').then(m => m.buildHorse()), anim: d => creatureDriver(d, HORSE_ANIMS, (h, s, dt) => h.update(dt, s.speed)) } };
 // the animals (animals.js), each kind its own subject and layer
 for (const [k, n] of Object.entries(ANIMAL_NAMES))   /* (2026-12-09: every animal of animals.js — the list was copied by hand and fell behind) */
-    CREATURES[k] = { name: n, build: () => import('../content/actors/animals.js').then(m => m.build(k)) };
+    CREATURES[k] = { name: n, build: () => import('../content/actors/animals.js').then(m => m.build(k)),
+        anim: d => import('../content/actors/animals.js').then(m => { const K = m.kindOf(k); return creatureDriver(d, m.animalAnims(k), (a, s, dt) => m.animateAnimal(a, K, s, dt, s.state === 'idle')); }) };
 for (const [id, c] of Object.entries(CREATURES)) SUBJECTS[id] = { name: c.name, sex: id, layer: id, creature: c, vers: ['new'], cloneAs: { base: id, cls: ['Creatures', 'Animals'] } };
 // the mobs on the human body (2026-11-27): a shadow soldier wears the male base — shaping it edits the Male layer, shared
 // The Library's clones (2026-11-27, the user: "I made a clone of the fox, named car — can I edit it in the Sculptor?"): each
@@ -243,7 +244,8 @@ const makeCreature = async S => { settings.charModels = 'new'; const d = await S
     // (2026-12-09, the user: "the items displayed are sinking in the floor") an object built round its middle — a sword by
     // its grip, a barrel by its centre — stands on the floor on the stage (lifted by its lowest point); the editor keeps it where it is built
     d.root.updateMatrixWorld(true); const low = new THREE.Box3().setFromObject(d.root).min.y, lift = S.buildWith && Number.isFinite(low) && low < 0 ? -low - d.root.position.y : 0;
-    return { root: d.root, update: () => {}, creature: true, lift }; };
+    const an = S.creature.anim ? await S.creature.anim(d) : null;   /* (0.64: its animations, as the game plays them) */
+    return { root: d.root, update: () => {}, creature: true, lift, ...(an ? { anims: an.anims, animate: an.animate } : {}) }; };
 // Alternates (other versions of a layer, layers/alt/): ?alt0=boy:round shows the left side's body with its boy layer
 // replaced by the alternate "round", ?alt1=… the right side's — the same body on both sides compares two versions
 const ALTS = await fetch('/api/v2alts').then(r => r.json()).catch(() => ({}));
