@@ -9,6 +9,11 @@
 // level = the hero level that opens it. dist / length / radius are amo pixels (32 px = 2 m), cd in ms.
 
 export const ABILITIES = {
+    /* (the user, 2026-12-13) everyone's: a toggle on the class slot — running stays free, the Sprint is faster and drains Vigor */
+    sprint: {
+        id: 'sprint', name: 'Sprint', short: 'SPRINT', classes: ['all'], level: 1, kind: 'toggle', cd: 0,
+        description: 'Run all out: faster than a run, but it burns Vigor while you move. Use it again to ease back to a run; winded, you only run.',
+    },
     charge: {
         id: 'charge', name: 'Charge', short: 'CHARGE', classes: ['warrior', 'spellsword', 'brawler'], level: 1,
         kind: 'dash', dist: 240, length: 64, mult: 1.0, status: 'dazed', statusMs: 1200, knock: 60, cd: 12000,
@@ -58,4 +63,4 @@ export const ABILITIES = {
 
 // The class of a hero: a made hero's own; Eldrin (no class) is a mage.
 export const heroClass = stats => stats?.flags?.hero?.classId ?? 'mage';
-export const abilitiesOf = classId => Object.values(ABILITIES).filter(a => a.classes.includes(classId));
+export const abilitiesOf = classId => Object.values(ABILITIES).filter(a => a.classes.includes(classId) || a.classes.includes('all'));

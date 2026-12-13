@@ -253,7 +253,7 @@ export function createBook({ stats, hud, save, hands = null, classSlot = null, k
             for (const a of mine) {
                 const open = stats.level >= a.level || settings.god, on = !!classSlot?.isFav(a.id);
                 const row = el('div', 'e'), body = el('div', 'body');
-                const t = el('div', 't', a.name); t.append(el('small', null, open ? `cooldown ${Math.round(a.cd / 1000)} s` : `opens at level ${a.level}`));
+                const t = el('div', 't', a.name); t.append(el('small', null, open ? (a.kind === 'toggle' ? 'on / off' : `cooldown ${Math.round(a.cd / 1000)} s`) : `opens at level ${a.level}`));
                 body.append(t, el('div', 'hand', a.description)); row.append(body);
                 if (!open) row.append(el('span', 'tag', `Level ${a.level}`));
                 else if (on) { row.append(el('span', 'tag', `★ Class slot ${classSlot.dirOf(a.id)}`)); const b = el('button', 'btn', 'Remove'); b.onclick = () => { classSlot.remove(a.id); save?.(); render(); }; row.append(b); }

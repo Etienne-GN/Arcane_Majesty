@@ -2,7 +2,8 @@
 // Pure — tools/test_movement.mjs. Player and GameScene consume it.
 
 export const MOVE = {
-    SPRINT_MULT: 1.6,
+    SPRINT_MULT: 1.6,       // running (Shift / the stick past its ring): free since 2026-12-13
+    FAST_MULT: 1.9,         // the Sprint skill (the class slot, a toggle): a bit faster than running, and it drains Vigor
     SPRINT_DRAIN_PER_S: 20,
     VIGOR_REGEN_PER_S: 25,
     VIGOR_REGEN_DELAY_MS: 800,
@@ -17,8 +18,8 @@ export const MOVE = {
 /* Vigor's size: from Agility and Stamina (the user, 2026-12-13 — combos spend it too); 100 at the start (AGI ≤ 10, STA ≤ 5) */
 export const vigorMax = (agility, stamina = 0) => 100 + 2 * Math.max(0, (agility ?? 0) - 10) + 2 * Math.max(0, (stamina ?? 0) - 5);
 
-// s: { vigor, maxVigor, vigorWinded, _vigorIdleMs }. Sprinting only spends when allowed;
-// holding Shift while winded is just walking, and Vigor keeps recovering.
+// s: { vigor, maxVigor, vigorWinded, _vigorIdleMs }. Only the Sprint skill spends (the user, 2026-12-13: running is
+// free); winded, the Sprint is just a run, and Vigor keeps recovering.
 export function tickVigor(s, dtMs, sprinting) {
     const spending = sprinting && canSprint(s);
     if (spending) {
@@ -43,8 +44,9 @@ export function spendHop(s) {
     return true;
 }
 
-export function moveSpeed(base, fatigue, statusMult, sprinting) {
-    return Math.floor(base * (1 - fatigue * 0.75) * statusMult * (sprinting ? MOVE.SPRINT_MULT : 1));
+/* pace: false (walk), true (run) or 'fast' (the Sprint skill) */
+export function moveSpeed(base, fatigue, statusMult, pace) {
+    return Math.floor(base * (1 - fatigue * 0.75) * statusMult * (pace === 'fast' ? MOVE.FAST_MULT : pace ? MOVE.SPRINT_MULT : 1));
 }
 
 // Longest hop (in 16 px steps, up to maxDist) whose landing is open and whose

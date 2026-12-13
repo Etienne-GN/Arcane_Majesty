@@ -386,6 +386,11 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         if (id && stats.spells?.[id] > 0 && UTILITY.includes(id)) return id;
         return UTILITY.find(u => stats.spells?.[u] > 0) ?? null;
     }
+    function toggleSprint() {
+        p.sprintOn = !p.sprintOn;
+        hud.message(p.sprintOn ? 'Sprint — faster, draining Vigor (use it again to stop)' : 'Sprint off');
+        return true;
+    }
     function castUtil(id0 = null) {
         const id = id0 ?? utilSpell();
         if (!id) return hud.message('No spell on the class slot yet — Blink-Step, the Sight, the Tear… (the Book)');
@@ -511,8 +516,12 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         const moving = push > 0.05;
         if (moving) dir.normalize();
 
-        p.sprinting = act.sprint && moving && !p.hop && !p.cast && canSprint(stats);
-        tickVigor(stats, ms, p.sprinting);
+        /* (the user, 2026-12-13) running is free; the Sprint skill (a toggle on the class slot) is a bit faster and drains
+           Vigor — winded, it is a plain run until Vigor is back */
+        const free = moving && !p.hop && !p.cast;
+        p.fast = !!p.sprintOn && free && canSprint(stats);
+        p.sprinting = (act.sprint || p.fast) && free;
+        tickVigor(stats, ms, p.fast);
         stats.tickMana(ms);
         stats.tickSpellCooldowns(ms);
 
@@ -647,7 +656,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
                 const wading = !!m.wading?.(p.pos.x, p.pos.z);
                 const swimming = !!m.swimming?.(p.pos.x, p.pos.z);   // deep water: a slow swim, no sprint
                 // Analog sticks walk slower when pushed less; full tilt = amo's speed.
-                const speed = (moveSpeed(baseSpeed(), stats.fatigueFraction, swimming ? 0.42 : wading ? 0.6 : 1, p.sprinting && !swimming) / PX) * (p.cast ? (p.cast.incant && !p.cast.fired ? 0 : 0.45) : 1) * Math.max(0.35, push) * buffMult('speedMult') * (p.wolf ? 1.3 : 1) * (p.mounted?.kind === 'boat' ? (p.mounted.speed ?? 1.9 / 0.42) : p.mounted && !swimming ? 2.4 : 1);   // (a boat: rowing, faster than swimming)   // the wolf form runs faster; on horseback, far faster
+                const speed = (moveSpeed(baseSpeed(), stats.fatigueFraction, swimming ? 0.42 : wading ? 0.6 : 1, swimming ? false : p.fast ? 'fast' : p.sprinting) / PX) * (p.cast ? (p.cast.incant && !p.cast.fired ? 0 : 0.45) : 1) * Math.max(0.35, push) * buffMult('speedMult') * (p.wolf ? 1.3 : 1) * (p.mounted?.kind === 'boat' ? (p.mounted.speed ?? 1.9 / 0.42) : p.mounted && !swimming ? 2.4 : 1);   // (a boat: rowing, faster than swimming)   // the wolf form runs faster; on horseback, far faster
                 const heavyLand = p.landing?.heavy && p.landing.k < 0.7 ? 0.25 : 1;   /* (a heavy landing: a moment to get up) */
                 const want = moving ? tmpV.copy(dir).multiplyScalar(speed * heavyLand) : tmpV.set(0, 0, 0);
                 if (airborne) { if (moving) p.airV.lerp(want, Math.min(1, dt * 1.4)); else p.airV.multiplyScalar(Math.exp(-dt * 0.3)); } else p.airV.copy(want);   /* (no stick in the air: the way you were going carries on) */
@@ -764,7 +773,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
     const api = {
         onFinisher: null,   // (type, finisher, hits) — skills.js shows it
         setWolf(on) { p.wolf = !!on; },
-        state: p, place, step, hurt, onKill, revive, addBuff, activeSpell, blink, utilSpell, castUtil,
+        state: p, place, step, hurt, onKill, revive, addBuff, activeSpell, blink, utilSpell, castUtil, toggleSprint,
         statsMult: () => buffMult('statsMult'),
         playStrike: () => { p.strike = { t: 0, hit: true, type: 'staff', thrust: false }; },
         playSpin: () => { p.spin = { t: 0 }; },

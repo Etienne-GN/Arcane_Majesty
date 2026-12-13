@@ -557,7 +557,7 @@ function thirdChoices() {
     return [...ab, ...sp];
 }
 // One class slot, four favourites (game/classSlot.js — the D-pad's directions on a gamepad, an arch on touch).
-const classSlot = createClassSlot({ stats, hud, input, choices: thirdChoices, use: id => abilityData.ABILITIES[id] ? skills.useAbility(id) : player.castUtil(id) });
+const classSlot = createClassSlot({ stats, hud, input, choices: thirdChoices, use: id => id === 'sprint' ? player.toggleSprint() : abilityData.ABILITIES[id] ? skills.useAbility(id) : player.castUtil(id) });
 function thirdCurrent() { return classSlot.current(); }
 function thirdUse() { return classSlot.useCurrent(); }
 const skills = createSkills({ stats, player, hud, cam, world, archery: () => archery });

@@ -1934,9 +1934,9 @@ export const ITEMS = {
     },
     fresh_milk: {
         id: 'fresh_milk', name: 'Fresh Milk',
-        description: 'A jug of milk from the cow. Restores 8 HP and 20 vigour.',
+        description: 'A jug of milk from the cow. Restores 12 HP.',
         color: 0xf4f0e4, icon: 'itm_milk', stackable: true, buyPrice: 0, sellPrice: 2,
-        onUse: (stats) => { stats.health = Math.min(stats.health + 8, stats.maxHealth); if (stats.maxVigor) stats.vigor = Math.min((stats.vigor ?? 0) + 20, stats.maxVigor); return true; },
+        onUse: (stats) => { stats.health = Math.min(stats.health + 12, stats.maxHealth); return true; },   /* (the user, 2026-12-13: milk gives no Vigor) */
     },
     well_water: {
         id: 'well_water', name: 'Well Water',
@@ -1964,9 +1964,9 @@ export const ITEMS = {
     },
     honeyed_milk: {
         id: 'honeyed_milk', name: 'Honeyed Milk',
-        description: 'Warm milk with honeyberries. Restores 20 MP and 40 vigour.',
+        description: 'Warm milk with honeyberries. Restores 25 MP.',
         color: 0xf4e0b0, icon: 'itm_milk', stackable: true, buyPrice: 0, sellPrice: 11,
-        onUse: (stats) => { stats.mana = Math.min(stats.mana + 20, stats.maxMana); if (stats.maxVigor) stats.vigor = Math.min((stats.vigor ?? 0) + 40, stats.maxVigor); return true; },
+        onUse: (stats) => { stats.mana = Math.min(stats.mana + 25, stats.maxMana); return true; },
     },
     farmhouse_breakfast: {
         id: 'farmhouse_breakfast', name: 'Farmhouse Breakfast',
