@@ -634,12 +634,23 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         bald: { male: { front: [95, 596, 188.5], side: [95, 596, 459.5], back: [96, 595, 719.5], noarms: [682, 1147, 717.5] }, female: { front: [122, 599, 185.5], side: [123, 596, 458], back: [122, 595, 718.5], noarms: [684, 1134, 458.6] } },
     };
     const figKey = () => { const k = rk(); if (FIG.hair[k]) return k; if (/^male_/.test(k)) return 'male'; if (/^female_/.test(k)) return 'female'; if (FIG.hair[sex]) return sex; return k; };
-    function fitToRef() {
-        if (!T || !REF[refBoxKey()] || refMode === 'sheet') { info.textContent = 'Fit works on a body with its reference figure shown (not the whole sheet).'; return; }
+    /* (2026-12-13, the user: "over usage the model desaligns with the ref, I have to refresh") — Fit's shift is in screen px:
+       the panel opening, the bars re-laid, the phone's address bar or the reference moved left it behind. While the view is
+       still the fitted one (not turned, zoomed or panned since), Fit is done again whenever the layout moves */
+    let fitSig = null;
+    const viewSig = () => [yaw, pitch, dist, ...target.toArray()].map(v => v.toFixed(5)).join();
+    const rectSig = () => { const p = refPic.getBoundingClientRect(), r = area(); return [p.left, p.top, p.width, p.height, r.left, r.top, r.width, r.height].map(Math.round).join(); };
+    function refitIfMoved() {
+        if (!lens || !fitSig || !prefs.refOn) return;
+        if (viewSig() !== fitSig.view) { fitSig = null; return; }   /* (the view moved by hand: no longer the fitted one) */
+        if (rectSig() !== fitSig.rect) fitToRef(true);
+    }
+    function fitToRef(quiet = false) {
+        if (!T || !REF[refBoxKey()] || refMode === 'sheet') { if (quiet) { fitSig = null; return; } info.textContent = 'Fit works on a body with its reference figure shown (not the whole sheet).'; return; }
         const { view, mirror } = refView();
         const fig = FIG[bald() ? 'bald' : 'hair'][figKey()]?.[view]; if (!fig) return;
-        if (!prefs.refOn) { prefs.refOn = true; layoutRef(); }
-        if (!seeThrough()) { prefs.refOpacity = 0.5; keep(); layoutRef(); }
+        if (!quiet && !prefs.refOn) { prefs.refOn = true; layoutRef(); }
+        if (!quiet && !seeThrough()) { prefs.refOpacity = 0.5; keep(); layoutRef(); }
         yaw = view === 'front' ? 0 : view === 'back' ? Math.PI : mirror ? 1.5 * Math.PI : Math.PI / 2; pitch = 0;   // (the sheet's side view faces left: seen from +x)
         const pos = geo.attributes.position; let top = 0;
         for (let i = 0; i < pos.count; i++) if ((hairOn || !T.hair?.[i]) && pos.getY(i) > top) top = pos.getY(i);
@@ -655,7 +666,8 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         const ay = region === 'head' ? top - 0.16 : region === 'upper' ? top - 0.45 : top / 2;
         target.set(0, ay, 0);
         lens = { x: figCx - (r.left + r.width / 2), y: (figSole - (ay / top) * (figSole - figTop)) - (r.top + r.height / 2) };
-        info.textContent = `Fitted to the ${sex}'s ${view} figure: the model's ${top.toFixed(2)} m over its height on the sheet. Drag or size the reference and Fit again.`;
+        fitSig = { view: viewSig(), rect: rectSig() };
+        if (!quiet) info.textContent = `Fitted to the ${sex}'s ${view} figure: the model's ${top.toFixed(2)} m over its height on the sheet. Drag or size the reference and Fit again.`;
     }
     function layoutRef() {
         const showing = on && prefs.refOn && refBox.style.display === 'none';   /* (shown again: brought back in reach if it was dragged away) */
@@ -1348,7 +1360,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     return {
         enter: (s, l, keepView = false) => { if (l) layer = l; load(s ?? who, keepView); }, exit, get on() { return on; }, get showCompare() { return cmpMode === 'beside'; }, get ghostCompare() { return cmpMode === 'over'; }, setCompare, group,
         frame() {
-            if (!on) return; drawRef(); drawLive(); const dk = dist * Math.max(1, 0.8 / camera.aspect);   // (a tall narrow screen: further back, so the region fits across)
+            if (!on) return; drawRef(); refitIfMoved(); drawLive(); const dk = dist * Math.max(1, 0.8 / camera.aspect);   // (a tall narrow screen: further back, so the region fits across)
             // (2026-12-09, the user: "make it possible to fully turn 360 degrees what I edit") the view turned by a yaw then a
             // pitch as one rotation — no pole to stop at: over the top and under, a sword seen point down
             orbitQ.setFromEuler(orbitE.set(-pitch, yaw, 0, 'YXZ')); camera.quaternion.copy(orbitQ); camera.up.set(0, 1, 0).applyQuaternion(orbitQ);
