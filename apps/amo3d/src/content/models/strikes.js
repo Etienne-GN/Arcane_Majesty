@@ -86,18 +86,31 @@ ATTACKS.dagger_down = { label: 'Dagger — Top → down (stab)', hit: 0.5, keys:
     [0.72, { ux: -0.7, uz: 0.15, fx: -0.5, m: 0.15, sx: 0.3, cr: 0.4, st: 0.6, bx: -0.8, bz: 0.35, bf: -1.2 }]] };
 // bare hands (and a bow, a crossbow or a shield in hand: they punch) — the other fist guards the chin
 const G = { bx: -1.2, bz: 0.35, bf: -2.0 };
+// fists (the user 2026-12-12: "fist looks curiously like sword — make him punch, 9 directions per hand"): short punches from
+// the guard (both fists at the chin), never a swing from overhead — chambered (a little coil), snapped out along the
+// direction with the arm straightening, held an instant, pulled back to the chin
+const GUARD = { ux: -1.25, uz: -0.15, fx: -2.0 };
+const punch = (ch, hit, extra = {}) => [[0.18, { ...ch }], [0.4, { ...hit, ...extra }], [0.52, { ...hit, ...extra }], [0.82, { ...GUARD, sy: 0, hy: 0, sx: 0, cr: 0.15, st: 0.1 }]];
 const FISTS = {
-    poke: ['Straight punch', [[0.2, { ux: -1.25, uz: -0.15, fx: -2.0, sy: 0.25, cr: 0.2 }], [0.42, { ux: -1.55, uz: 0.12, fx: -0.05, sy: -0.45, hy: -0.2, sx: 0.15, cr: 0.3, st: 0.55 }], [0.66, { ux: -1.3, uz: 0, fx: -1.2, sy: -0.15, cr: 0.25, st: 0.35 }]]],
-    right: ['Hook', [[0.24, { ux: -1.1, uz: -0.9, fx: -1.7, sy: 0.6, hy: 0.25, cr: 0.25 }], [0.46, { ux: -1.55, uz: 0.75, fx: -1.45, sy: -0.75, hy: -0.35, sx: 0.12, cr: 0.35, st: 0.45 }], [0.7, { ux: -1.4, uz: 0.6, fx: -1.6, sy: -0.6, hy: -0.3, cr: 0.3, st: 0.35 }]]],
-    left: ['Backfist', [[0.26, { ux: -1.3, uz: 1.0, fx: -1.9, sy: -0.55, hy: -0.25, cr: 0.25 }], [0.46, { ux: -1.55, uz: -0.85, fx: -0.25, sy: 0.6, hy: 0.3, sx: 0.1, cr: 0.3, st: 0.45 }], [0.7, { ux: -1.4, uz: -0.7, fx: -0.9, sy: 0.45, cr: 0.25, st: 0.35 }]]],
-    down: ['Hammer fist', [[0.3, { ux: -2.8, uz: -0.3, fx: -1.2, sx: -0.15, st: 0.1 }], [0.5, { ux: -1.1, uz: 0.15, fx: -0.6, sx: 0.35, cr: 0.5, st: 0.6 }], [0.72, { ux: -0.9, uz: 0.15, fx: -0.8, sx: 0.3, cr: 0.45, st: 0.5 }]]],
-    up: ['Uppercut', [[0.26, { ux: -0.2, uz: -0.2, fx: -1.9, sy: 0.4, sx: 0.3, cr: 0.6 }], [0.48, { ux: -2.2, uz: 0.15, fx: -1.5, sy: -0.35, sx: -0.15, cr: 0.05, st: 0.5 }], [0.7, { ux: -2.0, uz: 0.1, fx: -1.6, sy: -0.25, cr: 0.15, st: 0.4 }]]],
-    diag_dl: ['Overhand', [[0.28, { ux: -2.3, uz: -0.7, fx: -1.5, sy: 0.55, sx: -0.08, st: 0.1 }], [0.48, { ux: -1.4, uz: 0.45, fx: -0.5, sy: -0.6, hy: -0.3, sx: 0.25, cr: 0.35, st: 0.6 }], [0.7, { ux: -1.0, uz: 0.6, fx: -0.8, sy: -0.55, cr: 0.3, st: 0.5 }]]],
-    diag_dr: ['Back overhand', [[0.28, { ux: -2.2, uz: 0.7, fx: -1.7, sy: -0.5, sx: -0.08, st: 0.1 }], [0.48, { ux: -1.3, uz: -0.5, fx: -0.5, sy: 0.5, hy: 0.25, sx: 0.25, cr: 0.35, st: 0.6 }], [0.7, { ux: -1.0, uz: -0.6, fx: -0.8, sy: 0.5, cr: 0.3, st: 0.5 }]]],
-    diag_ul: ['Rising hook', [[0.26, { ux: -0.3, uz: -0.6, fx: -1.7, sy: 0.5, sx: 0.25, cr: 0.5 }], [0.48, { ux: -1.9, uz: 0.6, fx: -1.4, sy: -0.55, sx: -0.05, cr: 0.15, st: 0.5 }], [0.7, { ux: -1.8, uz: 0.5, fx: -1.6, sy: -0.4, cr: 0.15, st: 0.4 }]]],
-    diag_ur: ['Rising backfist', [[0.26, { ux: -0.6, uz: 0.8, fx: -1.8, sy: -0.5, sx: 0.2, cr: 0.4 }], [0.48, { ux: -1.9, uz: -0.7, fx: -0.6, sy: 0.55, sx: -0.05, cr: 0.15, st: 0.5 }], [0.7, { ux: -1.8, uz: -0.6, fx: -0.9, sy: 0.45, cr: 0.15, st: 0.4 }]]],
+    poke: ['Straight punch (cross)', punch({ ux: -1.3, uz: -0.2, fx: -2.2, sy: 0.3, hy: 0.1, cr: 0.2 }, { ux: -1.55, uz: 0.1, fx: -0.05, sy: -0.45, hy: -0.2, sx: 0.12, cr: 0.25, st: 0.55 })],
+    right: ['Hook (right to left)', punch({ ux: -1.4, uz: -0.75, fx: -1.7, sy: 0.45, hy: 0.2, cr: 0.25 }, { ux: -1.5, uz: 0.55, fx: -1.55, sy: -0.7, hy: -0.35, sx: 0.08, cr: 0.3, st: 0.4 })],
+    left: ['Backhand (left to right)', punch({ ux: -1.35, uz: 0.75, fx: -2.2, sy: -0.4, hy: -0.15, cr: 0.2 }, { ux: -1.5, uz: -0.7, fx: -0.2, sy: 0.45, hy: 0.2, sx: 0.06, cr: 0.25, st: 0.35 })],
+    down: ['Body punch, down (top to bottom)', punch({ ux: -1.55, uz: -0.3, fx: -2.25, sy: 0.25, cr: 0.15 }, { ux: -1.0, uz: 0.1, fx: -0.15, sy: -0.35, hy: -0.15, sx: 0.32, cr: 0.5, st: 0.55 })],
+    up: ['Uppercut (bottom to top)', punch({ ux: -0.45, uz: -0.2, fx: -1.95, sy: 0.35, sx: 0.25, cr: 0.55 }, { ux: -2.05, uz: 0.15, fx: -1.45, sy: -0.35, sx: -0.12, cr: 0.05, st: 0.45 })],
+    diag_dl: ['Overhand (high right to low left)', punch({ ux: -1.8, uz: -0.45, fx: -2.3, sy: 0.4, sx: -0.06 }, { ux: -1.3, uz: 0.4, fx: -0.1, sy: -0.6, hy: -0.3, sx: 0.25, cr: 0.35, st: 0.55 })],
+    diag_dr: ['Backhand down (high left to low right)', punch({ ux: -1.8, uz: 0.6, fx: -2.3, sy: -0.35, sx: -0.06 }, { ux: -1.25, uz: -0.5, fx: -0.15, sy: 0.45, hy: 0.2, sx: 0.22, cr: 0.35, st: 0.5 })],
+    diag_ul: ['Rising cross (low right to high left)', punch({ ux: -0.6, uz: -0.45, fx: -1.9, sy: 0.45, sx: 0.22, cr: 0.45 }, { ux: -1.95, uz: 0.45, fx: -0.3, sy: -0.55, hy: -0.2, sx: -0.06, cr: 0.1, st: 0.5 })],
+    diag_ur: ['Backhand up (low left to high right)', punch({ ux: -0.7, uz: 0.5, fx: -2.0, sy: -0.4, sx: 0.2, cr: 0.4 }, { ux: -1.95, uz: -0.45, fx: -0.3, sy: 0.45, hy: 0.2, sx: -0.06, cr: 0.1, st: 0.45 })],
 };
-for (const [dir, [label, keys]] of Object.entries(FISTS)) ATTACKS[`fist_${dir}`] = { label: `Fists — ${label}`, hit: 0.46, keys: keys.map(([t, p]) => [t, { ...G, ...p }]) };
+for (const [dir, [label, keys]] of Object.entries(FISTS)) ATTACKS[`fist_${dir}`] = { label: `Fists — ${label}`, hit: 0.4, keys: keys.map(([t, p]) => [t, { ...G, ...p }]) };
+// more backhands (the user 2026-12-12: "and back hands punch for some directions"): the knuckles leading out from across the
+// body — low at the ribs, high at the temple, and spun round (the body turns its back for an instant)
+const BACKHANDS = {
+    backhand_low: ['Backhand, low (to the ribs)', punch({ ux: -0.95, uz: 0.8, fx: -2.1, sy: -0.45, hy: -0.2, cr: 0.35 }, { ux: -0.75, uz: -0.75, fx: -0.25, sy: 0.5, hy: 0.25, sx: 0.2, cr: 0.5, st: 0.4 })],
+    backhand_high: ['Backhand, high (to the temple)', punch({ ux: -1.75, uz: 0.85, fx: -2.3, sy: -0.5, hy: -0.2, cr: 0.1 }, { ux: -1.85, uz: -0.8, fx: -0.2, sy: 0.55, hy: 0.25, sx: -0.05, cr: 0.15, st: 0.35 })],
+    spin_backfist: ['Spinning backfist', [[0.2, { ux: -1.3, uz: 0.7, fx: -2.2, sy: -0.9, hy: -0.7, cr: 0.25, st: 0.2 }], [0.42, { ux: -1.6, uz: -0.85, fx: -0.15, sy: 1.0, hy: 0.85, sx: 0.05, cr: 0.25, st: 0.5 }], [0.54, { ux: -1.6, uz: -0.85, fx: -0.15, sy: 1.0, hy: 0.85, cr: 0.25, st: 0.5 }], [0.85, { ...GUARD, sy: 0, hy: 0, sx: 0, cr: 0.15, st: 0.1 }]]],
+};
+for (const [id, [label, keys]] of Object.entries(BACKHANDS)) ATTACKS[`fist_${id}`] = { label: `Fists — ${label}`, hit: 0.4, keys: keys.map(([t, p]) => [t, { ...G, ...p }]) };
 // a wand: a flick of the wrist for its poke
 ATTACKS.wand_poke = { label: 'Wand — Flick', hit: 0.4, keys: [
     [0.22, { ux: -1.2, uz: -0.4, fx: -1.6, m: 1.4, sy: 0.25 }], [0.42, { ux: -1.6, uz: 0.15, fx: -0.15, m: 2.6, sy: -0.25, sx: 0.08, st: 0.4 }], [0.66, { ux: -1.45, uz: 0.15, fx: -0.3, m: 2.7, sy: -0.2, st: 0.3 }]] };
