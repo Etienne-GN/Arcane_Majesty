@@ -648,12 +648,14 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         // Swords: a swing draws (at once — the first blow a draw-cut from the scabbard); five seconds without one, back in
         // the scabbard: in the right hand with a flourish first (the user's sword sheet, 04 + 08), a twirl, then the
         // blade guided home (across to the left hip, or over the right shoulder into a back scabbard).
+        const dualB = BLADE.has(mainType) && BLADE.has(offType);   /* (the dual-sword sheet: 02 both drawn at once, 08 both put away together) */
         const staffPair = (mainType === 'staff') !== (offType === 'staff') && BLADE.has(mainType === 'staff' ? offType : mainType);   /* (the sword-and-staff sheet: the staff casts, the blade drawn beside it) */
         const busyArm = castK != null || blockK != null || !!swim || seated || rollK != null || hopK != null;
         for (const h of ['R', 'L']) {
             const sh = sheath[h]; if (!sh) continue;
             if (putK != null && h === 'R') { sh.put = t - putK * PUT_S; sh.last = t - SHEATHE_AFTER - 1; setSheathed('R', putK >= PUT_IN); continue; }   /* (the Sculptor: the flourish scrubbed) */
-            if ((strikeK != null && strikeHand === h) || (move && ((move.hand ?? 'R') === h || move.id === 'cross')) || (move && blockK == null && h === 'R' && move.id !== 'wall') || (plunge && h === 'R') || (castK != null && staffPair)) { sh.last = t; sh.put = null; if (sh.on) sh.drawT = t; setSheathed(h, false); }   // a skill's move draws too
+            if ((strikeK != null && strikeHand === h) || (move && ((move.hand ?? 'R') === h || move.id === 'cross')) || (move && blockK == null && h === 'R' && move.id !== 'wall') || (plunge && h === 'R') || (castK != null && staffPair) || (dualB && (strikeK != null || move || plunge))) { sh.last = t; sh.put = null; if (sh.on) sh.drawT = t; setSheathed(h, false); }   // a skill's move draws too
+            else if (dualB && h === 'L') { if (sheath.R?.on && !sh.on) setSheathed('L', true); }   /* (the left blade goes home with the right) */
             else if (!sh.on && t - sh.last > (GREAT[mainType] && h === 'R' ? SHEATHE_GREAT : SHEATHE_AFTER)) {
                 if (h === 'L' || busyArm) { setSheathed(h, true); sh.put = null; }
                 else { sh.put ??= t; if (t - sh.put >= PUT_IN * PUT_S) setSheathed(h, true); }
@@ -672,6 +674,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
                 const w = readyW;
                 mixR(A.upper.rotation, 'x', -0.35, w); mixR(A.upper.rotation, 'z', -0.35, w); mixR(A.fore.rotation, 'x', -0.85, w); mixR(mainMount.rotation, 'x', 1.7, w);
                 if (!offType) { mixR(B.upper.rotation, 'x', -0.45, w); mixR(B.upper.rotation, 'z', 0.3, w); mixR(B.fore.rotation, 'x', -0.7, w); }
+                else if (dualB && !sheath.L?.on) { mixR(B.upper.rotation, 'x', 0.15, w); mixR(B.upper.rotation, 'z', 0.5, w); mixR(B.fore.rotation, 'x', -0.9, w); mixR(offMount.rotation, 'x', 1.7 - 0.75, w); }   /* (03) the left blade out and back, angled up */
                 else if (offType === 'staff') { mixR(B.upper.rotation, 'x', -0.5, w); mixR(B.upper.rotation, 'z', 0.35, w); mixR(B.fore.rotation, 'x', -0.6, w); mixR(offMount.rotation, 'x', 0.55, w); }   /* (the sword-and-staff sheet, 02) the staff angled ahead, its head forward */
             }
             const put = sheath.R?.put;
@@ -681,6 +684,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
                 mixR(A.upper.rotation, 'x', -0.9, tw); mixR(A.upper.rotation, 'z', -0.25, tw); mixR(A.fore.rotation, 'x', -1.2, tw);
                 if (u < 0.42) { mainMount.rotation.x += Math.PI * 2 * spin; A.fore.rotation.y = Math.sin(spin * Math.PI * 2) * 0.35 * tw; }
                 mixR(A.upper.rotation, 'x', HILT.x, home); mixR(A.upper.rotation, 'z', HILT.z, home); mixR(A.fore.rotation, 'x', HILT.f, home);
+                if (dualB && scabbardAt !== 'back') { mixR(B.upper.rotation, 'x', HILT.x, home); mixR(B.upper.rotation, 'z', -HILT.z, home); mixR(B.fore.rotation, 'x', HILT.f, home); }   /* (08) the left blade guided home to the right hip at the same time */
                 if (u >= 0.42 && !sheath.R.on) mixR(mainMount.rotation, 'x', HILT.m, home);
                 head.rotation.x += 0.15 * home * (scabbardAt === 'back' ? -1 : 1);
             }
@@ -798,6 +802,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         if (dt0 != null && t - dt0 < DRAW_S) {
             const w = 1 - (t - dt0) / DRAW_S, A = arms.R;
             mixR(A.upper.rotation, 'x', HILT.x, w); mixR(A.upper.rotation, 'z', HILT.z, w); mixR(A.fore.rotation, 'x', HILT.f, w);
+            if (BLADE.has(mainType) && BLADE.has(offType) && scabbardAt !== 'back') { const B = arms.L; mixR(B.upper.rotation, 'x', HILT.x, w); mixR(B.upper.rotation, 'z', -HILT.z, w); mixR(B.fore.rotation, 'x', HILT.f, w); }   /* (the dual sheet, 02) both drawn across at once */
         }
         // (07) a jump attack: the blade raised point-down over the head as you rise, driven down into the ground as you land
         if (plunge && hopK != null && mainType !== 'fists') {
