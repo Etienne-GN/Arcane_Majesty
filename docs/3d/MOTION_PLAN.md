@@ -22,19 +22,27 @@ Names for the releases are chosen with the user later. No tags until asked.
   speed, calling the horse.
 
 ## 0.64 — Animations
-- [ ] A1 Locomotion: pelvis sway and roll, the step's weight (double bob), a deeper lean at a run, arms bent more at a
-  run; start/stop (a lean into the acceleration, a settle on stopping); banking into turns.
-- [ ] A2 Idle: weight shifts from foot to foot, breathing; fidgets after a while still (a look round, shoulders rolled,
-  the weapon checked); the head turns toward a near person.
-- [ ] A3 Jump: a crouch to spring, a tuck at the top, the air pose from the vertical speed.
-- [ ] A4 Work: the gathering and crafting moves (a pick or axe swung, kneeling to pick and skin, the rod cast, a hammer at
-  the anvil, stirring at the cauldron) — checked against what hands.js / workNode already do.
-- [ ] A5 Hurt: a flinch on a hit (from the side it came from), a limp under 25% health, a fall on death.
-- [ ] A6 Creature gaits: the horse's walk / trot / canter / gallop by speed (four-beat walk, diagonal trot); the wolf's
-  trot and lope; the deer's bound; blended by speed.
-- [ ] A7 NPCs: the townsfolk and villagers get the idle and locomotion changes (they share character.js where they can).
+Done (2026-12-12/13):
+- [x] The attack library (strikes.js): 9 directions × every weapon family × either hand; fists punch (and backhands); the
+  step forward (lunge) with any attack; combos; two-handed grips held by IK (no sliding hands).
+- [x] Ranged: the bow's shot and reload, the crossbow's crank and new bolt, the throw; small rocks (stack, gather, throw
+  to distract).
+- [x] A5 Hurt: the flinch from the side of the hit, the limp under 25% health (death fall: reviewed in step 3 below).
+- [x] Part of A1/A2: the lean into acceleration, banking into turns, the head turned to a near person; kneeling to pick.
+- [x] The Sculptor plays every animation (anims.js); review sheets (tools/anim_sheet.mjs); the wolf, every animal and the
+  horse animated there by the game's own functions.
 
-## 0.65 — Clothes, hair and garments
+Left:
+1. [ ] The other creatures in the Sculptor: deer, werewolf, beasts, the Balrog, shadow soldiers, Malphas.
+2. [ ] A6 Creature gaits: the horse's four-beat walk, diagonal trot, canter, gallop (blended by speed); the wolf's trot and
+   lope; the deer's bound.
+3. [ ] The hero's other animations reviewed on sheets and fixed: style moves, finishers, cast, block, roll, jump, swim,
+   death, idle, walk (A1–A3 finished there).
+4. [ ] A4 Work: pickaxe, axe, the rod's cast, the anvil hammer, the cauldron stirred.
+5. [ ] A7 NPCs: the townsfolk get the new idle and walk.
+6. [ ] Close: the plan ticked, build, headless check, release notes (no tag until asked).
+
+## 0.66 — Clothes, hair and garments (was 0.65)
 - [ ] C1 Every Forge hair style on v2 (map the classic list to the v2 set; new v2 styles where none fits).
 - [ ] C2 Elven ears on v2 (the race look); hair under hats (cropped under a covering hat, kept under a brim).
 - [ ] C3 Motion: capes swing and trail (a spring on the cape joint, by speed and turns), long hair and ponytails sway,
@@ -43,7 +51,7 @@ Names for the releases are chosen with the user later. No tags until asked.
   parts on every body.
 - [ ] C5 Fit check on every body (male, female, kid, elder, fat, buff) with the shot tool.
 
-## 0.66 — Multiplayer
+## 0.67 — Multiplayer
 - [ ] M1 Parties: invite (near a player, or /invite name), accept, leave; a party frame (names, health); party members on
   the map.
 - [ ] M2 Shared credit: a party member's kill counts for the others near (quests, bounties, xp split), gathering stays
@@ -53,7 +61,7 @@ Names for the releases are chosen with the user later. No tags until asked.
   ally.
 - [ ] M5 Tested with the server and two headless clients (a bot), including a disconnect mid-party.
 
-## 0.67 — Mounts, carts and boats
+## 0.68 — Mounts, carts and boats
 - [ ] R1 The horse: called with a whistle (it comes to you in the open world), gaits from A6, a gallop that spends Vigor,
   a jump in the saddle.
 - [ ] R2 Carts: a cart to drive (the horse between the shafts), at the homestead and Thaloria; one passenger seat.

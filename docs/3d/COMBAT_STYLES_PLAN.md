@@ -7,7 +7,7 @@
 ## Controls (unchanged)
 - One active action per hand, as now. **Tap = a single hit**; consecutive hits make the weapon's basic chain — **kept as
   it is today** (the user, 2026-12-13: "keep today's"). Basic chains may be any coherent 3-hit combo.
-- **Hold = charge the hit**: it lands harder (and costs more stamina). Same animation, the wind-up held.
+- **Hold = charge the hit**: it lands harder (and costs more Vigor). Same animation, the wind-up held.
 - The 4 actions of a hand: a saved **combo** can be mapped to one, like a spell.
 
 ## The pieces (already built in 0.64)
@@ -28,10 +28,10 @@
 - **Mastery rises with a trainer**, at some cost (not always all of it): combo **slots**, **moves** per combo.
 
 ## Costs
-- Every move has a cost, special actions too: a hit costs **stamina**, a charged hit more; an effect costs **mana** while
-  it lasts; a cast its spell's mana; skills stamina or mana by their kind.
-- **Stamina** (Vigor renamed — one pool for sprinting, hopping and fighting) depends on the player's stats: a
-  stamina-focused build affords heavy (charged) steps.
+- Every move has a cost, special actions too: a hit costs **Vigor**, a charged hit more; an effect costs **mana** while
+  it lasts; a cast its spell's mana; skills Vigor or mana by their kind.
+- **Vigor stays Vigor** (the user, 2026-12-13): the same pool as for sprinting and hopping, its size from **Agility and Stamina**;
+  combos spend it. The **Stamina** attribute stays as it is (max health).
 - Applies to every class and weapon: a dagger with defensive magic or poison, a shield with an earth ward, fire on the
   blade against ice, the "Grey" style (sword + wand)…
 
@@ -46,13 +46,22 @@
 ## Answers (the user, 2026-12-13)
 1. Map combos anywhere; discover hidden ones only at a training spot with a trainer; trainers reveal effects after practice.
 2. Keep today's basic chains.
-3. Yes — Vigor becomes Stamina, one pool.
+3. Vigor stays Vigor (same pool, same use, sized by Agility and Stamina); combos consume it. The Stamina attribute is unchanged.
+5. A mapped combo plays **one step per press** (timing in the player's hands).
+6. Training with a trainer costs **gold and in-game time**; the price depends on your **relationship** with the trainer —
+   doing their quests earns discounts.
 4. Soon: **0.65 Combat styles**, right after 0.64 Animations. It will need refinement once tried.
 
-## Steps (draft)
-1. Vigor → Stamina (one pool, from stats); the charged hit (hold); every move's cost.
-2. The combo model: steps (attack / skill / effect / cast), costs, mastery caps; played from a hand's action slot.
-3. The training session: the builder (phone-first step cards), try on a dummy, save + name, slots by mastery; training
-   spots with trainers (weapon specialists by place), mastery raised with them at a cost.
-4. Effects and casts in combos (mana); weapon pairs (both hands in one combo, pair bonuses).
-5. Hidden combos: per-weapon secrets, the trainer's "feels natural" hint, practice counted in fights, the reveal; masters.
+## Steps
+1. Every move's Vigor cost; the charged hit (hold: the wind-up held and trembling, harder, more reach, more Vigor).
+2. The combo model in the rules (tested): steps (attack / skill / effect / cast), costs, mastery caps; saved in the save;
+   mapped to one of a hand's 4 actions.
+3. Playing a combo in a fight: one step per press, costs paid per step, an effect on for the rest of it, casts fired,
+   broken by a hit.
+4. The training session: the builder (phone-first step cards), try on a dummy, save + name.
+5. Training spots and trainers (weapon specialists by place): mastery raised with them (combo slots, moves per combo) for
+   gold and time, cheaper with a better relationship (their quests).
+6. Hidden combos: per-weapon secrets, the trainer's "feels natural" hint, practice counted in fights, the trainer's
+   reveal (confusion, paralysis, knockout); masters teach them too.
+7. Weapon pairs: both hands in one combo; pair bonuses (dual daggers, dual swords, sword + wand "Grey").
+8. Self-test (headless), balance, ready for the user's play.

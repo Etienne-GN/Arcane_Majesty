@@ -270,7 +270,7 @@ export class PlayerStats {
         this.gameMinutes     = 480;
         // Vigor (W1, systems/movementRules.js): spent by sprinting and hopping, refills
         // in seconds. Not saved — a load starts full. Not the Stamina attribute.
-        this.vigor        = vigorMax(this.attributes.agility);
+        this.vigor        = vigorMax(this.attributes.agility, this.attributes.stamina);
         this.vigorWinded  = false;
         this._vigorIdleMs = 0;
         // Interiors (W3, systems/interiors.js): where each door you went through
@@ -375,7 +375,7 @@ export class PlayerStats {
         return ITEMS[weaponId]?.weaponType ?? 'staff';
     }
 
-    get maxVigor() { return vigorMax(this.attributes.agility); }
+    get maxVigor() { return vigorMax(this.attributes.agility, this.attributes.stamina); }
 
     // Fatigue fraction 0→1 based on mana level (for speed/power scaling)
     get fatigueFraction() {
@@ -979,7 +979,7 @@ export class PlayerStats {
         this.generatedQuests  = {};
         this.bounties         = {};
         this.gameMinutes      = 480;
-        this.vigor            = vigorMax(this.attributes.agility);
+        this.vigor            = vigorMax(this.attributes.agility, this.attributes.stamina);
         this.vigorWinded      = false;
         this._vigorIdleMs     = 0;
         this.interiorReturn   = [];

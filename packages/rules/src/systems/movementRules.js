@@ -14,7 +14,8 @@ export const MOVE = {
     HOP_LIFT: 10,           // px the sprite rises at the top of the arc
 };
 
-export const vigorMax = agility => 100 + 2 * Math.max(0, (agility ?? 0) - 10);
+/* Vigor's size: from Agility and Stamina (the user, 2026-12-13 — combos spend it too); 100 at the start (AGI ≤ 10, STA ≤ 5) */
+export const vigorMax = (agility, stamina = 0) => 100 + 2 * Math.max(0, (agility ?? 0) - 10) + 2 * Math.max(0, (stamina ?? 0) - 5);
 
 // s: { vigor, maxVigor, vigorWinded, _vigorIdleMs }. Sprinting only spends when allowed;
 // holding Shift while winded is just walking, and Vigor keeps recovering.

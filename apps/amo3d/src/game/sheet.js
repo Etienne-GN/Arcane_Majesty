@@ -23,7 +23,7 @@ const ATTR_ICON = {
     agility: '<path d="M5 20 Q8 8 19 4 Q17 14 7 18Z M5 20 L15 9"/>',
 };
 const ATTRS = [['strength', 'Strength', 'Harder blows with weapons and fists.'], ['intelligence', 'Intelligence', 'More mana (+8) and stronger spells.'],
-    ['stamina', 'Stamina', 'More health (+8).'], ['agility', 'Agility', 'Faster, more Vigor, more critical hits.']];
+    ['stamina', 'Stamina', 'More health (+8), more Vigor.'], ['agility', 'Agility', 'Faster, more Vigor, more critical hits.']];
 
 const CSS = `
 #sheet { position: fixed; inset: 0; z-index: 8; display: none; place-items: center; background: #05060ad0; font-family: 'IM Fell English', Georgia, serif; color: #2e2010; }
