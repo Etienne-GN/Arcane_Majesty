@@ -50,6 +50,75 @@ function limb(len, r0, r1, m) {
 const part = (geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); return o; };
 
 const runSteps = it => { let r; while (!(r = it.next()).done); return r.value; };
+// A shadow soldier's motion (0.64: shared with the Sculptor): s = { state, speed, phase, t, guard, swingT, stagger, flash } —
+// a fighter's crouch, the shield up on guard, the sword's wind-up (its edge brightening), swing and recovery
+export function animateShadow(d, s, dt) {
+    const amp = Math.min(1, Math.abs(s.speed) / 3);
+    const strafing = s.state === 'strafe';
+    s.phase += dt * Math.abs(s.speed) * 2.6;
+    const sn = Math.sin(s.phase), cs = Math.cos(s.phase);
+    const breathe = Math.sin(s.t * 1.7);
+    d.legs.L.thigh.rotation.x = sn * 0.6 * amp;
+    d.legs.R.thigh.rotation.x = -sn * 0.6 * amp;
+    d.legs.L.shin.rotation.x = amp * (0.15 + 0.9 * Math.max(0, -cs)) + 0.12;
+    d.legs.R.shin.rotation.x = amp * (0.15 + 0.9 * Math.max(0, cs)) + 0.12;
+    d.legs.L.thigh.rotation.z = strafing ? sn * 0.15 : 0;
+    d.legs.R.thigh.rotation.z = strafing ? -sn * 0.15 : 0;
+    d.body.position.y = Math.abs(cs) * 0.05 * amp - 0.06;   // a slight crouch: a fighter's stance
+
+    // Arms: sword low and forward; the shield arm comes up when guarding.
+    const g = s.guard;
+    d.arms.L.upper.rotation.set(-0.25 - 1.0 * g + breathe * 0.02, 0, 0.25 - 0.15 * g);
+    d.arms.L.fore.rotation.x = -0.5 - 0.9 * g;
+    d.shield.rotation.y = -0.2 + 0.2 * g;
+    let rUp = -0.35 + breathe * 0.02, rFore = -0.6, rZ = -0.2, swordX = 1.25, spineX = 0.1, spineY = 0;
+    if (s.state === 'windup') {
+        const k = Math.min(1, s.swingT / WINDUP);
+        const e = 1 - (1 - k) * (1 - k);
+        rUp = -0.35 + (-2.7 + 0.35) * e; rZ = -0.2 - 0.35 * e; rFore = -0.6 + 0.2 * e; swordX = 1.25 + 0.6 * e;
+        spineX = 0.1 - 0.25 * e; spineY = 0.35 * e;
+        d.M.edge.color.setRGB(0.6 + 0.4 * k, 0.4 + 0.2 * k, 1);   // the edge brightens: a tell
+    } else if (s.state === 'swing') {
+        const k = Math.min(1, s.swingT / SWING);
+        rUp = -2.7 + 2.6 * k; rZ = -0.55 + 0.4 * k; rFore = -0.4 - 0.2 * k; swordX = 1.85 - 0.4 * k;
+        spineX = -0.15 + 0.5 * k; spineY = 0.35 - 0.7 * k;
+    } else if (s.state === 'recover') {
+        const k = Math.min(1, s.swingT / RECOVER);
+        rUp = -0.1 - 0.25 * k; rZ = -0.15; spineX = 0.35 - 0.25 * k; spineY = -0.35 * (1 - k);
+        d.M.edge.color.setRGB(0.6, 0.42, 1);
+    }
+    if (s.state === 'notice') { spineX = -0.1; d.head.rotation.x = -0.15; } else d.head.rotation.x = -spineX * 0.5;
+    if (s.stagger > 0) { spineX -= 0.4 * (s.stagger / 0.35); rUp += 0.4; }
+    d.arms.R.upper.rotation.set(rUp, 0, rZ);
+    d.arms.R.fore.rotation.x = rFore;
+    d.sword.rotation.x = swordX;
+    d.spine.rotation.set(spineX + breathe * 0.015, spineY, 0);
+
+    for (const st of d.strips) {
+        const p = st.g.attributes.position.array, b = st.base;
+        for (let i = 0; i < p.length; i += 3) {
+            const depth = -b[i + 1];
+            p[i + 2] = b[i + 2] + Math.sin(s.t * (5 + amp * 6) + st.ph + depth * 6) * 0.04 * depth * (1 + amp * 2) + (st.back ? 1 : -1) * amp * depth * 0.25;
+        }
+        st.g.attributes.position.needsUpdate = true;
+    }
+
+    s.flash = Math.max(0, s.flash - dt);
+    const rim = 1 + s.flash * 6 + (s.state === 'windup' ? 0.6 : 0);
+    d.M.body.userData.rim.value.setRGB(0.3 * rim, 0.12 * rim, 0.6 * rim);
+    d.M.plate.userData.rim.value.setRGB(0.3 * rim, 0.12 * rim, 0.6 * rim);
+    const eyeK = s.state === 'notice' || s.state === 'windup' ? 2.2 : 1 + Math.sin(s.t * 3) * 0.15;
+    d.M.eye.color.setRGB(eyeK, 0.16 * eyeK, 0.24 * eyeK);
+}
+export const SHADOW_ANIMS = {
+    idle: { label: 'Stance', len: 3, at: () => ({ speed: 0, state: 'idle', guard: 0, swingT: 0 }) },
+    guard: { label: 'Shield up', len: 2, at: () => ({ speed: 0, state: 'idle', guard: 1, swingT: 0 }) },
+    walk: { label: 'Advance', len: 2, at: () => ({ speed: 1.5, state: 'chase', guard: 0.4, swingT: 0 }) },
+    strafe: { label: 'Circle (strafe)', len: 2, at: () => ({ speed: 1.6, state: 'strafe', guard: 0.6, swingT: 0 }) },
+    attack: { label: 'Sword: wind-up, swing, recover', len: 1.8, at: k => { const t = k * 1.8; return t < WINDUP ? { speed: 0, state: 'windup', swingT: t, guard: 0 } : t < WINDUP + SWING ? { speed: 0, state: 'swing', swingT: t - WINDUP, guard: 0 } : t < WINDUP + SWING + RECOVER ? { speed: 0, state: 'recover', swingT: t - WINDUP - SWING, guard: 0 } : { speed: 0, state: 'idle', swingT: 0, guard: 0 }; } },
+    death: { label: 'Death', len: 2.5, at: () => ({ speed: 0, state: 'idle', guard: 0, swingT: 0 }), fall: 0.5 },
+};
+
 export function buildSoldier() { return runSteps(buildSoldierSteps()); }
 // (2026-12-10, perf: a soldier's v2 body over a few steps — Whisper-Wood's two were a 25 ms frame)
 export function* buildSoldierSteps() {
@@ -201,7 +270,7 @@ export function* buildSoldierSteps() {
     bakeRig(root);
     const fumeParts = [];
     root.traverse(o => { if (o.isMesh && !o.isSkinnedMesh && (o.material === M.body || o.material === M.plate)) fumeParts.push(o); });   // (not the v2 body: its origin is the feet)
-    return { root, body, hips, spine, head, legs, arms, sword, shield, strips, eyes, M, fumeParts, edge };
+    return (root.userData.rig = { root, body, hips, spine, head, legs, arms, sword, shield, strips, eyes, M, fumeParts, edge });   /* (0.64: the Sculptor animates it — animateShadow) */
 }
 
 export function createShadows(o) { return runSteps(createShadowsSteps(o)); }
@@ -466,62 +535,7 @@ export function* createShadowsSteps({ scene, map, rng, posts }) {
             if (s.state === 'dead') { d.root.position.set(pos.x, pos.y, pos.z); return; }
             d.root.position.copy(pos);
             d.root.rotation.y = s.heading;
-            const amp = Math.min(1, Math.abs(s.speed) / 3);
-            const strafing = s.state === 'strafe';
-            s.phase += dt * Math.abs(s.speed) * 2.6;
-            const sn = Math.sin(s.phase), cs = Math.cos(s.phase);
-            const breathe = Math.sin(s.t * 1.7);
-            d.legs.L.thigh.rotation.x = sn * 0.6 * amp;
-            d.legs.R.thigh.rotation.x = -sn * 0.6 * amp;
-            d.legs.L.shin.rotation.x = amp * (0.15 + 0.9 * Math.max(0, -cs)) + 0.12;
-            d.legs.R.shin.rotation.x = amp * (0.15 + 0.9 * Math.max(0, cs)) + 0.12;
-            d.legs.L.thigh.rotation.z = strafing ? sn * 0.15 : 0;
-            d.legs.R.thigh.rotation.z = strafing ? -sn * 0.15 : 0;
-            d.body.position.y = Math.abs(cs) * 0.05 * amp - 0.06;   // a slight crouch: a fighter's stance
-
-            // Arms: sword low and forward; the shield arm comes up when guarding.
-            const g = s.guard;
-            d.arms.L.upper.rotation.set(-0.25 - 1.0 * g + breathe * 0.02, 0, 0.25 - 0.15 * g);
-            d.arms.L.fore.rotation.x = -0.5 - 0.9 * g;
-            d.shield.rotation.y = -0.2 + 0.2 * g;
-            let rUp = -0.35 + breathe * 0.02, rFore = -0.6, rZ = -0.2, swordX = 1.25, spineX = 0.1, spineY = 0;
-            if (s.state === 'windup') {
-                const k = Math.min(1, s.swingT / WINDUP);
-                const e = 1 - (1 - k) * (1 - k);
-                rUp = -0.35 + (-2.7 + 0.35) * e; rZ = -0.2 - 0.35 * e; rFore = -0.6 + 0.2 * e; swordX = 1.25 + 0.6 * e;
-                spineX = 0.1 - 0.25 * e; spineY = 0.35 * e;
-                d.M.edge.color.setRGB(0.6 + 0.4 * k, 0.4 + 0.2 * k, 1);   // the edge brightens: a tell
-            } else if (s.state === 'swing') {
-                const k = Math.min(1, s.swingT / SWING);
-                rUp = -2.7 + 2.6 * k; rZ = -0.55 + 0.4 * k; rFore = -0.4 - 0.2 * k; swordX = 1.85 - 0.4 * k;
-                spineX = -0.15 + 0.5 * k; spineY = 0.35 - 0.7 * k;
-            } else if (s.state === 'recover') {
-                const k = Math.min(1, s.swingT / RECOVER);
-                rUp = -0.1 - 0.25 * k; rZ = -0.15; spineX = 0.35 - 0.25 * k; spineY = -0.35 * (1 - k);
-                d.M.edge.color.setRGB(0.6, 0.42, 1);
-            }
-            if (s.state === 'notice') { spineX = -0.1; d.head.rotation.x = -0.15; } else d.head.rotation.x = -spineX * 0.5;
-            if (s.stagger > 0) { spineX -= 0.4 * (s.stagger / 0.35); rUp += 0.4; }
-            d.arms.R.upper.rotation.set(rUp, 0, rZ);
-            d.arms.R.fore.rotation.x = rFore;
-            d.sword.rotation.x = swordX;
-            d.spine.rotation.set(spineX + breathe * 0.015, spineY, 0);
-
-            for (const st of d.strips) {
-                const p = st.g.attributes.position.array, b = st.base;
-                for (let i = 0; i < p.length; i += 3) {
-                    const depth = -b[i + 1];
-                    p[i + 2] = b[i + 2] + Math.sin(s.t * (5 + amp * 6) + st.ph + depth * 6) * 0.04 * depth * (1 + amp * 2) + (st.back ? 1 : -1) * amp * depth * 0.25;
-                }
-                st.g.attributes.position.needsUpdate = true;
-            }
-
-            s.flash = Math.max(0, s.flash - dt);
-            const rim = 1 + s.flash * 6 + (s.state === 'windup' ? 0.6 : 0);
-            d.M.body.userData.rim.value.setRGB(0.3 * rim, 0.12 * rim, 0.6 * rim);
-            d.M.plate.userData.rim.value.setRGB(0.3 * rim, 0.12 * rim, 0.6 * rim);
-            const eyeK = s.state === 'notice' || s.state === 'windup' ? 2.2 : 1 + Math.sin(s.t * 3) * 0.15;
-            d.M.eye.color.setRGB(eyeK, 0.16 * eyeK, 0.24 * eyeK);
+            animateShadow(d, s, dt);
         }
 
         function emitFumes(dt) {

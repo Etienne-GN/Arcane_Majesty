@@ -63,10 +63,32 @@ function body(alpha, coat) {
     }
     root.scale.setScalar(alpha ? 1.3 : 1.1);
     parts.eyes = eyeM;
+    root.userData.rig = { root, parts };   /* (0.64: the Sculptor animates it — animateWerewolf) */
     return { root, parts };
 }
 
 // A pack round a den: count werewolves, the first is the Alpha. `map.hittables` gives them corrupted prey.
+// The werewolf's motion (0.64: shared with the Sculptor): ai = { speed, state, t, legPh } — a loping walk on wolf's legs,
+// the arms swinging, claws raised on the wind-up, the tail
+export function animateWerewolf(parts, ai, dt) {
+    const run = Math.min(1, ai.speed / 3); ai.legPh = (ai.legPh ?? 0) + dt * (6 + run * 5); const ph = ai.legPh;   // (2026-12-06: the stride's phase runs on — t × rate threw the legs about whenever the speed changed)
+    parts.legs.forEach((l, i) => { const k = Math.sin(ph + i * Math.PI); l.thigh.rotation.x = k * 0.6 * run; l.shin.rotation.x = Math.max(0, -k) * 0.6 * run; });
+    const tell = ai.state === 'windup', strike = ai.state === 'strike';
+    parts.arms.forEach((a, i) => { a.arm.rotation.x = tell ? -2.4 : strike ? -0.3 : Math.sin(ph + i * Math.PI) * 0.5 * run - 0.2; a.fore.rotation.x = tell ? -0.6 : -0.4; });
+    parts.torso.rotation.x = 0.35 + run * 0.25 + (strike ? 0.25 : 0);
+    parts.neck.rotation.x = ai.state === 'watch' ? -0.25 : 0;
+    parts.tail.rotation.y = Math.sin(ai.t * 3) * 0.3;
+    parts.hips.position.y = 1.05 + Math.abs(Math.sin(ph)) * 0.05 * run;
+}
+export const WEREWOLF_ANIMS = {
+    idle: { label: 'Idle', len: 3, at: () => ({ speed: 0, state: 'idle' }) },
+    watch: { label: 'Watching you', len: 3, at: () => ({ speed: 0, state: 'watch' }) },
+    walk: { label: 'Walk', len: 2, at: () => ({ speed: 1.5, state: 'patrol' }) },
+    run: { label: 'Run (lope)', len: 2, at: () => ({ speed: 5, state: 'chase' }) },
+    attack: { label: 'Claws: wind-up, strike', len: 1.6, at: k => ({ speed: 0, state: k < 0.4 ? 'windup' : k < 0.6 ? 'strike' : 'idle' }) },
+    death: { label: 'Death', len: 2.5, at: () => ({ speed: 0, state: 'idle' }), fall: 0.5 },
+};
+
 export function createWerewolves({ scene, map, rng, den, count = 4 }) {
     const pack = { hostileUntil: -1, warnedAt: -99, t: 0 };
     const list = [];
@@ -150,14 +172,8 @@ function createWerewolf({ scene, map, rng, home, den, alpha, coat, pack }) {
 
         // Animate: a loping walk on wolf's legs, arms swinging, the tail; claws raised on the wind-up.
         root.position.copy(pos); root.rotation.y = ai.heading;
-        const run = Math.min(1, ai.speed / 3); ai.legPh = (ai.legPh ?? 0) + dt * (6 + run * 5); const ph = ai.legPh;   // (2026-12-06: the stride's phase runs on — t × rate threw the legs about whenever the speed changed)
-        parts.legs.forEach((l, i) => { const k = Math.sin(ph + i * Math.PI); l.thigh.rotation.x = k * 0.6 * run; l.shin.rotation.x = Math.max(0, -k) * 0.6 * run; });
-        const tell = ai.state === 'windup', strike = ai.state === 'strike';
-        parts.arms.forEach((a, i) => { a.arm.rotation.x = tell ? -2.4 : strike ? -0.3 : Math.sin(ph + i * Math.PI) * 0.5 * run - 0.2; a.fore.rotation.x = tell ? -0.6 : -0.4; });
-        parts.torso.rotation.x = 0.35 + run * 0.25 + (strike ? 0.25 : 0);
-        parts.neck.rotation.x = ai.state === 'watch' ? -0.25 : 0;
-        parts.tail.rotation.y = Math.sin(ai.t * 3) * 0.3;
-        parts.hips.position.y = 1.05 + Math.abs(Math.sin(ph)) * 0.05 * run;
+        animateWerewolf(parts, ai, dt);
+        const tell = ai.state === 'windup';
         parts.eyes.color.setRGB(tell || hostile() ? 2 : 1, tell || hostile() ? 0.6 : 0.75, 0.25);
         core.tell(ai.state === 'windup', ai.heading, REACH);
         core.updatePlate(ctx.camera, alpha ? 3.4 : 2.9);

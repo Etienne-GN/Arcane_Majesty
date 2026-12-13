@@ -235,5 +235,15 @@ export function buildBalrog({ raw = false } = {}) {
         }
     }
     if (!raw) shapeInPlace('mob_balrog', root);   // (as shaped in the Sculptor, 2026-12-02 — raw: the Sculptor's own build)
+    root.userData.rig = { root, update };   /* (0.64: the Sculptor animates it through update) */
     return { root, update };
 }
+
+// its animations in the Sculptor (0.64): each { label, len, at(k) → update's state }
+export const BALROG_ANIMS = {
+    idle: { label: 'Idle (on all fours, wings half-spread)', len: 4, at: () => ({ speed: 0, strikeK: null }) },
+    walk: { label: 'Prowl', len: 3, at: () => ({ speed: 1.5, strikeK: null }) },
+    run: { label: 'Bound', len: 2, at: () => ({ speed: 5, strikeK: null }) },
+    attack: { label: 'Claw swipe, then bite', len: 3, at: k => ({ speed: 0, strikeK: k < 0.4 ? k / 0.4 : k >= 0.5 && k < 0.9 ? (k - 0.5) / 0.4 : null }) },
+    cast: { label: 'Casting (arms out)', len: 2, at: () => ({ speed: 0, strikeK: null, castK: 0.5 }) },
+};

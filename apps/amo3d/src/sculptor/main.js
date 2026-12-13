@@ -30,7 +30,7 @@ import { applyPalette } from '../content/palette.js';
 import { NAMES as BEAST_NAMES } from '../content/actors/beast.js';
 import { NAMES as ANIMAL_NAMES } from '../content/actors/animals.js';
 import { npcCast } from '../content/castList.js';
-import { HERO as HERO_ANIMS, WEAPONS as WEAPON_LIST, OFFHANDS as OFFHAND_LIST, strikeState as heroStrike, attackState as heroAttack, creatureDriver, HORSE_ANIMS } from './anims.js';
+import { HERO as HERO_ANIMS, WEAPONS as WEAPON_LIST, OFFHANDS as OFFHAND_LIST, strikeState as heroStrike, attackState as heroAttack, creatureDriver, HORSE_ANIMS, rigOf } from './anims.js';
 
 // every cast file (2026-12-02: the characters from the user's sheets too — Kael, Valhen, Acheron, Nychtoros, Anya ×2)
 const CAST = { ...Object.fromEntries(Object.values(import.meta.glob('../content/cast/*.json', { eager: true, import: 'default' })).filter(c => c?.id && c.look).map(c => [c.id, c])), seraphina, seraphina_rebel: seraphinaRebel, eldrin, anya }, Q = new URLSearchParams(location.search);
@@ -197,15 +197,33 @@ const beastWith = (id, L) => beasts().then(async m => {
 // (2026-12-02) a mob built by its own maker, wrapped whole — loadMaker() → a sync () => root, as the game builds it before
 // it shapes it (shapeInPlace in deer.js, werewolf.js, balrog.js)
 const wrapped = (layer, name, libId, loadMaker) => { const buildWith = async L => { const [mk, { buildPropLayered, wrapForSculptor }] = await Promise.all([loadMaker(), import('../content/models/v2/props.js')]); const probe = mk(); if (hasV2(probe)) return { root: probe }; return buildPropLayered(L, () => wrapForSculptor(mk())); };   /* (on a v2 body — the deer with the new models: edited through its own layer) */ return { name, layer, buildWith, cloneAs: { base: libId, cls: ['Creatures', 'Monsters'] }, build: () => buildWith(layer) }; };
+// (0.64) the mobs' animations, as the game plays them: each actor's own animate function on the rig its builder left
+// A mob wrapped for shaping (wrapForSculptor: its meshes copied flat, no joints left) can't move: it gets a twin built as the
+// game builds it — its own maker, shaped in place by its layer (shapeInPlace, as deer.js, werewolf.js, balrog.js, beast.js
+// do) — shown only while an animation plays
+const shaped = (layer, make) => async () => { const [root, { shapeInPlace }] = await Promise.all([make(), import('../content/models/v2/props.js')]); shapeInPlace(layer, root); return root; };
+const animWith = (load, make, twinOf = null) => d => load().then(async m => {
+    let r = rigOf(d.root), twin = null;
+    if (!r && twinOf) { twin = await twinOf(); r = rigOf(twin); }
+    if (!r) return null;
+    const drv = make(m, r); return drv && { ...drv, twin };
+});
+const beastAnim = (m, r) => { let y0 = null; return creatureDriver(r, m.beastAnims(r.type), (x, st, dt) => { y0 ??= x.root.position.y; m.animateBeast(x.root, x.parts, x.type, st, dt, { y: y0, surfaceY: y0 + 0.5, toP: 3, flash: 0, swimmer: x.parts.kind === 'swim', flyer: x.type === 'gloom_beak' || x.type === 'cave_bat' }); }); };
+const animBeast = id => animWith(beasts, beastAnim, shaped(`mob_${id}`, () => beasts().then(m => m.beastBody(id).root)));
+const deerJs = () => import('../content/actors/deer.js'), wolfJs = () => import('../content/actors/werewolf.js'), balrogJs = () => import('../content/models/balrog.js');
+const animDeer = stag => animWith(deerJs, (m, r) => creatureDriver(r, m.DEER_ANIMS, (x, st, dt) => m.animateDeer(x, st, dt, st.grazing, st.look)), shaped(stag ? 'mob_deer' : 'mob_doe', () => deerJs().then(m => m.buildDeer(stag).root)));
+const animWerewolf = alpha => animWith(wolfJs, (m, r) => creatureDriver(r, m.WEREWOLF_ANIMS, (x, st, dt) => m.animateWerewolf(x.parts, st, dt)), shaped(alpha ? 'mob_werewolf' : 'mob_werewolf_pack', () => wolfJs().then(m => m.werewolfBody(alpha, m.WEREWOLF_COATS[alpha ? 0 : 1]).root)));
+const animBalrog = animWith(balrogJs, (m, r) => { r.update(3); return creatureDriver(r, m.BALROG_ANIMS, (x, st, dt) => x.update(dt, { speed: st.speed, strikeK: st.strikeK ?? null, castK: st.castK ?? null })); }, () => balrogJs().then(m => m.buildBalrog().root));   /* (risen first: it climbs out of its pool; the twin is shaped by buildBalrog itself) */
+const animShadow = animWith(() => import('../content/actors/shadowSoldier.js'), (m, r) => creatureDriver(r, m.SHADOW_ANIMS, m.animateShadow));
 const MOBS = {
-    ...Object.fromEntries(Object.entries(BEAST_NAMES).map(([id, n]) => [`mob_${id}`, { name: `Mob · ${n}`, layer: `mob_${id}`, buildWith: L => beastWith(id, L), cloneAs: { base: id, cls: ['Creatures', 'Monsters'] }, build: () => beastWith(id, `mob_${id}`) }])),
-    mob_werewolf: wrapped('mob_werewolf', 'Mob · Guardian of the Wild', 'werewolf', () => import('../content/actors/werewolf.js').then(m => () => m.werewolfBody(true, m.WEREWOLF_COATS[0]).root)),
-    mob_werewolf_pack: wrapped('mob_werewolf_pack', 'Mob · Werewolf of the pack', 'werewolf', () => import('../content/actors/werewolf.js').then(m => () => m.werewolfBody(false, m.WEREWOLF_COATS[1]).root)),
-    mob_shadow: { name: 'Mob · Shadow-man', build: mobOf(h => import('../content/actors/shadowSoldier.js').then(m => m.createShadows({ scene: h, map: MOB_MAP, rng: Math.random, posts: [{ x: 0, z: 0 }] }).list)) },
+    ...Object.fromEntries(Object.entries(BEAST_NAMES).map(([id, n]) => [`mob_${id}`, { name: `Mob · ${n}`, layer: `mob_${id}`, buildWith: L => beastWith(id, L), cloneAs: { base: id, cls: ['Creatures', 'Monsters'] }, build: () => beastWith(id, `mob_${id}`), anim: animBeast(id) }])),
+    mob_werewolf: { ...wrapped('mob_werewolf', 'Mob · Guardian of the Wild', 'werewolf', () => import('../content/actors/werewolf.js').then(m => () => m.werewolfBody(true, m.WEREWOLF_COATS[0]).root)), anim: animWerewolf(true) },
+    mob_werewolf_pack: { ...wrapped('mob_werewolf_pack', 'Mob · Werewolf of the pack', 'werewolf', () => import('../content/actors/werewolf.js').then(m => () => m.werewolfBody(false, m.WEREWOLF_COATS[1]).root)), anim: animWerewolf(false) },
+    mob_shadow: { name: 'Mob · Shadow-man', anim: animShadow, build: mobOf(h => import('../content/actors/shadowSoldier.js').then(m => m.createShadows({ scene: h, map: MOB_MAP, rng: Math.random, posts: [{ x: 0, z: 0 }] }).list)) },
     mob_malphas: { name: 'Mob · Malphas (boss)', build: mobOf(h => import('../content/actors/malphas.js').then(m => { const b = m.createMalphas({ scene: h, map: MOB_MAP, at: { x: 0, y: 0, z: 0 }, rng: Math.random }); h.traverse(o => { if (!o.isSprite && !o.isPoints) o.visible = true; }); return [b]; })) },   // (dormant in the game until he rises: shown here)
-    mob_balrog: wrapped('mob_balrog', 'Mob · The Shadow Balrog (boss)', 'shadow_balrog', () => import('../content/models/balrog.js').then(m => () => m.buildBalrog({ raw: true }).root)),
-    mob_deer: wrapped('mob_deer', 'Mob · Deer (stag)', 'deer', () => import('../content/actors/deer.js').then(m => () => m.buildDeer(true).root)),
-    mob_doe: wrapped('mob_doe', 'Mob · Deer (doe)', 'deer', () => import('../content/actors/deer.js').then(m => () => m.buildDeer(false).root)),
+    mob_balrog: { ...wrapped('mob_balrog', 'Mob · The Shadow Balrog (boss)', 'shadow_balrog', () => import('../content/models/balrog.js').then(m => () => m.buildBalrog({ raw: true }).root)), anim: animBalrog },
+    mob_deer: { ...wrapped('mob_deer', 'Mob · Deer (stag)', 'deer', () => import('../content/actors/deer.js').then(m => () => m.buildDeer(true).root)), anim: animDeer(true) },
+    mob_doe: { ...wrapped('mob_doe', 'Mob · Deer (doe)', 'deer', () => import('../content/actors/deer.js').then(m => () => m.buildDeer(false).root)), anim: animDeer(false) },
 };
 for (const [id, c] of Object.entries(MOBS)) SUBJECTS[id] = { name: c.name, creature: c, vers: ['new'], ...(c.layer ? { layer: c.layer, buildWith: c.buildWith, cloneAs: c.cloneAs } : {}), ...(id === 'mob_cursed_knight' ? { sex: 'male' } : {}) };
 for (const c of LIBRARY) {   // the body clones: the base body with its shape on top
@@ -222,7 +240,7 @@ for (const c of LIBRARY) {
 }
 // Nychtoros' rags (2026-12-02): his robe, cowl, sleeves and shreds, a piece of their own in the layer 'nychtoros'
 if (CAST.nychtoros) SUBJECTS.nychtoros_rags = { name: 'Nychtoros · rags', sex: 'nychtoros', layer: 'nychtoros', vers: ['new'], creature: { name: 'Nychtoros · rags', build: async () => { const was = settings.charModels; settings.charModels = 'new'; try { return { root: createCharacter(JSON.parse(JSON.stringify(CAST.nychtoros.look))).root }; } finally { settings.charModels = was; } } } };
-SUBJECTS.shadow_soldier = { name: 'Shadow soldier', sex: 'male', creature: { name: 'Shadow soldier', build: () => import('../content/actors/shadowSoldier.js').then(m => m.buildSoldier()) }, vers: ['new'] };
+SUBJECTS.shadow_soldier = { name: 'Shadow soldier', sex: 'male', creature: { name: 'Shadow soldier', build: () => import('../content/actors/shadowSoldier.js').then(m => m.buildSoldier()), anim: animShadow }, vers: ['new'] };
 // ?lineup=1: the six bodies side by side (man, woman, boy, girl, old man, old woman), A-pose, to judge them together
 const LINEUP = Q.get('lineup') === '1' ? ['base_male', 'base_female', 'male_kid', 'female_kid', 'male_elder', 'female_elder'] : null;
 for (const [id, c] of Object.entries(CAST)) SUBJECTS[id] = { name: c.name, vers: Object.hasOwn(V2_MODELS, c.look.v2 ?? '') || !c.look.v2 ? ['classic', 'new'] : ['classic'],   /* (no model of its own: the new body, dressed by the wardrobe) */
@@ -243,9 +261,12 @@ const make = (mode, lk) => { settings.charModels = mode; const c = createCharact
 const makeCreature = async S => { settings.charModels = 'new'; const d = await S.creature.build(); scene.add(d.root);
     // (2026-12-09, the user: "the items displayed are sinking in the floor") an object built round its middle — a sword by
     // its grip, a barrel by its centre — stands on the floor on the stage (lifted by its lowest point); the editor keeps it where it is built
+    const an = S.creature.anim ? await S.creature.anim(d) : null;   /* (0.64: its animations, as the game plays them — ready first: the Balrog has risen) */
     d.root.updateMatrixWorld(true); const low = new THREE.Box3().setFromObject(d.root).min.y, lift = S.buildWith && Number.isFinite(low) && low < 0 ? -low - d.root.position.y : 0;
-    const an = S.creature.anim ? await S.creature.anim(d) : null;   /* (0.64: its animations, as the game plays them) */
-    return { root: d.root, update: () => {}, creature: true, lift, ...(an ? { anims: an.anims, animate: an.animate } : {}) }; };
+    if (an?.twin) { an.twin.updateMatrixWorld(true); const lo = new THREE.Box3().setFromObject(an.twin).min.y; an.twin.userData.lift = Number.isFinite(lo) && lo < 0 ? -lo : 0; an.twin.visible = false; scene.add(an.twin); twins.add(an.twin); }   /* (on the floor by its own lowest point) */
+    return { root: d.root, update: () => {}, creature: true, lift, ...(an ? { anims: an.anims, animate: an.animate, twin: an.twin } : {}) }; };
+const twins = new Set();   /* (the animated twins on the stage: one gone with its model is taken off) */
+const showTwin = (m, on) => { if (!m.twin || m.twin.visible === on) return; m.twin.visible = on; for (const c of m.root.children) c.visible = !on; };
 // Alternates (other versions of a layer, layers/alt/): ?alt0=boy:round shows the left side's body with its boy layer
 // replaced by the alternate "round", ?alt1=… the right side's — the same body on both sides compares two versions
 const ALTS = await fetch('/api/v2alts').then(r => r.json()).catch(() => ({}));
@@ -390,7 +411,7 @@ function frameStage() {
 let stageSig = '';
 addEventListener('resize', () => { stageSig = ''; }); addEventListener('resize', resize); resize();
 window.__lab_models = models; window.__THREE = THREE;   // (tools/models/shots.mjs: the stage's models, framed by their size)
-window.__lab = { preview: (layer, data) => liveLayer(layer, data), points: i => { const sm = bodyMesh(i), T = pointTable(sm), pm = sm.userData.points; return { keys: T.keys, names: T.keys.map(k => pm?.get(k)?.t ?? ''), P: Array.from(T.P) }; },   /* (points: every structural point's key and rest position — tools/models/fit_body.py) */ ground: () => models.map(m => [-0.4, -0.45, -0.48].map(y => m.rig.legs.L.shin.localToWorld(new THREE.Vector3(0, y, 0)).y.toFixed(3)).join(',')).join(' / '), plain: () => { floor.visible = false; scene.background.set(0x3b3b3b); for (const id of ['bar', 'labels']) document.getElementById(id).style.display = 'none'; }, solo: i => { models.forEach((m, j) => { m.root.visible = j === i; m.root.position.x = 0; }); }, tris: () => models.map(m => { let t = 0; m.root.traverse(o => { if (o.isMesh && o.visible && o.userData.v2) t += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return Math.round(t); }).join(' / '), setYaw: v => { yaw = v; spin = false; refresh(); }, anim: (id, o = {}) => { anim = id; animT = 0; animN = o.n ?? 0; animRate = o.rate ?? 1; freezeK = o.k ?? null; if (o.weapon !== undefined) { weap = o.weapon; offW = o.off ?? ''; setHands(); } refresh(); return 1; }, animList: () => ({ hero: Object.keys(HERO_ANIMS), creature: Object.keys(models.find(m => m.anims)?.anims ?? {}) }), setMode: v => { mode = v; refresh(); }, zoom: (d, y, x = 0) => { camera.position.set(x, y, d); camera.lookAt(x, y - 0.05, 0); }, cam: (p, t) => { const tx = Math.sin(yaw) * camTravel, tz = Math.cos(yaw) * camTravel; camera.position.set(p[0] + tx, p[1], p[2] + tz); camera.lookAt(t[0] + tx, t[1], t[2] + tz); } };
+window.__lab = { preview: (layer, data) => liveLayer(layer, data), points: i => { const sm = bodyMesh(i), T = pointTable(sm), pm = sm.userData.points; return { keys: T.keys, names: T.keys.map(k => pm?.get(k)?.t ?? ''), P: Array.from(T.P) }; },   /* (points: every structural point's key and rest position — tools/models/fit_body.py) */ ground: () => models.map(m => [-0.4, -0.45, -0.48].map(y => m.rig.legs.L.shin.localToWorld(new THREE.Vector3(0, y, 0)).y.toFixed(3)).join(',')).join(' / '), plain: () => { floor.visible = false; scene.background.set(0x3b3b3b); for (const id of ['bar', 'labels']) document.getElementById(id).style.display = 'none'; }, solo: i => { models.forEach((m, j) => { m.root.visible = j === i; m.root.position.x = 0; }); stageSig = models.map(m => m.root.uuid + (m.root.visible ? 1 : 0)).join(); frameStage(); },   /* (framed now: a tool's camera set next is not overridden a frame later) */ tris: () => models.map(m => { let t = 0; m.root.traverse(o => { if (o.isMesh && o.visible && o.userData.v2) t += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return Math.round(t); }).join(' / '), setYaw: v => { yaw = v; spin = false; refresh(); }, anim: (id, o = {}) => { anim = id; animT = 0; animN = o.n ?? 0; animRate = o.rate ?? 1; freezeK = o.k ?? null; if (o.weapon !== undefined) { weap = o.weapon; offW = o.off ?? ''; setHands(); } refresh(); return 1; }, animList: () => ({ hero: Object.keys(HERO_ANIMS), creature: Object.keys(models.find(m => m.anims)?.anims ?? {}) }), setMode: v => { mode = v; refresh(); }, zoom: (d, y, x = 0) => { camera.position.set(x, y, d); camera.lookAt(x, y - 0.05, 0); }, cam: (p, t) => { const tx = Math.sin(yaw) * camTravel, tz = Math.cos(yaw) * camTravel; camera.position.set(p[0] + tx, p[1], p[2] + tz); camera.lookAt(t[0] + tx, t[1], t[2] + tz); } };
 // ---- the Blender round trip (docs/3d/characters/BLENDER.md): Export a base body as .glb (one vertex per point, its id in
 // the UV's u), edit it in Blender moving points only, Import the .glb back: each moved point is saved by its key ----
 function bodyMesh(i) {   // (the subject's own mesh — a garment's shell, not the body it is worn on; a body, not its skirt)
@@ -673,6 +694,7 @@ let last = performance.now(), st = 0;
 let camTravel = 0;   /* (how far the camera has followed a step forward) */
 renderer.setAnimationLoop(now => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now; st = (st + dt) % 1.2;
+    for (const tw of twins) if (!models.some(m => m.twin === tw)) { scene.remove(tw); twins.delete(tw); }
     { const sig = editor?.on ? stageSig : models.map(m => m.root.uuid + (m.root.visible ? 1 : 0)).join(); if (sig !== stageSig) { stageSig = sig; frameStage(); } }
     if (spin) yaw += dt * 0.5;
     const pose = editor?.on ? 'apose' : mode;   // (editing: the compare stands in the editor's A-pose)
@@ -685,7 +707,10 @@ renderer.setAnimationLoop(now => {
         if (A?.spinRate) yaw += ddt * A.spinRate;
         for (const m of models) {
             m.root.rotation.y = yaw;
-            if (m.creature) { if (cid && m.anims?.[cid]) m.animate(cid, k, animN, ddt); continue; }
+            if (m.creature) {
+                if (cid && m.anims?.[cid]) { showTwin(m, true); if (m.twin) { m.twin.position.set(m.root.position.x, m.twin.userData.lift, m.root.position.z); m.twin.rotation.y = m.root.rotation.y; } m.animate(cid, k, animN, ddt); }
+                continue;
+            }
             if (!A) continue;
             const stt = A.strike ? heroStrike(A, k, animN, m.mainType ?? weap) : A.dir || A.atk || A.combo2 ? heroAttack(A, k, m.mainType ?? weap, offW) : A.state(k, animN);
             m.root.rotation.order = 'YXZ'; m.root.rotation.x = A.death ? -Math.min(1, k * A.len / 0.6) * Math.PI / 2 * 0.95 : 0;
@@ -699,6 +724,7 @@ renderer.setAnimationLoop(now => {
     }
     for (const m of models) { if (m.root.rotation.x && !m.creature) m.root.rotation.x = 0;
         if (m.home) { m.root.position.x = m.home.x; m.root.position.z = m.home.z; m.home = null; }
+        showTwin(m, false);   /* (back to the shaped model, out of an animation) */
         if (camTravel) { camera.position.x -= Math.sin(yaw) * camTravel; camera.position.z -= Math.cos(yaw) * camTravel; camTravel = 0; }   /* (back where it stood after a step forward) */
         if (m.lift) m.root.position.y = editor?.on ? 0 : m.lift;
         m.root.rotation.y = yaw; m.update(dt, { speed, sprinting: pose === 'run', strikeK: pose === 'strike' ? Math.min(1, st / 0.6) : null, strikeHand: 'R' });

@@ -15,10 +15,10 @@ const VIEW = { side: [-4.6, 1.05, 0], front: [0, 1.05, 4.6], quarter: [-3.3, 1.3
 const steps = [['nav', `http://localhost:5190/sculptor.html?a=${subject}:new&b=base_male:new`], ['wait', 6000],
     ['eval', "(() => { __lab.solo(0); for (const id of ['top', 'bar', 'labels', 'lnkGame', 'lnkForge']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; } return 1; })()"]];
 rows.forEach((r, i) => {
-    const n = r.frames ?? 6, from = r.from ?? 0, to = r.to ?? 0.95, [x, y, z] = VIEW[r.view ?? 'side'];
+    const n = r.frames ?? 6, from = r.from ?? 0, to = r.to ?? 0.95, sc = r.scale ?? 1, [x, y, z] = VIEW[r.view ?? 'side'].map(v => v * sc);   /* (scale: a big creature — the camera further off and higher) */
     for (let j = 0; j < n; j++) {
         const k = from + (to - from) * (n === 1 ? 0 : j / (n - 1));
-        steps.push(['eval', `(() => { __lab.setYaw(0); __lab.anim(${JSON.stringify(r.anim)}, { k: ${k}, n: ${r.n ?? 0}${r.weapon !== undefined ? `, weapon: ${JSON.stringify(r.weapon)}, off: ${JSON.stringify(r.off ?? '')}` : ''} }); __lab.cam([${x}, ${y}, ${z}], [0, 0.9, 0]); return 1; })()`], ['wait', 250], ['shot', `r${i}_f${j}`]);
+        steps.push(['eval', `(() => { __lab.setYaw(0); __lab.anim(${JSON.stringify(r.anim)}, { k: ${k}, n: ${r.n ?? 0}${r.weapon !== undefined ? `, weapon: ${JSON.stringify(r.weapon)}, off: ${JSON.stringify(r.off ?? '')}` : ''} }); __lab.cam([${x}, ${y}, ${z}], [0, ${0.9 * sc}, 0]); return 1; })()`], ['wait', 250], ['shot', `r${i}_f${j}`]);
     }
 });
 const env = { ...process.env, HL_W: '300', HL_H: '400' };

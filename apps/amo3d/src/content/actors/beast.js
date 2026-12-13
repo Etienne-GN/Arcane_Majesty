@@ -30,7 +30,9 @@ export const NAMES = { ...NAMES2, ...NAMES3, ...NAMES4, grave_wraith: 'Grave-Wra
 const TUNE = { sight: 2.6, reach: 2, speed: 1.4 };
 
 export { body as beastBody };   // (the Sculptor builds a mob's body as the game does — then wraps it to shape it)
-function body(type, layer = null) {   // (layer: a Library clone's own, where its body has layers)
+// (0.64) the rig left on the root, so the Sculptor can animate it as the game does (animateBeast)
+function body(type, layer = null) { const b = bodyOf(type, layer); b.root.userData.rig = { root: b.root, parts: b.parts, type }; return b; }
+function bodyOf(type, layer = null) {   // (layer: a Library clone's own, where its body has layers)
     const b2 = body2(type, layer); if (b2) return b2;   // the newer families (bodies2.js)
     const b3 = body3(type); if (b3) return b3;   // the last of amo's creatures (bodies3.js, 2026-12-05)
     const b4 = body4(type); if (b4) return b4;   // the water's creatures (bodies4.js, 2026-12-06)
@@ -241,6 +243,70 @@ function body(type, layer = null) {   // (layer: a Library clone's own, where it
     return { root, parts };
 }
 
+// A beast's motion (0.64: shared with the Sculptor): every kind of body — a swimmer under the surface, a flyer circling, the
+// drifting wraiths, a hovering construct, the stalkers' crouch, the brutes' slam; ai = { state, speed, t, timer }, o = { y (the
+// ground), surfaceY, toP, flash, swimmer, flyer }. (SIGHT here is Aether Sight, enemyCore's — in createBeasts the name was
+// the sight range, so a frost shade never showed itself to the Sight.)
+export function animateBeast(root, parts, type, ai, dt, o) {
+    const tell = ai.state === 'windup';
+    if (o.swimmer) {   // under the surface, the tail beating, the body swaying; a lunge up on the bite
+        const sp = Math.min(1, Math.abs(ai.speed) / 2);
+        root.position.y = o.surfaceY - (parts.depth ?? 0.5) + (ai.state === 'strike' ? 0.35 : tell ? -0.15 : Math.sin(ai.t * 1.1) * 0.05);
+        parts.tail.rotation.y = Math.sin(ai.t * (3 + 6 * sp)) * (0.25 + 0.25 * sp);
+        parts.body.rotation.y = -parts.tail.rotation.y * 0.25;
+        root.rotation.x = ai.state === 'strike' ? -0.25 : tell ? 0.1 : 0;
+    } else if (o.flyer) {   // circle high, drop to dive (a cave bat flutters low, under the roof)
+        const lowK = type === 'cave_bat' ? 0.45 : 1, alt = (ai.state === 'strike' ? 1.0 : tell ? 2.0 : 3.2 + Math.sin(ai.t * 1.3) * 0.4) * lowK;
+        root.position.y = o.y + alt;
+        const flap = Math.sin(ai.t * (tell ? 4 : 9)) * (ai.state === 'strike' ? 0.15 : 0.6);
+        parts.wingL.rotation.z = flap; parts.wingR.rotation.z = -flap;
+        root.rotation.x = ai.state === 'strike' ? 0.5 : tell ? -0.3 : 0;
+    } else if (type === 'ember_imp') {   // a Cinder-Soul drifts and flickers, flaring on the wind-up
+        root.position.y = o.y + 0.3 + Math.sin(ai.t * 3) * 0.15;
+        parts.mat.emissiveIntensity = 1.0 + Math.sin(ai.t * 17) * 0.25 + (tell ? 1.4 : 0) + o.flash * 3;
+    } else if (type === 'grave_wraith') {   // drift and fade; brighten on the wind-up
+        root.position.y = o.y + 0.2 + Math.sin(ai.t * 2.2) * 0.12;
+        parts.mat.opacity = (SIGHT?.on ? 0.8 : 0.45 + Math.sin(ai.t * 1.3) * 0.12) + (tell ? 0.3 : 0) + o.flash;
+    } else if (type === 'frost_shade') {   // drift, and show itself only up close
+        root.position.y = o.y + 0.25 + Math.sin(ai.t * 2) * 0.12;
+        parts.mat.opacity = SIGHT?.on ? 0.8 : Math.max(0.12, Math.min(0.6, 0.6 - (o.toP - 3) * 0.05)) + (tell ? 0.25 : 0) + o.flash;   // (Aether Sight shows it)
+        parts.mat.emissiveIntensity = 0.4 + (tell ? 1.4 : 0);
+    } else if (parts.kind === 'drift') {   // drift and flicker; brighten on the wind-up (ice revenant)
+        root.position.y = o.y + 0.2 + Math.sin(ai.t * 2.2) * 0.12;
+        parts.mat.opacity = 0.55 + Math.sin(ai.t * 1.7) * 0.1 + (tell ? 0.3 : 0) + o.flash;
+        parts.mat.emissiveIntensity = 0.6 + (tell ? 1.2 : 0);
+    } else if (parts.kind === 'hover') {   // a floating construct: bobbing, its rings turning (faster on the wind-up)
+        root.position.y = o.y + 0.15 + Math.sin(ai.t * 1.6) * 0.12;
+        parts.spin.rotation.y += dt * (tell ? 6 : 1.2); parts.spin.rotation.z = Math.sin(ai.t * 0.7) * 0.2;
+    } else if (type === 'void_stalker' || type === 'blind_stalker' || parts.kind === 'legs') {   // a crouch before the lunge
+        root.position.y = o.y - (tell ? 0.15 : 0);
+        root.rotation.x = ai.state === 'strike' ? -0.2 : tell ? 0.15 : 0;
+        parts.legs.forEach((l, i) => { l.rotation.x = Math.sin(ai.t * 10 + i * Math.PI / 2) * 0.5 * Math.min(1, ai.speed / 2); });
+        if (parts.jaw) { parts.jaw.rotation.x = tell || ai.state === 'strike' ? 0.55 : 0.06 + Math.sin(ai.t * 3) * 0.03; parts.tail.rotation.y = Math.sin(ai.t * (ai.speed > 0.5 ? 9 : 2.5)) * 0.35; }
+        parts.lowers?.forEach((l, i) => { l.rotation.x += (Math.max(0, Math.sin(ai.t * 10 + i * Math.PI / 2 + 0.9)) * 0.6 * Math.min(1, ai.speed / 2) - (l.userData.bent ?? 0)); l.userData.bent = Math.max(0, Math.sin(ai.t * 10 + i * Math.PI / 2 + 0.9)) * 0.6 * Math.min(1, ai.speed / 2); });   // the knees bend on the stride
+    } else if (type === 'root_wraith') {   // drift low and spin; coil up before the lash
+        root.position.y = o.y + 0.15 + Math.sin(ai.t * 4) * 0.08;
+        parts.knot.rotation.y += dt * (tell ? 9 : 3);
+        parts.knot.scale.setScalar(tell ? 0.8 : 1);
+    } else {   // the brute's arms rise on the wind-up and slam (crag-fiend, blight-ent, sentinel)
+        const lift = tell ? -2.2 * Math.min(1, 1 - ai.timer / 0.7) : ai.state === 'strike' ? 0.3 : Math.sin(ai.t * 2.4) * 0.15 * Math.min(1, ai.speed);
+        parts.armL.rotation.x = lift; parts.armR.rotation.x = lift;
+        if (parts.walk) walkLegs(parts.walk, ai.t, Math.min(1, Math.abs(ai.speed) / 2));   // (a v2 body: its legs walk)
+        if (parts.spinAlways) parts.spin.rotation.y += dt * (tell ? 5 : 1.5);   // (the Rift-Walker's shards circle it)
+        root.position.y = o.y + Math.abs(Math.sin(ai.t * 4)) * 0.06 * (parts.walk ? 0.4 : 1) * Math.min(1, ai.speed);
+    }
+}
+export function beastAnims(type) {
+    const A = {
+        idle: { label: 'Idle', len: 3, at: () => ({ speed: 0, state: 'idle', timer: 0 }) },
+        walk: { label: 'Walk / prowl', len: 2, at: () => ({ speed: 1.5, state: 'wander', timer: 0 }) },
+        chase: { label: 'Chase', len: 2, at: () => ({ speed: 3.5, state: 'chase', timer: 0 }) },
+        attack: { label: 'Attack (wind-up, strike)', len: 1.8, at: k => (k < 0.4 ? { speed: 0, state: 'windup', timer: 0.7 * (1 - k / 0.4) } : k < 0.6 ? { speed: 0, state: 'strike', timer: 0 } : { speed: 0, state: 'idle', timer: 0 }) },
+        death: { label: 'Death', len: 2.5, at: () => ({ speed: 0, state: 'idle', timer: 0 }), fall: 0.5 },
+    };
+    return A;
+}
+
 // A random stream seeded by a name and the calendar day: the same creatures (elites included) for every player
 // on a map today, a new roll tomorrow.
 export function dailyRng(name) {
@@ -396,53 +462,8 @@ function createBeast({ scene, map, rng, type, home, elite = null, name = null, l
         // Animate.
         root.position.copy(pos);
         root.rotation.y = ai.heading;
+        animateBeast(root, parts, type, ai, dt, { y: pos.y, surfaceY: swimmer ? surfaceAt(pos.x, pos.z) : 0, toP, flash: s.flash, swimmer, flyer });
         const tell = ai.state === 'windup';
-        if (swimmer) {   // under the surface, the tail beating, the body swaying; a lunge up on the bite
-            const sp = Math.min(1, Math.abs(ai.speed) / 2);
-            root.position.y = surfaceAt(pos.x, pos.z) - (parts.depth ?? 0.5) + (ai.state === 'strike' ? 0.35 : tell ? -0.15 : Math.sin(ai.t * 1.1) * 0.05);
-            parts.tail.rotation.y = Math.sin(ai.t * (3 + 6 * sp)) * (0.25 + 0.25 * sp);
-            parts.body.rotation.y = -parts.tail.rotation.y * 0.25;
-            root.rotation.x = ai.state === 'strike' ? -0.25 : tell ? 0.1 : 0;
-        } else if (flyer) {   // circle high, drop to dive (a cave bat flutters low, under the roof)
-            const lowK = type === 'cave_bat' ? 0.45 : 1, alt = (ai.state === 'strike' ? 1.0 : tell ? 2.0 : 3.2 + Math.sin(ai.t * 1.3) * 0.4) * lowK;
-            root.position.y = pos.y + alt;
-            const flap = Math.sin(ai.t * (tell ? 4 : 9)) * (ai.state === 'strike' ? 0.15 : 0.6);
-            parts.wingL.rotation.z = flap; parts.wingR.rotation.z = -flap;
-            root.rotation.x = ai.state === 'strike' ? 0.5 : tell ? -0.3 : 0;
-        } else if (type === 'ember_imp') {   // a Cinder-Soul drifts and flickers, flaring on the wind-up
-            root.position.y = pos.y + 0.3 + Math.sin(ai.t * 3) * 0.15;
-            parts.mat.emissiveIntensity = 1.0 + Math.sin(ai.t * 17) * 0.25 + (tell ? 1.4 : 0) + s.flash * 3;
-        } else if (type === 'grave_wraith') {   // drift and fade; brighten on the wind-up
-            root.position.y = pos.y + 0.2 + Math.sin(ai.t * 2.2) * 0.12;
-            parts.mat.opacity = (SIGHT.on ? 0.8 : 0.45 + Math.sin(ai.t * 1.3) * 0.12) + (tell ? 0.3 : 0) + s.flash;
-        } else if (type === 'frost_shade') {   // drift, and show itself only up close
-            root.position.y = pos.y + 0.25 + Math.sin(ai.t * 2) * 0.12;
-            parts.mat.opacity = SIGHT.on ? 0.8 : Math.max(0.12, Math.min(0.6, 0.6 - (toP - 3) * 0.05)) + (tell ? 0.25 : 0) + s.flash;   // (Aether Sight shows it)
-            parts.mat.emissiveIntensity = 0.4 + (tell ? 1.4 : 0);
-        } else if (parts.kind === 'drift') {   // drift and flicker; brighten on the wind-up (ice revenant)
-            root.position.y = pos.y + 0.2 + Math.sin(ai.t * 2.2) * 0.12;
-            parts.mat.opacity = 0.55 + Math.sin(ai.t * 1.7) * 0.1 + (tell ? 0.3 : 0) + s.flash;
-            parts.mat.emissiveIntensity = 0.6 + (tell ? 1.2 : 0);
-        } else if (parts.kind === 'hover') {   // a floating construct: bobbing, its rings turning (faster on the wind-up)
-            root.position.y = pos.y + 0.15 + Math.sin(ai.t * 1.6) * 0.12;
-            parts.spin.rotation.y += dt * (tell ? 6 : 1.2); parts.spin.rotation.z = Math.sin(ai.t * 0.7) * 0.2;
-        } else if (type === 'void_stalker' || type === 'blind_stalker' || parts.kind === 'legs') {   // a crouch before the lunge
-            root.position.y = pos.y - (tell ? 0.15 : 0);
-            root.rotation.x = ai.state === 'strike' ? -0.2 : tell ? 0.15 : 0;
-            parts.legs.forEach((l, i) => { l.rotation.x = Math.sin(ai.t * 10 + i * Math.PI / 2) * 0.5 * Math.min(1, ai.speed / 2); });
-            if (parts.jaw) { parts.jaw.rotation.x = tell || ai.state === 'strike' ? 0.55 : 0.06 + Math.sin(ai.t * 3) * 0.03; parts.tail.rotation.y = Math.sin(ai.t * (ai.speed > 0.5 ? 9 : 2.5)) * 0.35; }
-            parts.lowers?.forEach((l, i) => { l.rotation.x += (Math.max(0, Math.sin(ai.t * 10 + i * Math.PI / 2 + 0.9)) * 0.6 * Math.min(1, ai.speed / 2) - (l.userData.bent ?? 0)); l.userData.bent = Math.max(0, Math.sin(ai.t * 10 + i * Math.PI / 2 + 0.9)) * 0.6 * Math.min(1, ai.speed / 2); });   // the knees bend on the stride
-        } else if (type === 'root_wraith') {   // drift low and spin; coil up before the lash
-            root.position.y = pos.y + 0.15 + Math.sin(ai.t * 4) * 0.08;
-            parts.knot.rotation.y += dt * (tell ? 9 : 3);
-            parts.knot.scale.setScalar(tell ? 0.8 : 1);
-        } else {   // the brute's arms rise on the wind-up and slam (crag-fiend, blight-ent, sentinel)
-            const lift = tell ? -2.2 * Math.min(1, 1 - ai.timer / 0.7) : ai.state === 'strike' ? 0.3 : Math.sin(ai.t * 2.4) * 0.15 * Math.min(1, ai.speed);
-            parts.armL.rotation.x = lift; parts.armR.rotation.x = lift;
-            if (parts.walk) walkLegs(parts.walk, ai.t, Math.min(1, Math.abs(ai.speed) / 2));   // (a v2 body: its legs walk)
-            if (parts.spinAlways) parts.spin.rotation.y += dt * (tell ? 5 : 1.5);   // (the Rift-Walker's shards circle it)
-            root.position.y = pos.y + Math.abs(Math.sin(ai.t * 4)) * 0.06 * (parts.walk ? 0.4 : 1) * Math.min(1, ai.speed);
-        }
         parts.eyes.material.color?.setRGB?.(tell ? 2 : 1, tell ? 1.4 : 1, tell ? 0.6 : 1);
         core.tell(ai.state === 'windup', ai.heading, REACH);   // the tell: a red fan where the blow will fall
         core.updatePlate(ctx.camera, flyer ? 4.2 : type === 'crag_fiend' ? 3.0 : PLATE2[type] ?? PLATE3[type] ?? PLATE4[type] ?? 2.4);

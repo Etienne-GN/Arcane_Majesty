@@ -81,10 +81,41 @@ function buildDeer(stag) {
         root.traverse(o => { if (o.isMesh && o.material !== M.antler) old.push(o); });
         for (const o of old) { if (joints.has(o)) { o.material = o.material.clone(); o.material.visible = false; } else o.removeFromParent(); }
         const out = buildDeerV2({ root, body, neck, head, tail, legs }, { fur: stag ? '#7d4f2c' : '#9a6a3e', layer: 'deer' });
-        return { root, body, legs, neck, head, tail, mats: [].concat(out?.mesh?.material ?? []) };
+        return (root.userData.rig = { root, body, legs, neck, head, tail, mats: [].concat(out?.mesh?.material ?? []) });   /* (the rig left on the root: the Sculptor animates it) */
     }
-    return { root, body, legs, neck, head, tail, mats: [M.fur, M.belly] };
+    return (root.userData.rig = { root, body, legs, neck, head, tail, mats: [M.fur, M.belly] });
 }
+
+// The deer's motion (0.64: shared with the Sculptor): s = { speed, phase, graze, state } — a walk, a bounding gallop, the
+// head down to graze, up to look; s.phase and s.graze run on
+export function animateDeer(d, s, dt, grazing, lookAtPlayer) {
+    const gallop = Math.min(1, Math.max(0, (s.speed - 2) / 4));
+    s.phase += dt * (s.speed * (gallop > 0.5 ? 1.6 : 4.2));
+    const amp = Math.min(1, s.speed / 1.2);
+    for (const L of d.legs) {
+        const off = gallop > 0.5 ? (L.front ? 0 : Math.PI * 0.7) + (L.upper.position.x > 0 ? 0.25 : 0)
+            : (L.front === (L.upper.position.x > 0) ? 0 : Math.PI);
+        const sw = Math.sin(s.phase + off);
+        L.upper.rotation.x = (sw * (0.45 + gallop * 0.4) + (L.front ? -0.22 : 0.22) * gallop) * amp;   // (in the gallop the forelegs reach out ahead, the hind ones drive from behind — they no longer cross under the belly)
+        L.lower.rotation.x = Math.max(0, -Math.cos(s.phase + off)) * (L.front ? 0.9 : 0.65) * amp;   // (2026-12-06, the user: the walk/run "really fucked up" — the knee bent while the leg bore the weight and pushed back, the hind hoof kicked forward: now each foot lifts as its leg swings forward, folding back, as the wolf's)
+    }
+    d.body.rotation.x = gallop * Math.sin(s.phase) * 0.12;
+    d.body.position.y = 0.95 + gallop * Math.abs(Math.sin(s.phase)) * 0.15;
+    s.graze += ((grazing ? 1 : 0) - s.graze) * (1 - Math.exp(-dt * 2));
+    d.neck.rotation.x = 0.35 + s.graze * 1.75 - (lookAtPlayer ? 0.15 : 0) + gallop * 0.3;
+    d.head.rotation.x = -0.2 - s.graze * 0.5 + (lookAtPlayer ? -0.1 : 0);
+    d.head.rotation.y = grazing ? Math.sin(performance.now() / 700) * 0.2 : 0;
+    d.tail.rotation.x = -2.4 + (s.state === 'flee' ? -0.6 : 0);
+}
+export const DEER_ANIMS = {
+    idle: { label: 'Standing', len: 3, at: () => ({ speed: 0, state: 'idle', grazing: false, look: false }) },
+    graze: { label: 'Grazing', len: 4, at: () => ({ speed: 0, state: 'idle', grazing: true, look: false }) },
+    alert: { label: 'Alert (looks at you)', len: 3, at: () => ({ speed: 0, state: 'idle', grazing: false, look: true }) },
+    walk: { label: 'Walk', len: 2, at: () => ({ speed: 1.2, state: 'wander', grazing: false, look: false }) },
+    trot: { label: 'Trot', len: 2, at: () => ({ speed: 3, state: 'wander', grazing: false, look: false }) },
+    flee: { label: 'Flee (gallop, bounding)', len: 2, at: () => ({ speed: 7, state: 'flee', grazing: false, look: false }) },
+    death: { label: 'Death', len: 2.5, at: () => ({ speed: 0, state: 'idle', grazing: false, look: false }), fall: 0.5 },
+};
 
 export function createDeer({ home, stag = false, rng, map }) {
     const d = buildDeer(stag);
@@ -186,23 +217,7 @@ export function createDeer({ home, stag = false, rng, map }) {
         if (s.state !== 'dead') {
             d.root.position.copy(pos);
             d.root.rotation.y = s.heading;
-            const gallop = Math.min(1, Math.max(0, (s.speed - 2) / 4));
-            s.phase += dt * (s.speed * (gallop > 0.5 ? 1.6 : 4.2));
-            const amp = Math.min(1, s.speed / 1.2);
-            for (const L of d.legs) {
-                const off = gallop > 0.5 ? (L.front ? 0 : Math.PI * 0.7) + (L.upper.position.x > 0 ? 0.25 : 0)
-                    : (L.front === (L.upper.position.x > 0) ? 0 : Math.PI);
-                const sw = Math.sin(s.phase + off);
-                L.upper.rotation.x = (sw * (0.45 + gallop * 0.4) + (L.front ? -0.22 : 0.22) * gallop) * amp;   // (in the gallop the forelegs reach out ahead, the hind ones drive from behind — they no longer cross under the belly)
-                L.lower.rotation.x = Math.max(0, -Math.cos(s.phase + off)) * (L.front ? 0.9 : 0.65) * amp;   // (2026-12-06, the user: the walk/run "really fucked up" — the knee bent while the leg bore the weight and pushed back, the hind hoof kicked forward: now each foot lifts as its leg swings forward, folding back, as the wolf's)
-            }
-            d.body.rotation.x = gallop * Math.sin(s.phase) * 0.12;
-            d.body.position.y = 0.95 + gallop * Math.abs(Math.sin(s.phase)) * 0.15;
-            s.graze += ((grazing ? 1 : 0) - s.graze) * (1 - Math.exp(-dt * 2));
-            d.neck.rotation.x = 0.35 + s.graze * 1.75 - (lookAtPlayer ? 0.15 : 0) + gallop * 0.3;
-            d.head.rotation.x = -0.2 - s.graze * 0.5 + (lookAtPlayer ? -0.1 : 0);
-            d.head.rotation.y = grazing ? Math.sin(performance.now() / 700) * 0.2 : 0;
-            d.tail.rotation.x = -2.4 + (s.state === 'flee' ? -0.6 : 0);
+            animateDeer(d, s, dt, grazing, lookAtPlayer);
         }
 
         s.flash = Math.max(0, s.flash - dt);
