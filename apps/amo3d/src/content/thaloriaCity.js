@@ -253,6 +253,7 @@ export function createThaloriaCity({ quality }) {
 
     // ---------- landmarks ----------
     const L = Object.fromEntries(PLAN.landmarks.map(l => [l.id, l]));
+    const MARKET_CORE = 1.6;   /* half the market hall's stair core */
     const LB = l => ({ x: l.x, z: l.z, w: l.w, d: l.d, a: l.a, h: cityGround(l.x, l.z) });
     // the college: the library hall (long, tall windows, buttresses) on the front; three ranges round a cloister behind
     { const B = LB(L.college); footprint(B, 22); plinth(B);
@@ -273,9 +274,21 @@ export function createThaloriaCity({ quality }) {
       for (let k = 0; k < 5; k++) box(parts.window, B, -B.w / 2 - 0.06, 4, 6 + k * 6, 0.1, 5, 1.6);
       box(parts.ashlar, B, 0, 0, 3, 8, 26, 8); cone(parts.slate, B, 0, 26, 3, 6, 14, 4); box(parts.door, B, 0, 0, -0.06, 2.4, 4, 0.14); }
     // the market hall: open arcades below, the hall above
-    { const B = LB(L.market_hall); footprint(B, 13.4);
-      for (let k = -3; k <= 3; k++) for (const lz of [0.5, B.d - 0.5]) box(parts.stone, B, k * (B.w / 7), 0, lz, 0.9, 3.4, 0.9);
-      box(parts.plaster, B, 0, 3.4, B.d / 2, B.w, 4, B.d); gableRoof(parts.tile, B, 0, 7.4, B.d / 2, B.w, B.d, 6, true); box(parts.door, B, 0, 0, B.d / 2, 1.4, 2.4, 1.4); }
+    // (2026-12-13, the user: "a big building on pillars that we can't go under") the arcade is open: you walk in among
+    // the pillars (front, back and both ends), under beams; the stair to the hall is a stone core in the middle with the
+    // door on its front (the door's prompt is there too — MARKET_CORE below). Walls only from the hall's floor up.
+    { const B = LB(L.market_hall), ARC = 3.4, fx = Math.cos(B.a), fz = Math.sin(B.a), rx = -fz, rz = fx;
+      const at = (lx, lz) => [B.x + rx * lx - fx * (lz - B.d / 2), B.z + rz * lx - fz * (lz - B.d / 2)];
+      const pillar = (lx, lz) => { box(parts.stone, B, lx, 0, lz, 0.9, ARC, 0.9); const [x, z] = at(lx, lz); colliders.push({ x, z, r: 0.6, kind: 'wall', y0: B.h - 1, y1: B.h + ARC }); };
+      const q = corners(B.x, B.z, B.w, B.d, B.a); padList.push({ q, h: B.h, x: B.x, z: B.z, r: Math.hypot(B.w, B.d) / 2 });
+      B.coll = colliders.length; boxColl(B.x, B.z, B.w, B.d, B.a, B.h + ARC - 0.2, B.h + 40); roofAt(B, 13.4);
+      for (let k = -3; k <= 3; k++) for (const lz of [0.5, B.d - 0.5]) pillar(k * (B.w / 7), lz);
+      for (const lx of [-B.w / 2 + 0.5, B.w / 2 - 0.5]) pillar(lx, B.d / 2);
+      for (let k = -3; k <= 3; k++) box(parts.timber, B, k * (B.w / 7), ARC - 0.3, B.d / 2, 0.3, 0.3, B.d - 1);   // beams across, pillar to pillar
+      box(parts.stone, B, 0, 0, B.d / 2, MARKET_CORE * 2, ARC, MARKET_CORE * 2);
+      boxColl(B.x, B.z, MARKET_CORE * 2, MARKET_CORE * 2, B.a, B.h - 0.5, B.h + ARC);
+      box(parts.door, B, 0, 0, B.d / 2 - MARKET_CORE - 0.06, 1.4, 2.4, 0.14);
+      box(parts.plaster, B, 0, ARC, B.d / 2, B.w, 4, B.d); gableRoof(parts.tile, B, 0, ARC + 4, B.d / 2, B.w, B.d, 6, true); }
     // the guild hall, the manor, the barracks, the inn: big houses of their kind
     for (const [id, mat, fl, roof] of [['guild_hall', parts.ashlar, 3, parts.slate], ['manor', parts.ashlar, 3, parts.slate], ['barracks', parts.stone, 2, parts.slate], ['inn', parts.plaster, 3, parts.tile]]) {
         const B = LB(L[id]); footprint(B, fl * 3 + 0.2 + L[id].d * 0.55); plinth(B);
@@ -436,7 +449,7 @@ export function createThaloriaCity({ quality }) {
     };
     const NAMES = { thaloria_inn: 'Enter the Inn', thaloria_temple: 'The temple', thaloria_bell_tower: 'Enter the Bell Tower', thaloria_guild_hall: "The Archivist's Guild", thaloria_barracks: 'The barracks', thaloria_market_hall: 'The market hall', thaloria_manor: 'The manor', thaloria_smithy: 'The smithy', thaloria_alchemist: "The alchemist's", thaloria_house_noble_a: 'A fine house', thaloria_house_market_a: 'A house', thaloria_house_low_a: 'A house', thaloria_house_low_c: 'A house', thaloria_house_low_e: 'A house', thaloria_house_teal: 'A house', thaloria_house_noble_c: 'A fine house' };
     for (const P of PLAN.plots) if (P.interior) { const fx = Math.cos(P.a), fz = Math.sin(P.a); doorOf(P.x + fx * P.d / 2, P.z + fz * P.d / 2, P.a + Math.PI, P.h, P.interior, NAMES[P.interior] ?? 'A house'); }
-    for (const l of PLAN.landmarks) if (l.interior) { const fx = Math.cos(l.a + Math.PI), fz = Math.sin(l.a + Math.PI); doorOf(l.x - fx * l.d / 2, l.z - fz * l.d / 2, l.a + Math.PI, cityGround(l.x, l.z), l.interior, NAMES[l.interior] ?? l.id); }
+    for (const l of PLAN.landmarks) if (l.interior) { const fx = Math.cos(l.a + Math.PI), fz = Math.sin(l.a + Math.PI), out = l.id === 'market_hall' ? MARKET_CORE + 0.06 : l.d / 2; doorOf(l.x - fx * out, l.z - fz * out, l.a + Math.PI, cityGround(l.x, l.z), l.interior, NAMES[l.interior] ?? l.id); }
     const sp = g => { const gt = PLAN.gates[g], ix = -Math.cos(gt.a) * 8, iz = -Math.sin(gt.a) * 8; return { x: gt.x + ix, z: gt.z + iz, facing: Math.atan2(ix, iz) }; };
     Object.assign(spawns, { start: { x: PLAN.squares[0].x + 6, z: PLAN.squares[0].z + 18, facing: Math.PI }, east_gate: sp('east'), south_gate: sp('south'), west_gate: sp('west'), north_gate: sp('north'), market: { x: PLAN.squares[0].x, z: PLAN.squares[0].z + 16, facing: Math.PI } });
     spawns.from_glade = spawns.west_gate; spawns.from_east_road = spawns.east_gate; spawns.from_lower = spawns.south_gate; spawns.from_citadel = spawns.north_gate;
