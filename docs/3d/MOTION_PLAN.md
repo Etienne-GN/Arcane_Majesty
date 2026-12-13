@@ -39,8 +39,20 @@ Left:
 3. [x] The hero's other animations reviewed on sheets and fixed (the dodge a low duck-and-dash — a somersault fails in the long coat; the cast drawn in and pushed out with both hands; Cleave, Sweep and Sidelong play the library's flat cuts; Raise and Channel hold the staff the right way up): style moves, finishers, cast, block, roll, jump, swim,
    death, idle, walk (A1–A3 finished there).
 4. [x] A4 Work: the pickaxe lands low on the ore, the axe chops, the sickle reaps low (its own move), the rod is cast (back over the shoulder, flicked out, the tip up); the anvil and the cauldron wait — a station's menu pauses the game, nothing would show (later, if crafting moves out of the menu). The Sculptor's Work group shows them all.
-5. [ ] A7 NPCs: the townsfolk get the new idle and walk.
-6. [ ] Close: the plan ticked, build, headless check, release notes (no tag until asked).
+5. [x] A7 NPCs: the townsfolk get the new idle and walk (they share the hero's rig: idle and fidgets, walk, limp; work gestures at their posts wait for 0.71, A living world).
+6. [x] Close (2026-12-13): the plan ticked, build, headless check, release notes (no tag until asked).
+
+Release notes (0.64 "Animations"):
+- Nine attacks per weapon (four straight, four diagonals, a poke), either hand, each with a step forward; combos;
+  punches and backhands for bare hands; no grip slide on maces and axes.
+- Bow: shot and reload; crossbow: shot, crank, a new bolt; throwing — small rocks to distract creatures (gathered
+  from loose stones, stackable).
+- Real gaits: the horse's walk, trot, canter and gallop; the wolf's walk, trot, lope and gallop; the deer's walk,
+  trot and bound.
+- The dodge a low duck-and-dash; the cast drawn in and pushed out; the flat style blows cut flat; staffs held the
+  right way up; the pickaxe, sickle and fishing cast reworked.
+- The Sculptor: every creature animates as in the game (big ones framed whole); a Compare button; Work moves.
+- Sprint is a skill (the class slot): running costs no Vigor, Sprint is faster and drains it; milk gives no Vigor.
 
 ## 0.66 — Clothes, hair and garments (was 0.65)
 - [ ] C1 Every Forge hair style on v2 (map the classic list to the v2 set; new v2 styles where none fits).
