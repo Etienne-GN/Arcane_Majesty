@@ -377,8 +377,21 @@ const setHands = () => { for (const m of models) if (!m.creature && m.setWeapons
 barSel('What the right hand holds', [['', '— Weapon —'], ...WEAPON_LIST.map(w => [w, w[0].toUpperCase() + w.slice(1)])], '', v => { weap = v; setHands(); });
 barSel('What the left hand holds', OFFHAND_LIST.map(w => [w, w ? `Left: ${w}` : 'Left: —']), '', v => { offW = v; if (!weap) weap = 'fists'; setHands(); });
 barSel('Speed', [['1', '×1'], ['0.5', '×½'], ['0.25', '×¼'], ['0.1', '×⅒']], '1', v => { animRate = +v; });
-const refresh = () => bar.querySelectorAll('button').forEach(b => b.classList.toggle('on', (!anim && b.dataset.id === mode) || (b.dataset.id === 'spin' && spin)));
-refresh();
+// (2026-12-13, the user: "make compare toggleable in the sculptor too") the stage's second subject on or off — off, the
+// first stands alone, framed to it; remembered (localStorage), and the editor's own Compare (off / beside / over) apart
+let cmpOn = !LINEUP && localStorage.getItem('sculptor.compare') !== '0';
+const cmpLbl = () => document.getElementById('labels')?.children[1];
+function setStageCompare(on) {
+    cmpOn = on; localStorage.setItem('sculptor.compare', on ? '1' : '0');
+    let editing = false; try { editing = !!editor?.on; } catch { /* (the editor not made yet) */ }
+    if (!LINEUP && !editing && models[1]) models[1].root.visible = on;
+    const L = cmpLbl(); if (L) L.style.visibility = on ? '' : 'hidden';
+    cmpBtn.classList.toggle('on', on); stageSig = '';
+}
+const cmpBtn = document.createElement('button'); cmpBtn.textContent = 'Compare'; cmpBtn.dataset.id = 'compare'; cmpBtn.title = 'Show the second subject beside the first (on / off)';
+if (!LINEUP) { cmpBtn.onclick = () => setStageCompare(!cmpOn); bar.append(cmpBtn); }
+const refresh = () => bar.querySelectorAll('button').forEach(b => b.classList.toggle('on', (!anim && b.dataset.id === mode) || (b.dataset.id === 'spin' && spin) || (b.dataset.id === 'compare' && cmpOn)));
+refresh(); if (!LINEUP) setTimeout(() => setStageCompare(cmpOn), 0);
 let drag = null;
 renderer.domElement.addEventListener('pointerdown', e => { drag = e.clientX; spin = false; refresh(); });
 addEventListener('pointerup', () => { drag = null; });
@@ -562,7 +575,7 @@ const editor = EDITABLE.length && !LINEUP ? createPointEditor({ bodyTypes: BODY_
         go: ({ alt, ...ch }) => go({ ...ch, [`alt${i}`]: alt ?? null }) }; },
     viewRect: () => ({ left: 0, top: 0, width: split() ? Math.floor(innerWidth / 2) : innerWidth, height: innerHeight }),
     onEnter: () => { models.forEach(m => { m.root.visible = false; }); floor.visible = false; for (const id of ['bar', 'labels', 'blender', 'top', 'lnkGame', 'lnkForge']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; } },
-    onExit: () => { models.forEach(m => { m.root.visible = true; }); floor.visible = true; for (const id of ['bar', 'labels', 'blender', 'top', 'lnkGame', 'lnkForge']) { const e = document.getElementById(id); if (e) e.style.display = ''; } resize(); } }) : null;
+    onExit: () => { models.forEach((m, j) => { m.root.visible = j !== 1 || cmpOn; }); stageSig = ''; floor.visible = true; for (const id of ['bar', 'labels', 'blender', 'top', 'lnkGame', 'lnkForge']) { const e = document.getElementById(id); if (e) e.style.display = ''; } resize(); } }) : null;
 if (editor) {
     for (const b of EDITABLE) topBtn(`✎ Edit ${b.name}`, () => editor.enter(b.id), true);
     topBtn(HAIRLESS ? 'Hair: off' : 'Hair: on', () => go({ hair: HAIRLESS ? null : '0', edit: editor.on ? editor.state().who : null, layer: editor.on ? editor.state().layer : null }));
@@ -708,7 +721,7 @@ renderer.setAnimationLoop(now => {
         for (const m of models) {
             m.root.rotation.y = yaw;
             if (m.creature) {
-                if (cid && m.anims?.[cid]) { showTwin(m, true); if (m.twin) { m.twin.position.set(m.root.position.x, m.twin.userData.lift, m.root.position.z); m.twin.rotation.y = m.root.rotation.y; } m.animate(cid, k, animN, ddt); }
+                if (cid && m.anims?.[cid]) { showTwin(m, m.root.visible); if (m.twin) { m.twin.position.set(m.root.position.x, m.twin.userData.lift, m.root.position.z); m.twin.rotation.y = m.root.rotation.y; } m.animate(cid, k, animN, ddt); }
                 continue;
             }
             if (!A) continue;
