@@ -47,13 +47,15 @@ export function createComboBook({ stats, hud, hands, comboPlay, save, trainerNea
         return { skills, spells, elements, offHand: off() && off() !== 'shield' ? off() : null };
     }
     const names = () => Object.fromEntries([...Object.entries(STYLE_SKILLS).map(([id, k]) => [id, k.name]), ...Object.entries(SPELLS).map(([id, s]) => [id, s.name])]);
-    const costCtx = () => ({ weapon: weapon(), off: off(), two: false, spellMana: id => { const m = SPELLS[id]?.manaCost; return Array.isArray(m) ? m[Math.max(0, (stats.spells?.[id] ?? 1) - 1)] ?? m[0] : m ?? 0; } });
+    const costCtx = () => ({ weapon: weapon(), off: off(), pair: CB.pairOf(weapon(), off()), two: false, spellMana: id => { const m = SPELLS[id]?.manaCost; return Array.isArray(m) ? m[Math.max(0, (stats.spells?.[id] ?? 1) - 1)] ?? m[0] : m ?? 0; } });
 
     function pages(L, R, el, rerender) {
         const w = weapon(), lvl = CB.trainingOf(stats, w), mine = (stats.combos ?? []).filter(c => c.weapon === w);
         // ---- the left page: what is saved ----
         L.append(el('h2', null, 'Combos'));
         L.append(el('div', 'sub', `For the ${w} in your hand — ${mine.length} of ${CB.slotsAt(lvl)} saved, ${CB.stepsAt(lvl)} steps each (a trainer teaches more). One step per press, put on a hand like a spell.`));
+        const pair = CB.PAIRS[CB.pairOf(w, off())];   /* (step 7) both weapons in hand */
+        if (pair) L.append(el('div', 'sub', `✦ ${pair.name} — ${pair.blurb}`));
         const who = TRAINERS.filter(t => (t.trains[w] ?? 0) > lvl).map(t => `the ${t.name} in ${t.town}`);
         L.append(el('div', 'sub', lvl >= CB.MAX_LEVEL ? 'You have learned all the training there is.' : who.length ? `Training: ${who.join(', ')} (gold and time; cheaper once you have done them a service).` : 'No trainer you know teaches more of this weapon.'));
         for (const c of mine) {

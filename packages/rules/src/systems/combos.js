@@ -118,9 +118,39 @@ export function stepCost(step, { weapon = 'fists', off = null, two = false, spel
 }
 // The whole combo's: summed; manaPerS of the effects on at the end (each runs from its step to the end)
 export function comboCost(combo, ctx) {
-    const t = { vigor: 0, mana: 0, manaPerS: 0 };
-    for (const s of combo.steps) { const c = stepCost(s, ctx); t.vigor += c.vigor; t.mana += c.mana; t.manaPerS += c.manaPerS; }
+    const t = { vigor: 0, mana: 0, manaPerS: 0 }, pair = ctx?.pair ? PAIRS[ctx.pair] : null;
+    let prev = null;
+    for (const s of combo.steps) {
+        const c = stepCost(s, ctx), pb = pairBonus(pair, prev, s);
+        t.vigor += c.vigor * pb.vigor; t.mana += c.mana * pb.mana; t.manaPerS += c.manaPerS * pb.mana;
+        prev = s;
+    }
     return t;
+}
+
+// Weapon pairs (step 7; the user: "dual daggers, dual swords, sword + wand — the Grey"): a combo played with both
+// weapons in hand gets the pair's bonus.
+//   alternate: a blow from the other hand than the last blow — more damage, less Vigor;
+//   mana: casts and effects cost less; afterCast: the blow after a cast hits harder.
+export const PAIRS = {
+    twin_fangs:  { name: 'Twin Fangs',  hands: ['dagger', 'dagger'], blurb: 'A blow from the other hand than the last: +20% damage, a quarter less Vigor.', alternate: { dmg: 0.2, vigor: 0.75 } },
+    twin_blades: { name: 'Twin Blades', hands: ['sword', 'sword'],   blurb: 'A blow from the other hand than the last: +15% damage, less Vigor.',          alternate: { dmg: 0.15, vigor: 0.85 } },
+    grey:        { name: 'Grey',        hands: ['sword', 'wand'],    blurb: 'Steel and spell: casts and effects cost a quarter less mana; the blow after a cast +25%.', mana: 0.75, afterCast: 0.25 },
+};
+export function pairOf(main, off) {
+    if (!main || !off) return null;
+    for (const [id, p] of Object.entries(PAIRS)) if ((p.hands[0] === main && p.hands[1] === off) || (p.hands[1] === main && p.hands[0] === off)) return id;
+    return null;
+}
+// A step's bonus from the pair: { dmg (added), vigor (×), mana (×) }. prev: the step before (null: the first).
+export function pairBonus(pair, prev, step) {
+    const out = { dmg: 0, vigor: 1, mana: 1 };
+    if (!pair) return out;
+    if (step.kind === 'attack') {
+        if (pair.alternate && prev?.kind === 'attack' && (prev.hand ?? 'R') !== (step.hand ?? 'R')) { out.dmg += pair.alternate.dmg; out.vigor = pair.alternate.vigor; }
+        if (pair.afterCast && prev?.kind === 'cast') out.dmg += pair.afterCast;
+    } else if ((step.kind === 'cast' || step.kind === 'effect') && pair.mana) out.mana = pair.mana;
+    return out;
 }
 
 // What the player may use: { skills: Set, spells: Set, elements: Set, offHand: weapon type or null }

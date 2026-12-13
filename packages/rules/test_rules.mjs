@@ -49,6 +49,10 @@ check(typeof rules.movementRules.hopLanding === 'function', 'movementRules.hopLa
     check(C.hiddenOf(cb) === 'bell_ringer' && C.discover(t, cb) === 'bell_ringer' && C.discover(t, cb) === null, 'combos: a secret found once (effects between blows ignored)');
     let ready = false; for (let i = 0; i < C.PRACTICE_NEEDED; i++) ready = C.practise(t, cb);
     check(ready && !C.hiddenEffect(t, cb) && C.readyToReveal(t, 'mace')[0] === 'bell_ringer' && C.reveal(t, 'bell_ringer').status === 'knocked_out' && C.hiddenEffect(t, cb)?.ms === 4500, 'combos: practised, then revealed'); }
+  { const atk = h => ({ kind: 'attack', dir: 'right', hand: h }), cb = { steps: [atk('R'), atk('L'), atk('L')] };
+    check(C.pairOf('wand', 'sword') === 'grey' && C.pairOf('dagger', 'dagger') === 'twin_fangs' && C.pairOf('sword', 'axe') === null, 'combos: pairs either way round');
+    const plain = C.comboCost(cb, { weapon: 'dagger', off: 'dagger' }).vigor, twin = C.comboCost(cb, { weapon: 'dagger', off: 'dagger', pair: 'twin_fangs' }).vigor;
+    check(Math.abs(twin - plain * (2 + 0.75) / 3) < 1e-9 && C.pairBonus(C.PAIRS.grey, { kind: 'cast' }, atk('R')).dmg === 0.25, 'combos: a pair\'s alternation and the Grey\'s blow after a cast'); }
   check(C.stepsAt(4) === 7 && C.slotsAt(0) === 1 && C.slotsAt(4) === 3 && C.slotsAt(10) === 7, 'combos: steps and slots by training');
   const r1 = C.saveCombo(st, combo, { can }); check(r1.combo && st.combos.length === 1, 'combos: saved');
   check(C.saveCombo(st, { ...combo, name: 'Again' }, { can }).error, 'combos: one slot untrained');

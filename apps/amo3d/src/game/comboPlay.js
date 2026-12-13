@@ -28,24 +28,24 @@ export function createComboPlay({ stats, player, skills, hud, hands }) {
     function play(side, idOrCombo) {
         const c = typeof idOrCombo === 'string' ? CB.comboById(stats, idOrCombo) : idOrCombo; if (!c) return false;
         const id = c.id ?? '__try';
-        if (!run || run.id !== id || run.done) { if (run?.done) finish(run); run = { ...CB.startRun({ ...c, id }), side }; }
+        if (!run || run.id !== id || run.done) { if (run?.done) finish(run); run = { ...CB.startRun({ ...c, id }), side, pair: CB.PAIRS[CB.pairOf(hands.handType('R'), hands.handType('L'))] ?? null, prev: null }; }   /* (step 7) both weapons in hand: the pair's bonus */
         idle = 0;
         const s = CB.nextStep(run); if (!s) return false;
-        const other = side === 'R' ? 'L' : 'R';
+        const other = side === 'R' ? 'L' : 'R', pb = CB.pairBonus(run.pair, run.prev, s); run.prev = s;
         if (s.kind === 'attack') {
             const hand = s.hand === 'L' ? other : side, type = hands.handType(hand) ?? 'fists';
             let aid = attackDir(type, s.dir); if (!ATTACKS[aid]) aid = attackFor(type, 1);
             const two = WEAPON_TYPES[type]?.hands === 2;
-            const weak = !MR.spendBlow(stats, MR.blowCost(type, s.charged ? 1 : 0, two) + (s.lunge ? 2 : 0));
+            const weak = !MR.spendBlow(stats, (MR.blowCost(type, s.charged ? 1 : 0, two) + (s.lunge ? 2 : 0)) * pb.vigor);
             const r = run, last = c.steps.findLastIndex(x => x.kind === 'attack') === r.i - 1, hid = last ? CB.hiddenEffect(stats, c) : null;   /* a revealed secret: its effect on the last blow */
-            player.comboBlow({ aid, hand, dur: s.charged ? POWER_S : STEP_S, lunge: !!s.lunge, charge: s.charged ? 1 : 0, weak, effects: [...run.effects], type,
+            player.comboBlow({ aid, hand, dur: s.charged ? POWER_S : STEP_S, lunge: !!s.lunge, charge: s.charged ? 1 : 0, weak, effects: [...run.effects], type, mult: 1 + pb.dmg,
                 status: hid ? { id: hid.status, ms: hid.ms } : null, onHit: () => { r.landed = true; } });
         } else if (s.kind === 'skill') skills.useId(s.id, hands.handType(side), side);
         else if (s.kind === 'effect') {
             const e = CB.EFFECTS[s.id];
             if (!e || (stats.mana ?? 0) < e.manaPerS) { run.effects.delete(s.id); hud.message('Not enough mana'); }
             else { hud.floater(player.state.pos.clone().setY(player.state.pos.y + 2.2), e.label, `#${e.colour.toString(16).padStart(6, '0')}`); player.playMove('flourish', 0.4, side); }
-        } else if (s.kind === 'cast') player.castNow(s.id, side);
+        } else if (s.kind === 'cast') { const m0 = stats.mana; player.castNow(s.id, side); if (pb.mana < 1 && stats.mana < m0) stats.mana += (m0 - stats.mana) * (1 - pb.mana); }   /* the Grey: a quarter back */
         hud.message(`${c.name} — ${run.i} / ${c.steps.length}${run.effects.size ? ' · ' + [...run.effects].map(e => CB.EFFECTS[e]?.label).join(', ') : ''}`);
         if (run.done) endT = END_S + (s.kind === 'attack' ? (s.charged ? POWER_S : STEP_S) : 0.4);
         return true;
@@ -65,7 +65,7 @@ export function createComboPlay({ stats, player, skills, hud, hands }) {
             if (queued && !player.busy) { const q = queued; queued = null; play(q.side, q.id); }
             if (!run) return;
             if (run.effects.size) {   // the effects drain mana while they are on
-                let per = 0; for (const e of run.effects) per += CB.EFFECTS[e]?.manaPerS ?? 0;
+                let per = 0; for (const e of run.effects) per += (CB.EFFECTS[e]?.manaPerS ?? 0) * (run.pair?.mana ?? 1);
                 stats.mana = Math.max(0, (stats.mana ?? 0) - per * dt);
                 if (stats.mana <= 0) { run.effects.clear(); hud.message('Out of mana — the effect fades'); }
             }

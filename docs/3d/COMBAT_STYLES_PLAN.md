@@ -78,5 +78,8 @@
    effect — confused, paralysed or knocked out (3–4.5 s, statuses.js: each stops the foe, by its length and tint) — on the
    combo's last blow from then on. (Confusion stops the foe like the others: a wandering, mistaken foe would need each
    creature's AI — later, if wanted.)
-7. Weapon pairs: both hands in one combo; pair bonuses (dual daggers, dual swords, sword + wand "Grey").
+7. [x] Weapon pairs (combos.js PAIRS; a combo's blows already take either hand — "Other hand"): with both weapons in
+   hand — Twin Fangs (two daggers: a blow from the other hand than the last +20%, a quarter less Vigor), Twin Blades (two
+   swords: +15%, less Vigor), the Grey (sword + wand: casts and effects a quarter less mana, the blow after a cast +25%).
+   The Combos page names the pair held; the cost shown counts it.
 8. Self-test (headless), balance, ready for the user's play.
