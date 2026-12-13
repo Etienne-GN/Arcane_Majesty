@@ -107,6 +107,27 @@ export const WEAPON_FAMILY = { sword: 'blade', wand: 'blade', dagger: 'dagger', 
     spear: 'pole', halberd: 'pole', bo: 'pole', staff: 'pole', fists: 'fist' };
 const CHAIN = { sword: ['diag_dl', 'diag_ur'], dagger: ['poke', 'right'], greatsword: ['diag_dl', 'left'], claymore: ['diag_dl', 'left'], axe: ['diag_dl', 'diag_dr'], mace: ['diag_dl', 'right'],
     torch: ['right', 'left'], spear: ['poke', 'poke'], halberd: ['diag_dl', 'poke'], bo: ['diag_dl', 'left'], staff: ['diag_dl', 'poke'], wand: ['poke', 'right'], fists: ['poke', 'right'] };
+// combos (the user 2026-12-12: "create combo after this like down up power down"): a list of steps, each a direction
+// played with the weapon held; a power step holds its wind-up, then lands harder (skills chain them the same way)
+export const COMBOS = {
+    down_up_power: { label: 'Down, up, power down', steps: [{ dir: 'down' }, { dir: 'up' }, { dir: 'down', power: true }] },
+    cross: { label: 'Cross (↙ then ↘)', steps: [{ dir: 'diag_dl' }, { dir: 'diag_dr' }] },
+    whirl: { label: 'Right, left, poke', steps: [{ dir: 'right' }, { dir: 'left' }, { dir: 'poke', power: true }] },
+    rising: { label: 'Rising X (↗ ↖ then down)', steps: [{ dir: 'diag_ur' }, { dir: 'diag_ul' }, { dir: 'down', power: true }] },
+};
+export const STEP_S = 0.55, POWER_S = 0.95;   /* a step's length (s), a power step's */
+/* a power step's time: lingers in the wind-up (to 0.3 at half its length), then strikes fast */
+export const powerK = t => (t < 0.5 ? t * 0.6 : 0.3 + (t - 0.5) * 1.4);
+// a combo at time t (s) for a weapon: { id, k, step } or null once done
+export function comboAt(combo, type, t) {
+    for (const [i, st] of combo.steps.entries()) {
+        const len = st.power ? POWER_S : STEP_S;
+        if (t < len) { const k = t / len; return { id: attackDir(type, st.dir), k: st.power ? powerK(k) : k, step: i }; }
+        t -= len;
+    }
+    return null;
+}
+export const comboLen = combo => combo.steps.reduce((a, st) => a + (st.power ? POWER_S : STEP_S), 0);
 // a weapon's attack in a direction (a wand pokes with its flick, a dagger with its stab)
 export const attackDir = (type, dir) => { const fam = WEAPON_FAMILY[type] ?? 'fist'; const id = type === 'wand' && dir === 'poke' ? 'wand_poke' : `${fam}_${dir}`; return ATTACKS[id] ? id : null; };
 export const WEAPON_ATTACKS = Object.fromEntries(Object.keys(WEAPON_FAMILY).map(w => [w, DIRECTIONS.map(d => attackDir(w, d)).filter(Boolean)]));

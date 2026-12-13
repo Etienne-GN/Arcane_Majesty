@@ -3,7 +3,7 @@
 // HERO: for a body on character.js — each entry { label, group, len (s, the loop), state(k, n) → update()'s state } with k
 // 0…1 through the loop and n the loop's count (a combo alternates). weapon: what the hands hold while it plays.
 import { weapons as weaponRules } from '@rules';
-import { ATTACKS, attackDir, DIRECTIONS, DIR_LABEL } from '../content/models/strikes.js';
+import { ATTACKS, attackDir, DIRECTIONS, DIR_LABEL, COMBOS, comboAt, comboLen } from '../content/models/strikes.js';
 
 const { WEAPON_TYPES } = weaponRules;
 const STRIKE_S = 0.32;   /* (player.js STRIKE_TIME) */
@@ -44,6 +44,7 @@ export const HERO = {
     ...Object.fromEntries(DIRECTIONS.map(d => [`dir_${d}`, { label: DIR_LABEL[d], group: 'Attacks — the weapon held, right hand', len: 1, dir: d }])),
     ...Object.fromEntries(DIRECTIONS.map(d => [`dirL_${d}`, { label: DIR_LABEL[d], group: 'Attacks — the left hand', len: 1, dir: d, hand: 'L' }])),
     ...Object.fromEntries(Object.entries(ATTACKS).map(([id, a]) => [`atk_${id}`, { label: a.label, group: 'Every attack', len: 1, atk: id }])),
+    ...Object.fromEntries(Object.entries(COMBOS).map(([id, c]) => [`cmb_${id}`, { label: c.label, group: 'Combos', len: comboLen(c) + 0.5, combo2: c }])),
     block: { label: 'Shield up', group: 'Fight', len: 1.2, state: k => ({ blockK: Math.min(1, Math.sin(k * Math.PI) * 2) }) },
     cast: { label: 'Cast', group: 'Magic', len: 1.2, state: k => ({ castK: after(k, 0.5) }) },
     incant: { label: 'Incantation', group: 'Magic', len: 3, state: k => ({ castK: after(k, 0.8), incant: true }) },
@@ -51,6 +52,7 @@ export const HERO = {
 };
 // an attack by direction (for the weapon held) or by name: played as a skill plays it (a move 'atk:<id>')
 export function attackState(def, k, type, offType) {
+    if (def.combo2) { const c = comboAt(def.combo2, type, k * def.len); return c?.id ? { move: { id: `atk:${c.id}`, k: Math.min(1, c.k), hand: 'R' } } : {}; }
     const id = def.atk ?? attackDir(def.hand === 'L' ? offType || type : type, def.dir);
     return id ? { move: { id: `atk:${id}`, k: after(k, 0.45) ?? 1, hand: def.hand ?? 'R' } } : {};
 }

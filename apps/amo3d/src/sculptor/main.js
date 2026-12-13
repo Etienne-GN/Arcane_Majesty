@@ -662,7 +662,7 @@ renderer.setAnimationLoop(now => {
             m.root.rotation.y = yaw;
             if (m.creature) { if (cid && m.anims?.[cid]) m.animate(cid, k, animN, ddt); continue; }
             if (!A) continue;
-            const stt = A.strike ? heroStrike(A, k, animN, m.mainType ?? weap) : A.dir || A.atk ? heroAttack(A, k, m.mainType ?? weap, offW) : A.state(k, animN);
+            const stt = A.strike ? heroStrike(A, k, animN, m.mainType ?? weap) : A.dir || A.atk || A.combo2 ? heroAttack(A, k, m.mainType ?? weap, offW) : A.state(k, animN);
             m.root.rotation.order = 'YXZ'; m.root.rotation.x = A.death ? -Math.min(1, k * A.len / 0.6) * Math.PI / 2 * 0.95 : 0;
             m.update(ddt, { speed: 0, sprinting: false, hopK: null, ...stt });
         }
