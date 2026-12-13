@@ -808,6 +808,15 @@ export function createEldoriaWorld({ quality } = {}) {
     }
     world = createStreamWorld({ bake: 'land/eldoria/', steep: 1.1, steepOff: (x, z) => (nearTrail(x, z, 8)?.d ?? 99) < TRAIL_HALF + 0.6,   // (~48°: the horns of the Divide can't be climbed — you slide; the Summit's road always walks; 2026-12-06)
         walls: divideWalls(), levelAt: levelAtEldoria,
+        /* (2026-12-13, the user: "roads defined") the roads as strips on the near ground (engine/roadStrips.js): cobbles
+           near the towns, packed earth beyond — the earth darker or lighter than the land it crosses, so it always reads */
+        roads: { curves: ROAD_CURVES, styleAt: (x, z) => (cobbleAt(x, z) ? 'cobble' : 'dirt'),
+            colourAt: (x, z, ground, out) => {
+                if (cobbleAt(x, z)) return out.set('#8a8680');
+                const h = heightAt(x, z), g = world.groundColor(x, z, h, roadTmp, true) ? roadTmp : (() => { const b = biomeAt(x, z); return roadTmp.copy(b.gA).lerp(b.gB, 0.5); })(), lum = c => 0.3 * c.r + 0.59 * c.g + 0.11 * c.b;
+                out.set('#8a7454'); if (Math.abs(lum(out) - lum(g)) < 0.12) out.set(lum(g) > lum(out) ? '#4e4034' : '#b09670');
+                out.offsetHSL(0, 0, (fbm(x * 0.5, z * 0.5, 2) - 0.5) * 0.06);
+            } },
         id: 'eldoria', name: 'Eldoria — the open world', seed: 501, size: 11200, heightAt, quality, stamps,
         spawn: gladeStart ?? { x: GLADE.x + 30, z: GLADE.z + 20, facing: toCity },
         mood: { fog: '#c8d2d8', fogNear: 180, fogFar: 760, fogMix: 0.5 },

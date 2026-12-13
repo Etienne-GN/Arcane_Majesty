@@ -19,6 +19,7 @@ import { createOutdoorShell } from './outdoor.js';
 import { splitBigSteps } from './batch.js';
 import { treeKinds, treeLods } from '../content/models/flora.js';
 import { coreOf, registerCore, CORPSE_S } from '../content/actors/enemyCore.js';
+import { createRoadStrips, tileSampler } from './roadStrips.js';
 
 const TILE = 128, VIEW = 6, SLICE_MS = 6, WATER = -2, SWIM_DEPTH = 1.35, NOSLOPE = { k: 0, dx: 0, dz: 0 };
 const KIND_ORDER = ['pine', 'broad', 'birch', 'dead', 'palm', 'banana', 'cactus', 'bush'];   // (the tree kinds a biome may grow: content/models/flora.js)
@@ -146,7 +147,7 @@ export function stampHeights(worldH, stamps, B = 60, keepAt = null, forceAt = nu
 // Hooks for a real world (content/world/eldoria.js): spawn {x,z,facing}; clearAt(x,z) — no trees here (roads, a town's
 // plateau); groundColor(x,z,h,col) — paint a road or a place (return true when painted); places [{name,x,z}] — markers
 // standing where a place will be built (W2.1), named when you come near.
-export function createStreamWorld({ id = 'stream_test', name = 'Open world test', size = 4096, seed = 4242, heightAt = continentHeight(size), spawn = null, clearAt = null, groundColor = null, places = [], stamps = [], chart = null, mood = null, biomeAt = null, spawnWild = null, extraGather = [], haunts = [], walls = [], levelAt = null, bake = null, steep = Infinity, steepOff = null, quality = { foliage: 1, shadows: true, shadowMap: 2048, shadowRange: 48, fogFar: 1, particles: 1 } } = {}) {
+export function createStreamWorld({ id = 'stream_test', name = 'Open world test', size = 4096, seed = 4242, heightAt = continentHeight(size), spawn = null, clearAt = null, groundColor = null, places = [], stamps = [], chart = null, mood = null, biomeAt = null, spawnWild = null, extraGather = [], haunts = [], walls = [], levelAt = null, roads = null, bake = null, steep = Infinity, steepOff = null, quality = { foliage: 1, shadows: true, shadowMap: 2048, shadowRange: 48, fogFar: 1, particles: 1 } } = {}) {
     const scene = new THREE.Scene();
     // (2026-12-10) the per-frame matrix pass walks only what is shown: ~85% of the world's objects are hidden at any time
     // (sleeping places, far people, small props past their reach) and three updated them all. A hidden branch whose
@@ -177,6 +178,8 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     const queue = [];
     const K = treeKinds();
     const terrainMat = flat(0xffffff, { vertexColors: true });
+    /* (2026-12-13, the user: "roads defined") each road a strip of its own on the near tiles (engine/roadStrips.js) */
+    const roadStrips = roads ? createRoadStrips({ ...roads, TILE, half, skip: (x, z, h) => h < WATER + 0.8 || stamps.some(st => inShape(st, x, z, 1)) || !!roads.skip?.(x, z, h) }) : null;   /* (none on water, none in a place: it has its own streets) */
     const cGrassA = new THREE.Color('#4d7a35'), cGrassB = new THREE.Color('#7aa04a'), cRock = new THREE.Color('#77726b'), cSand = new THREE.Color('#9a8a62'), cSnow = new THREE.Color('#e8ecf0'), col = new THREE.Color();
     const water = new THREE.Mesh(new THREE.PlaneGeometry(VIEWQ * TILE * 2.4, VIEWQ * TILE * 2.4).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2c8a98, emissive: 0x0c3a44, emissiveIntensity: 0.6, transparent: true, opacity: 0.84, roughness: 0.12, metalness: 0.15 })   /* Eldoria's rivers: turquoise, as on the cover */);
     water.position.y = WATER; water.userData.dynamic = true; scene.add(water);
@@ -828,6 +831,9 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         while (bakeWaiting(t)) yield 'wait';   /* (its baked block on its way: the slice goes to other work) */
         const geo = yield* tileGeometryGen(t.tx, t.tz, LOD(lod));   // (the old ground stays until the new one is ready)
         if (t.mesh) { scene.remove(t.mesh); t.mesh.geometry.dispose(); }
+        t.sample = tileSampler(geo, t.tx * TILE - half, t.tz * TILE - half, LOD(lod), TILE / LOD(lod));   /* (the road strips lie on it) */
+        dropRoads(t);
+        if (roadStrips && lod <= 1) { yield 'r'; t.roads = roadStrips.build(t.tx, t.tz, groundSample); for (const m of t.roads) { scene.add(m); m.updateMatrixWorld(true); } }
         t.mesh = new THREE.Mesh(geo, terrainMat);
         t.mesh.receiveShadow = lod <= 1; t.mesh.userData.dynamic = true;
         scene.add(t.mesh); freeze(t.mesh);
@@ -839,7 +845,13 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         t.lod = lod; t.pending = false; stats.built++;
     }
     function dropFlora(t) { collFrame = -1; for (const im of t.trees) { scene.remove(im); im.dispose(); } t.trees = []; t.colliders = []; t.treePts = []; }
-    function drop(key, t) { if (active?.t === t) active = null; if (t.mesh) { scene.remove(t.mesh); t.mesh.geometry.dispose(); } dropFlora(t); tiles.delete(key); }
+    function drop(key, t) { if (active?.t === t) active = null; if (t.mesh) { scene.remove(t.mesh); t.mesh.geometry.dispose(); } dropRoads(t); dropFlora(t); tiles.delete(key); }
+    function dropRoads(t) { for (const m of t.roads ?? []) { scene.remove(m); m.geometry.dispose(); } t.roads = null; }
+    // (2026-12-13) the ground as drawn at a point: its tile's mesh when built, else the land itself
+    function groundSample(x, z, out) {
+        const t = tiles.get(`${Math.floor((x + half) / TILE)},${Math.floor((z + half) / TILE)}`), h = t?.sample?.(x, z, out);
+        return h ?? heightAt(x, z) - sinkAt(x, z);
+    }
 
     let cx = null, cz = null, lastP = null;
     function stream(px, pz) {
@@ -1003,7 +1015,8 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         mapInfo: null, weatherDef: { id, biome: 'temperate' },   // (a world's chart: set below from `chart`)
         // the trees standing now in an area (the minimap)
         treesIn(x0, z0, x1, z1) { const out = []; for (const t of tiles.values()) for (const p of t.treePts ?? []) if (p[0] > x0 && p[0] < x1 && p[1] > z0 && p[1] < z1) out.push(p); return out; },
-        stamps, streamStats: () => ({ stampsBuilt: stamps.filter(s => s.built).length, placesPending: lastP ? stamps.filter(s => !s.built && inRect(s, lastP.x, lastP.z, BUILD_R)).length : 1, tiles: tiles.size, queue: queue.length + (active ? 1 : 0), built: stats.built, lastMs: +stats.lastMs.toFixed(1), maxMs: +stats.maxMs.toFixed(1), fps, worstFrameMs: +worst.toFixed(1) }),
+        stamps, roadTiles: () => [...tiles.values()].map(t => [t.tx, t.tz, t.lod, t.roads?.length ?? -1]),   /* (checks) */
+        streamStats: () => ({ stampsBuilt: stamps.filter(s => s.built).length, placesPending: lastP ? stamps.filter(s => !s.built && inRect(s, lastP.x, lastP.z, BUILD_R)).length : 1, tiles: tiles.size, queue: queue.length + (active ? 1 : 0), built: stats.built, lastMs: +stats.lastMs.toFixed(1), maxMs: +stats.maxMs.toFixed(1), fps, worstFrameMs: +worst.toFixed(1) }),
         update(t, dt, ctx) {
             lights.update(dt, ctx.player.pos);
             frame++;
