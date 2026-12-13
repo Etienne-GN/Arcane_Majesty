@@ -367,7 +367,28 @@ const NARROW = () => innerWidth < 760;
 function layoutBars() { if (!NARROW()) return; const L = document.getElementById('labels'), b = document.getElementById('bar'); if (L) L.style.top = `${document.getElementById('top').offsetHeight + 18}px`; if (b) b.style.bottom = '48px'; }
 addEventListener('resize', layoutBars); setTimeout(layoutBars, 0);
 function resize() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); const d = (camera.aspect < 0.6 ? 11.5 : camera.aspect < 1 ? 9 : 6) * (LINEUP ? 1.55 : 1); /* (a phone held upright: further back, both bodies whole) */ camera.position.set(0, 1.1, d); camera.lookAt(0, 0.95, 0); }
-addEventListener('resize', resize); resize();
+// (2026-12-13, the user: "make sure we can see big creatures in the Sculptor") the stage framed to what is on it: the two
+// subjects spaced by their widths, the camera back until both are whole, top to toe — a person as before, a horse or the
+// Balrog whole; again whenever what stands there changes (not while editing: the editor frames its own)
+const _fb = new THREE.Box3();
+function frameStage() {
+    if (LINEUP || editor?.on) return;
+    const vis = models.filter(m => m.root.visible); if (!vis.length) return;
+    for (const m of vis) if (m.lift) m.root.position.y = m.lift;   /* (standing on the floor, as the loop puts it) */
+    const box = m => { m.root.updateMatrixWorld(true); _fb.setFromObject(m.root); const r = Math.max(_fb.max.x - _fb.min.x, _fb.max.z - _fb.min.z) / 2; return { r: Number.isFinite(r) ? r : 0.4, top: Number.isFinite(_fb.max.y) ? _fb.max.y : 1.8 }; };
+    const B = vis.map(box);
+    if (vis.length === 2) { const sep = Math.max(1.5, B[0].r + B[1].r + 0.3); vis[0].root.position.x = -sep / 2; vis[1].root.position.x = sep / 2; }
+    else vis[0].root.position.x = 0;
+    const top = Math.max(1.8, ...B.map(b => b.top)), half = vis.length === 2 ? Math.abs(vis[0].root.position.x) + Math.max(B[0].r, B[1].r) : B[0].r;
+    const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), d0 = camera.aspect < 0.6 ? 11.5 : camera.aspect < 1 ? 9 : 6;
+    /* (the toolbars cover the top fifth and the bottom eighth: the subject is fitted in what is left) */
+    const d = Math.max(d0, (top * 1.55) / (2 * t), (half * 2 * 1.15) / (2 * t * camera.aspect)) + Math.max(...B.map(b => b.r)) * 0.5;
+    const cy = d > d0 + 0.01 ? top * 0.56 : 0.95;
+    camera.position.set(0, cy + 0.15, d); camera.lookAt(0, cy, 0);
+    camera.far = Math.max(100, d * 3); camera.updateProjectionMatrix();   /* (a phone held upright backs far off for two big ones) */
+}
+let stageSig = '';
+addEventListener('resize', () => { stageSig = ''; }); addEventListener('resize', resize); resize();
 window.__lab_models = models; window.__THREE = THREE;   // (tools/models/shots.mjs: the stage's models, framed by their size)
 window.__lab = { preview: (layer, data) => liveLayer(layer, data), points: i => { const sm = bodyMesh(i), T = pointTable(sm), pm = sm.userData.points; return { keys: T.keys, names: T.keys.map(k => pm?.get(k)?.t ?? ''), P: Array.from(T.P) }; },   /* (points: every structural point's key and rest position — tools/models/fit_body.py) */ ground: () => models.map(m => [-0.4, -0.45, -0.48].map(y => m.rig.legs.L.shin.localToWorld(new THREE.Vector3(0, y, 0)).y.toFixed(3)).join(',')).join(' / '), plain: () => { floor.visible = false; scene.background.set(0x3b3b3b); for (const id of ['bar', 'labels']) document.getElementById(id).style.display = 'none'; }, solo: i => { models.forEach((m, j) => { m.root.visible = j === i; m.root.position.x = 0; }); }, tris: () => models.map(m => { let t = 0; m.root.traverse(o => { if (o.isMesh && o.visible && o.userData.v2) t += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return Math.round(t); }).join(' / '), setYaw: v => { yaw = v; spin = false; refresh(); }, anim: (id, o = {}) => { anim = id; animT = 0; animN = o.n ?? 0; animRate = o.rate ?? 1; freezeK = o.k ?? null; if (o.weapon !== undefined) { weap = o.weapon; offW = o.off ?? ''; setHands(); } refresh(); return 1; }, animList: () => ({ hero: Object.keys(HERO_ANIMS), creature: Object.keys(models.find(m => m.anims)?.anims ?? {}) }), setMode: v => { mode = v; refresh(); }, zoom: (d, y, x = 0) => { camera.position.set(x, y, d); camera.lookAt(x, y - 0.05, 0); }, cam: (p, t) => { const tx = Math.sin(yaw) * camTravel, tz = Math.cos(yaw) * camTravel; camera.position.set(p[0] + tx, p[1], p[2] + tz); camera.lookAt(t[0] + tx, t[1], t[2] + tz); } };
 // ---- the Blender round trip (docs/3d/characters/BLENDER.md): Export a base body as .glb (one vertex per point, its id in
@@ -652,6 +673,7 @@ let last = performance.now(), st = 0;
 let camTravel = 0;   /* (how far the camera has followed a step forward) */
 renderer.setAnimationLoop(now => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now; st = (st + dt) % 1.2;
+    { const sig = editor?.on ? stageSig : models.map(m => m.root.uuid + (m.root.visible ? 1 : 0)).join(); if (sig !== stageSig) { stageSig = sig; frameStage(); } }
     if (spin) yaw += dt * 0.5;
     const pose = editor?.on ? 'apose' : mode;   // (editing: the compare stands in the editor's A-pose)
     const speed = pose === 'walk' ? 1.8 : pose === 'run' ? 5.5 : 0;
