@@ -16,6 +16,9 @@
   are in 1.0.
 - **Added 2026-12-07** (the user): a living world (0.65), models, animations, clothes/hair/garments and the Sculptor
   sculpting anything (0.72–0.75); everything after moved down (RC at 0.80).
+- **Reordered 2026-12-12** (the user: "73, 74, 75 and 76, I want them done now, don't wait on a play"): animations,
+  clothes/hair/garments, multiplayer and mounts/carts/boats moved up to 0.64–0.67, right after Harvest; menus and
+  everything after moved down four (Races stays 0.77, RC 0.80). Claude tests them itself; the user's playthrough comes later.
 - **No land editor** (the user, 2026-12-06: dropped — "it feels complicated"): the land is shaped by Claude from the
   user's screenshots and descriptions. The Sculptor stays: it lets the user fine-tune details that are hard to describe.
 
@@ -51,19 +54,19 @@ Done after the plan was written, outside its milestones (added 2026-12-07, the u
 | **0.61** | **The land** | Roads that wind through valleys with relief along them (TODO ★NEXT); every place's chart baked into the map, nothing painted in-game; the East Road made bigger (its whole roster inside); Duskmeet's arrival camera; the map rebaked |
 | **0.62** ✓ | **Phone performance** *(closed 2026-12-11: S8 = minimum, Note 10+ 30+ fps on Medium → no Godot; PERF_BUDGET.md › Results)* *(right after the land, 2026-12-09: the Godot decision as early as possible)* | Measured with the new models in (they change the triangle counts): the high preset within budget (the East Road's ~690 calls); the last place-build hitch; tick spots (Summit approach, Sanctuary); memory after a long flight; Thomas's Note 10+ and a mid-range phone measured. **Decides Godot**: if the phone is JS-bound below ~30 fps with the budget met → the 2–3 day Godot spike |
 | **0.63** | **Harvest** (Trades) | Gathering, cooking, crafting, fishing, chests reviewed as a loop a player lives in (what you gather → what you make → what it is worth); shop prices and the economy balanced; item icons fixed (the fishing rod) |
-| **0.64** | **Menus and controls** *(menus added 2026-12-11, the user: "a dedicated version to all the menus")* | Every menu and interface reworked together, one style: the satchel, shop, campfire/hearth/alchemy, crafting, chests, codex, journal, hero sheet, options, map — clear on a phone, with touch and gamepad; The controller mapping screen (§1); the button mappings reviewed together; ~~keyboard for the class slot~~ (done, since 0.59.4); every menu with gamepad and touch; the Tear map with the D-pad |
-| **0.65** | **The Sculptor, part 2** *(from 0.60, 2026-12-09)* | The hero created in the Forge sent to the Sculptor; the part to edit picked from a menu (body, head, hair, a garment, a weapon…; the hair distinct from the body, edited in the same place), and with that part everything the Sculptor does (clone, variant, edit, undo, work versions); **the unified library**, one codex of every entity, the Sculptor as its editor (§2b); every NPC and creature checked on the new bodies and refined; **the 4 new body types fitted to the user's reference sheets** (male/female buffed, male/female werewolf, the werewolf's torn shorts — from 0.60.x, 2026-12-09: the land comes first) |
-| **0.66** | **A living world** *(new, 2026-12-07)* | The world feels alive: townsfolk with daily routines (work, market, tavern, home at night), people on the roads (travellers, carts, patrols), animals and birds about, life in the villages and the wild, sounds of places; to detail with the user |
-| **0.67** | **Act I as a player** | Played through on the phone, not headless: pacing, quests, dialogue, the journal's clarity, the Pack-Leader; the first ten minutes for someone new (what to do, where to go) |
-| **0.68** | **Acts II–III as a player** | The same for the rest of the campaign, to the end of Eldoria's Prophecy |
-| **0.69** | **Nythoria, enough of it** | The Surface's places the story reaches (the Black Well, the Obsidian Citadel), its people and creatures |
-| **0.70** | **Canon check** | Phase 10 with the user: the new names, places, creatures approved or renamed; the game's text fixed; DB sync (`origin: "game"`) |
-| 0.71 | *Free slot* | |
-| **0.72** | **Ready to share** | Save export/import (needed before any signing-key change); save slots; options complete; credits and the manual updated; the repo cleaned (§12); repo visibility decided |
-| **0.73** | **Animations** *(new, 2026-12-07)* | Work on the animations: walk, run, idle, jump, combat, casting, carrying; the creatures' gaits; transitions between them |
-| **0.74** | **Clothes, hair and garments** *(new, 2026-12-07)* | Clothes, hair and garments added and worked on: more of each, fitted to every body (the 0.60 bodies), moving with it |
-| **0.75** | **Multiplayer** | From 6.1's presence and chat to playing together: shared creatures, loot, quests, parties (§3) |
-| **0.76** | **Mounts, carts and boats** | Horses; carts (charrettes) to drive; rowing boats and sailboats; carts and boats several players ride together (online, after 0.75); swimming and diving with something to find under water (Phase 13) |
+| **0.64** | **Animations** *(new, 2026-12-07)* | Work on the animations: walk, run, idle, jump, combat, casting, carrying; the creatures' gaits; transitions between them |
+| **0.65** | **Clothes, hair and garments** *(new, 2026-12-07)* | Clothes, hair and garments added and worked on: more of each, fitted to every body (the 0.60 bodies), moving with it |
+| **0.66** | **Multiplayer** | From 6.1's presence and chat to playing together: shared creatures, loot, quests, parties (§3) |
+| **0.67** | **Mounts, carts and boats** | Horses; carts (charrettes) to drive; rowing boats and sailboats; carts and boats several players ride together (online, after 0.66); swimming and diving with something to find under water (Phase 13) |
+| **0.68** | **Menus and controls** *(menus added 2026-12-11, the user: "a dedicated version to all the menus")* | Every menu and interface reworked together, one style: the satchel, shop, campfire/hearth/alchemy, crafting, chests, codex, journal, hero sheet, options, map — clear on a phone, with touch and gamepad; The controller mapping screen (§1); the button mappings reviewed together; ~~keyboard for the class slot~~ (done, since 0.59.4); every menu with gamepad and touch; the Tear map with the D-pad |
+| **0.69** | **The Sculptor, part 2** *(from 0.60, 2026-12-09)* | The hero created in the Forge sent to the Sculptor; the part to edit picked from a menu (body, head, hair, a garment, a weapon…; the hair distinct from the body, edited in the same place), and with that part everything the Sculptor does (clone, variant, edit, undo, work versions); **the unified library**, one codex of every entity, the Sculptor as its editor (§2b); every NPC and creature checked on the new bodies and refined; **the 4 new body types fitted to the user's reference sheets** (male/female buffed, male/female werewolf, the werewolf's torn shorts — from 0.60.x, 2026-12-09: the land comes first) |
+| **0.70** | **A living world** *(new, 2026-12-07)* | The world feels alive: townsfolk with daily routines (work, market, tavern, home at night), people on the roads (travellers, carts, patrols), animals and birds about, life in the villages and the wild, sounds of places; to detail with the user |
+| **0.71** | **Act I as a player** | Played through on the phone, not headless: pacing, quests, dialogue, the journal's clarity, the Pack-Leader; the first ten minutes for someone new (what to do, where to go) |
+| **0.72** | **Acts II–III as a player** | The same for the rest of the campaign, to the end of Eldoria's Prophecy |
+| **0.73** | **Nythoria, enough of it** | The Surface's places the story reaches (the Black Well, the Obsidian Citadel), its people and creatures |
+| **0.74** | **Canon check** | Phase 10 with the user: the new names, places, creatures approved or renamed; the game's text fixed; DB sync (`origin: "game"`) |
+| 0.75 | *Free slot* | |
+| **0.76** | **Ready to share** | Save export/import (needed before any signing-key change); save slots; options complete; credits and the manual updated; the repo cleaned (§12); repo visibility decided |
 | **0.77** | **Races** | Playable races in New Game, race traits in the rules, dwarves decided, werewolves in play (their body is done in 0.60) (§14) |
 | 0.78–0.79 | *Free slots* | |
 | **0.80** | **Release candidate** | Feature freeze: only fixes (0.80.1, 0.80.2…) until a whole playthrough on two phones (and together online) has nothing to fix |
