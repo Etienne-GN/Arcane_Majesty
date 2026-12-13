@@ -39,6 +39,8 @@ export const HERO = {
     death: { label: 'Death', group: 'Hurt', len: 2.4, state: () => ({}), death: true },
     look: { label: 'Looking at someone', group: 'Move', len: 4, state: k => ({ look: { x: Math.sin(k * Math.PI * 2) * 3, z: 2.5 } }) },
     strike: { label: 'Basic hit (the weapon held)', group: 'Fight', len: 0.9, strike: true },
+    sheathe: { label: 'Sword put away (flourish)', group: 'Fight', len: 1.1, state: k => ({ putK: k }) },
+    plunge: { label: 'Jump attack (plunge)', group: 'Fight', len: 1.4, state: k => (k < 0.6 ? { hopK: k / 0.6, plunge: true } : { landing: { k: (k - 0.6) / 0.3, heavy: false } }) },
     combo: { label: 'Basic hit — combo (1, 2)', group: 'Fight', len: 0.7, strike: true, combo: true },
     strikeL: { label: 'Basic hit — off hand', group: 'Fight', len: 0.9, strike: true, hand: 'L' },
     ...Object.fromEntries(DIRECTIONS.map(d => [`dir_${d}`, { label: DIR_LABEL[d], group: 'Attacks — the weapon held, right hand', len: 1, dir: d }])),

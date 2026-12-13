@@ -78,6 +78,7 @@ export const MERCHANT_CATALOG = [
     { id: 'bolt',                  price: 12,  currency: 'gold', qty: 10 },
     { id: 'feather',               price: 4,   currency: 'gold', qty: 5 },
     { id: 'small_quiver',          price: 25,  currency: 'gold' },
+    { id: 'back_scabbard',         price: 30,  currency: 'gold' },
     // T2 weapons
     { id: 'adepts_spire',          price: 200, currency: 'gold' },
     { id: 'mossy_branch_staff',    price: 175, currency: 'gold' },
@@ -1314,6 +1315,11 @@ export const ITEMS = {
     bolt: {
         id: 'bolt', name: 'Bolt', description: 'A short, heavy crossbow bolt. About a third come back after a kill.',
         color: 0x887766, stackable: true, buyPrice: 1, sellPrice: 0, ammo: 'bolt', onUse: () => false,
+    },
+    // (2026-12-13, the user: "maybe just have to buy the back scabbard") carried, your sword rides on your back
+    back_scabbard: {
+        id: 'back_scabbard', name: 'Back Scabbard', description: 'A leather scabbard worn across the back, the hilt over your right shoulder. While you carry it your sword rides there instead of at your belt (sell it or set it down to go back).',
+        color: 0x5a3620, stackable: false, tier: 1, buyPrice: 30, sellPrice: 10, onUse: () => false,
     },
     small_quiver: {
         id: 'small_quiver', name: 'Small Quiver', description: 'Holds 30 arrows or bolts of one kind. Out of a fight it refills from your satchel.',

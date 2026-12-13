@@ -304,22 +304,26 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
 
     // main / off: { type, accent } (amo weapon type + the item's colour), false for an empty main
     // hand, or null for an empty off hand. Shields can go in either hand.
-    const SHEATHE_AFTER = 5;
+    const SHEATHE_AFTER = 5, PUT_S = 1.1, PUT_IN = 0.78, DRAW_S = 0.16;   /* (the flourish and the blade home, s; the moment it goes in; a draw-cut's reach for the hilt) */
     const EDGED = new Set(['sword', 'greatsword', 'claymore', 'dagger', 'axe']);   // turned in the hand so they cut edge-first
     // An axe has one edge (its blade is modelled on +x): turn it so that edge faces ahead, away from the wielder.
     const edgeTurn = type => (type === 'axe' ? -Math.PI / 2 : Math.PI / 2);
     const sheath = { R: null, L: null };
+    // (2026-12-13, the user's sword sheets: a belt scabbard, or a back scabbard bought) on the back, the hilt over the
+    // right shoulder, the scabbard slanting down to the left hip
+    let scabbardAt = 'belt', lastWeapons = null;
     function buildScabbard(h) {
         const holder = new THREE.Group();
         const sx = h === 'R' ? 1 : -1;   // a right-hand sword hangs on the left hip
-        holder.position.set(0.2 * sx, 0.03, -0.03);
-        holder.rotation.set(Math.PI + 0.55, 0, -0.18 * sx);   // pointing down and back
+        const back = scabbardAt === 'back' && h === 'R';
+        if (back) { holder.position.set(-0.15, 0.47, -0.17); holder.rotation.set(Math.PI, 0, -0.5); }
+        else { holder.position.set(0.2 * sx, 0.03, -0.03); holder.rotation.set(Math.PI + 0.55, 0, -0.18 * sx); }   // pointing down and back
         const leather = new THREE.MeshStandardMaterial({ color: 0x3a2214, flatShading: true, roughness: 0.8 });
         const sc = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.82, 0.03), leather);
         sc.position.y = 0.52; holder.add(sc);
         const chape = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.08, 4), M.gold); chape.position.y = 0.97; chape.scale.z = 0.4; holder.add(chape);
         const throat = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.04, 0.04), M.gold); throat.position.y = 0.12; holder.add(throat);
-        hips.add(holder);
+        (back ? spine : hips).add(holder);
         return holder;
     }
     function setSheathed(h, on) {
@@ -329,7 +333,8 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         else { (h === 'R' ? mainMount : offMount).add(sh.group); sh.group.position.set(0, 0, 0); sh.group.rotation.copy(sh.home); }
     }
     function setWeapons(main, off) {
-        for (const h of ['R', 'L']) if (sheath[h]) { sheath[h].group.removeFromParent(); hips.remove(sheath[h].holder); sheath[h] = null; }
+        lastWeapons = [main, off];
+        for (const h of ['R', 'L']) if (sheath[h]) { sheath[h].group.removeFromParent(); sheath[h].holder.removeFromParent(); sheath[h] = null; }
         mainMount.clear();
         offMount.clear();
         // Each hand: grip mount for weapons, forearm mount for shields.
@@ -366,6 +371,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         for (const h of ['R', 'L']) if (sheath[h]) setSheathed(h, true);   // a sword starts in its scabbard
     }
     setWeapons(handSpec(L.parts.right) ?? false, handSpec(L.parts.left));
+    function setScabbard(where) { if (where === scabbardAt) return; scabbardAt = where; if (lastWeapons) setWeapons(...lastWeapons); }
 
     let phase = 0, amp = 0, run = 0, air = 0, t = 0, swimW = 0, swimMove = 0, diveW = 0, stroke = 0, fallW = 0;
     let lastYaw = null, turn = 0, lastSpeed = 0, accel = 0, idleT = 0, lookW = 0, lookY = 0, limpW = 0, stanceW = 0, fightT = -99, readyW = 0, fidget = null;   /* (0.64: turns, starts and stops, idling, looking) */
@@ -393,6 +399,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         spine.rotation.y -= sz * p.sy; hips.rotation.y -= sz * p.hy; head.rotation.y += sz * (p.sy + p.hy) * 0.8;   /* (the eyes stay on the foe) */
         spine.rotation.x += p.sx; head.rotation.x += p.hd - p.sx * 0.5;
         if (p.cr) { body.position.y -= 0.13 * p.cr; for (const L of [legs.L, legs.R]) { L.thigh.rotation.x -= 0.45 * p.cr; L.shin.rotation.x += 0.85 * p.cr; } }
+        if (!id.startsWith('fist')) { const wd = 0.2 * Math.min(1, (p.cr ?? 0) + 0.35); legs.L.thigh.rotation.z += wd; legs.R.thigh.rotation.z -= wd; legs.L.shin.rotation.z -= wd * 0.5; legs.R.shin.rotation.z += wd * 0.5; }   /* (the sword sheets: feet set wide for a blow's weight) */
         if (p.st) { legs[Bh].thigh.rotation.x -= 0.6 * p.st; legs[Bh].shin.rotation.x += 0.3 * Math.abs(p.st); legs[Hh].thigh.rotation.x += 0.35 * p.st; legs[Hh].shin.rotation.x += 0.25 * Math.abs(p.st); body.position.y -= 0.04 * Math.abs(p.st); }
         const w = lunge * lungePose(k);   /* (a step forward: the front knee bent deep, the back leg stretched behind, the body low and leaning in) */
         if (w) { legs[Bh].thigh.rotation.x -= 0.3 * w; legs[Bh].shin.rotation.x += 0.35 * w; legs[Hh].thigh.rotation.x += 0.3 * w; legs[Hh].shin.rotation.x += 0.05 * w; body.position.y -= 0.05 * w; spine.rotation.x += 0.15 * w; head.rotation.x -= 0.1 * w; }
@@ -420,7 +427,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         if (_ge.lengthSq() > 1e-6 && _gp.lengthSq() > 1e-6) { const ang = Math.atan2(_gv.dot(_gh.crossVectors(_ge, _gp)), _ge.dot(_gp)); Ar.upper.quaternion.premultiply(_gq.setFromAxisAngle(_gv, ang)); }
     }
     // speed in m/s, sprinting bool, hopK 0..1 progress (null when grounded), castK 0..1 (null when not casting)
-    function update(dt, { speed, sprinting, hopK, attack = null, look = null, hurtK = null, hurtSide = 0, limp = 0, castK = null, strikeK = null, thrust = false, incant = false, strikeHand = 'R', castHand = 'R', blockK = null, move = null, strikeCombo = 1, rollK = null, seated = false, swim = null, fallV = 0, landing = null }) {
+    function update(dt, { speed, sprinting, hopK, attack = null, look = null, hurtK = null, hurtSide = 0, limp = 0, castK = null, strikeK = null, thrust = false, incant = false, strikeHand = 'R', castHand = 'R', blockK = null, move = null, strikeCombo = 1, rollK = null, seated = false, swim = null, fallV = 0, landing = null, plunge = false, putK = null }) {
         t += dt;
         const ease = k => 1 - Math.exp(-dt * k);
         amp += (Math.min(1, speed / 4) - amp) * ease(10);
@@ -513,10 +520,10 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         // A spear (the same day, "the way it's held doesn't work") in a ready guard: the same stance, a little less deep.
         // (the user's wand sheet, 2026-12-13: 03 "ready stance") a wand after a fight: a few seconds on guard, feet apart
         if (castK != null || strikeK != null || move) fightT = t;
-        const wandR = mainType === 'wand';
+        const wandR = mainType === 'wand' || (mainType === 'sword' && !sheath.R?.on && sheath.R?.put == null);
         readyW += ((wandR && !busy && t - fightT < 5 ? (1 - amp) * g : 0) - readyW) * ease(5);
         const heavy = !offType && !sheath.R?.on ? STANCE[mainType] ?? 0 : 0;
-        stanceW += ((!busy ? Math.max(heavy, 0.6 * readyW) * (1 - amp) * g : 0) - stanceW) * ease(6);
+        stanceW += ((!busy ? Math.max(heavy, (mainType === 'sword' ? 0.75 : 0.6) * readyW) * (1 - amp) * g : 0) - stanceW) * ease(6);
         if (stanceW > 0.01) {
             const w = stanceW;
             legs.L.thigh.rotation.z += 0.26 * w; legs.R.thigh.rotation.z -= 0.26 * w;
@@ -573,14 +580,44 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
             A.fore.rotation.x = r.fore;
             setMount(h, r.mount);
         };
-        // Swords: a swing draws (at once); five seconds without one, back in the scabbard.
+        // Swords: a swing draws (at once — the first blow a draw-cut from the scabbard); five seconds without one, back in
+        // the scabbard: in the right hand with a flourish first (the user's sword sheet, 04 + 08), a twirl, then the
+        // blade guided home (across to the left hip, or over the right shoulder into a back scabbard).
+        const busyArm = castK != null || blockK != null || !!swim || seated || rollK != null || hopK != null;
         for (const h of ['R', 'L']) {
             const sh = sheath[h]; if (!sh) continue;
-            if ((strikeK != null && strikeHand === h) || (move && ((move.hand ?? 'R') === h || move.id === 'cross')) || (move && blockK == null && h === 'R' && move.id !== 'wall')) { sh.last = t; setSheathed(h, false); }   // a skill's move draws too
-            else if (!sh.on && t - sh.last > SHEATHE_AFTER) setSheathed(h, true);
+            if (putK != null && h === 'R') { sh.put = t - putK * PUT_S; sh.last = t - SHEATHE_AFTER - 1; setSheathed('R', putK >= PUT_IN); continue; }   /* (the Sculptor: the flourish scrubbed) */
+            if ((strikeK != null && strikeHand === h) || (move && ((move.hand ?? 'R') === h || move.id === 'cross')) || (move && blockK == null && h === 'R' && move.id !== 'wall') || (plunge && h === 'R')) { sh.last = t; sh.put = null; if (sh.on) sh.drawT = t; setSheathed(h, false); }   // a skill's move draws too
+            else if (!sh.on && t - sh.last > SHEATHE_AFTER) {
+                if (h === 'L' || busyArm) { setSheathed(h, true); sh.put = null; }
+                else { sh.put ??= t; if (t - sh.put >= PUT_IN * PUT_S) setSheathed(h, true); }
+            } else if (sh.on && sh.put != null && t - sh.put >= PUT_S) sh.put = null;
         }
         if ((BLADE.has(mainType) || REST[mainType]) && !sheath.R?.on) guard('R', mainType);
         if ((BLADE.has(offType) || REST[offType]) && !sheath.L?.on) guard('L', offType);
+        // The one-handed sword (the user's sheets): on guard after a fight (03) — the blade low at the right hip angled up
+        // and back, the free hand open before you; put away with a flourish (04: the blade twirled round the wrist) and
+        // guided home (08: across to the left hip, or over the right shoulder).
+        const mixR = (o, k, v, w) => { o[k] += (v - o[k]) * w; };
+        const HILT = scabbardAt === 'back' ? { x: -2.7, z: -0.35, f: -1.7, m: 0.3 } : { x: -0.35, z: 0.62, f: -1.5, m: 4.0 };
+        if (mainType === 'sword') {
+            const A = arms.R, B = arms.L;
+            if (readyW > 0.01 && !sheath.R?.on) {
+                const w = readyW;
+                mixR(A.upper.rotation, 'x', -0.35, w); mixR(A.upper.rotation, 'z', -0.35, w); mixR(A.fore.rotation, 'x', -0.85, w); mixR(mainMount.rotation, 'x', 1.7, w);
+                if (!offType) { mixR(B.upper.rotation, 'x', -0.45, w); mixR(B.upper.rotation, 'z', 0.3, w); mixR(B.fore.rotation, 'x', -0.7, w); }
+            }
+            const put = sheath.R?.put;
+            if (put != null) {
+                const u = Math.min(1, (t - put) / PUT_S), sm = (a, b) => { const x = Math.min(1, Math.max(0, (u - a) / (b - a))); return x * x * (3 - 2 * x); };
+                const tw = Math.sin(Math.min(1, u / 0.42) * Math.PI), spin = sm(0.04, 0.4), home = Math.sin(Math.min(1, Math.max(0, (u - 0.38) / 0.62)) * Math.PI);
+                mixR(A.upper.rotation, 'x', -0.9, tw); mixR(A.upper.rotation, 'z', -0.25, tw); mixR(A.fore.rotation, 'x', -1.2, tw);
+                if (u < 0.42) { mainMount.rotation.x += Math.PI * 2 * spin; A.fore.rotation.y = Math.sin(spin * Math.PI * 2) * 0.35 * tw; }
+                mixR(A.upper.rotation, 'x', HILT.x, home); mixR(A.upper.rotation, 'z', HILT.z, home); mixR(A.fore.rotation, 'x', HILT.f, home);
+                if (u >= 0.42 && !sheath.R.on) mixR(mainMount.rotation, 'x', HILT.m, home);
+                head.rotation.x += 0.15 * home * (scabbardAt === 'back' ? -1 : 1);
+            }
+        }
         // The wand (the user's sheet): on guard after a fight — the wand angled up, the free hand open, low and forward;
         // standing a while, now and then a twirl (a circle traced with the tip) or the wand lifted before the eyes.
         if (mainType === 'wand') {
@@ -659,6 +696,22 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         const atkMove = !!move?.id?.startsWith('atk:');
         if (strikeK != null) playAttack(attack ?? attackFor(strikeHand === 'R' ? mainType : offType, strikeCombo), Math.min(1, strikeK), strikeHand);
         else if (atkMove) playAttack(move.id.slice(4), Math.min(1, move.k), move.hand ?? 'R', move.lunge ?? 0);
+        // (the user's sword sheet, 02) the first blow out of the scabbard starts with the hand on the hilt — a draw-cut
+        const dt0 = sheath.R?.drawT;
+        if (dt0 != null && t - dt0 < DRAW_S) {
+            const w = 1 - (t - dt0) / DRAW_S, A = arms.R;
+            mixR(A.upper.rotation, 'x', HILT.x, w); mixR(A.upper.rotation, 'z', HILT.z, w); mixR(A.fore.rotation, 'x', HILT.f, w);
+        }
+        // (07) a jump attack: the blade raised point-down over the head as you rise, driven down into the ground as you land
+        if (plunge && hopK != null && mainType !== 'fists') {
+            const k = Math.min(1, hopK), sm = (a, b) => { const x = Math.min(1, Math.max(0, (k - a) / (b - a))); return x * x * (3 - 2 * x); };
+            const up = sm(0, 0.3), dn = sm(0.55, 0.9), A = arms.R, B = arms.L, two = TWO_HANDED.has(mainType) && !offType;
+            const ux = -0.1 - 1.8 * up + 1.4 * dn, fx = -0.1 - 0.8 * up + 0.7 * dn;   /* (up: the hand high at the side, the blade hanging clear of the head) */
+            A.upper.rotation.x = ux; A.upper.rotation.z = -0.15 - 0.45 * up + 0.4 * dn; A.fore.rotation.x = fx;
+            mainMount.rotation.x = 3.1 - (ux + fx);   /* (the blade kept pointing down through the whole plunge) */
+            if (!two) { B.upper.rotation.x = -0.6 * up; B.upper.rotation.z = 0.25 + 0.5 * up; B.fore.rotation.x = -0.4; }
+            spine.rotation.x += 0.25 * dn - 0.1 * up;
+        }
         // A style skill's own move (move = { id, k 0..1, hand }): each pose winds up, lands its moment, and comes back.
         if (move && !atkMove) {
             const { A, B, sz, mount: m } = side(move.hand ?? 'R'), k = Math.min(1, move.k);
@@ -953,7 +1006,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     }
 
     return {
-        root, update, setWeapons, setSheathed,
+        root, update, setWeapons, setSheathed, setScabbard, get scabbard() { return scabbardAt; },
         rig: { hips, spine, head, arms, legs },   // (the joints: the Sculptor poses them)
         get mainType() { return mainType; },
         bladeWorld: (hand, base, tipV) => { const m = hand === 'L' ? offMount : mainMount, tp = hand === 'L' ? offTip : tip; if (!tp) return false; m.getWorldPosition(base); tp.getWorldPosition(tipV); return true; },

@@ -894,6 +894,9 @@ let simT = 0;
 function tick(dt) {
     dt = hitStopScale(dt);   // a heavy blow holds the world a moment
     simT += dt;
+    /* (2026-12-13, the user's sword sheets) a back scabbard carried: the sword rides on the back, not the belt */
+    const scab = stats.countItem('back_scabbard') > 0 ? 'back' : 'belt';
+    if (model.scabbard && model.scabbard !== scab) model.setScabbard(scab);
     /* (2026-12-10, the user's S8: the land took minutes to build behind the title — 6 ms a frame at ~23 fps. While nobody
        plays (the title, the loading logo, a teleport's black) it builds 30 ms a frame) */
     if (world.current?.stamps) world.current.sliceMs = title?.active || world.busy || bootLogo ? 30 : undefined;

@@ -659,6 +659,12 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         let lift = 0;
         if (p.hop) {
             const h = p.hop;
+            /* (2026-12-13, the user's sword sheets 07: a jump attack) a hit pressed in a hop with a melee weapon: the blade
+               raised point-down, driven into the ground as you land — a blow all round you, a finisher's weight */
+            if (p.strikeBuf && !h.roll && !h.plunge && !p.wolf) {
+                const pt = p.strikeBuf.type ?? strikeType(stats);
+                if (WEAPON_TYPES[pt] && !['fists', 'bow', 'crossbow', 'shield', 'wand', 'staff'].includes(pt)) { h.plunge = pt; p.strikeBuf = null; sfx.swing(); }
+            }
             h.t = Math.min(1, h.t + ms / MOVE.HOP_MS);
             p.pos.x = h.from.x + (h.to.x - h.from.x) * h.t;
             p.pos.z = h.from.z + (h.to.z - h.from.z) * h.t;
@@ -667,7 +673,16 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
             p.pos.y = h.baseY;
             lift = Math.sin(Math.PI * h.t) * HOP_LIFT_M * (h.roll ? 0.15 : 1);
             p.speed = Math.hypot(h.to.x - h.from.x, h.to.z - h.from.z) / (MOVE.HOP_MS / 1000);
-            if (h.t >= 1) p.hop = null;
+            if (h.t >= 1) {
+                if (h.plunge) {
+                    const two = WEAPON_TYPES[h.plunge]?.hands === 2;
+                    spendBlow(stats, blowCost(h.plunge, 0.5, two));
+                    strikeHits(ctx, h.plunge, { around: true, reach: two ? 1.1 : 0.9 });
+                    sfx.whoosh?.();
+                    p.strikeCd = 0.35;
+                }
+                p.hop = null;
+            }
         } else {
             // In the air (a fall, off a ledge or a roof): you keep the way you were going, and steer only a little
             const airborne = p.vy !== 0 && !p.slide && !p.mounted;
@@ -772,7 +787,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         if (p.shot) { p.shot.t += dt / 0.3; if (p.shot.t >= 1) p.shot = null; }
         hero.root.rotation.y = p.facing + (p.spin ? p.spin.t * Math.PI * 2 * (p.spin.turns ?? 1) : 0);
         if (p.landing) { p.landing.k += dt / p.landing.dur; if (p.landing.k >= 1) p.landing = null; }
-        hero.update(dt, { look: p.lookAt ?? null, hurtK: p.sinceHurt < 0.4 && !p.dead ? p.sinceHurt / 0.4 : null, hurtSide: p.hurtSide ?? 0, limp: !p.dead && stats.health < stats.maxHealth * 0.25 ? 1 : 0, swim: swimNow ? { moving: p.speed > 0.3, dive: !!p.diving } : null, fallV: p.hop || p.drift ? 0 : p.vy, landing: p.landing ? { k: p.landing.k, heavy: p.landing.heavy } : null, seated: !!p.mounted, speed: p.mounted ? 0 : p.speed, sprinting: p.sprinting, hopK: p.hop && !p.hop.roll ? p.hop.t : null, rollK: p.hop?.roll ? p.hop.t : null, castK: p.cast ? p.cast.t : p.shot ? p.shot.t : null, incant: !!p.cast?.incant, castHand: p.cast?.hand ?? 'R', strikeK: p.strike ? p.strike.t + (p.strike.shake ?? 0) : null, thrust: !!p.strike?.thrust, strikeHand: p.strike?.hand ?? 'R', strikeCombo: p.strike?.combo ?? 1, blockK: p.block ? Math.min(1, p.block.t / 0.12) : null, move: p.move ? { id: p.move.id, k: p.move.t, hand: p.move.hand, lunge: p.move.lunge ?? 0 } : null });
+        hero.update(dt, { look: p.lookAt ?? null, hurtK: p.sinceHurt < 0.4 && !p.dead ? p.sinceHurt / 0.4 : null, hurtSide: p.hurtSide ?? 0, limp: !p.dead && stats.health < stats.maxHealth * 0.25 ? 1 : 0, swim: swimNow ? { moving: p.speed > 0.3, dive: !!p.diving } : null, fallV: p.hop || p.drift ? 0 : p.vy, landing: p.landing ? { k: p.landing.k, heavy: p.landing.heavy } : null, seated: !!p.mounted, speed: p.mounted ? 0 : p.speed, sprinting: p.sprinting, hopK: p.hop && !p.hop.roll ? p.hop.t : null, rollK: p.hop?.roll ? p.hop.t : null, castK: p.cast ? p.cast.t : p.shot ? p.shot.t : null, incant: !!p.cast?.incant, castHand: p.cast?.hand ?? 'R', strikeK: p.strike ? p.strike.t + (p.strike.shake ?? 0) : null, thrust: !!p.strike?.thrust, strikeHand: p.strike?.hand ?? 'R', strikeCombo: p.strike?.combo ?? 1, blockK: p.block ? Math.min(1, p.block.t / 0.12) : null, move: p.move ? { id: p.move.id, k: p.move.t, hand: p.move.hand, lunge: p.move.lunge ?? 0 } : null, plunge: !!p.hop?.plunge });
 
         // Doors.
         let nearLabel = null, inside = false;
