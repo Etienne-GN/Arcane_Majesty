@@ -30,6 +30,11 @@ walk(resolve(here, 'index.js'));
 // 3. The pieces the 3D client relies on are where it expects them.
 check(typeof rules.PlayerStats.PlayerStats === 'function', 'PlayerStats class');
 check(typeof rules.movementRules.hopLanding === 'function', 'movementRules.hopLanding');
+{ const M = rules.movementRules, s = { vigor: 100, maxVigor: 100 };
+  check(M.blowCost('sword') === 5 && M.blowCost('sword', 1) === 15 && M.blowCost('greatsword', 1, true) === 22.5 && M.blowCost('dagger') === 3.5, 'blowCost: tap, charged, two-handed, light');
+  check(M.spendBlow(s, 15) && s.vigor === 85, 'spendBlow spends');
+  s.vigor = 4; check(M.spendBlow(s, 15) && s.vigor === 0 && s.vigorWinded, 'spendBlow: the last of it, then winded');
+  check(!M.spendBlow(s, 5), 'spendBlow: winded → a weaker blow'); }
 check(!!rules.spells.SPELLS.fireball, 'spells.SPELLS.fireball');
 check(!!rules.enemies.ENEMY_TYPES.mirror_shade, 'enemies.ENEMY_TYPES.mirror_shade');
 check(typeof rules.enemyAffinities.affinityMult === 'function', 'enemyAffinities.affinityMult');

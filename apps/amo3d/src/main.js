@@ -610,6 +610,7 @@ function handDown(side, how, act) {
     handAction(side, act);
 }
 function handUp(side, act) {
+    player.holdHand(side, false);   /* (0.65) a charged hit lands on release */
     if (!aiming.pending || aiming.side !== side) return;
     const target = aiming.up(side), a = hands.current(side);
     if (!a?.startsWith('spell:')) return;
@@ -624,7 +625,7 @@ function handAction(side, act) {
     if (a === 'hit') {
         if ((t === 'bow' || t === 'crossbow') && archery.armed()) archery.shoot();
         else if (t === 'shield') player.raiseShield();   // raised for a moment: a perfect block if the blow lands at once
-        else { act.strike = true; act.strikeType = t; act.strikeHand = side; }
+        else { act.strike = true; act.strikeType = t; act.strikeHand = side; player.holdHand(side, true); }   /* (0.65) held: it charges */
     } else if (a.startsWith('spell:')) { if (dualWandJoin(a.slice(6))) return; act.cast = true; act.castSpell = a.slice(6); act.castHand = side; }
     else if (a.startsWith('skill:')) skills.useId(a.slice(6), t, side);
 }

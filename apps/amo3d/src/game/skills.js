@@ -6,13 +6,14 @@
 // shadowstep (behind the nearest enemy), taunt (draw them in, take less), shot (a bow / crossbow skill shot),
 // volley (quick magic bolts), chain (a bolt that jumps), release (all your mana in a blast around you).
 import { drape } from '../engine/drape.js';
-import { styles as styleRules, styleData, abilityData, weapons as weaponRules, mastery as M, items as itemRules, statuses } from '@rules';
+import { styles as styleRules, styleData, abilityData, weapons as weaponRules, mastery as M, items as itemRules, statuses, movementRules } from '@rules';
 
 const { STYLE_SKILLS, STYLES } = styleData;
 const { skillState, practising } = styleRules;
 const { WEAPON_TYPES, typeOf } = weaponRules;
 const { STATUS_DEFS } = statuses;
 const { ABILITIES } = abilityData;
+const VIGOR_KINDS = new Set(['strike', 'spin', 'dash', 'leap', 'line', 'flurry', 'shadowstep', 'disengage', 'taunt']);
 const PLAYABLE = new Set(['heal', 'disengage', 'strike', 'spin', 'buff', 'dash', 'leap', 'line', 'flurry', 'shadowstep', 'taunt', 'shot', 'volley', 'chain', 'release']);
 import * as THREE from 'three';
 import { coreOf } from '../content/actors/enemyCore.js';
@@ -205,6 +206,12 @@ export function createSkills({ stats, player, hud, cam, world, archery = () => n
         if ((cds[id] ?? 0) > 0) return hud.message(`${k.name} is not ready`), false;
         if (!PLAYABLE.has(k.kind)) return hud.message(`${k.name}: not in 3D yet`), false;
         if (player.state.dead || player.state.cast) return false;
+        /* (0.65, the user: "every move has a cost") a physical skill spends Vigor — about a charged blow's; out of breath, it
+           waits (the magic ones spend their mana) */
+        if (VIGOR_KINDS.has(k.kind)) {
+            const two = WEAPON_TYPES[weapon]?.hands === 2;
+            if (!movementRules.spendBlow(stats, movementRules.blowCost(weapon, 0.6, two))) return hud.message('Out of breath — let your Vigor come back'), false;
+        }
 
         const mv = MOVES[id], p = player.state, hand = side ?? 'R';
         const P = () => player.state.pos, at = (y = 1.1) => P().clone().setY(P().y + y);

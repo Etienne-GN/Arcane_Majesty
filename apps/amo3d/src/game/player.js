@@ -15,9 +15,11 @@ import { hitStop } from '../engine/hitstop.js';
 import { spells as spellRules } from '@rules';
 import { regenK, xpK } from './outsider.js';
 
-const { MOVE, tickVigor, canSprint, spendHop, moveSpeed, hopLanding } = movementRules;
+const { MOVE, tickVigor, canSprint, spendHop, moveSpeed, hopLanding, BLOW, blowCost, spendBlow } = movementRules;
 const { WEAPON_TYPES, typeOf } = weapons;
 const STRIKE_TIME = 0.32, STRIKE_HIT = 0.42;
+/* (0.65) a hit held: the wind-up stops here and charges (0.15 s held before it counts — a quick tap is not slowed) */
+const CHARGE_AT = STRIKE_HIT - 0.1, CHARGE_GRACE = 0.15, CHARGE_HOLD_MAX = 1.6;
 // The weapon in the main hand (Eldrin's own staff when it is empty); bows bash like fists until archery.
 const strikeType = stats => {
     const id = stats.equipment.weapon;
@@ -50,7 +52,7 @@ const angleDiff = (a, b) => ((((b - a) + Math.PI) % (Math.PI * 2)) + Math.PI * 2
 export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, world, hud, fireballs, spellTuning, auraFx = null, blinkFx = null }) {
     const p = {
         pos: new THREE.Vector3(), vy: 0, facing: 0, hop: null, cast: null, speed: 0, sprinting: false,
-        invuln: 0, knock: new THREE.Vector3(), sinceHurt: 99, dead: null, strike: null, strikeCd: 0, spin: null, shot: null,
+        invuln: 0, knock: new THREE.Vector3(), sinceHurt: 99, dead: null, strike: null, held: { L: false, R: false }, strikeCd: 0, spin: null, shot: null,
         buffs: {},   // statusId → { left (s), tick (ms) } — amo STATUS_DEFS buffs
     };
     hero.root.rotation.order = 'YXZ';
@@ -451,7 +453,8 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
     function strikeHits(ctx, type = p.strike.type, fin = null) {
         const m = map();
         const fx = Math.sin(p.facing), fz = Math.cos(p.facing);
-        const W = WEAPON_TYPES[type], reach = reachOf(type) * (fin?.reach ?? 1) + (fin ? 0.3 : 0);
+        const ch = !fin ? p.strike?.charge ?? 0 : 0, weak = !fin && !!p.strike?.weak;   /* (0.65) a charged blow, a winded one */
+        const W = WEAPON_TYPES[type], reach = reachOf(type) * (fin?.reach ?? 1) + (fin ? 0.3 : 0) + BLOW.CHARGE_REACH * ch;
         let any = false;
         const hitList = [];
         for (const h of m.hittables ?? []) {
@@ -464,10 +467,10 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
             const sk = id => stats.skills?.[id]?.level ?? 0;
             const base = 8 + stats.attributes.strength * 2 + Math.floor(Math.random() * 6) - 2 + sk('basic_strike') * 3 + sk('power_slash') * 6;
             const crit = Math.random() < 0.08 + stats.attributes.agility * 0.012 + sk('keen_eye') * 0.05;
-            const dmg = Math.max(1, Math.floor(base * W.dmgMult * mastery.levelDamageMult(lvl) * buffMult('statsMult') * (crit ? 1.6 : 1) * (p.wolf ? 1.8 : 1) * (p.buffs.vanished ? 2 : 1) * (fin ? 1.6 : 1)));   // claws; out of a Vanish, double; a finisher
+            const dmg = Math.max(1, Math.floor(base * W.dmgMult * mastery.levelDamageMult(lvl) * buffMult('statsMult') * (crit ? 1.6 : 1) * (p.wolf ? 1.8 : 1) * (p.buffs.vanished ? 2 : 1) * (fin ? 1.6 : 1) * (1 + BLOW.CHARGE_DMG * ch) * (weak ? BLOW.WINDED_HIT : 1)));   // claws; out of a Vanish, double; a finisher
             if (crit) hud.floater(h.pos.clone().setY(h.pos.y + 2.3), 'Critical!', '#ffd76a');
             h.hit(dmg, p.pos, 0, ctx);
-            if (h.alive) coreOf(h.pos)?.shove(p.pos, fin ? 230 : 45);   // they flinch; a finisher throws them
+            if (h.alive) coreOf(h.pos)?.shove(p.pos, fin ? 230 : 45 + 140 * ch);   // they flinch; a finisher throws them
             const killed = !h.alive;
             if (h.kind === 'deer') hud.floater(h.pos.clone().setY(h.pos.y + 1.9), `${dmg}`, '#ffe0a0');
             const before = lvl, after = stats.gainWeaponPoints(type, mastery.hitGain(killed));
@@ -482,7 +485,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
             if (after > before) hud.banner(`${W.label} mastery ${after}`);
             any = true;
         }
-        if (any) { cam.kick(fin ? 0.22 : 0.08); if (p.buffs.vanished) { delete p.buffs.vanished; p.veil = 0; } }
+        if (any) { cam.kick(fin ? 0.22 : 0.08 + 0.12 * ch); if (ch > 0.5 && !fin) hitStop(0.05); if (p.buffs.vanished) { delete p.buffs.vanished; p.veil = 0; } }
         if (fin) { api.onFinisher?.(type, fin, hitList); if (any) hitStop(0.07); }
     }
 
@@ -541,7 +544,8 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
             p.combo = p.comboT > 0 && (p.combo ?? 0) < 3 ? (p.combo ?? 0) + 1 : 1;
             const swingK = buffMult('swingMult'), cdS = ((WEAPON_TYPES[type].cooldown / 1000) * mastery.levelCooldownMult(stats.weaponLevel(type)) + STRIKE_TIME * 0.6) * swingK;
             const F = p.combo === 3 && !p.wolf ? FINISHER[dual ? 'dual' : type] : null;
-            if (F) {   // the third blow: the finisher
+            if (F) {   // the third blow: the finisher (0.65: half a charge's Vigor)
+                if (!spendBlow(stats, blowCost(type, 0.5, WEAPON_TYPES[type]?.hands === 2))) { /* winded: it still goes */ }
                 p.move = { id: F.pose, t: 0, dur: F.dur * swingK, hand: act.strikeHand ?? 'R', hitAt: F.hitAt, fin: F, strikeType: type, hit: false };
                 if (F.spin) p.spin = { t: 0, dur: F.dur * swingK, turns: F.spin };
                 p.combo = 0; p.comboT = 0;
@@ -550,13 +554,27 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
             } else {
                 // With two weapons, the plain strike key alternates hands; the second blow comes back the other way.
                 const hand = act.strikeHand ?? (dual && p.combo === 2 ? 'L' : 'R');
-                p.strike = { t: 0, hit: false, type: hand === 'L' && dual ? offT : type, thrust: WEAPON_TYPES[hand === 'L' && dual ? offT : type].anim === 'thrust', hand, combo: p.combo };
+                const sType = hand === 'L' && dual ? offT : type, two = WEAPON_TYPES[sType]?.hands === 2;
+                /* (0.65) a blow costs Vigor; winded, it still goes — slower and weaker. Held, it charges (below). */
+                const weak = !spendBlow(stats, blowCost(sType, 0, two));
+                p.strike = { t: 0, hit: false, type: sType, thrust: WEAPON_TYPES[sType].anim === 'thrust', hand, combo: p.combo, held: !!p.held[hand] && !weak, heldT: 0, charge: 0, two, weak };
                 sfx.swing();
-                p.strikeCd = cdS;
+                p.strikeCd = cdS * (weak ? BLOW.WINDED_SWING : 1);
             }
         }
         if (p.strike) {
-            p.strike.t += dt / STRIKE_TIME;
+            const S = p.strike;
+            /* (0.65) held: the wind-up stops before the blow and charges — harder, farther, more Vigor; let go (or out of
+               breath, or held long past full) and it lands */
+            if (S.held && !S.hit && S.t >= CHARGE_AT) {
+                S.heldT += dt;
+                const want = Math.min(1, Math.max(0, (S.heldT - CHARGE_GRACE) / BLOW.CHARGE_S)), dc = want - S.charge;
+                if (dc > 0) { if (spendBlow(stats, (blowCost(S.type, 1, S.two) - blowCost(S.type, 0, S.two)) * dc)) S.charge = want; else S.held = false; }
+                if (!p.held[S.hand] || S.heldT > BLOW.CHARGE_S + CHARGE_GRACE + CHARGE_HOLD_MAX) S.held = false;
+                if (S.held) { S.t = CHARGE_AT; S.shake = S.charge > 0.2 ? Math.sin(S.heldT * 70) * 0.012 * S.charge : 0; }
+                else { S.shake = 0; if (S.charge > 0.95) hud.floater(p.pos.clone().setY(p.pos.y + 2.2), 'Charged!', '#ffd76a'); }
+            }
+            if (!S.held) S.t += dt / STRIKE_TIME; else if (S.t < CHARGE_AT) S.t = Math.min(CHARGE_AT, S.t + dt / STRIKE_TIME);   /* (held: up to the top of the wind-up, then it waits) */
             if (p.strike.t > 0.3 && p.strike.t < 0.62 && hero.bladeWorld && !p.strike.thrust && ['sword', 'greatsword', 'claymore', 'dagger', 'axe', 'mace', 'halberd'].includes(p.strike.type)) {   // the cut leaves a streak behind the blade
                 hero.root.updateMatrixWorld(true);
                 const a = new THREE.Vector3(), b = new THREE.Vector3();
@@ -752,7 +770,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         if (p.shot) { p.shot.t += dt / 0.3; if (p.shot.t >= 1) p.shot = null; }
         hero.root.rotation.y = p.facing + (p.spin ? p.spin.t * Math.PI * 2 * (p.spin.turns ?? 1) : 0);
         if (p.landing) { p.landing.k += dt / p.landing.dur; if (p.landing.k >= 1) p.landing = null; }
-        hero.update(dt, { look: p.lookAt ?? null, hurtK: p.sinceHurt < 0.4 && !p.dead ? p.sinceHurt / 0.4 : null, hurtSide: p.hurtSide ?? 0, limp: !p.dead && stats.health < stats.maxHealth * 0.25 ? 1 : 0, swim: swimNow ? { moving: p.speed > 0.3, dive: !!p.diving } : null, fallV: p.hop || p.drift ? 0 : p.vy, landing: p.landing ? { k: p.landing.k, heavy: p.landing.heavy } : null, seated: !!p.mounted, speed: p.mounted ? 0 : p.speed, sprinting: p.sprinting, hopK: p.hop && !p.hop.roll ? p.hop.t : null, rollK: p.hop?.roll ? p.hop.t : null, castK: p.cast ? p.cast.t : p.shot ? p.shot.t : null, incant: !!p.cast?.incant, castHand: p.cast?.hand ?? 'R', strikeK: p.strike ? p.strike.t : null, thrust: !!p.strike?.thrust, strikeHand: p.strike?.hand ?? 'R', strikeCombo: p.strike?.combo ?? 1, blockK: p.block ? Math.min(1, p.block.t / 0.12) : null, move: p.move ? { id: p.move.id, k: p.move.t, hand: p.move.hand, lunge: p.move.lunge ?? 0 } : null });
+        hero.update(dt, { look: p.lookAt ?? null, hurtK: p.sinceHurt < 0.4 && !p.dead ? p.sinceHurt / 0.4 : null, hurtSide: p.hurtSide ?? 0, limp: !p.dead && stats.health < stats.maxHealth * 0.25 ? 1 : 0, swim: swimNow ? { moving: p.speed > 0.3, dive: !!p.diving } : null, fallV: p.hop || p.drift ? 0 : p.vy, landing: p.landing ? { k: p.landing.k, heavy: p.landing.heavy } : null, seated: !!p.mounted, speed: p.mounted ? 0 : p.speed, sprinting: p.sprinting, hopK: p.hop && !p.hop.roll ? p.hop.t : null, rollK: p.hop?.roll ? p.hop.t : null, castK: p.cast ? p.cast.t : p.shot ? p.shot.t : null, incant: !!p.cast?.incant, castHand: p.cast?.hand ?? 'R', strikeK: p.strike ? p.strike.t + (p.strike.shake ?? 0) : null, thrust: !!p.strike?.thrust, strikeHand: p.strike?.hand ?? 'R', strikeCombo: p.strike?.combo ?? 1, blockK: p.block ? Math.min(1, p.block.t / 0.12) : null, move: p.move ? { id: p.move.id, k: p.move.t, hand: p.move.hand, lunge: p.move.lunge ?? 0 } : null });
 
         // Doors.
         let nearLabel = null, inside = false;
@@ -777,6 +795,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         statsMult: () => buffMult('statsMult'),
         playStrike: () => { p.strike = { t: 0, hit: true, type: 'staff', thrust: false }; },
         playSpin: () => { p.spin = { t: 0 }; },
+        holdHand(side, on) { p.held[side] = !!on; },   /* (0.65) a hand's button held (a charged hit) */
         playMove(id, dur = 0.6, hand = 'R', lunge = 0) { p.move = { id, t: 0, dur, hand, lunge }; p.strike = null; },   // a style skill's own pose (character.js move)
         spinFor(sec, turns = 1) { p.spin = { t: 0, dur: sec, turns }; },
         overpower,

@@ -44,6 +44,22 @@ export function spendHop(s) {
     return true;
 }
 
+/* (0.65 Combat styles, the user 2026-12-13: "every move has a cost") a blow's Vigor: a tap HIT_COST, a charged blow up to
+   CHARGE_COST more, by the weapon's weight (two-handed ×1.5, a dagger or bare hands ×0.7); winded you still swing —
+   slower (WINDED_SWING) and weaker (WINDED_HIT) */
+export const BLOW = { HIT_COST: 5, CHARGE_COST: 10, CHARGE_S: 0.9, CHARGE_DMG: 0.9, CHARGE_REACH: 0.45, WINDED_SWING: 1.4, WINDED_HIT: 0.7 };
+const LIGHT = new Set(['dagger', 'fists', 'wand']);
+export const blowCost = (type, charge = 0, twoHanded = false) =>
+    (BLOW.HIT_COST + BLOW.CHARGE_COST * Math.min(1, Math.max(0, charge))) * (twoHanded ? 1.5 : LIGHT.has(type) ? 0.7 : 1);
+/* spends a blow's Vigor; false if winded (the blow lands weaker) — what is left is spent */
+export function spendBlow(s, cost) {
+    s._vigorIdleMs = 0;
+    if (s.vigorWinded || s.vigor <= 0) return false;
+    s.vigor = Math.max(0, s.vigor - cost);
+    if (s.vigor <= 0) s.vigorWinded = true;
+    return true;
+}
+
 /* pace: false (walk), true (run) or 'fast' (the Sprint skill) */
 export function moveSpeed(base, fatigue, statusMult, pace) {
     return Math.floor(base * (1 - fatigue * 0.75) * statusMult * (pace === 'fast' ? MOVE.FAST_MULT : pace ? MOVE.SPRINT_MULT : 1));

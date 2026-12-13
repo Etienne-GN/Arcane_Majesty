@@ -53,7 +53,10 @@
 4. Soon: **0.65 Combat styles**, right after 0.64 Animations. It will need refinement once tried.
 
 ## Steps
-1. Every move's Vigor cost; the charged hit (hold: the wind-up held and trembling, harder, more reach, more Vigor).
+1. [x] Every move's Vigor cost; the charged hit (hold: the wind-up held and trembling, harder, more reach, more Vigor).
+   Done 2026-12-13: a tap 5 Vigor, a full charge 15 (two-handed ×1.5, dagger/fists/wand ×0.7; movementRules BLOW); held
+   0.15 s before it counts, full in 0.9 s, up to +90% damage, +0.45 m reach, a bigger shove; the finisher half a charge;
+   physical skills about 0.6 of a charge (refused when out of breath); winded, a blow still goes — slower, weaker.
 2. The combo model in the rules (tested): steps (attack / skill / effect / cast), costs, mastery caps; saved in the save;
    mapped to one of a hand's 4 actions.
 3. Playing a combo in a fight: one step per press, costs paid per step, an effect on for the rest of it, casts fired,
