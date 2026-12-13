@@ -599,7 +599,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
             /* (0.64, the sheets: the weapon stood upright through these flat cuts) the horizontal style blows play the
                attack library's own cut for the weapon held (strikes.js — the blade flat along the swing) */
             const libCut = STYLE_CUT[id] ? attackDir(H === 'R' ? mainType : offType ?? mainType, STYLE_CUT[id]) : null;
-            if (libCut && ATTACKS[libCut]) playAttack(libCut, Math.min(1, move.k), H);
+            if (libCut && ATTACKS[libCut] && !libCut.startsWith('fist')) playAttack(libCut, Math.min(1, move.k), H);   /* (a tool or bare hands: the move's own keys) */
             else if (id === 'parry') {   // the blade swept up across the face, flat, to catch the blow
                 const v = hold(0.15, 0.85);
                 A.upper.rotation.x += (-1.75 - A.upper.rotation.x) * v; A.upper.rotation.z += (sz * 0.55 - A.upper.rotation.z) * v;
@@ -631,7 +631,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
                 const lerp = (a, b, c, d) => a + (b - a) * wind + (c - b) * cut + (d - c) * back;
                 for (const Ar of [A, B]) { const x0 = Ar.upper.rotation.x, f0 = Ar.fore.rotation.x; Ar.upper.rotation.x = lerp(x0, -3.0, -0.9, x0); Ar.fore.rotation.x = lerp(f0, -0.5, -0.2, f0); }
                 A.upper.rotation.z = sz * lerp(-0.2, 0.25, 0.3, -0.2); B.upper.rotation.z = -sz * lerp(0.12, 0.3, 0.35, 0.12);
-                wmount(H, lerp(1.15, 2.0, 2.1, 1.15));
+                wmount(H, lerp(1.15, 2.0, 2.6, 1.15));   /* (0.64 A4: the head lands low ahead — on the ore, the log — not at the waist) */
                 spine.rotation.x += lerp(0, -0.3, 0.45, 0); head.rotation.x += lerp(0, -0.2, 0.25, 0); crouch(cut * (1 - back) * 0.7);
             } else if (id === 'sidelong') {   // a flat blow at head height, from far out to the side
                 const wind = sm(0, 0.3), cut = sm(0.32, 0.5), back = sm(0.65, 1);
@@ -747,6 +747,21 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
                 spine.rotation.x += 0.75 * v + sh; head.rotation.x += 0.4 * v - sh;
                 for (const [Ar, zs] of [[A, sz], [B, -sz]]) { Ar.upper.rotation.x += (-0.9 - Ar.upper.rotation.x) * v; Ar.upper.rotation.z += (zs * 0.55 - Ar.upper.rotation.z) * v + sh; Ar.fore.rotation.x += (-2.0 - Ar.fore.rotation.x) * v; }
                 crouch(0.6 * v);
+            } else if (id === 'reap') {   // (0.64 A4) the sickle at the reeds: stooped, a low flat sweep across, the other hand gathering
+                const wind = sm(0, 0.3), cut = sm(0.32, 0.55), back = sm(0.7, 1);
+                const lerp = (a, b, c, d) => a + (b - a) * wind + (c - b) * cut + (d - c) * back;
+                const x0 = A.upper.rotation.x, f0 = A.fore.rotation.x;
+                A.upper.rotation.x = lerp(x0, -0.9, -0.75, x0); A.upper.rotation.z = sz * lerp(-0.2, -1.0, 0.7, -0.2);
+                A.fore.rotation.x = lerp(f0, -0.6, -0.2, f0); wmount(H, lerp(1.15, 2.4, 2.5, 1.15));
+                B.upper.rotation.x += (-0.8 - B.upper.rotation.x) * cut * (1 - back); B.fore.rotation.x += (-0.8 - B.fore.rotation.x) * cut * (1 - back);
+                spine.rotation.y += sz * lerp(0, 0.6, -0.5, 0); spine.rotation.x += lerp(0, 0.45, 0.55, 0); crouch(lerp(0, 0.6, 0.7, 0));
+            } else if (id === 'castline') {   // (0.64 A4) the rod: back over the shoulder, a flick forward, then held out over the water
+                const wind = sm(0, 0.3), flick = sm(0.32, 0.45), v = sm(0, 0.12) * (1 - sm(0.92, 1));
+                const x0 = A.upper.rotation.x, f0 = A.fore.rotation.x;
+                const ux = -2.8 + (-1.35 + 2.8) * flick, fx = -0.6 + (-0.25 + 0.6) * flick;
+                A.upper.rotation.x = x0 + (ux - x0) * v; A.fore.rotation.x = f0 + (fx - f0) * v; A.upper.rotation.z = sz * -0.15 * v;
+                wmount(H, 0.75 + ((1.4 + (2.05 - 1.4) * flick) - 0.75) * v);   /* (less tips it back: over the shoulder, then the tip up over the water) */
+                spine.rotation.x += (-0.15 * wind + 0.25 * flick) * v; spine.rotation.y += sz * (0.3 * wind - 0.3 * flick) * v;
             } else if (id === 'kneel') {   // (0.64) down on one knee, the hand reaching to the ground: picking, skinning
                 const v = hold(0.18, 0.78);
                 body.position.y -= 0.43 * v;

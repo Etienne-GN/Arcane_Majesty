@@ -567,7 +567,7 @@ const throwing = createThrowing({ stats, player, cam, world, hud });
 // sickle at the reeds, the rod at the water), the hero turns to it and swings, cuts or casts — or kneels to pick by
 // hand — then puts it away.
 const TOOL_MODEL = { iron_pickaxe: 'pickaxe', steel_pickaxe: 'pickaxe', iron_axe: 'axe', steel_axe: 'axe', sickle: 'sickle', fishing_rod: 'rod' };
-const TOOL_MOVE = { pickaxe: ['overhead', 0.75], axe: ['chop', 0.7], sickle: ['sidelong', 0.6], rod: ['raise', 0.9] };
+const TOOL_MOVE = { pickaxe: ['overhead', 0.75], axe: ['chop', 0.7], sickle: ['reap', 0.7], rod: ['castline', 1.4] };
 let toolTimer = null;
 function workNode(tool, type, at, hold = 1300, ready = false) {   /* ready: only take the tool out (a timed moment starts) */
     const model = TOOL_MODEL[tool];

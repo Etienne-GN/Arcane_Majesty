@@ -9,7 +9,7 @@ const { WEAPON_TYPES } = weaponRules;
 const STRIKE_S = 0.32;   /* (player.js STRIKE_TIME) */
 const after = (k, a) => (k < a ? k / a : null);   /* the motion in the first part of the loop, then a rest */
 
-export const WEAPONS = ['fists', 'sword', 'greatsword', 'claymore', 'dagger', 'axe', 'mace', 'spear', 'bo', 'staff', 'wand', 'bow', 'crossbow', 'torch'];
+export const WEAPONS = ['fists', 'sword', 'greatsword', 'claymore', 'dagger', 'axe', 'mace', 'spear', 'bo', 'staff', 'wand', 'bow', 'crossbow', 'torch', 'pickaxe', 'sickle', 'rod'];
 export const OFFHANDS = ['', 'shield', 'dagger', 'sword', 'torch'];
 
 const move = (id, len, extra = {}) => ({ len, state: k => ({ move: { id, k: Math.min(1, k * 1.25), hand: 'R' }, ...extra }) });
@@ -50,6 +50,12 @@ export const HERO = {
     cast: { label: 'Cast', group: 'Magic', len: 1.2, state: k => ({ castK: after(k, 0.5) }) },
     incant: { label: 'Incantation', group: 'Magic', len: 3, state: k => ({ castK: after(k, 0.8), incant: true }) },
     ...Object.fromEntries(Object.entries(STYLE_MOVES).map(([id, label]) => [`move_${id}`, { label, group: 'Style moves', ...move(id, 1.3) }])),
+    /* (0.64 A4) the work at a node, as the game plays it (main.js TOOL_MOVE) — hold the tool in the right hand */
+    work_pickaxe: { label: 'Pickaxe at the ore (hold the pickaxe)', group: 'Work', ...move('overhead', 0.75 / 0.8) },
+    work_axe: { label: 'Axe at the wood (hold the axe)', group: 'Work', ...move('chop', 0.7 / 0.8) },
+    work_sickle: { label: 'Sickle at the reeds (hold the sickle)', group: 'Work', ...move('reap', 0.7 / 0.8) },
+    work_rod: { label: 'Casting the line (hold the rod)', group: 'Work', ...move('castline', 1.4 / 0.8) },
+    work_kneel: { label: 'Kneel to pick or skin', group: 'Work', ...move('kneel', 1.1 / 0.8) },
 };
 // an attack by direction (for the weapon held) or by name: played as a skill plays it (a move 'atk:<id>')
 export function attackState(def, k, type, offType) {
