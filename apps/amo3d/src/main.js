@@ -37,6 +37,7 @@ import { createSkills } from './game/skills.js';
 import { createArchery } from './game/archery.js';
 import { createThrowing } from './game/throwing.js';
 import { createComboPlay } from './game/comboPlay.js';
+import { createComboBook } from './game/comboBook.js';
 import { createGathering } from './game/gathering.js';
 import { wornLook } from './game/wardrobe.js';
 import { createMapView } from './game/mapview.js';
@@ -634,7 +635,9 @@ function handAction(side, act) {
 }
 let handsTick = 0, lavaTick = 0, shifting = false;
 const book = createBook({ stats, hud, save: () => save(), hands, classSlot });
-const skillBook = createBook({ stats, hud, save: () => save(), hands, classSlot, kind: 'skills' });
+const comboBook = createComboBook({ stats, hud, hands, comboPlay, save: () => save() });   /* (0.65) the training page */
+const skillBook = createBook({ stats, hud, save: () => save(), hands, classSlot, kind: 'skills', comboBook });
+comboBook.onTry = () => skillBook.toggle(false);
 const pause = createPause({ hud, save: () => save(), onOptions: () => options.toggle(true) });   // (Options from the pause menu: on a PC, Esc is the way in)
 const codex = createCodex({ stats, hud, getPlace: () => world.current?.name ?? null });
 // Writing up the codex: at a campfire or a table — it takes a while (a quarter hour a page, an hour at most).
@@ -1125,5 +1128,5 @@ window.__poc = {
     setTime: h => { stats.gameMinutes = Math.floor((stats.gameMinutes ?? 0) / 1440) * 1440 + h * 60; },
     setWeather: w => { weatherOverride = w; },
     strike: () => input.press('strike'),
-    hands, comboPlay, sight, scent, crossing, workNode, loot, inventory, sheet, hotbar, skills, archery, throwing, title, gathering, campfire, chests, mapView, travel, dialogue, shop, quests, codex, net, fireballs, aiming, options, slots, bountyBoard, SPELLS: spellsAll.SPELLS, player: player.state, playerApi: player,
+    hands, comboPlay, skillBook, comboBook, sight, scent, crossing, workNode, loot, inventory, sheet, hotbar, skills, archery, throwing, title, gathering, campfire, chests, mapView, travel, dialogue, shop, quests, codex, net, fireballs, aiming, options, slots, bountyBoard, SPELLS: spellsAll.SPELLS, player: player.state, playerApi: player,
 };

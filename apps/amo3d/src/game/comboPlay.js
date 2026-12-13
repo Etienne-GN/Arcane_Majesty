@@ -13,12 +13,13 @@ const DROP_S = 2.5, BUFFER_S = 0.4, END_S = 0.5;
 const { WEAPON_TYPES } = weaponRules;
 
 export function createComboPlay({ stats, player, skills, hud, hands }) {
-    let run = null, idle = 0, queued = null, lastHp = null, endT = 0;
+    let run = null, idle = 0, queued = null, lastHp = null, endT = 0, demo = null;   /* demo: { combo, gap } — Try it (the training page) */
     const stop = why => { if (run?.effects.size && why) hud.message(why); run = null; queued = null; };
 
-    function play(side, id) {
-        const c = CB.comboById(stats, id); if (!c) return false;
-        if (!run || run.id !== id || run.done) run = { ...CB.startRun(c), side };
+    function play(side, idOrCombo) {
+        const c = typeof idOrCombo === 'string' ? CB.comboById(stats, idOrCombo) : idOrCombo; if (!c) return false;
+        const id = c.id ?? '__try';
+        if (!run || run.id !== id || run.done) run = { ...CB.startRun({ ...c, id }), side };
         idle = 0;
         const s = CB.nextStep(run); if (!s) return false;
         const other = side === 'R' ? 'L' : 'R';
@@ -42,7 +43,10 @@ export function createComboPlay({ stats, player, skills, hud, hands }) {
     return {
         get run() { return run; },
         press(side, id) { if (player.busy) queued = { side, id, t: BUFFER_S }; else play(side, id); },
+        /* Try it: every step in turn, each when the last is done */
+        demo(combo) { stop(null); demo = { combo: JSON.parse(JSON.stringify({ ...combo, id: '__try' })), gap: 0.5, left: combo.steps.length }; },
         update(dt) {
+            if (demo && !player.busy && (demo.gap -= dt) <= 0) { play('R', demo.combo); demo.gap = 0.15; if (--demo.left <= 0) demo = null; }
             const hp = stats.health;
             if (run && lastHp != null && hp < lastHp) stop('The combo is broken');   // a blow taken
             lastHp = hp;

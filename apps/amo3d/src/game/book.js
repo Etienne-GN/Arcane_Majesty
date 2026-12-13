@@ -14,6 +14,7 @@ import { CASTABLE as CAST_LIST } from './fireball.js';
 import { ELEMENTS, iconSVG, drawingSVG } from './spellIcons.js';
 import { MAX_FAVS } from './hands.js';
 import { settings } from '../engine/settings.js';
+import { COMBO_CSS } from './comboBook.js';
 
 const { MASTERY_DEFS } = PS, { SPELLS, TIER_NAMES, spellTooltip } = SP, { STYLES, STYLE_SKILLS } = styleData;
 const CASTABLE = new Set(CAST_LIST);
@@ -23,7 +24,7 @@ const SIGN = { fire: 'fireball', water: 'water_conjure', ice: 'frostbite', earth
 const LEARN = { scroll: 'a scroll', npc: 'a teacher', chest: 'a chest', quest: 'a quest', drop: 'an enemy\'s drop', codex: 'the Drift-Codex — left at the Summit pass when Malphas retreats (a made hero: found at level 15)', innate: 'known from the start (a rift gate attuned to tear toward)', hermit: 'the Hermit\'s teaching, or the Aetheric Sight skill', skill: 'the Blink-Step skill (the book of Skills)' };
 const STAR = '<svg viewBox="0 0 24 24" class="sicon"><circle cx="12" cy="12" r="11" fill="#3a0e08" stroke="#e8c878"/><path d="M12 4 L14 10 L20 10 L15 14 L17 20 L12 16.5 L7 20 L9 14 L4 10 L10 10Z" fill="#ffd76a"/></svg>';
 
-export function createBook({ stats, hud, save, hands = null, classSlot = null, kind = 'spells' }) {
+export function createBook({ stats, hud, save, hands = null, classSlot = null, kind = 'spells', comboBook = null }) {
     // Two books share this code: the Spellbook (B) and the book of Skills (N) — skills, masteries, fighting styles.
     const ID = kind === 'skills' ? 'skillbook' : 'book';
     const css = document.createElement('style');
@@ -84,6 +85,7 @@ export function createBook({ stats, hud, save, hands = null, classSlot = null, k
 @media (max-height: 480px) { #book .tome { height: calc(100vh - 30px); margin-top: 28px; } #book .page { padding: 10px 14px; } #book .sdraw { max-height: 34vh; } }`;
     css.textContent = css.textContent.replaceAll('#book', `#${ID}`)
         + (kind === 'skills' ? `\n#${ID} .tome { background: linear-gradient(135deg, #1e3a28, #12281a 60%, #0a1a10); box-shadow: 0 10px 40px #000c, inset 0 0 0 2px #4a7a4a, inset 0 0 0 5px #0a1a10, inset 0 0 0 6px #b08040; }` : '');
+    if (comboBook) css.textContent += COMBO_CSS(ID);   /* (0.65) the training page */
     document.head.append(css);
     const root = document.createElement('div');
     root.id = ID;
@@ -340,6 +342,7 @@ export function createBook({ stats, hud, save, hands = null, classSlot = null, k
         }
         add('skills', 'Skills', '#2a4a3a', '<svg viewBox="0 0 24 24" class="sicon"><circle cx="12" cy="12" r="11" fill="#16301e" stroke="#e8c878"/><path d="M12 4 V20 M6 10 L12 4 L18 10 M7 15 H17" fill="none" stroke="#fff4dc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>');
         add('masteries', 'Masteries', '#5a3a6a', '<svg viewBox="0 0 24 24" class="sicon"><circle cx="12" cy="12" r="11" fill="#2a1a36" stroke="#e8c878"/><path d="M12 3 L14.2 9.5 L21 9.6 L15.6 13.6 L17.6 20.4 L12 16.3 L6.4 20.4 L8.4 13.6 L3 9.6 L9.8 9.5Z" fill="none" stroke="#fff4dc" stroke-width="1.5" stroke-linejoin="round"/></svg>');
+        if (comboBook) add('combos', 'Combos', '#6a2a1a', '<svg viewBox="0 0 24 24" class="sicon"><circle cx="12" cy="12" r="11" fill="#3a1a12" stroke="#e8c878"/><path d="M5 16 Q8 6 12 12 Q16 18 19 7 M16 7 H19 V10" fill="none" stroke="#fff4dc" stroke-width="1.6" stroke-linecap="round"/></svg>');
         add('styles', 'Styles', '#3a3a5a', '<svg viewBox="0 0 24 24" class="sicon"><circle cx="12" cy="12" r="11" fill="#1e1e36" stroke="#e8c878"/><path d="M5 19 L17 7 M17 7 L19 5 M14 6 L18 10 M19 19 L7 7 M7 7 L5 5 M10 6 L6 10" fill="none" stroke="#fff4dc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>');
         return rb;
     }
@@ -351,6 +354,7 @@ export function createBook({ stats, hud, save, hands = null, classSlot = null, k
         else if (ELEMENTS[tab]) elementPages(tab, L, R);
         else if (tab === 'skills') skillPages(L, R);
         else if (tab === 'masteries') masteryPages(L, R);
+        else if (tab === 'combos' && comboBook) comboBook.pages(L, R, el, render);   /* (0.65) the training session */
         else stylePages(L, R);
         pages.append(L, el('div', 'spine'), R);
         tome.append(signets(), pages, close);

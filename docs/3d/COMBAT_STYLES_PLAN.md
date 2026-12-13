@@ -62,7 +62,10 @@
    mapped to one of a hand's 4 actions.
 3. [x] Playing a combo in a fight (game/comboPlay.js; dropped after 2.5 s without a press): one step per press, costs paid per step, an effect on for the rest of it, casts fired,
    broken by a hit.
-4. The training session: the builder (phone-first step cards), try on a dummy, save + name.
+4. [x] The training session (game/comboBook.js — a Combos page in the book of Skills, N): the saved combos for the
+   weapon in hand (Edit, Right/Left hand, Delete) and the builder — a name, step cards (tap one to take it out), Charged /
+   Step forward / Other hand, a 3×3 pad of directions, chips for skills, effects and casts, the cost, Try it (plays every
+   step in turn, the book closed) and Save.
 5. Training spots and trainers (weapon specialists by place): mastery raised with them (combo slots, moves per combo) for
    gold and time, cheaper with a better relationship (their quests).
 6. Hidden combos: per-weapon secrets, the trainer's "feels natural" hint, practice counted in fights, the trainer's
