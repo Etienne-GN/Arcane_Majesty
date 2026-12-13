@@ -628,6 +628,15 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         const mainShield = mainType === 'shield';
         mainMount.rotation.x = mainShield ? 0 : mainType === 'bow' || mainType === 'crossbow' ? 0.1 : 0.75;
         offMount.rotation.x = 0;
+        /* (the user's shield sheet) 06 sprinting behind the shield, held up before you; 07 in a jump, held before the body angled down */
+        if (offType === 'shield' && blockK == null && !swim && !seated) {
+            const w = Math.max(run * amp * g, air * 0.8);
+            if (w > 0.01) {
+                const L = arms.L;
+                L.upper.rotation.x += (-0.8 - L.upper.rotation.x) * w; L.upper.rotation.z += (-0.25 - L.upper.rotation.z) * w; L.fore.rotation.x += (-1.0 - L.fore.rotation.x) * w;
+                offMount.rotation.x = (1.75 - 0.5 * air) * w;
+            }
+        }
         // Which arm does the work: the casting / striking hand (A), the other (B); sz mirrors left and right.
         // Blades (swords, daggers, axes, maces) rest in a low guard: arm a little forward, blade angled ahead and down.
         const BLADE = new Set(['sword', 'greatsword', 'claymore', 'dagger', 'axe', 'mace']);   // polearms (spear, halberd) stand upright instead
@@ -736,7 +745,15 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         }
         if (blockK != null) {   // the shield up: the arm across the body, the shield in front of the chest
             const h = mainShield ? 'R' : 'L', A = arms[h], sz = h === 'R' ? 1 : -1;
-            A.upper.rotation.x = -1.35 * blockK; A.upper.rotation.z = sz * 0.55 * blockK; A.fore.rotation.x = -1.1 * blockK;
+            /* (the user's shield sheet, 03) crouched behind it: the forearm across before the chest, the shield's face to the foe,
+               the shield shoulder turned ahead, the knees bent and the feet wide; the other hand drawn back ready */
+            const b = blockK, Bo = arms[h === 'R' ? 'L' : 'R'];
+            A.upper.rotation.x = -0.95 * b; A.upper.rotation.z = sz * 0.35 * b; A.fore.rotation.x = -1.1 * b;
+            (h === 'R' ? mainMount : offMount).rotation.x = 1.9 * b;   /* (the shield stood upright on the arm, its face to the foe — held by its grip, not lying along the forearm) */
+            Bo.upper.rotation.x += (-0.25 - Bo.upper.rotation.x) * b; Bo.upper.rotation.z += (sz * 0.3 - Bo.upper.rotation.z) * b; Bo.fore.rotation.x += (-1.1 - Bo.fore.rotation.x) * b;
+            spine.rotation.y += sz * 0.3 * b; head.rotation.y -= sz * 0.25 * b; spine.rotation.x += 0.1 * b;
+            body.position.y -= 0.07 * b; for (const Lg of [legs.L, legs.R]) { Lg.thigh.rotation.x -= 0.3 * b; Lg.shin.rotation.x += 0.55 * b; }
+            legs.L.thigh.rotation.z += 0.18 * b; legs.R.thigh.rotation.z -= 0.18 * b;
         }
         const side = h => ({ A: arms[h], B: arms[h === 'R' ? 'L' : 'R'], sz: h === 'R' ? 1 : -1, mount: h === 'R' ? mainMount : offMount, fore0: h === 'R' || offArmed ? -0.75 : arms.L.fore.rotation.x });
 
