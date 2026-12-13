@@ -576,7 +576,7 @@ function workNode(tool, type, at, hold = 1300, ready = false) {   /* ready: only
         const [pose, dur] = TOOL_MOVE[model]; if (!ready) player.playMove(pose, dur, 'R');
         if (model !== 'rod' && !ready) setTimeout(() => { const stone = /mineral|silver|gems|crystal/.test(type); skills.vfx.burst(at.clone().setY(at.y + 0.4), stone ? 0xffe0a0 : 0xc8a070, 14, 2.5); skills.vfx.puff(at, 8, undefined, 0.6); sfx[stone ? 'parry' : 'hit']?.(); }, dur * 520);
         clearTimeout(toolTimer); toolTimer = setTimeout(showWeapons, hold);   /* (fishing: the rod stays out while you wait for a bite) */
-    } else player.playMove('vanish', 0.8, 'R');   // kneel and pick
+    } else player.playMove('kneel', 1.1, 'R');   // kneel and pick (or skin)
 }
 const gathering = createGathering({ stats, hud, onGather: (id, n) => quests?.onGather(id, n), onWork: workNode, onWorkEnd: () => { clearTimeout(toolTimer); toolTimer = setTimeout(showWeapons, 700); } });
 const chests = createChests({ stats, hud });
@@ -976,6 +976,7 @@ function tick(dt) {
     if (aloft) { station = null; person = null; }
     // Whichever is closer wins: a person standing by a chest or sign is still someone to talk to.
     if (station && person) { if (Math.hypot(person.pos.x - pp.x, person.pos.z - pp.z) < Math.hypot(station.pos.x - pp.x, station.pos.z - pp.z)) station = null; else person = null; }
+    player.state.lookAt = person && Math.hypot(person.pos.x - pp.x, person.pos.z - pp.z) < 5 ? person.pos : null;   /* (0.64: the hero's head turns to them) */
     const personName = person?.r.npc ? person.r.npc.name.replace(/^./, c => c.toUpperCase()) : null;
     const gatherPrompt = (g => (aloft ? null : g))(gathering.update(simT * 1000, player.state));   // (every frame: it also hides far nodes)
     /* fishing (0.63): while a line is out G works it; facing rising fish with a rod, G fishes even by the dock's boat

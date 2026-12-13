@@ -149,6 +149,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         stats.health = Math.max(0, stats.health - dmg);
         p.invuln = INVINCIBLE_S;
         p.sinceHurt = 0;
+        { const lx = (from.x - p.pos.x) * Math.cos(p.facing) - (from.z - p.pos.z) * Math.sin(p.facing), d = Math.hypot(from.x - p.pos.x, from.z - p.pos.z) || 1; p.hurtSide = Math.max(-1, Math.min(1, lx / d)); }   /* (0.64: the flinch turns away from it) */
         p.knock.set(p.pos.x - from.x, 0, p.pos.z - from.z).normalize().multiplyScalar(6);
         cam.kick(0.18);
         hud.hurt();
@@ -737,7 +738,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         if (p.shot) { p.shot.t += dt / 0.3; if (p.shot.t >= 1) p.shot = null; }
         hero.root.rotation.y = p.facing + (p.spin ? p.spin.t * Math.PI * 2 * (p.spin.turns ?? 1) : 0);
         if (p.landing) { p.landing.k += dt / p.landing.dur; if (p.landing.k >= 1) p.landing = null; }
-        hero.update(dt, { swim: swimNow ? { moving: p.speed > 0.3, dive: !!p.diving } : null, fallV: p.hop || p.drift ? 0 : p.vy, landing: p.landing ? { k: p.landing.k, heavy: p.landing.heavy } : null, seated: !!p.mounted, speed: p.mounted ? 0 : p.speed, sprinting: p.sprinting, hopK: p.hop && !p.hop.roll ? p.hop.t : null, rollK: p.hop?.roll ? p.hop.t : null, castK: p.cast ? p.cast.t : p.shot ? p.shot.t : null, incant: !!p.cast?.incant, castHand: p.cast?.hand ?? 'R', strikeK: p.strike ? p.strike.t : null, thrust: !!p.strike?.thrust, strikeHand: p.strike?.hand ?? 'R', strikeCombo: p.strike?.combo ?? 1, blockK: p.block ? Math.min(1, p.block.t / 0.12) : null, move: p.move ? { id: p.move.id, k: p.move.t, hand: p.move.hand } : null });
+        hero.update(dt, { look: p.lookAt ?? null, hurtK: p.sinceHurt < 0.4 && !p.dead ? p.sinceHurt / 0.4 : null, hurtSide: p.hurtSide ?? 0, limp: !p.dead && stats.health < stats.maxHealth * 0.25 ? 1 : 0, swim: swimNow ? { moving: p.speed > 0.3, dive: !!p.diving } : null, fallV: p.hop || p.drift ? 0 : p.vy, landing: p.landing ? { k: p.landing.k, heavy: p.landing.heavy } : null, seated: !!p.mounted, speed: p.mounted ? 0 : p.speed, sprinting: p.sprinting, hopK: p.hop && !p.hop.roll ? p.hop.t : null, rollK: p.hop?.roll ? p.hop.t : null, castK: p.cast ? p.cast.t : p.shot ? p.shot.t : null, incant: !!p.cast?.incant, castHand: p.cast?.hand ?? 'R', strikeK: p.strike ? p.strike.t : null, thrust: !!p.strike?.thrust, strikeHand: p.strike?.hand ?? 'R', strikeCombo: p.strike?.combo ?? 1, blockK: p.block ? Math.min(1, p.block.t / 0.12) : null, move: p.move ? { id: p.move.id, k: p.move.t, hand: p.move.hand } : null });
 
         // Doors.
         let nearLabel = null, inside = false;

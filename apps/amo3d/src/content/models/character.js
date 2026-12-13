@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { bakeRig } from '../../engine/batch.js';
 import { buildWeapon } from './weapons.js';
+import { ATTACKS, attackFor, TWO_HANDED } from './strikes.js';
 import { buildHair, buildFacialHair } from './parts/hair.js';
 import { DEFAULT_LOOK, normalizeLook, BODY_PRESETS, RACES, handSpec } from './look.js';
 import { PART_CATALOG, partDef, COVERING_HEADGEAR } from './parts/index.js';
@@ -349,11 +350,49 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     setWeapons(handSpec(L.parts.right) ?? false, handSpec(L.parts.left));
 
     let phase = 0, amp = 0, run = 0, air = 0, t = 0, swimW = 0, swimMove = 0, diveW = 0, stroke = 0, fallW = 0;
+    let lastYaw = null, turn = 0, lastSpeed = 0, accel = 0, idleT = 0, lookW = 0, lookY = 0, limpW = 0;   /* (0.64: turns, starts and stops, idling, looking) */
+    const hipsY0 = hips.position.y;
     const GUARD_MOUNT = 2.75;   // a blade at rest: pointing ahead and a little down
     const calm = new THREE.Color(0x3ce0d0), blaze = new THREE.Color(0xff7a20);
 
+    // ---- the attacks (strikes.js): a blow's keyed poses, eased from one to the next, over the guard it starts from ----
+    const POSE_KEYS = ['ux', 'uz', 'fx', 'm', 'sy', 'hy', 'sx', 'cr', 'st', 'hd', 'bx', 'bz', 'bf'];
+    const pose0 = {}, poseK = {};
+    function playAttack(id, k, h) {
+        const atk = ATTACKS[id]; if (!atk) return;
+        const Hh = h, Bh = h === 'R' ? 'L' : 'R', A = arms[Hh], B = arms[Bh], sz = h === 'R' ? 1 : -1;
+        Object.assign(pose0, { ux: A.upper.rotation.x, uz: A.upper.rotation.z * sz, fx: A.fore.rotation.x, m: h === 'R' ? mainMount.rotation.x : offMount.rotation.x + 0.75,
+            sy: 0, hy: 0, sx: 0, cr: 0, st: 0, hd: 0, bx: B.upper.rotation.x, bz: B.upper.rotation.z * -sz, bf: B.fore.rotation.x });
+        const keys = atk.keys;
+        let a = [0, pose0], b = [1, pose0];
+        for (const key of keys) { if (key[0] <= k) a = key; else { b = key; break; } }
+        const span = b[0] - a[0], f = span > 0 ? Math.min(1, Math.max(0, (k - a[0]) / span)) : 1, e = f * f * (3 - 2 * f);
+        for (const q of POSE_KEYS) { const va = a[1][q] ?? pose0[q], vb = b[1][q] ?? pose0[q]; poseK[q] = va + (vb - va) * e; }
+        const p = poseK;
+        A.upper.rotation.x = p.ux; A.upper.rotation.z = sz * p.uz; A.fore.rotation.x = p.fx;
+        if (h === 'R') mainMount.rotation.x = p.m; else offMount.rotation.x = p.m - 0.75;
+        B.upper.rotation.x = p.bx; B.upper.rotation.z = -sz * p.bz; B.fore.rotation.x = p.bf;
+        spine.rotation.y -= sz * p.sy; hips.rotation.y -= sz * p.hy; head.rotation.y += sz * (p.sy + p.hy) * 0.8;   /* (the eyes stay on the foe) */
+        spine.rotation.x += p.sx; head.rotation.x += p.hd - p.sx * 0.5;
+        if (p.cr) { body.position.y -= 0.13 * p.cr; for (const L of [legs.L, legs.R]) { L.thigh.rotation.x -= 0.45 * p.cr; L.shin.rotation.x += 0.85 * p.cr; } }
+        if (p.st) { legs[Bh].thigh.rotation.x -= 0.6 * p.st; legs[Bh].shin.rotation.x += 0.3 * Math.abs(p.st); legs[Hh].thigh.rotation.x += 0.35 * p.st; legs[Hh].shin.rotation.x += 0.25 * Math.abs(p.st); body.position.y -= 0.04 * Math.abs(p.st); }
+    }
+    // the arm solver: the hand (the arm's mount) put on a point of the weapon held in the other — a two-handed grip
+    const GRIP_GAP = { greatsword: 0.11, claymore: 0.12, spear: 0.5, halberd: 0.5, bo: 0.55 };
+    const GRIP_MOVES = new Set(['parry', 'riposte', 'guard', 'cleave', 'sweep', 'overhead', 'sidelong', 'chop', 'spinhigh']);
+    const _gv = new THREE.Vector3(), _gh = new THREE.Vector3(), _gq = new THREE.Quaternion();
+    function gripWith(Ar, mount, gap) {
+        root.updateMatrixWorld(true);
+        _gv.set(0, -gap, 0); mount.localToWorld(_gv); Ar.upper.parent.worldToLocal(_gv); _gv.sub(Ar.upper.position);
+        const ls = Ar.upper.scale.y, L1 = -Ar.fore.position.y * ls, L2 = 0.31 * ls;
+        const d = Math.min(L1 + L2 - 1e-3, Math.max(0.06, _gv.length()));
+        const bend = Math.PI - Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2))));
+        Ar.fore.rotation.set(-bend, 0, 0);
+        _gh.set(0, -L1 - L2 * Math.cos(bend), L2 * Math.sin(bend)).normalize();
+        Ar.upper.quaternion.setFromUnitVectors(_gh, _gv.normalize());
+    }
     // speed in m/s, sprinting bool, hopK 0..1 progress (null when grounded), castK 0..1 (null when not casting)
-    function update(dt, { speed, sprinting, hopK, castK = null, strikeK = null, thrust = false, incant = false, strikeHand = 'R', castHand = 'R', blockK = null, move = null, strikeCombo = 1, rollK = null, seated = false, swim = null, fallV = 0, landing = null }) {
+    function update(dt, { speed, sprinting, hopK, attack = null, look = null, hurtK = null, hurtSide = 0, limp = 0, castK = null, strikeK = null, thrust = false, incant = false, strikeHand = 'R', castHand = 'R', blockK = null, move = null, strikeCombo = 1, rollK = null, seated = false, swim = null, fallV = 0, landing = null }) {
         t += dt;
         const ease = k => 1 - Math.exp(-dt * k);
         amp += (Math.min(1, speed / 4) - amp) * ease(10);
@@ -383,12 +422,66 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         arms.R.upper.rotation.z = -0.12 - air * 0.3;
         arms.L.fore.rotation.x = -(0.2 + 0.5 * amp + 0.5 * run);
         arms.R.fore.rotation.x = rArmed ? -(0.75 + 0.2 * run) : -(0.2 + 0.5 * amp + 0.5 * run);   /* (holding: the forearm up; empty: as the left) */
+        for (const Ar of [arms.L, arms.R]) { Ar.upper.rotation.y = 0; Ar.fore.rotation.y = 0; Ar.fore.rotation.z = 0; }   /* (the grip solver twists them: back to plain each frame) */
 
         body.position.y = g * (Math.abs(c) * 0.06 - 0.03) * amp - air * 0.06;
         spine.rotation.x = 0.06 * amp + 0.16 * run + air * 0.15 + breathe * 0.015 + P.stoop;
         spine.rotation.y = g * s * 0.08 * amp;
         head.rotation.x = -spine.rotation.x * 0.6;
         head.rotation.y = 0;
+
+        // (0.64 A1) The step's weight: the pelvis turns against the shoulders and drops on the side of the swinging leg. A
+        // lean into a change of speed (forward setting off, back stopping) and into a turn (from how fast the facing turns).
+        const yaw = root.rotation.y, iv = 1 / Math.max(dt, 1e-3);
+        if (lastYaw === null) lastYaw = yaw;
+        const dYaw = Math.atan2(Math.sin(yaw - lastYaw), Math.cos(yaw - lastYaw)); lastYaw = yaw;
+        turn += (Math.max(-4, Math.min(4, dYaw * iv)) - turn) * ease(8);
+        accel += (Math.max(-12, Math.min(12, (speed - lastSpeed) * iv)) - accel) * ease(6); lastSpeed = speed;
+        hips.rotation.y = g * -s * 0.09 * amp;
+        hips.rotation.z = g * c * 0.045 * amp;
+        spine.rotation.y += g * s * 0.08 * amp;
+        spine.rotation.x += g * Math.max(-0.1, Math.min(0.14, accel * 0.018));
+        body.rotation.z = Math.max(-0.16, Math.min(0.16, -turn * 0.06 * amp));
+        // (0.64 A5) A limp, badly hurt: the step on one leg short and sagging, the body hunched over it.
+        limpW += (limp - limpW) * ease(3);
+        if (limpW > 0.01) { const w = limpW * amp * g; legs.R.thigh.rotation.x *= 1 - 0.45 * limpW; body.position.y -= w * 0.05 * Math.max(0, -s); spine.rotation.x += 0.1 * limpW; spine.rotation.z = w * 0.06 * Math.max(0, -s); } else spine.rotation.z = 0;
+        // (0.64 A3) A jump in three beats: a crouch to spring (the first moment), the knees tucked at the top, the legs
+        // reaching down for the ground and the arms out for balance on the way down.
+        if (hopK != null) {
+            const k = Math.min(1, hopK), tuck = Math.sin(Math.min(1, k / 0.7) * Math.PI), down = Math.max(0, (k - 0.55) / 0.45);
+            if (k < 0.08) body.position.y -= 0.1 * (1 - k / 0.08);
+            for (const [L, f] of [[legs.L, 1], [legs.R, 0.6]]) { L.thigh.rotation.x += air * (-0.45 * tuck + 0.7 * down) * f; L.shin.rotation.x += air * (0.5 * tuck - 0.9 * down) * f; }
+            arms.L.upper.rotation.z += air * 0.35 * down; arms.R.upper.rotation.z -= air * 0.35 * down;
+        }
+        // (0.64 A2) Standing still: the weight shifts slowly from foot to foot (that knee straight, the other eased), and after
+        // a while a fidget now and then — a look round, the shoulders rolled, a glance down at the hand.
+        const busy = castK != null || strikeK != null || !!move || rollK != null || seated || !!swim || blockK != null || hurtK != null;
+        const still = busy ? 0 : (1 - amp) * g;
+        idleT = still > 0.9 ? idleT + dt : 0;
+        const shift = Math.sin(t * 0.45) * still;
+        hips.position.x = shift * 0.022; hips.position.y = hipsY0 - Math.abs(shift) * 0.012;
+        hips.rotation.z += shift * 0.035; spine.rotation.z -= shift * 0.03;
+        legs.L.shin.rotation.x += Math.max(0, -shift) * 0.16; legs.R.shin.rotation.x += Math.max(0, shift) * 0.16;
+        legs.L.thigh.rotation.x -= Math.max(0, -shift) * 0.07; legs.R.thigh.rotation.x -= Math.max(0, shift) * 0.07;
+        if (idleT > 6) {
+            const cyc = (idleT - 6) % 9, which = Math.floor((idleT - 6) / 9) % 3, f = cyc < 3 ? Math.sin(cyc / 3 * Math.PI) : 0;
+            if (which === 0) { head.rotation.y += Math.sin(cyc / 3 * Math.PI * 2) * 0.75 * f; spine.rotation.y += Math.sin(cyc / 3 * Math.PI * 2) * 0.12 * f; }   /* a look round */
+            else if (which === 1) { for (const [A, sd] of [[arms.L, 1], [arms.R, -1]]) A.upper.rotation.z += sd * 0.12 * f; spine.rotation.x -= 0.1 * f; head.rotation.x -= 0.15 * f; }   /* the shoulders rolled back */
+            else { head.rotation.x += 0.4 * f; head.rotation.y -= 0.35 * f; arms.R.upper.rotation.x -= 0.4 * f; arms.R.fore.rotation.x -= 0.5 * f; }   /* a glance down at the hand */
+        }
+        // The head turns toward someone near (look: a world point), the shoulders a little with it.
+        lookW += ((look && !busy ? 1 : 0) - lookW) * ease(4);
+        if (look) { const ly = Math.atan2(look.x - root.position.x, look.z - root.position.z) - yaw; lookY = Math.max(-1.1, Math.min(1.1, Math.atan2(Math.sin(ly), Math.cos(ly)))); }
+        if (lookW > 0.01) { head.rotation.y += lookY * 0.7 * lookW; spine.rotation.y += lookY * 0.2 * lookW; }
+        // (0.64 A5) A flinch: struck, the body jerks away from the blow (hurtSide: +1 from the left, -1 from the right, 0
+        // ahead), the head snapping back, the arms coming up.
+        if (hurtK != null && hurtK < 1) {
+            const w = Math.sin(Math.min(1, hurtK) * Math.PI) * (1 - hurtK * 0.3);
+            spine.rotation.x -= 0.28 * w * (1 - Math.abs(hurtSide) * 0.5); spine.rotation.z += -hurtSide * 0.22 * w; spine.rotation.y += hurtSide * 0.18 * w;
+            head.rotation.x -= 0.25 * w;
+            for (const A of [arms.L, arms.R]) { A.upper.rotation.x -= 0.45 * w; A.fore.rotation.x -= 0.5 * w; }
+            body.position.y -= 0.05 * w;
+        }
 
         for (const fn of hooks) fn({ t, dt, amp, run, air, legs, arms, spine, head });
 
@@ -402,8 +495,6 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         // Blades (swords, daggers, axes, maces) rest in a low guard: arm a little forward, blade angled ahead and down.
         const BLADE = new Set(['sword', 'greatsword', 'claymore', 'dagger', 'axe', 'mace']);   // polearms (spear, halberd) stand upright instead
         const setMount = (h, a) => { if (h === 'R') mainMount.rotation.x = a; else offMount.rotation.x = a - 0.75; };
-        // (choke: carried short — the hand just under the head, the handle hanging below; a swing slides the grip back
-        // to the end of the handle.)
         // How each kind is carried at rest (k = how much of the walking arm-swing stays; x / z the arm, fore the
         // elbow, mount the wrist): swords in a low guard; a dagger in a reverse grip, blade down from the fist; axes
         // and maces hanging at the side, head down by the knee; (daggers: a ready forward grip since 2026-11-26) a bow upright beside the leg; a crossbow pointing down
@@ -412,7 +503,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
             sword: { k: 0.5, x: -0.3, z: -0.22, fore: -0.6, mount: GUARD_MOUNT }, greatsword: { k: 0.5, x: -0.3, z: -0.22, fore: -0.6, mount: GUARD_MOUNT },
             claymore: { k: 0.5, x: -0.3, z: -0.22, fore: -0.6, mount: GUARD_MOUNT },
             dagger: { k: 0.55, x: -0.2, z: -0.22, fore: -0.95, mount: GUARD_MOUNT + 0.4 },   // (2026-11-26: a ready forward grip — forearms raised, arms a little out, the blades ahead and down, as Seraphina Rebel's sheet; the reverse grip, blade hanging from the fist, "looked so dumb")
-            axe: { k: 0.7, x: 0.0, z: -0.2, fore: -0.38, mount: 1.15, choke: 0.44 }, mace: { k: 0.7, x: 0.0, z: -0.2, fore: -0.38, mount: 1.15, choke: 0.42 },
+            axe: { k: 0.7, x: 0.0, z: -0.2, fore: -0.38, mount: 1.15 }, mace: { k: 0.7, x: 0.0, z: -0.2, fore: -0.38, mount: 1.15 },
             bow: { k: 0.6, x: -0.08, z: -0.3, fore: -0.42, mount: 1.0 }, crossbow: { k: 0.5, x: -0.1, z: -0.15, fore: -0.45, mount: 2.45 },
         };
         const restOf = type => REST[type] ?? REST.sword;
@@ -428,13 +519,6 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
             const sh = sheath[h]; if (!sh) continue;
             if ((strikeK != null && strikeHand === h) || (move && ((move.hand ?? 'R') === h || move.id === 'cross')) || (move && blockK == null && h === 'R' && move.id !== 'wall')) { sh.last = t; setSheathed(h, false); }   // a skill's move draws too
             else if (!sh.on && t - sh.last > SHEATHE_AFTER) setSheathed(h, true);
-        }
-        for (const [h, type, m] of [['R', mainType, mainMount], ['L', offType, offMount]]) {   // choked grip: slide along the handle
-            const ch = REST[type]?.choke, g = ch && m.children.find(c => c.isGroup || c.isMesh);
-            if (!g) continue;
-            const k = strikeK != null && strikeHand === h ? Math.min(1, strikeK) : -1;
-            const swing = k < 0 ? 0 : Math.min(1, k / 0.18) * Math.min(1, (1 - k) / 0.2);
-            g.position.set(0, 1, 0).applyQuaternion(g.quaternion).multiplyScalar(-ch * (1 - swing));   // along the handle (the left hand's mount is tilted)
         }
         if ((BLADE.has(mainType) || REST[mainType]) && !sheath.R?.on) guard('R', mainType);
         if ((BLADE.has(offType) || REST[offType]) && !sheath.L?.on) guard('L', offType);
@@ -473,68 +557,13 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
             spine.rotation.x += 0.12 * w;
             spine.rotation.y += sz * -0.25 * w;
         }
-        // Strike: with a weapon, a sweeping blow (or a stab for thrusting weapons) from that hand, the body
-        // twisting into it; an empty left hand jabs.
-        if (strikeK != null) {
-            const { A, sz, mount: m, fore0 } = side(strikeHand);
-            const k = Math.min(1, strikeK), w = Math.sin(k * Math.PI);
-            const bladeType = strikeHand === 'R' ? mainType : offType;
-            if (bladeType === 'axe' || bladeType === 'mace') {
-                // A chop: the arm lifts the head up and back behind the shoulder (the grip sliding to the end of the
-                // handle), then brings it down in front in one vertical arc, edge first, the body leaning into it.
-                const sm = (a, b) => { const x = Math.min(1, Math.max(0, (k - a) / (b - a))); return x * x * (3 - 2 * x); };
-                const wind = sm(0, 0.3), cut = sm(0.32, 0.5), back = sm(0.62, 1), r0 = restOf(bladeType);
-                const lerp = (a, b, c, d) => a + (b - a) * wind + (c - b) * cut + (d - c) * back;   // rest → raised → struck → rest
-                const ux0 = A.upper.rotation.x;
-                A.upper.rotation.x = lerp(ux0, -2.85, -1.2, ux0);
-                A.upper.rotation.z = sz * lerp(r0.z, -0.28, 0.12, r0.z);
-                A.fore.rotation.x = lerp(r0.fore, -1.55, -0.12, r0.fore);
-                setMount(strikeHand, lerp(r0.mount, 1.9, 2.05, r0.mount));   // behind the head → over the top → stops level in front, at the target
-                spine.rotation.x += lerp(0, -0.12, 0.32, 0);
-                spine.rotation.y += sz * lerp(0, 0.22, -0.12, 0);
-                head.rotation.x += lerp(0, -0.1, 0.18, 0);
-            } else if (BLADE.has(bladeType) && !thrust) {
-                // A slash in three beats: wind the blade back over the shoulder, cut down and across the body as the
-                // torso turns into it, then come back to guard. sm = smoothstep between two moments.
-                const sm = (a, b) => { const x = Math.min(1, Math.max(0, (k - a) / (b - a))); return x * x * (3 - 2 * x); };
-                const wind = sm(0, 0.28), cut = sm(0.3, 0.55), back = sm(0.62, 1);
-                const lerp = (a, b, c, d) => a + (b - a) * wind + (c - b) * cut + (d - c) * back;   // guard → wound → cut → guard
-                const ux0 = A.upper.rotation.x;
-                A.upper.rotation.x = lerp(ux0, -2.5, -1.0, ux0);
-                const r0 = restOf(bladeType);
-                const rev = strikeCombo === 2 ? -1 : 1;   // a combo's second blow: the backhand, across and back out
-                A.upper.rotation.z = sz * (rev > 0 ? lerp(r0.z, -1.1, 0.85, r0.z) : lerp(r0.z, 0.85, -1.1, r0.z));   // out to the side, then right across the body (or back)
-                A.fore.rotation.x = lerp(r0.fore, -1.3, -0.15, r0.fore);
-                setMount(strikeHand, lerp(r0.mount, 3.3, 2.8, r0.mount));   // the blade rides the arm: up and back over the shoulder, then across (never dipping down)
-                spine.rotation.y += sz * rev * lerp(0, 0.6, -0.7, 0);
-                spine.rotation.x += lerp(0, -0.08, 0.2, 0);
-                head.rotation.y = -spine.rotation.y * 0.5;
-                if (bladeType === 'greatsword' || bladeType === 'claymore') {   // two hands on the hilt: the other arm follows
-                    const B2 = arms[strikeHand === 'R' ? 'L' : 'R'];
-                    B2.upper.rotation.x = A.upper.rotation.x * 0.92; B2.upper.rotation.z = A.upper.rotation.z * 0.8; B2.fore.rotation.x = A.fore.rotation.x;
-                }
-            } else if (strikeHand === 'L' && !offArmed) {
-                A.upper.rotation.x = A.upper.rotation.x * (1 - w) - 1.5 * w;
-                A.upper.rotation.z = 0.12 - 0.1 * w;
-                A.fore.rotation.x = A.fore.rotation.x * (1 - w) - 0.05 * w;
-                spine.rotation.y += 0.3 * w;
-                spine.rotation.x += 0.12 * w;
-            } else if (thrust) {
-                A.upper.rotation.x = A.upper.rotation.x * (1 - w) - 1.45 * w;
-                A.upper.rotation.z = sz * -0.12;
-                A.fore.rotation.x = fore0 * (1 - w) - 0.05 * w;
-                m.rotation.x += (bladeType === 'spear' || bladeType === 'bo' || bladeType === 'halberd' ? 1.9 : 0.8) * w;   // a polearm levelled at the foe
-                spine.rotation.x += 0.18 * w;
-            } else {
-                A.upper.rotation.x = A.upper.rotation.x * (1 - w) - 1.3 * w;
-                A.upper.rotation.z = sz * (-0.12 - 0.9 * w + 1.5 * w * k);
-                A.fore.rotation.x = fore0 * (1 - w) - 0.3 * w;
-                spine.rotation.y += sz * (0.5 - 1.1 * k) * w;
-                spine.rotation.x += 0.1 * w;
-            }
-        }
+        // Strike (0.64): the basic blow is an attack from the library (strikes.js) — the weapon's first or second, or the
+        // one asked for (attack); a skill's move 'atk:<id>' plays one too.
+        const atkMove = !!move?.id?.startsWith('atk:');
+        if (strikeK != null) playAttack(attack ?? attackFor(strikeHand === 'R' ? mainType : offType, strikeCombo), Math.min(1, strikeK), strikeHand);
+        else if (atkMove) playAttack(move.id.slice(4), Math.min(1, move.k), move.hand ?? 'R');
         // A style skill's own move (move = { id, k 0..1, hand }): each pose winds up, lands its moment, and comes back.
-        if (move) {
+        if (move && !atkMove) {
             const { A, B, sz, mount: m } = side(move.hand ?? 'R'), k = Math.min(1, move.k);
             const sm = (a, b) => { const x = Math.min(1, Math.max(0, (k - a) / (b - a))); return x * x * (3 - 2 * x); };
             const hold = (a, b) => sm(0, a) * (1 - sm(b, 1));   // up by a, held, down from b
@@ -672,6 +701,14 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
                 spine.rotation.x += 0.75 * v + sh; head.rotation.x += 0.4 * v - sh;
                 for (const [Ar, zs] of [[A, sz], [B, -sz]]) { Ar.upper.rotation.x += (-0.9 - Ar.upper.rotation.x) * v; Ar.upper.rotation.z += (zs * 0.55 - Ar.upper.rotation.z) * v + sh; Ar.fore.rotation.x += (-2.0 - Ar.fore.rotation.x) * v; }
                 crouch(0.6 * v);
+            } else if (id === 'kneel') {   // (0.64) down on one knee, the hand reaching to the ground: picking, skinning
+                const v = hold(0.18, 0.78);
+                body.position.y -= 0.43 * v;
+                legs[Bh].thigh.rotation.x += (-1.45 - legs[Bh].thigh.rotation.x) * v; legs[Bh].shin.rotation.x += (1.5 - legs[Bh].shin.rotation.x) * v;   /* the front foot flat */
+                legs[H].thigh.rotation.x += (0.05 - legs[H].thigh.rotation.x) * v; legs[H].shin.rotation.x += (1.6 - legs[H].shin.rotation.x) * v;   /* the knee on the ground */
+                spine.rotation.x += 0.5 * v; head.rotation.x += 0.25 * v;
+                A.upper.rotation.x += (-0.85 - A.upper.rotation.x) * v; A.fore.rotation.x += (-0.25 + Math.sin(t * 9) * 0.12 * v - A.fore.rotation.x) * v; A.upper.rotation.z = sz * -0.1 * v;
+                B.upper.rotation.x += (-0.35 - B.upper.rotation.x) * v; B.fore.rotation.x += (-1.2 - B.fore.rotation.x) * v;   /* the other hand on the knee */
             } else if (id === 'land') {   // Leaping Strike: arms swept up through the jump, crashing down on landing
                 const up = sm(0, 0.35) * (1 - sm(0.6, 0.75)), down = sm(0.6, 0.75) * (1 - sm(0.85, 1));
                 for (const Ar of [A, B]) { Ar.upper.rotation.x += (-2.8 - Ar.upper.rotation.x) * up + (-0.6 - Ar.upper.rotation.x) * down; }
@@ -690,6 +727,13 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
             head.rotation.x = -0.4 * w;
         } else if (hips.rotation.x !== 0) hips.rotation.x = 0;
         bodyMotion(dt, ease, { swim, fallV, landing, castK, strikeK, move, rollK, seated });
+        // Two hands on a two-handed weapon (0.64): the other hand on the grip below the first (a hilt) or down the shaft
+        // (a spear, a staff), wherever the blow takes the weapon — at rest and striking; not swimming, falling, in the
+        // saddle, nor in a move that uses both arms its own way.
+        const atkNow = strikeK != null ? ATTACKS[attack ?? attackFor(strikeHand === 'R' ? mainType : offType, strikeCombo)] : atkMove ? ATTACKS[move.id.slice(4)] : null;
+        const two = (TWO_HANDED.has(mainType) || (atkNow?.two && !offType && (strikeK != null ? strikeHand : move.hand ?? 'R') === 'R')) && !sheath.R?.on && swimW < 0.3 && fallW < 0.3 && !seated && rollK == null && castK == null && blockK == null
+            && (!move || atkMove || GRIP_MOVES.has(move.id));
+        if (two) gripWith(arms.L, mainMount, atkNow?.two ?? GRIP_GAP[mainType] ?? 0.12);
         M.crystal.emissive.copy(calm).lerp(blaze, blazeK);
         M.crystal.emissiveIntensity = 1.8 + Math.sin(t * 3) * 0.6;
 

@@ -30,6 +30,7 @@ import { applyPalette } from '../content/palette.js';
 import { NAMES as BEAST_NAMES } from '../content/actors/beast.js';
 import { NAMES as ANIMAL_NAMES } from '../content/actors/animals.js';
 import { npcCast } from '../content/castList.js';
+import { HERO as HERO_ANIMS, WEAPONS as WEAPON_LIST, OFFHANDS as OFFHAND_LIST, strikeState as heroStrike, attackState as heroAttack } from './anims.js';
 
 // every cast file (2026-12-02: the characters from the user's sheets too — Kael, Valhen, Acheron, Nychtoros, Anya ×2)
 const CAST = { ...Object.fromEntries(Object.values(import.meta.glob('../content/cast/*.json', { eager: true, import: 'default' })).filter(c => c?.id && c.look).map(c => [c.id, c])), seraphina, seraphina_rebel: seraphinaRebel, eldrin, anya }, Q = new URLSearchParams(location.search);
@@ -339,9 +340,21 @@ const topBtn = (t, fn, hot = false) => { const b = document.createElement('butto
 const bar = document.getElementById('bar');
 for (const [id, label] of [['apose', 'A-pose'], ['idle', 'Idle'], ['walk', 'Walk'], ['run', 'Run'], ['strike', 'Strike'], ['spin', 'Turn']]) {
     const b = document.createElement('button'); b.textContent = label; b.dataset.id = id;
-    b.onclick = () => { if (id === 'spin') spin = !spin; else mode = id; refresh(); }; bar.append(b);
+    b.onclick = () => { if (id === 'spin') spin = !spin; else { mode = id; anim = ''; animSel.value = ''; } refresh(); }; bar.append(b);
 }
-const refresh = () => bar.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.id === mode || (b.dataset.id === 'spin' && spin)));
+// (0.64) Animation: every motion the game plays, on a loop (anims.js) — with the weapon held, an off hand, the speed;
+// a creature or mob plays its own (its actor's animate(): idle, walk, run, attack, hurt, death)
+let anim = '', animT = 0, animN = 0, animRate = 1, freezeK = null, weap = '', offW = '';
+const barSel = (title, opts, val, on) => { const sel = document.createElement('select'); sel.title = title; sel.style.cssText = 'font:13px Georgia,serif;padding:4px 6px;border-radius:8px;border:1px solid #c8963a88;background:#2e1e12;color:#f1e4c4;max-width:12em';
+    for (const [v, t, g] of opts) { let par = sel; if (g) { par = [...sel.children].find(c => c.label === g) ?? sel.appendChild(Object.assign(document.createElement('optgroup'), { label: g })); } const o = document.createElement('option'); o.value = v; o.textContent = t; par.append(o); }
+    sel.value = val; sel.onchange = () => on(sel.value); bar.append(sel); return sel; };
+const animOpts = () => { const cr = models.find(m => m.creature && m.anims); return [['', '— Animation —'], ...(models.some(m => !m.creature) ? Object.entries(HERO_ANIMS).map(([id, a]) => [id, a.label, a.group]) : []), ...(cr ? Object.entries(cr.anims).map(([id, a]) => [`c:${id}`, a.label, 'Creature']) : [])]; };
+const animSel = barSel("Play an animation (the game's own, on a loop)", animOpts(), '', v => { anim = v; animT = 0; animN = 0; if (v) mode = 'idle'; refresh(); });
+const setHands = () => { for (const m of models) if (!m.creature && m.setWeapons && weap) m.setWeapons(weap === 'fists' ? false : { type: weap }, offW ? { type: offW } : null); };
+barSel('What the right hand holds', [['', '— Weapon —'], ...WEAPON_LIST.map(w => [w, w[0].toUpperCase() + w.slice(1)])], '', v => { weap = v; setHands(); });
+barSel('What the left hand holds', OFFHAND_LIST.map(w => [w, w ? `Left: ${w}` : 'Left: —']), '', v => { offW = v; if (!weap) weap = 'fists'; setHands(); });
+barSel('Speed', [['1', '×1'], ['0.5', '×½'], ['0.25', '×¼'], ['0.1', '×⅒']], '1', v => { animRate = +v; });
+const refresh = () => bar.querySelectorAll('button').forEach(b => b.classList.toggle('on', (!anim && b.dataset.id === mode) || (b.dataset.id === 'spin' && spin)));
 refresh();
 let drag = null;
 renderer.domElement.addEventListener('pointerdown', e => { drag = e.clientX; spin = false; refresh(); });
@@ -354,7 +367,7 @@ addEventListener('resize', layoutBars); setTimeout(layoutBars, 0);
 function resize() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); const d = (camera.aspect < 0.6 ? 11.5 : camera.aspect < 1 ? 9 : 6) * (LINEUP ? 1.55 : 1); /* (a phone held upright: further back, both bodies whole) */ camera.position.set(0, 1.1, d); camera.lookAt(0, 0.95, 0); }
 addEventListener('resize', resize); resize();
 window.__lab_models = models; window.__THREE = THREE;   // (tools/models/shots.mjs: the stage's models, framed by their size)
-window.__lab = { preview: (layer, data) => liveLayer(layer, data), points: i => { const sm = bodyMesh(i), T = pointTable(sm), pm = sm.userData.points; return { keys: T.keys, names: T.keys.map(k => pm?.get(k)?.t ?? ''), P: Array.from(T.P) }; },   /* (points: every structural point's key and rest position — tools/models/fit_body.py) */ ground: () => models.map(m => [-0.4, -0.45, -0.48].map(y => m.rig.legs.L.shin.localToWorld(new THREE.Vector3(0, y, 0)).y.toFixed(3)).join(',')).join(' / '), plain: () => { floor.visible = false; scene.background.set(0x3b3b3b); for (const id of ['bar', 'labels']) document.getElementById(id).style.display = 'none'; }, solo: i => { models.forEach((m, j) => { m.root.visible = j === i; m.root.position.x = 0; }); }, tris: () => models.map(m => { let t = 0; m.root.traverse(o => { if (o.isMesh && o.visible && o.userData.v2) t += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return Math.round(t); }).join(' / '), setYaw: v => { yaw = v; spin = false; refresh(); }, setMode: v => { mode = v; refresh(); }, zoom: (d, y, x = 0) => { camera.position.set(x, y, d); camera.lookAt(x, y - 0.05, 0); }, cam: (p, t) => { camera.position.set(...p); camera.lookAt(...t); } };
+window.__lab = { preview: (layer, data) => liveLayer(layer, data), points: i => { const sm = bodyMesh(i), T = pointTable(sm), pm = sm.userData.points; return { keys: T.keys, names: T.keys.map(k => pm?.get(k)?.t ?? ''), P: Array.from(T.P) }; },   /* (points: every structural point's key and rest position — tools/models/fit_body.py) */ ground: () => models.map(m => [-0.4, -0.45, -0.48].map(y => m.rig.legs.L.shin.localToWorld(new THREE.Vector3(0, y, 0)).y.toFixed(3)).join(',')).join(' / '), plain: () => { floor.visible = false; scene.background.set(0x3b3b3b); for (const id of ['bar', 'labels']) document.getElementById(id).style.display = 'none'; }, solo: i => { models.forEach((m, j) => { m.root.visible = j === i; m.root.position.x = 0; }); }, tris: () => models.map(m => { let t = 0; m.root.traverse(o => { if (o.isMesh && o.visible && o.userData.v2) t += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return Math.round(t); }).join(' / '), setYaw: v => { yaw = v; spin = false; refresh(); }, anim: (id, o = {}) => { anim = id; animT = 0; animN = o.n ?? 0; animRate = o.rate ?? 1; freezeK = o.k ?? null; if (o.weapon !== undefined) { weap = o.weapon; offW = o.off ?? ''; setHands(); } refresh(); return 1; }, animList: () => ({ hero: Object.keys(HERO_ANIMS), creature: Object.keys(models.find(m => m.anims)?.anims ?? {}) }), setMode: v => { mode = v; refresh(); }, zoom: (d, y, x = 0) => { camera.position.set(x, y, d); camera.lookAt(x, y - 0.05, 0); }, cam: (p, t) => { camera.position.set(...p); camera.lookAt(...t); } };
 // ---- the Blender round trip (docs/3d/characters/BLENDER.md): Export a base body as .glb (one vertex per point, its id in
 // the UV's u), edit it in Blender moving points only, Import the .glb back: each moved point is saved by its key ----
 function bodyMesh(i) {   // (the subject's own mesh — a garment's shell, not the body it is worn on; a body, not its skirt)
@@ -639,7 +652,24 @@ renderer.setAnimationLoop(now => {
     if (spin) yaw += dt * 0.5;
     const pose = editor?.on ? 'apose' : mode;   // (editing: the compare stands in the editor's A-pose)
     const speed = pose === 'walk' ? 1.8 : pose === 'run' ? 5.5 : 0;
-    for (const m of models) {
+    if (anim && !editor?.on) {   // (0.64) an animation from the menu, on a loop (freezeK: held at one moment, for the review sheets)
+        const cid = anim.startsWith('c:') ? anim.slice(2) : null, A = cid ? null : HERO_ANIMS[anim], len = A?.len ?? models.find(m => m.anims)?.anims[cid]?.len ?? 1;
+        const ddt = freezeK != null ? 1 / 60 : dt * animRate;
+        if (freezeK != null) animT = freezeK * len; else { animT += ddt; if (animT >= len) { animT -= len; animN++; } }
+        const k = animT / len;
+        if (A?.spinRate) yaw += ddt * A.spinRate;
+        for (const m of models) {
+            m.root.rotation.y = yaw;
+            if (m.creature) { if (cid && m.anims?.[cid]) m.animate(cid, k, animN, ddt); continue; }
+            if (!A) continue;
+            const stt = A.strike ? heroStrike(A, k, animN, m.mainType ?? weap) : A.dir || A.atk ? heroAttack(A, k, m.mainType ?? weap, offW) : A.state(k, animN);
+            m.root.rotation.order = 'YXZ'; m.root.rotation.x = A.death ? -Math.min(1, k * A.len / 0.6) * Math.PI / 2 * 0.95 : 0;
+            m.update(ddt, { speed: 0, sprinting: false, hopK: null, ...stt });
+        }
+        editor?.frame();
+        renderer.setViewport(0, 0, innerWidth, innerHeight); renderer.render(scene, camera); return;
+    }
+    for (const m of models) { if (m.root.rotation.x && !m.creature) m.root.rotation.x = 0;
         if (m.lift) m.root.position.y = editor?.on ? 0 : m.lift;
         m.root.rotation.y = yaw; m.update(dt, { speed, sprinting: pose === 'run', strikeK: pose === 'strike' ? Math.min(1, st / 0.6) : null, strikeHand: 'R' });
         if (pose === 'apose' && m.rig) {   // the reference sheet's pose: arms out and down, legs a little apart, standing straight
