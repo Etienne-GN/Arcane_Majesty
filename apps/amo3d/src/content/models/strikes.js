@@ -81,6 +81,12 @@ ATTACKS.blade2_down = { label: 'Two-handed — Top → down (crush)', hit: HIT, 
     [0.32, { ux: -2.95, uz: -0.2, fx: -1.5, m: 3.0, sy: 0.15, sx: -0.2, hd: -0.15, cr: 0.25, st: -0.2 }],
     [0.54, { ux: -1.0, uz: 0.1, fx: -0.1, m: 3.0, sy: -0.1, sx: 0.45, cr: 0.75, st: 0.9, hd: 0.2 }],
     [0.76, { ux: -0.65, uz: 0.12, fx: -0.2, m: 3.05, sx: 0.4, cr: 0.7, st: 0.85, hd: 0.15 }]] };
+// (the user's axe sheet, 04–05) the axe's (and mace's) chop: drawn back over the shoulder, the head behind, coiled; brought
+// straight down before you to the ground, the knees deep, the free arm back for balance
+ATTACKS.head_down = { label: 'Axe / mace — Top → down (chop)', hit: HIT, keys: [
+    [0.3, { ux: -2.7, uz: -0.4, fx: -1.5, m: 3.3, sy: 0.35, hy: 0.15, sx: -0.12, hd: -0.1, cr: 0.25, st: 0.1, bx: -0.6, bz: -0.35, bf: -0.9 }],
+    [0.52, { ux: -0.85, uz: 0.0, fx: -0.05, m: 2.95, sy: -0.25, hy: -0.12, sx: 0.5, hd: 0.2, cr: 0.75, st: 0.9, bx: 0.35, bz: -0.4, bf: -0.4 }],
+    [0.74, { ux: -0.7, uz: 0.0, fx: -0.15, m: 2.95, sy: -0.2, sx: 0.42, hd: 0.15, cr: 0.65, st: 0.8, bx: 0.3, bz: -0.4, bf: -0.4 }]] };
 // the dagger's own: a quick stab from the guard, and an icepick stab down
 ATTACKS.dagger_poke = { label: 'Dagger — Quick stab', hit: 0.42, keys: [
     [0.24, { ux: -0.7, uz: -0.25, fx: -1.9, m: 1.6, sy: 0.4, hy: 0.2, cr: 0.2, bx: -1.2, bz: 0.3, bf: -1.5 }],
@@ -134,7 +140,7 @@ ATTACKS.wand_poke = { label: 'Wand — Flick', hit: 0.42, keys: [   /* (the user
 // each weapon's family, and its basic blows 1 and 2 (the third is its finisher, player.js FINISHER)
 export const WEAPON_FAMILY = { sword: 'blade', wand: 'blade', dagger: 'dagger', greatsword: 'blade2', claymore: 'blade2', axe: 'head', mace: 'head', torch: 'head',
     spear: 'pole', halberd: 'pole', bo: 'pole', staff: 'pole', fists: 'fist' };
-const CHAIN = { sword: ['diag_dl', 'diag_ur'], dagger: ['poke', 'right'], greatsword: ['down', 'right'], claymore: ['down', 'right'],   /* (the two-handed sheet: an overhead crush, then a sweep) */ axe: ['diag_dl', 'diag_dr'], mace: ['diag_dl', 'right'],
+const CHAIN = { sword: ['diag_dl', 'diag_ur'], dagger: ['poke', 'right'], greatsword: ['down', 'right'], claymore: ['down', 'right'],   /* (the two-handed sheet: an overhead crush, then a sweep) */ axe: ['down', 'right'],   /* (the axe sheet: 05 an overhead chop, 06 a horizontal hack) */ mace: ['diag_dl', 'right'],
     torch: ['right', 'left'], spear: ['poke', 'poke'], halberd: ['diag_dl', 'poke'], bo: ['diag_dl', 'left'], staff: ['diag_dl', 'poke'], wand: ['poke', 'right'], fists: ['poke', 'right'] };
 // combos (the user 2026-12-12: "create combo after this like down up power down"): a list of steps, each a direction
 // played with the weapon held; a power step holds its wind-up, then lands harder (skills chain them the same way)

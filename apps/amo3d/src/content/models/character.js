@@ -302,9 +302,16 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     // (2026-12-13, the user's sword sheets: a belt scabbard, or a back scabbard bought) on the back, the hilt over the
     // right shoulder, the scabbard slanting down to the left hip
     let scabbardAt = 'belt', lastWeapons = null;
-    const GREAT = { greatsword: 1.45, claymore: 1.6 };   /* (a great blade's scabbard, ×; always worn on the back — the user's two-handed sheet, 02 / 08) */
+    const GREAT = { greatsword: 1.45, claymore: 1.6 };
+    const HEADED = new Set(['axe', 'mace']);   /* (a great blade's scabbard, ×; always worn on the back — the user's two-handed sheet, 02 / 08) */
     function buildScabbard(h, type = 'sword') {
         const holder = new THREE.Group();
+        if (HEADED.has(type)) {   /* (the axe sheet, 01 / 08) a loop on the belt at the hand's own hip, the head hanging down by the thigh */
+            const s2 = h === 'R' ? -1 : 1;
+            holder.position.set(0.21 * s2, 0.04, 0.02); holder.rotation.set(Math.PI - 0.1, 0, 0.12 * s2);
+            const loop = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.008, 4, 8), M.gold); loop.rotation.x = Math.PI / 2; holder.add(loop);
+            hips.add(holder); return holder;
+        }
         const sx = h === 'R' ? 1 : -1;   // a right-hand sword hangs on the left hip
         const big = GREAT[type] ?? (type === 'dagger' ? 0.42 : 1), back = ((scabbardAt === 'back' && type === 'sword') || big > 1) && h === 'R';
         if (back) { holder.position.set(-0.15 - 0.1 * (big - 1), 0.47 + 0.45 * (big - 1), -0.18); holder.rotation.set(Math.PI, 0, -0.5 - 0.2 * (big - 1)); }   /* (a great blade: higher and flatter, the point at the thigh) */
@@ -390,7 +397,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
             if (EDGED.has(type)) m.group.rotation.y = edgeTurn(type);   // the edge leads the cut, not the flat
             if (type === 'bow') { let str = null; m.group.traverse(o => { if (o.name === 'bowString') str = o; }); if (str) bowRig = makeBowRig(str, m.group); quiverMesh = buildQuiver();
                 sheath.R = { holder: buildSling(), group: m.group, home: m.group.rotation.clone(), on: false, last: -99, onRot: new THREE.Euler(0, 0, 0) }; }
-            if (type === 'sword' || type === 'dagger' || GREAT[type]) { sheath.R = { holder: buildScabbard('R', type), group: m.group, home: m.group.rotation.clone(), on: false, last: -99 }; }
+            if (type === 'sword' || type === 'dagger' || HEADED.has(type) || GREAT[type]) { sheath.R = { holder: buildScabbard('R', type), group: m.group, home: m.group.rotation.clone(), on: false, last: -99 }; }
         }
         offType = off?.type ?? null; offTip = null;
         if (off) {
@@ -400,7 +407,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
             if (off.type !== 'shield') o.group.rotation.x = 0.75;
             offTip = o.tip ?? null;
             if (EDGED.has(off.type)) o.group.rotation.y = (o.group.rotation.y || 0) + edgeTurn(off.type);
-            if (off.type === 'sword' || off.type === 'dagger') { sheath.L = { holder: buildScabbard('L', off.type), group: o.group, home: o.group.rotation.clone(), on: false, last: -99 }; }
+            if (off.type === 'sword' || off.type === 'dagger' || HEADED.has(off.type)) { sheath.L = { holder: buildScabbard('L', off.type), group: o.group, home: o.group.rotation.clone(), on: false, last: -99 }; }
         } else mount(offMount, 'fists', false);
         for (const g of [mainMount, offMount]) g.traverse(o => { if (o.isMesh) o.castShadow = true; });
         for (const h of ['R', 'L']) if (sheath[h]) setSheathed(h, true);   // a sword starts in its scabbard
@@ -584,12 +591,12 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         // (the user's wand sheet, 2026-12-13: 03 "ready stance") a wand after a fight: a few seconds on guard, feet apart
         if (castK != null || strikeK != null || move) fightT = t;
         const great = !!GREAT[mainType] && !offType;
-        const wandR = mainType === 'wand' || ((mainType === 'sword' || mainType === 'dagger' || great) && !sheath.R?.on && sheath.R?.put == null);
+        const wandR = mainType === 'wand' || ((mainType === 'sword' || mainType === 'dagger' || HEADED.has(mainType) || great) && !sheath.R?.on && sheath.R?.put == null);
         readyW += ((wandR && !busy && t - fightT < (great ? READY_GREAT : 5) ? (1 - amp) * g : 0) - readyW) * ease(5);
         /* (the two-handed sheet: 03 the heavy stance only on guard after a fight; out of it, 01 the blade on the shoulder) */
         const heavy = !offType && !sheath.R?.on ? (STANCE[mainType] ?? 0) * (great ? readyW : 1) : 0;
         shoulderW += ((great && !sheath.R?.on && sheath.R?.put == null && !busy && hopK == null && t - fightT >= READY_GREAT ? 1 : 0) - shoulderW) * ease(5);
-        stanceW += ((!busy ? Math.max(heavy, (mainType === 'sword' || mainType === 'dagger' ? 0.75 : 0.6) * readyW) * (1 - amp) * g : 0) - stanceW) * ease(6);
+        stanceW += ((!busy ? Math.max(heavy, (mainType === 'sword' || mainType === 'dagger' || HEADED.has(mainType) ? 0.75 : 0.6) * readyW) * (1 - amp) * g : 0) - stanceW) * ease(6);
         if (stanceW > 0.01) {
             const w = stanceW;
             legs.L.thigh.rotation.z += 0.26 * w; legs.R.thigh.rotation.z -= 0.26 * w;
@@ -635,7 +642,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
             wand: { k: 0.5, x: -0.1, z: -0.15, fore: -0.5, mount: 2.9 },   /* (the sheet's 01: low at the side, the tip ahead and down) */
             spear: { k: 0.2, x: 0.05, z: -0.1, fore: -1.5, mount: 2.8 },   /* (a ready guard: the right hand back at the hip, the point ahead and a little up) */
             dagger: { k: 0.55, x: -0.2, z: -0.22, fore: -0.95, mount: GUARD_MOUNT + 0.4 },   // (2026-11-26: a ready forward grip — forearms raised, arms a little out, the blades ahead and down, as Seraphina Rebel's sheet; the reverse grip, blade hanging from the fist, "looked so dumb")
-            axe: { k: 0.7, x: 0.0, z: -0.2, fore: -0.38, mount: 1.15 }, mace: { k: 0.7, x: 0.0, z: -0.2, fore: -0.38, mount: 1.15 },
+            axe: { k: 0.7, x: 0.0, z: -0.2, fore: -0.38, mount: 2.9 }, mace: { k: 0.7, x: 0.0, z: -0.2, fore: -0.38, mount: 2.9 },   /* (the axe sheet, 01) relaxed at the side, the head down */
             bow: { k: 0.6, x: -0.08, z: -0.3, fore: -0.42, mount: 1.0 }, crossbow: { k: 0.5, x: -0.1, z: -0.15, fore: -0.45, mount: 2.45 },
         };
         const restOf = type => REST[type] ?? REST.sword;
@@ -668,29 +675,33 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         // and back, the free hand open before you; put away with a flourish (04: the blade twirled round the wrist) and
         // guided home (08: across to the left hip, or over the right shoulder).
         const mixR = (o, k, v, w) => { o[k] += (v - o[k]) * w; };
-        const HILT = (scabbardAt === 'back' && mainType === 'sword') || GREAT[mainType] || mainType === 'bow' ? { x: -2.7, z: -0.35, f: -1.7, m: 1.4 } : { x: -0.35, z: 0.62, f: -1.5, m: 4.0 };
-        if (mainType === 'sword' || mainType === 'dagger') {
-            const A = arms.R, B = arms.L, dg = mainType === 'dagger';
+        const HILT = (scabbardAt === 'back' && mainType === 'sword') || GREAT[mainType] || mainType === 'bow' ? { x: -2.7, z: -0.35, f: -1.7, m: 1.4 }
+            : HEADED.has(mainType) ? { x: 0.15, z: -0.12, f: -0.35, m: 2.9, belt: true } : { x: -0.35, z: 0.62, f: -1.5, m: 4.0, belt: true };
+        if (mainType === 'sword' || mainType === 'dagger' || HEADED.has(mainType)) {
+            const A = arms.R, B = arms.L, dg = mainType === 'dagger', hd = HEADED.has(mainType);
             if (readyW > 0.01 && !sheath.R?.on) {
                 const w = readyW;
                 if (dg) {   /* (the dagger sheet, 03) a low crouched stalk, the blade held close before the chest, the free hand out ahead */
                     mixR(A.upper.rotation, 'x', -0.45, w); mixR(A.upper.rotation, 'z', -0.1, w); mixR(A.fore.rotation, 'x', -1.45, w); mixR(mainMount.rotation, 'x', GUARD_MOUNT + 0.1, w);
                     body.position.y -= 0.09 * w; for (const Lg of [legs.L, legs.R]) { Lg.thigh.rotation.x -= 0.4 * w; Lg.shin.rotation.x += 0.75 * w; } spine.rotation.x += 0.22 * w; head.rotation.x -= 0.15 * w;
+                } else if (hd) {   /* (the axe sheet, 03) the axe raised, the head up by the head, the weight balanced */
+                    mixR(A.upper.rotation, 'x', -0.5, w); mixR(A.upper.rotation, 'z', -0.4, w); mixR(A.fore.rotation, 'x', -1.55, w); mixR(mainMount.rotation, 'x', 3.0, w);
                 } else { mixR(A.upper.rotation, 'x', -0.35, w); mixR(A.upper.rotation, 'z', -0.35, w); mixR(A.fore.rotation, 'x', -0.85, w); mixR(mainMount.rotation, 'x', 1.7, w); }
                 if (!offType) { mixR(B.upper.rotation, 'x', -0.45, w); mixR(B.upper.rotation, 'z', 0.3, w); mixR(B.fore.rotation, 'x', -0.7, w); }
+                else if (dualB && hd && !sheath.L?.on) { mixR(B.upper.rotation, 'x', -0.5, w); mixR(B.upper.rotation, 'z', 0.4, w); mixR(B.fore.rotation, 'x', -1.55, w); mixR(offMount.rotation, 'x', 3.0 - 0.75, w); }   /* (the dual-axe sheet, 03) both axes raised */
                 else if (dualB && !sheath.L?.on) { mixR(B.upper.rotation, 'x', 0.15, w); mixR(B.upper.rotation, 'z', 0.5, w); mixR(B.fore.rotation, 'x', -0.9, w); mixR(offMount.rotation, 'x', 1.7 - 0.75, w); }   /* (03) the left blade out and back, angled up */
                 else if (offType === 'staff') { mixR(B.upper.rotation, 'x', -0.5, w); mixR(B.upper.rotation, 'z', 0.35, w); mixR(B.fore.rotation, 'x', -0.6, w); mixR(offMount.rotation, 'x', 0.55, w); }   /* (the sword-and-staff sheet, 02) the staff angled ahead, its head forward */
             }
             const put = sheath.R?.put;
             if (put != null) {
                 const u = Math.min(1, (t - put) / PUT_S), sm = (a, b) => { const x = Math.min(1, Math.max(0, (u - a) / (b - a))); return x * x * (3 - 2 * x); };
-                const tw = Math.sin(Math.min(1, u / 0.42) * Math.PI), spin = sm(0.04, 0.4), home = Math.sin(Math.min(1, Math.max(0, (u - 0.38) / 0.62)) * Math.PI);
+                const tw = hd ? 0 : Math.sin(Math.min(1, u / 0.42) * Math.PI), spin = sm(0.04, 0.4), home = hd ? Math.sin(Math.min(1, u / 0.95) * Math.PI) : Math.sin(Math.min(1, Math.max(0, (u - 0.38) / 0.62)) * Math.PI);   /* (an axe: no twirl, straight home — the sheet's 08) */
                 mixR(A.upper.rotation, 'x', -0.9, tw); mixR(A.upper.rotation, 'z', -0.25, tw); mixR(A.fore.rotation, 'x', -1.2, tw);
-                if (u < 0.42) { mainMount.rotation.x += Math.PI * 2 * spin; A.fore.rotation.y = Math.sin(spin * Math.PI * 2) * 0.35 * tw; }
+                if (u < 0.42 && !hd) { mainMount.rotation.x += Math.PI * 2 * spin; A.fore.rotation.y = Math.sin(spin * Math.PI * 2) * 0.35 * tw; }
                 mixR(A.upper.rotation, 'x', HILT.x, home); mixR(A.upper.rotation, 'z', HILT.z, home); mixR(A.fore.rotation, 'x', HILT.f, home);
-                if (dualB && HILT.z > 0) { mixR(B.upper.rotation, 'x', HILT.x, home); mixR(B.upper.rotation, 'z', -HILT.z, home); mixR(B.fore.rotation, 'x', HILT.f, home); }   /* (08) the left blade guided home to the right hip at the same time */
+                if (dualB && HILT.belt) { mixR(B.upper.rotation, 'x', HILT.x, home); mixR(B.upper.rotation, 'z', -HILT.z, home); mixR(B.fore.rotation, 'x', HILT.f, home); }   /* (08) the left blade guided home to the right hip at the same time */
                 if (u >= 0.42 && !sheath.R.on) mixR(mainMount.rotation, 'x', HILT.m, home);
-                head.rotation.x += 0.15 * home * (HILT.z < 0 ? -1 : 1);
+                head.rotation.x += 0.15 * home * (HILT.belt ? 1 : -1);
             }
         }
         // (the two-handed sheet, 01) out of a fight the great blade rests on the right shoulder, one hand on the grip; (08)
@@ -806,7 +817,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         if (dt0 != null && t - dt0 < DRAW_S) {
             const w = 1 - (t - dt0) / DRAW_S, A = arms.R;
             mixR(A.upper.rotation, 'x', HILT.x, w); mixR(A.upper.rotation, 'z', HILT.z, w); mixR(A.fore.rotation, 'x', HILT.f, w);
-            if (BLADE.has(mainType) && BLADE.has(offType) && HILT.z > 0) { const B = arms.L; mixR(B.upper.rotation, 'x', HILT.x, w); mixR(B.upper.rotation, 'z', -HILT.z, w); mixR(B.fore.rotation, 'x', HILT.f, w); }   /* (the dual sheet, 02) both drawn across at once */
+            if (BLADE.has(mainType) && BLADE.has(offType) && HILT.belt) { const B = arms.L; mixR(B.upper.rotation, 'x', HILT.x, w); mixR(B.upper.rotation, 'z', -HILT.z, w); mixR(B.fore.rotation, 'x', HILT.f, w); }   /* (the dual sheet, 02) both drawn across at once */
         }
         // (07) a jump attack: the blade raised point-down over the head as you rise, driven down into the ground as you land
         if (plunge && hopK != null && mainType !== 'fists') {
