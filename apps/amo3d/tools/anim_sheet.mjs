@@ -1,7 +1,7 @@
 // node tools/anim_sheet.mjs <name> '<rows json>' [subject] — an animation review sheet (0.64): the Sculptor's subject
 // (default eldrin) alone, each row an animation held at `frames` moments through it, seen from `view`; one PNG,
 // tools/.out/anim/<name>.png, rows labelled. A row: { anim, weapon?, off?, view? ('side'|'front'|'quarter'|'back'), frames? (n),
-// from? to? (the part of the loop), n? (the loop's count: a combo's second blow) }.
+// from? to? (the part of the loop), n? (the loop's count: a combo's second blow), pre? (JS run first: a tuning override) }.
 // Under the CPU cap, one Chrome: systemd-run --user --scope -q -p CPUQuota=400% nice -n 19 node tools/anim_sheet.mjs …
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';
@@ -18,7 +18,7 @@ rows.forEach((r, i) => {
     const n = r.frames ?? 6, from = r.from ?? 0, to = r.to ?? 0.95, sc = r.scale ?? 1, [x, y, z] = VIEW[r.view ?? 'side'].map(v => v * sc);   /* (scale: a big creature — the camera further off and higher) */
     for (let j = 0; j < n; j++) {
         const k = from + (to - from) * (n === 1 ? 0 : j / (n - 1));
-        steps.push(['eval', `(() => { __lab.setYaw(0); __lab.anim(${JSON.stringify(r.anim)}, { k: ${k}, n: ${r.n ?? 0}${r.weapon !== undefined ? `, weapon: ${JSON.stringify(r.weapon)}, off: ${JSON.stringify(r.off ?? '')}` : ''} }); __lab.cam([${x}, ${y}, ${z}], [0, ${0.9 * sc}, 0]); return 1; })()`], ['wait', 250], ['shot', `r${i}_f${j}`]);
+        steps.push(['eval', `(() => { ${r.pre ?? ''}; __lab.setYaw(0); __lab.anim(${JSON.stringify(r.anim)}, { k: ${k}, n: ${r.n ?? 0}${r.weapon !== undefined ? `, weapon: ${JSON.stringify(r.weapon)}, off: ${JSON.stringify(r.off ?? '')}` : ''} }); __lab.cam([${x}, ${y}, ${z}], [0, ${0.9 * sc}, 0]); return 1; })()`], ['wait', 250], ['shot', `r${i}_f${j}`]);
     }
 });
 const env = { ...process.env, HL_W: '300', HL_H: '400' };

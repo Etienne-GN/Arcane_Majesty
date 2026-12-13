@@ -368,7 +368,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     setWeapons(handSpec(L.parts.right) ?? false, handSpec(L.parts.left));
 
     let phase = 0, amp = 0, run = 0, air = 0, t = 0, swimW = 0, swimMove = 0, diveW = 0, stroke = 0, fallW = 0;
-    let lastYaw = null, turn = 0, lastSpeed = 0, accel = 0, idleT = 0, lookW = 0, lookY = 0, limpW = 0;   /* (0.64: turns, starts and stops, idling, looking) */
+    let lastYaw = null, turn = 0, lastSpeed = 0, accel = 0, idleT = 0, lookW = 0, lookY = 0, limpW = 0, stanceW = 0;   /* (0.64: turns, starts and stops, idling, looking) */
     const hipsY0 = hips.position.y;
     const GUARD_MOUNT = 2.75;   // a blade at rest: pointing ahead and a little down
     const calm = new THREE.Color(0x3ce0d0), blaze = new THREE.Color(0xff7a20);
@@ -402,7 +402,8 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     const GRIP_GAP = { greatsword: 0.11, claymore: 0.12, spear: 0.5, halberd: 0.5, bo: 0.55 };
     const STYLE_CUT = { cleave: 'right', sweep: 'left', sidelong: 'right' };
     const GRIP_MOVES = new Set(['parry', 'riposte', 'guard', 'cleave', 'sweep', 'overhead', 'sidelong', 'chop', 'spinhigh']);
-    const _gv = new THREE.Vector3(), _gh = new THREE.Vector3(), _gq = new THREE.Quaternion();
+    const _gv = new THREE.Vector3(), _gh = new THREE.Vector3(), _gq = new THREE.Quaternion(), _ge = new THREE.Vector3(), _gp = new THREE.Vector3();
+    const GRIP_POLE = new THREE.Vector3(0.7, -0.6, -0.35).normalize();   // the elbow out, down and back — never up across the chest
     function gripWith(Ar, mount, gap) {
         root.updateMatrixWorld(true);
         _gv.set(0, -gap, 0); mount.localToWorld(_gv); Ar.upper.parent.worldToLocal(_gv); _gv.sub(Ar.upper.position);
@@ -412,6 +413,10 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         Ar.fore.rotation.set(-bend, 0, 0);
         _gh.set(0, -L1 - L2 * Math.cos(bend), L2 * Math.sin(bend)).normalize();
         Ar.upper.quaternion.setFromUnitVectors(_gh, _gv.normalize());
+        // (2026-12-13) the arm turned about the shoulder-to-hand line so the elbow points to the pole
+        _ge.set(0, -L1, 0).applyQuaternion(Ar.upper.quaternion); _ge.addScaledVector(_gv, -_gv.dot(_ge));
+        _gp.copy(GRIP_POLE).addScaledVector(_gv, -_gv.dot(GRIP_POLE));
+        if (_ge.lengthSq() > 1e-6 && _gp.lengthSq() > 1e-6) { const ang = Math.atan2(_gv.dot(_gh.crossVectors(_ge, _gp)), _ge.dot(_gp)); Ar.upper.quaternion.premultiply(_gq.setFromAxisAngle(_gv, ang)); }
     }
     // speed in m/s, sprinting bool, hopK 0..1 progress (null when grounded), castK 0..1 (null when not casting)
     function update(dt, { speed, sprinting, hopK, attack = null, look = null, hurtK = null, hurtSide = 0, limp = 0, castK = null, strikeK = null, thrust = false, incant = false, strikeHand = 'R', castHand = 'R', blockK = null, move = null, strikeCombo = 1, rollK = null, seated = false, swim = null, fallV = 0, landing = null }) {
@@ -432,7 +437,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         legs.L.shin.rotation.x = g * amp * (0.12 + (1.0 + 0.5 * run) * Math.max(0, -c)) + air * 1.5;
         legs.R.shin.rotation.x = g * amp * (0.12 + (1.0 + 0.5 * run) * Math.max(0, c)) + air * 0.8;
         // In the saddle: thighs forward and apart round the horse, shins hanging bent at the stirrups.
-        for (const [k, sd] of [['L', 1], ['R', -1]]) { legs[k].thigh.rotation.z = seated ? sd * 0.42 : 0; if (seated) { legs[k].thigh.rotation.x = -1.3; legs[k].shin.rotation.x = 1.35; } }
+        for (const [k, sd] of [['L', 1], ['R', -1]]) { legs[k].thigh.rotation.z = seated ? sd * 0.42 : 0; legs[k].shin.rotation.z = 0; if (seated) { legs[k].thigh.rotation.x = -1.3; legs[k].shin.rotation.x = 1.35; } }
 
         // Arms counter-swing, both of them, wider at a run; an arm holding something swings less (2026-12-07, the user: the
         // right arm hardly moved at a run — a fixed small swing for the staff, even with empty hands).
@@ -500,6 +505,19 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
             else if (which === 1) { for (const [A, sd] of [[arms.L, 1], [arms.R, -1]]) A.upper.rotation.z += sd * 0.12 * f; spine.rotation.x -= 0.1 * f; head.rotation.x -= 0.15 * f; }   /* the shoulders rolled back */
             else { head.rotation.x += 0.4 * f; head.rotation.y -= 0.35 * f; arms.R.upper.rotation.x -= 0.4 * f; arms.R.fore.rotation.x -= 0.5 * f; }   /* a glance down at the hand */
         }
+        // (2026-12-13, the user: "2-hand swords are heavy, spreading legs is important for weight") a great blade held at
+        // rest: the feet set wide, the left one ahead, knees bent, the hips low and turned, the shoulders back toward the front.
+        const heavy = (mainType === 'greatsword' || mainType === 'claymore') && !offType && !sheath.R?.on;
+        stanceW += ((heavy && !busy ? (1 - amp) * g : 0) - stanceW) * ease(6);
+        if (stanceW > 0.01) {
+            const w = stanceW;
+            legs.L.thigh.rotation.z += 0.26 * w; legs.R.thigh.rotation.z -= 0.26 * w;
+            legs.L.shin.rotation.z -= 0.14 * w; legs.R.shin.rotation.z += 0.14 * w;
+            legs.L.thigh.rotation.x -= 0.35 * w; legs.L.shin.rotation.x += 0.55 * w;
+            legs.R.thigh.rotation.x += 0.2 * w; legs.R.shin.rotation.x += 0.2 * w;
+            hips.position.y -= 0.055 * w; hips.rotation.y -= 0.35 * w;
+            spine.rotation.y += 0.25 * w; spine.rotation.x += 0.08 * w; head.rotation.y += 0.1 * w;
+        }
         // The head turns toward someone near (look: a world point), the shoulders a little with it.
         lookW += ((look && !busy ? 1 : 0) - lookW) * ease(4);
         if (look) { const ly = Math.atan2(look.x - root.position.x, look.z - root.position.z) - yaw; lookY = Math.max(-1.1, Math.min(1.1, Math.atan2(Math.sin(ly), Math.cos(ly)))); }
@@ -531,8 +549,8 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         // and maces hanging at the side, head down by the knee; (daggers: a ready forward grip since 2026-11-26) a bow upright beside the leg; a crossbow pointing down
         // and ahead. The slash starts from and returns to this.
         const REST = {
-            sword: { k: 0.5, x: -0.3, z: -0.22, fore: -0.6, mount: GUARD_MOUNT }, greatsword: { k: 0.5, x: -0.3, z: -0.22, fore: -0.6, mount: GUARD_MOUNT },
-            claymore: { k: 0.5, x: -0.3, z: -0.22, fore: -0.6, mount: GUARD_MOUNT },
+            sword: { k: 0.5, x: -0.3, z: -0.22, fore: -0.6, mount: GUARD_MOUNT }, greatsword: { k: 0.25, x: -0.35, z: 0.25, fore: -0.7, mount: 1.9 },
+            claymore: { k: 0.25, x: -0.35, z: 0.25, fore: -0.7, mount: 1.9 },
             dagger: { k: 0.55, x: -0.2, z: -0.22, fore: -0.95, mount: GUARD_MOUNT + 0.4 },   // (2026-11-26: a ready forward grip — forearms raised, arms a little out, the blades ahead and down, as Seraphina Rebel's sheet; the reverse grip, blade hanging from the fist, "looked so dumb")
             axe: { k: 0.7, x: 0.0, z: -0.2, fore: -0.38, mount: 1.15 }, mace: { k: 0.7, x: 0.0, z: -0.2, fore: -0.38, mount: 1.15 },
             bow: { k: 0.6, x: -0.08, z: -0.3, fore: -0.42, mount: 1.0 }, crossbow: { k: 0.5, x: -0.1, z: -0.15, fore: -0.45, mount: 2.45 },
