@@ -36,7 +36,7 @@ Left:
 1. [x] The other creatures in the Sculptor: deer, werewolf, beasts, the Balrog, shadow soldiers (Malphas later, with his fight).
 2. [x] A6 Creature gaits (models/gaits.js: the footfall orders, blended by speed): the horse's four-beat walk, diagonal trot, canter, gallop (blended by speed); the wolf's trot and
    lope; the deer's bound.
-3. [ ] The hero's other animations reviewed on sheets and fixed: style moves, finishers, cast, block, roll, jump, swim,
+3. [x] The hero's other animations reviewed on sheets and fixed (the dodge a low duck-and-dash — a somersault fails in the long coat; the cast drawn in and pushed out with both hands; Cleave, Sweep and Sidelong play the library's flat cuts; Raise and Channel hold the staff the right way up): style moves, finishers, cast, block, roll, jump, swim,
    death, idle, walk (A1–A3 finished there).
 4. [ ] A4 Work: pickaxe, axe, the rod's cast, the anvil hammer, the cauldron stirred.
 5. [ ] A7 NPCs: the townsfolk get the new idle and walk.

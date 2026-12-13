@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { bakeRig } from '../../engine/batch.js';
 import { buildWeapon } from './weapons.js';
-import { ATTACKS, attackFor, TWO_HANDED, lungePose } from './strikes.js';
+import { ATTACKS, attackFor, attackDir, TWO_HANDED, lungePose } from './strikes.js';
 import { buildHair, buildFacialHair } from './parts/hair.js';
 import { DEFAULT_LOOK, normalizeLook, BODY_PRESETS, RACES, handSpec } from './look.js';
 import { PART_CATALOG, partDef, COVERING_HEADGEAR } from './parts/index.js';
@@ -399,6 +399,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     }
     // the arm solver: the hand (the arm's mount) put on a point of the weapon held in the other — a two-handed grip
     const GRIP_GAP = { greatsword: 0.11, claymore: 0.12, spear: 0.5, halberd: 0.5, bo: 0.55 };
+    const STYLE_CUT = { cleave: 'right', sweep: 'left', sidelong: 'right' };
     const GRIP_MOVES = new Set(['parry', 'riposte', 'guard', 'cleave', 'sweep', 'overhead', 'sidelong', 'chop', 'spinhigh']);
     const _gv = new THREE.Vector3(), _gh = new THREE.Vector3(), _gq = new THREE.Quaternion();
     function gripWith(Ar, mount, gap) {
@@ -569,13 +570,18 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
             blazeK = Math.min(1, k * 1.4);
         } else if (castK != null) {
             const { A, B, sz, fore0 } = side(castHand);
-            const w = Math.sin(Math.min(1, castK) * Math.PI);
-            A.upper.rotation.x = A.upper.rotation.x * (1 - w) - 1.5 * w;
+            /* (0.64, the sheet: the free hand did nothing) drawn in to the shoulder, then both hands pushed out at the
+               target — the casting hand's arm straight, the free palm beside it — and back */
+            const k = Math.min(1, castK), sm = (a0, b0) => { const x = Math.min(1, Math.max(0, (k - a0) / (b0 - a0))); return x * x * (3 - 2 * x); };
+            const draw = sm(0, 0.3) * (1 - sm(0.3, 0.45)), push = sm(0.3, 0.45) * (1 - sm(0.7, 1)), w = Math.max(draw, push);
+            A.upper.rotation.x = A.upper.rotation.x * (1 - w) - 0.45 * draw - 1.5 * push;
             A.upper.rotation.z = sz * (-0.12 - 0.15 * w);
-            A.fore.rotation.x = fore0 * (1 - w) - 0.15 * w;
-            B.upper.rotation.x = B.upper.rotation.x * (1 - w) - 0.6 * w;
-            spine.rotation.x += 0.12 * w;
-            spine.rotation.y += sz * -0.25 * w;
+            A.fore.rotation.x = fore0 * (1 - w) - 0.95 * draw - 0.1 * push;
+            B.upper.rotation.x = B.upper.rotation.x * (1 - w) - 0.5 * draw - 1.3 * push;
+            B.upper.rotation.z = sz * 0.08 * push;
+            B.fore.rotation.x = B.fore.rotation.x * (1 - w) - 1.2 * draw - 0.35 * push;
+            spine.rotation.x += -0.05 * draw + 0.14 * push;
+            spine.rotation.y += sz * (0.2 * draw - 0.25 * push);
         }
         // Strike (0.64): the basic blow is an attack from the library (strikes.js) — the weapon's first or second, or the
         // one asked for (attack); a skill's move 'atk:<id>' plays one too.
@@ -590,7 +596,11 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
             const crouch = v => { body.position.y -= 0.1 * v; for (const L of [legs.L, legs.R]) { L.thigh.rotation.x -= 0.45 * v; L.shin.rotation.x += 0.85 * v; } spine.rotation.x += 0.12 * v; };
             const wmount = (h, a) => setMount(h, a);
             const id = move.id, H = move.hand ?? 'R', Bh = H === 'R' ? 'L' : 'R';
-            if (id === 'parry') {   // the blade swept up across the face, flat, to catch the blow
+            /* (0.64, the sheets: the weapon stood upright through these flat cuts) the horizontal style blows play the
+               attack library's own cut for the weapon held (strikes.js — the blade flat along the swing) */
+            const libCut = STYLE_CUT[id] ? attackDir(H === 'R' ? mainType : offType ?? mainType, STYLE_CUT[id]) : null;
+            if (libCut && ATTACKS[libCut]) playAttack(libCut, Math.min(1, move.k), H);
+            else if (id === 'parry') {   // the blade swept up across the face, flat, to catch the blow
                 const v = hold(0.15, 0.85);
                 A.upper.rotation.x += (-1.75 - A.upper.rotation.x) * v; A.upper.rotation.z += (sz * 0.55 - A.upper.rotation.z) * v;
                 A.fore.rotation.x += (-1.25 - A.fore.rotation.x) * v; wmount(H, 2.75 + (2.0 - 2.75) * v);
@@ -671,10 +681,11 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
             } else if (id === 'channel') {   // Channel: both hands on the staff before you, head bowed
                 const v = hold(0.2, 0.8);
                 for (const Ar of [A, B]) { Ar.upper.rotation.x += (-0.85 - Ar.upper.rotation.x) * v; Ar.fore.rotation.x += (-0.9 - Ar.fore.rotation.x) * v; }
-                A.upper.rotation.z = sz * 0.3 * v; B.upper.rotation.z = -sz * 0.3 * v; head.rotation.x += 0.4 * v; wmount(H, 0.75 - 0.6 * v);
+                A.upper.rotation.z = sz * 0.3 * v; B.upper.rotation.z = -sz * 0.3 * v; head.rotation.x += 0.4 * v; wmount(H, 0.75 + (1.75 - 0.75) * v);   /* (0.64, the sheet: it pointed back past the hip) the staff upright before you */
             } else if (id === 'raise') {   // Overload, Echo, Steady Aim's cousin: the staff or wand thrust high to the sky
                 const v = hold(0.2, 0.8);
                 A.upper.rotation.x += (-2.9 - A.upper.rotation.x) * v; A.fore.rotation.x += (-0.15 - A.fore.rotation.x) * v; A.upper.rotation.z = sz * 0.1 * v;
+                wmount(H, 0.75 + (3.05 - 0.75) * v);   /* (0.64, the sheet: it hung upside down) the head of the staff to the sky */
                 head.rotation.x += -0.45 * v; spine.rotation.x += -0.15 * v;
             } else if (id === 'flourish') {   // Echo: the wand traces a circle
                 const v = hold(0.1, 0.9), a = k * Math.PI * 4;
@@ -753,13 +764,17 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         // A dodge: dropped low and pitched forward into a tucked dive along the ground, then up again (a full
         // somersault reads badly in a long coat).
         if (rollK != null) {
-            const k = Math.min(1, rollK), w = Math.sin(k * Math.PI);
-            hips.rotation.x = 0.75 * w;
-            body.position.y -= 0.36 * w;
-            legs.L.thigh.rotation.x = -1.3 * w; legs.L.shin.rotation.x = 1.9 * w;
-            legs.R.thigh.rotation.x = 0.6 * w; legs.R.shin.rotation.x = 0.9 * w;
-            for (const Ar of [arms.L, arms.R]) { Ar.upper.rotation.x = -1.0 * w; Ar.fore.rotation.x = -1.5 * w; }
-            head.rotation.x = -0.4 * w;
+            const k = Math.min(1, rollK);
+            /* (0.64, the sheets) not a belly flop (a leg kicked up behind), and not a full somersault either — upside down
+               the long coat stands up like a tube: a low, fast duck-and-dash — the lead knee forward, the back knee near
+               the ground, the arms in, the head down (the body slides two tiles meanwhile) */
+            const w2 = Math.sin(Math.min(1, k * 1.15) * Math.PI) ** 0.6;
+            hips.rotation.x = 0.85 * w2;
+            body.position.y -= 0.42 * w2;
+            legs.L.thigh.rotation.x = -1.35 * w2; legs.L.shin.rotation.x = 1.55 * w2;
+            legs.R.thigh.rotation.x = -0.45 * w2; legs.R.shin.rotation.x = 1.0 * w2;
+            for (const Ar of [arms.L, arms.R]) { Ar.upper.rotation.x = -0.9 * w2; Ar.fore.rotation.x = -1.6 * w2; }
+            head.rotation.x = 0.3 * w2;
         } else if (hips.rotation.x !== 0) hips.rotation.x = 0;
         bodyMotion(dt, ease, { swim, fallV, landing, castK, strikeK, move, rollK, seated });
         // Two hands on a two-handed weapon (0.64): the other hand on the grip below the first (a hilt) or down the shaft
