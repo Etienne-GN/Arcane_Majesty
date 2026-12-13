@@ -648,11 +648,12 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         // Swords: a swing draws (at once — the first blow a draw-cut from the scabbard); five seconds without one, back in
         // the scabbard: in the right hand with a flourish first (the user's sword sheet, 04 + 08), a twirl, then the
         // blade guided home (across to the left hip, or over the right shoulder into a back scabbard).
+        const staffPair = (mainType === 'staff') !== (offType === 'staff') && BLADE.has(mainType === 'staff' ? offType : mainType);   /* (the sword-and-staff sheet: the staff casts, the blade drawn beside it) */
         const busyArm = castK != null || blockK != null || !!swim || seated || rollK != null || hopK != null;
         for (const h of ['R', 'L']) {
             const sh = sheath[h]; if (!sh) continue;
             if (putK != null && h === 'R') { sh.put = t - putK * PUT_S; sh.last = t - SHEATHE_AFTER - 1; setSheathed('R', putK >= PUT_IN); continue; }   /* (the Sculptor: the flourish scrubbed) */
-            if ((strikeK != null && strikeHand === h) || (move && ((move.hand ?? 'R') === h || move.id === 'cross')) || (move && blockK == null && h === 'R' && move.id !== 'wall') || (plunge && h === 'R')) { sh.last = t; sh.put = null; if (sh.on) sh.drawT = t; setSheathed(h, false); }   // a skill's move draws too
+            if ((strikeK != null && strikeHand === h) || (move && ((move.hand ?? 'R') === h || move.id === 'cross')) || (move && blockK == null && h === 'R' && move.id !== 'wall') || (plunge && h === 'R') || (castK != null && staffPair)) { sh.last = t; sh.put = null; if (sh.on) sh.drawT = t; setSheathed(h, false); }   // a skill's move draws too
             else if (!sh.on && t - sh.last > (GREAT[mainType] && h === 'R' ? SHEATHE_GREAT : SHEATHE_AFTER)) {
                 if (h === 'L' || busyArm) { setSheathed(h, true); sh.put = null; }
                 else { sh.put ??= t; if (t - sh.put >= PUT_IN * PUT_S) setSheathed(h, true); }
@@ -671,6 +672,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
                 const w = readyW;
                 mixR(A.upper.rotation, 'x', -0.35, w); mixR(A.upper.rotation, 'z', -0.35, w); mixR(A.fore.rotation, 'x', -0.85, w); mixR(mainMount.rotation, 'x', 1.7, w);
                 if (!offType) { mixR(B.upper.rotation, 'x', -0.45, w); mixR(B.upper.rotation, 'z', 0.3, w); mixR(B.fore.rotation, 'x', -0.7, w); }
+                else if (offType === 'staff') { mixR(B.upper.rotation, 'x', -0.5, w); mixR(B.upper.rotation, 'z', 0.35, w); mixR(B.fore.rotation, 'x', -0.6, w); mixR(offMount.rotation, 'x', 0.55, w); }   /* (the sword-and-staff sheet, 02) the staff angled ahead, its head forward */
             }
             const put = sheath.R?.put;
             if (put != null) {
@@ -754,6 +756,23 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
             for (const [Lk, sd] of [['L', 1], ['R', -1]]) { legs[Lk].thigh.rotation.z += sd * 0.2 * draw; legs[Lk].thigh.rotation.x -= 0.35 * draw; legs[Lk].shin.rotation.x += 0.6 * draw; }
             legs[Fh].thigh.rotation.x -= 0.55 * push; legs[Fh].shin.rotation.x += 0.35 * push; legs[Bk].thigh.rotation.x += 0.35 * push; legs[Bk].shin.rotation.x += 0.2 * push;
             body.position.y -= 0.07 * draw + 0.05 * push;
+        } else if (castK != null && staffPair) {
+            /* (the user's sword-and-staff sheet) the staff casts, whichever hand asked: 03 raised high, channelling, the blade
+               on guard low; 07 then both thrust at the target together, a step in */
+            const Sh = mainType === 'staff' ? 'R' : 'L', Wh = Sh === 'R' ? 'L' : 'R', S = arms[Sh], W = arms[Wh], ss = Sh === 'R' ? 1 : -1, ws = -ss;
+            const k = Math.min(1, castK), sm = (a0, b0) => { const x = Math.min(1, Math.max(0, (k - a0) / (b0 - a0))); return x * x * (3 - 2 * x); };
+            const draw = sm(0, 0.3) * (1 - sm(0.38, 0.5)), push = sm(0.38, 0.5) * (1 - sm(0.75, 1)), w = Math.max(draw, push);
+            const mix = (o, key, v, ww) => { o[key] += (v - o[key]) * ww; };
+            const sM = Sh === 'R' ? mainMount : offMount, wM = Wh === 'R' ? mainMount : offMount, raw = (h, v) => (h === 'R' ? v : v - 0.75);
+            mix(S.upper.rotation, 'x', -2.6, draw); mix(S.upper.rotation, 'z', -ss * 0.3, draw); mix(S.fore.rotation, 'x', -0.25, draw); mix(sM.rotation, 'x', raw(Sh, 2.85), draw);
+            mix(W.upper.rotation, 'x', -0.2, draw); mix(W.upper.rotation, 'z', -ws * 0.3, draw); mix(W.fore.rotation, 'x', -0.5, draw); mix(wM.rotation, 'x', raw(Wh, 2.9), draw);
+            mix(S.upper.rotation, 'x', -1.5, push); mix(S.upper.rotation, 'z', -ss * 0.05, push); mix(S.fore.rotation, 'x', -0.1, push); mix(sM.rotation, 'x', raw(Sh, 3.15), push);
+            mix(W.upper.rotation, 'x', -1.35, push); mix(W.upper.rotation, 'z', ws * 0.1, push); mix(W.fore.rotation, 'x', -0.15, push); mix(wM.rotation, 'x', raw(Wh, 3.0), push);
+            head.rotation.x += -0.25 * draw; spine.rotation.x += -0.1 * draw + 0.18 * push;
+            for (const [Lk, sd] of [['L', 1], ['R', -1]]) { legs[Lk].thigh.rotation.z += sd * 0.2 * w; legs[Lk].thigh.rotation.x -= 0.3 * draw; legs[Lk].shin.rotation.x += 0.5 * draw; }
+            legs.L.thigh.rotation.x -= 0.55 * push; legs.L.shin.rotation.x += 0.35 * push; legs.R.thigh.rotation.x += 0.35 * push; legs.R.shin.rotation.x += 0.2 * push;
+            body.position.y -= 0.06 * w;
+            blazeK = Math.max(blazeK, draw);
         } else if (castK != null) {
             const { A, B, sz, fore0 } = side(castHand);
             /* (0.64, the sheet: the free hand did nothing) drawn in to the shoulder, then both hands pushed out at the
