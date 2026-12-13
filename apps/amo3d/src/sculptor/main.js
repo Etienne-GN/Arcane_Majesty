@@ -459,6 +459,9 @@ function posedTable(i) {
         grips.push({ hand: h, fore: foreM, off: [...off], base: [0, -0.31, 0], turn: 0.75 });
         g.traverse(o => { if (!o.isMesh || !o.visible) return; const c = new THREE.Mesh(o.geometry, o.material); c.matrixAutoUpdate = false; c.matrix.copy(o.matrixWorld); held.push(c); });
     }
+    /* the right hand's weapon and its hold (character.js wrapHold: "@hold" in the weapon's layer), for the editor's sliders */
+    const wrap = m.mounts?.R?.children.find(c => c.userData.hold), Hd = wrap?.userData.hold;
+    const hold = Hd ? { type: Hd.type, pre: wrap.matrixWorld.clone(), P0: Hd.P0.toArray(), Q0: Hd.Q0.toArray(), S: Hd.inner.scale.toArray(), ...(() => { const H = LAYERS[`weapon_${Hd.type}`]?.['@hold'] ?? {}; return { at: [...(H.at ?? [0, 0, 0])], rot: [...(H.rot ?? [0, 0, 0])] }; })() } : null;
     T.firstV.forEach((vi, k) => {
         const p = [T.P[k * 3], T.P[k * 3 + 1], T.P[k * 3 + 2]];
         sm.applyBoneTransform(vi, base.set(...p));
@@ -480,7 +483,7 @@ function posedTable(i) {
     };
     const faceGeo = posed('face'), mouthGeo = posed('mouth');
     m.root.position.copy(keepP); m.root.rotation.y = keepR; m.root.updateMatrixWorld(true);
-    return { ...T, L, t, hair, faceGeo, mouthGeo, grips, held };
+    return { ...T, L, t, hair, faceGeo, mouthGeo, grips, held, hold };
 }
 const say = t => { const e = document.getElementById('labmsg'); if (e) e.textContent = t; };
 async function exportBody(i) {

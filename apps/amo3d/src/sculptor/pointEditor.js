@@ -405,6 +405,32 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     const holdSel = make('select', '', holdRow); holdSel.title = 'A weapon in the right hand, as the game holds it (the stage too) — to shape the hand round its handle';
     button(holdRow, 'Reset grips', () => resetGrips(), 'The grips back where the builder puts them (then Save)');
     holdSel.onchange = () => { prefs.hold = holdSel.value; keep(); if (!B?.hold?.(holdSel.value)) info.textContent = 'This model holds nothing.'; };
+    /* the weapon in the hand, per weapon (2026-12-13, the user: "change the grip per weapon — the axe is not held ok"): moved and
+       turned here, Save hold writes the weapon layer's "@hold" (every body holds that weapon so) */
+    const holdBox = make('div', 'pe-dc', panel), holdIn = {};
+    for (const [k, i, label, min, max, step] of [['at', 1, 'Along the handle', -0.15, 0.15, 0.002], ['at', 0, 'Sideways', -0.1, 0.1, 0.002], ['at', 2, 'Forward / back', -0.1, 0.1, 0.002], ['rot', 1, 'Turn round the handle', -180, 180, 1], ['rot', 0, 'Tilt forward / back', -90, 90, 1], ['rot', 2, 'Tilt sideways', -90, 90, 1]]) {
+        const lab = make('div', 'pe-slider', holdBox); make('span', '', lab, label); const val = make('b', '', lab);
+        const inp = make('input', '', holdBox); Object.assign(inp, { type: 'range', min, max, step, value: 0 });
+        const show = () => { val.textContent = k === 'at' ? `${(+inp.value * 100).toFixed(1)} cm` : `${(+inp.value).toFixed(0)}°`; };
+        inp.oninput = () => { show(); if (!holdNow) return; holdNow[k][i] = k === 'at' ? +inp.value : (+inp.value * Math.PI) / 180; holdDirty = true; placeGrips(); describe(); };
+        holdIn[`${k}${i}`] = { inp, show, k, i };
+    }
+    const holdBtns = make('div', 'pe-row', holdBox);
+    button(holdBtns, 'Save hold', () => saveHold(), "Save how this weapon sits in the hand, into the weapon's own layer (every body holds it so; Undo last save on the weapon takes it back)");
+    button(holdBtns, 'Reset', () => { if (!holdNow) return; holdNow.at = [0, 0, 0]; holdNow.rot = [0, 0, 0]; holdDirty = true; fillHold(); placeGrips(); }, 'The weapon as the builder holds it (then Save hold)');
+    let holdNow = null, holdDirty = false;
+    function fillHold() { holdBox.style.display = holdNow ? '' : 'none'; if (!holdNow) return; for (const f of Object.values(holdIn)) { f.inp.value = f.k === 'at' ? holdNow.at[f.i] : (holdNow.rot[f.i] * 180) / Math.PI; f.show(); } }
+    const holdMat = (at, rot) => { const H = T.hold; return new THREE.Matrix4().compose(new THREE.Vector3(...H.P0).add(new THREE.Vector3(...at)), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)).multiply(new THREE.Quaternion(...H.Q0)), new THREE.Vector3(...H.S)); };
+    async function saveHold() {
+        if (!holdNow || !T.hold) return; const name = `weapon_${T.hold.type}`;
+        const L = await fetch(`/api/v2layer?layer=${name}`).then(r => (r.ok ? r.json() : {})).catch(() => ({}));
+        const r6 = a => a.map(v => +v.toFixed(4)), zero = [...holdNow.at, ...holdNow.rot].every(v => Math.abs(v) < 1e-4);
+        if (zero) delete L['@hold']; else L['@hold'] = { at: r6(holdNow.at), rot: r6(holdNow.rot) };
+        info.textContent = `Saving how the ${T.hold.type} is held…`;
+        const r = await writeL(name, L, null);
+        if (!r.ok) { info.textContent = `Save refused: ${(await r.json().catch(() => ({}))).error ?? r.status}`; return; }
+        holdDirty = false; await B.refreshGame?.(name); B.hold?.(T.hold.type); info.textContent = `Saved: every body holds the ${T.hold.type} so.`;
+    }
     function showHeld() {
         const list = B?.weapons ?? []; holdRow.style.display = B?.hold ? '' : 'none'; if (!B?.hold) return;
         if (holdSel.options.length !== list.length + 1) { holdSel.innerHTML = ''; for (const [v, t] of [['', '— nothing —'], ...list.map(w => [w, w[0].toUpperCase() + w.slice(1)])]) { const o = document.createElement('option'); o.value = v; o.textContent = t; holdSel.append(o); } }
@@ -417,7 +443,8 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
             stick.position.y = 0.05; ball.renderOrder = stick.renderOrder = 10; g.add(ball, stick); gripGroup.add(g);
             grips[G.hand] = { ...G, off0: [...G.off], off: [...G.off], marker: g, inv: new THREE.Matrix3().setFromMatrix4(G.fore).invert() };
         }
-        heldGroup = new THREE.Group(); for (const c of T.held ?? []) heldGroup.add(c);
+        heldGroup = new THREE.Group(); heldGroup.matrixAutoUpdate = false; for (const c of T.held ?? []) heldGroup.add(c);
+        holdNow = T.hold ? { at: [...T.hold.at], rot: [...T.hold.rot] } : null; holdDirty = false; fillHold();
         group.add(gripGroup, heldGroup); placeGrips();
     }
     /* moving the grips (2026-12-13, the user: "I want to be able to move those grip dots"): Move drags a grip ball like a
@@ -426,7 +453,10 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     const gripAt = (G, off = G.off) => new THREE.Vector3(G.base[0] + off[0], G.base[1] + off[1], G.base[2] + off[2]).applyMatrix4(G.fore);
     function placeGrips() {
         for (const G of Object.values(grips)) { const p = new THREE.Vector3(...G.base).add(new THREE.Vector3(...G.off)); G.marker.matrix.copy(G.fore).multiply(new THREE.Matrix4().makeTranslation(p.x, p.y, p.z)).multiply(new THREE.Matrix4().makeRotationX(G.turn)); }
-        if (heldGroup && grips.R) heldGroup.position.copy(gripAt(grips.R)).sub(gripAt(grips.R, grips.R.off0));   /* (the weapon held follows the right grip) */
+        if (!heldGroup) return;   /* the weapon held: turned and moved as its hold says, then following the right grip */
+        const M = new THREE.Matrix4(); if (grips.R) { const d = gripAt(grips.R).sub(gripAt(grips.R, grips.R.off0)); M.makeTranslation(d.x, d.y, d.z); }
+        if (holdNow && T.hold) { const pre = T.hold.pre, C = pre.clone().multiply(holdMat(holdNow.at, holdNow.rot)).multiply(holdMat(T.hold.at, T.hold.rot).invert()).multiply(pre.clone().invert()); M.multiply(C); }
+        heldGroup.matrix.copy(M);
     }
     function moveGrip(h, d) {   // d: a world move; the other hand moves mirrored (across the centre line)
         for (const [k, w] of [[h, d], [h === 'R' ? 'L' : 'R', new THREE.Vector3(-d.x, d.y, d.z)]]) {

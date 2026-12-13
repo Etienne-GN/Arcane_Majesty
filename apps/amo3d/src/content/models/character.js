@@ -10,7 +10,7 @@ import { DEFAULT_LOOK, normalizeLook, BODY_PRESETS, RACES, handSpec } from './lo
 import { PART_CATALOG, partDef, COVERING_HEADGEAR } from './parts/index.js';
 import { settings } from '../../engine/settings.js';
 import { V2_MODELS } from './v2/index.js';
-import { buildBase, buildBaseSteps } from './v2/base.js';
+import { buildBase, buildBaseSteps, LAYERS } from './v2/base.js';
 import { wardrobeOutfit, RIGID_SLOTS } from './v2/wardrobe.js';
 import { shapeInPlace } from './v2/props.js';
 
@@ -404,9 +404,18 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         spine.add(holder);
         return holder;
     }
+    /* each weapon held as its own layer says (2026-12-13, the user: "change the grip per weapon — the axe is not held ok"):
+       "@hold" — { at: [x, y, z] metres, rot: [x, y, z] radians } — the weapon moved and turned in the hand (not in its sheath);
+       the weapon wrapped in a group of its own, the hold on the weapon inside it */
+    const holdOf = type => { const H = LAYERS[`weapon_${type}`]?.['@hold']; const ok = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite); return H && typeof H === 'object' ? { at: ok(H.at) ? H.at : [0, 0, 0], rot: ok(H.rot) ? H.rot : [0, 0, 0] } : { at: [0, 0, 0], rot: [0, 0, 0] }; };
+    function wrapHold(g, type) {
+        const w = new THREE.Group(), P0 = g.position.clone(), Q0 = g.quaternion.clone(); w.add(g);
+        w.userData.hold = { inner: g, P0, Q0, type, set(on) { const H = on ? holdOf(type) : { at: [0, 0, 0], rot: [0, 0, 0] }; g.position.copy(P0).add(new THREE.Vector3(...H.at)); g.quaternion.setFromEuler(new THREE.Euler(...H.rot)).multiply(Q0); } };
+        w.userData.hold.set(true); return w;
+    }
     function setSheathed(h, on) {
         const sh = sheath[h]; if (!sh || sh.on === on) return;
-        sh.on = on;
+        sh.on = on; sh.group.userData.hold?.set(!on);   /* (its hold in the hand only) */
         if (on) { sh.holder.add(sh.group); sh.group.position.set(0, 0.04, 0); if (sh.onRot) sh.group.rotation.copy(sh.onRot); else sh.group.rotation.set(0, Math.PI / 2, 0); }
         else { (h === 'R' ? mainMount : offMount).add(sh.group); sh.group.position.set(0, 0, 0); sh.group.rotation.copy(sh.home); }
     }
@@ -430,25 +439,26 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         else {
             const type = main?.type ?? 'staff';
             const m = v2?.weapon?.(type) ?? buildWeapon(type, { accent: main?.accent, crystalMat: type === 'staff' ? M.crystal : null });
-            mainMount.add(m.group);
+            const bare = m.group, wg = wrapHold(bare, type);   /* (a weapon object is not changed: it may be shared) */
+            mainMount.add(wg);
             crystal = m.crystal; tip = m.tip; mainType = type;
             mount(mainMount, type, true);
-            if (EDGED.has(type)) m.group.rotation.y = edgeTurn(type);   // the edge leads the cut, not the flat
+            if (EDGED.has(type)) wg.rotation.y = edgeTurn(type);   // the edge leads the cut, not the flat
             if (m.rope) ropes.R = makeRope(m.rope);
-            if (type === 'bow') { let str = null; m.group.traverse(o => { if (o.name === 'bowString') str = o; }); if (str) bowRig = makeBowRig(str, m.group); quiverMesh = buildQuiver();
-                sheath.R = { holder: buildSling(), group: m.group, home: m.group.rotation.clone(), on: false, last: -99, onRot: new THREE.Euler(0, 0, 0) }; }
-            if (type === 'sword' || type === 'dagger' || HEADED.has(type) || GREAT[type]) { sheath.R = { holder: buildScabbard('R', type), group: m.group, home: m.group.rotation.clone(), on: false, last: -99, onRot: type === 'battleaxe' ? new THREE.Euler(0, 0, 0) : null }; }   /* (the battle axe's head flat against the back) */
+            if (type === 'bow') { let str = null; wg.traverse(o => { if (o.name === 'bowString') str = o; }); if (str) bowRig = makeBowRig(str, bare); quiverMesh = buildQuiver();
+                sheath.R = { holder: buildSling(), group: wg, home: wg.rotation.clone(), on: false, last: -99, onRot: new THREE.Euler(0, 0, 0) }; }
+            if (type === 'sword' || type === 'dagger' || HEADED.has(type) || GREAT[type]) { sheath.R = { holder: buildScabbard('R', type), group: wg, home: wg.rotation.clone(), on: false, last: -99, onRot: type === 'battleaxe' ? new THREE.Euler(0, 0, 0) : null }; }   /* (the battle axe's head flat against the back) */
         }
         offType = off?.type ?? null; offTip = null;
         if (off) {
-            const o = buildWeapon(off.type, { accent: off.accent, crystalMat: off.type === 'staff' ? M.crystal : null });
+            const o = buildWeapon(off.type, { accent: off.accent, crystalMat: off.type === 'staff' ? M.crystal : null }); const og = wrapHold(o.group, off.type);
             if (o.rope) ropes.L = makeRope(o.rope);
-            offMount.add(o.group);
+            offMount.add(og);
             mount(offMount, off.type, false);
-            if (off.type !== 'shield') o.group.rotation.x = 0.75;
+            if (off.type !== 'shield') og.rotation.x = 0.75;
             offTip = o.tip ?? null;
-            if (EDGED.has(off.type)) o.group.rotation.y = (o.group.rotation.y || 0) + edgeTurn(off.type);
-            if (off.type === 'sword' || off.type === 'dagger' || HEADED.has(off.type)) { sheath.L = { holder: buildScabbard('L', off.type), group: o.group, home: o.group.rotation.clone(), on: false, last: -99 }; }
+            if (EDGED.has(off.type)) og.rotation.y = (og.rotation.y || 0) + edgeTurn(off.type);
+            if (off.type === 'sword' || off.type === 'dagger' || HEADED.has(off.type)) { sheath.L = { holder: buildScabbard('L', off.type), group: og, home: og.rotation.clone(), on: false, last: -99 }; }
         } else mount(offMount, 'fists', false);
         for (const g of [mainMount, offMount]) g.traverse(o => { if (o.isMesh) o.castShadow = true; });
         for (const h of ['R', 'L']) if (sheath[h]) setSheathed(h, true);   // a sword starts in its scabbard

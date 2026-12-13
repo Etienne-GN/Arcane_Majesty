@@ -180,6 +180,11 @@ function v2EditsApi() {
                                 if (!v || typeof v !== 'object' || Array.isArray(v) || !Object.entries(v).every(([h, d]) => ['R', 'L'].includes(h) && Array.isArray(d) && d.length === 3 && d.every(n => typeof n === 'number' && Math.abs(n) < 0.25))) return send(400, { error: 'bad @grip' });
                                 out[k] = v; continue;
                             }
+                            if (k === '@hold') {   // a weapon held in the hand (2026-12-13): { at: [x, y, z] metres, rot: [x, y, z] radians }
+                                const ok = (a, lim) => Array.isArray(a) && a.length === 3 && a.every(n => typeof n === 'number' && Math.abs(n) <= lim);
+                                if (!v || typeof v !== 'object' || Array.isArray(v) || !ok(v.at ?? [0, 0, 0], 0.3) || !ok(v.rot ?? [0, 0, 0], 3.2) || Object.keys(v).some(x => !['at', 'rot'].includes(x))) return send(400, { error: 'bad @hold' });
+                                out[k] = v; continue;
+                            }
                             if (k === '@paint') {   // painted faces: { 'key|key|key': '#rrggbb' | null } (2026-11-27)
                                 if (!v || typeof v !== 'object' || Array.isArray(v) || Object.keys(v).length > 20000 || !Object.entries(v).every(([fk, c]) => fk.split('|').length === 3 && fk.split('|').every(t => keyRe.test(t)) && (c === null || /^#[0-9a-f]{6}$/i.test(c)))) return send(400, { error: 'bad @paint' });
                                 out[k] = v; continue;
@@ -230,10 +235,13 @@ function v2EditsApi() {
                             return send(200, { ok: true, alts: list() });
                         }
                         const f = layerFile(layer, alt); if (!existsSync(f)) return send(404, { error: 'no such alternate' });
+                        /* (a weapon's hold, saved from a body's editor into the game's file: kept when a work version without one is applied) */
+                        const keepHold = (() => { try { return JSON.parse(readFileSync(layerFile(layer), 'utf8'))['@hold'] ?? null; } catch { return null; } })();
+                        const withHold = (txt, H) => { if (!H) return txt; try { const d = JSON.parse(txt); if (d['@hold']) return txt; d['@hold'] = H; return JSON.stringify(d) + '\n'; } catch { return txt; } };
                         if (action === 'apply') {
                             const keep = `game_${stamp()}`;
                             if (existsSync(layerFile(layer))) writeFileSync(layerFile(layer, keep), readFileSync(layerFile(layer), 'utf8'));
-                            writeFileSync(layerFile(layer), readFileSync(f, 'utf8'));
+                            writeFileSync(layerFile(layer), withHold(readFileSync(f, 'utf8'), keepHold));
                             return send(200, { ok: true, kept: keep, alts: list() });
                         }
                         if (action === 'delete') { unlinkSync(f); return send(200, { ok: true, alts: list() }); }
@@ -241,7 +249,7 @@ function v2EditsApi() {
                         const t = new Date(), pad = n => String(n).padStart(2, '0');
                         const keep = `was_active_${t.getFullYear()}${pad(t.getMonth() + 1)}${pad(t.getDate())}_${pad(t.getHours())}${pad(t.getMinutes())}${pad(t.getSeconds())}`;
                         writeFileSync(layerFile(layer, keep), readFileSync(layerFile(layer), 'utf8'));
-                        writeFileSync(layerFile(layer), readFileSync(f, 'utf8')); unlinkSync(f);
+                        writeFileSync(layerFile(layer), withHold(readFileSync(f, 'utf8'), keepHold)); unlinkSync(f);
                         send(200, { ok: true, kept: keep, alts: list() });
                     } catch { send(400, { error: 'bad JSON' }); }
                 });
