@@ -9,7 +9,7 @@ const { WEAPON_TYPES } = weaponRules;
 const STRIKE_S = 0.32;   /* (player.js STRIKE_TIME) */
 const after = (k, a) => (k < a ? k / a : null);   /* the motion in the first part of the loop, then a rest */
 
-export const WEAPONS = ['fists', 'sword', 'greatsword', 'claymore', 'battleaxe', 'dagger', 'axe', 'mace', 'spear', 'bo', 'staff', 'wand', 'bow', 'crossbow', 'torch', 'pickaxe', 'sickle', 'rod'];
+export const WEAPONS = ['fists', 'sword', 'greatsword', 'claymore', 'battleaxe', 'whip', 'flail', 'dagger', 'axe', 'mace', 'spear', 'bo', 'staff', 'wand', 'bow', 'crossbow', 'torch', 'pickaxe', 'sickle', 'rod'];
 export const OFFHANDS = ['', 'shield', 'dagger', 'sword', 'torch'];
 
 const move = (id, len, extra = {}) => ({ len, state: k => ({ move: { id, k: Math.min(1, k * 1.25), hand: 'R' }, ...extra }) });

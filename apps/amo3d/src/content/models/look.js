@@ -38,6 +38,8 @@ export const HANDHELD = [
     { id: 'greatsword', label: 'Greatsword' },
     { id: 'claymore', label: 'Claymore' },
     { id: 'battleaxe', label: 'Battle axe' },
+    { id: 'whip', label: 'Whip' },
+    { id: 'flail', label: 'Flail' },
     { id: 'dagger', label: 'Dagger' },
     { id: 'axe', label: 'Axe' },
     { id: 'mace', label: 'Mace' },

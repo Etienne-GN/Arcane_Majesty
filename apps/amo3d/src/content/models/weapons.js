@@ -25,7 +25,7 @@ export function buildWeapon(type, { accent = 0x8855ff, crystalMat = null, raw = 
     const tip = new THREE.Object3D();
     g.add(tip);
     const glow = crystalMat ?? new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 1.6, flatShading: true });
-    let crystal = null;
+    let crystal = null, rope = null;   /* rope: a whip's lash or a flail's chain, swung by the character (models/character.js) */
 
     switch (type) {
         case 'staff': {
@@ -123,6 +123,34 @@ export function buildWeapon(type, { accent = 0x8855ff, crystalMat = null, raw = 
             part(g, blGeo, STEEL());
             part(g, new THREE.BoxGeometry(0.012, 0.8, 0.014), DARK(), 0, 0.68, 0);                                // fuller
             tip.position.set(0, 1.4, 0);
+            break;
+        }
+        case 'whip': {
+            // (2026-12-13, the user's whip sheet: for enemies) a braided leather handle with a knob; the lash itself is a rope
+            // the character swings — it trails on the ground at rest and cracks out straight in a blow
+            part(g, new THREE.CylinderGeometry(0.018, 0.022, 0.3, 7), LEATHER(), 0, 0.08, 0);
+            part(g, new THREE.SphereGeometry(0.03, 6, 4), DARK(), 0, -0.08, 0);
+            part(g, new THREE.CylinderGeometry(0.02, 0.02, 0.025, 7), mat(accent), 0, 0.2, 0);
+            const anchor = new THREE.Object3D(); anchor.position.set(0, 0.23, 0); g.add(anchor);
+            rope = { anchor, n: 12, seg: 0.14, r0: 0.012, r1: 0.004, color: 0x6a4428, crack: true };
+            tip.position.set(0, 0.23, 0);
+            break;
+        }
+        case 'flail': {
+            // (the user's flail sheet: for enemies) a short haft with an iron ring at the top, a chain of five links and a
+            // spiked iron ball that swings at its end
+            part(g, new THREE.CylinderGeometry(0.02, 0.024, 0.46, 7), WOOD(), 0, 0.13, 0);
+            part(g, new THREE.CylinderGeometry(0.025, 0.025, 0.12, 7), LEATHER(), 0, -0.02, 0);
+            part(g, new THREE.TorusGeometry(0.022, 0.007, 4, 8), DARK(), 0, 0.38, 0);
+            const anchor = new THREE.Object3D(); anchor.position.set(0, 0.39, 0); g.add(anchor);
+            const ball = new THREE.Group(), iron = DARK();
+            ball.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.07, 0), iron));
+            for (const d of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1], [0.6, 0.6, 0.5], [-0.6, -0.5, 0.6]]) {
+                const v = new THREE.Vector3(...d).normalize(), sp = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.06, 4), STEEL());
+                sp.position.copy(v).multiplyScalar(0.085); sp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v); ball.add(sp);
+            }
+            rope = { anchor, n: 5, seg: 0.075, r0: 0.009, r1: 0.009, color: 0x3a3634, metal: true, ball };
+            tip.position.set(0, 0.39, 0);
             break;
         }
         case 'battleaxe': {
@@ -255,5 +283,5 @@ export function buildWeapon(type, { accent = 0x8855ff, crystalMat = null, raw = 
         default: // fists: nothing in hand
             break;
     }
-    return { group: raw ? g : shapedProp(`weapon_${type}`, g), tip, crystal };   // (its layer from the Sculptor, if it has one)
+    return { group: raw ? g : shapedProp(`weapon_${type}`, g), tip, crystal, rope };   // (its layer from the Sculptor, if it has one)
 }

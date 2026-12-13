@@ -334,6 +334,38 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     // (the user's bow sheet, 2026-12-13) the bow: its string drawn back to the hand with an arrow nocked (03), loosed (04);
     // a quiver of arrows on the back (02, drawn over the left shoulder); the bow slung across the back out of a fight (08)
     let bowRig = null, quiverMesh = null;
+    // (2026-12-13, the user's whip and flail sheets) a rope hung from a weapon: a whip's lash, a flail's chain and ball —
+    // points in the character's own space falling under gravity, lying on the ground, held to their length; a whip's
+    // blow throws the lash out straight ahead (05: the crack)
+    const ropes = { R: null, L: null }, _rv = new THREE.Vector3(), _rd = new THREE.Vector3();
+    function makeRope(spec) {
+        const m = new THREE.MeshStandardMaterial({ color: spec.color, flatShading: true, roughness: spec.metal ? 0.45 : 0.8, metalness: spec.metal ? 0.6 : 0 });
+        const segs = [];
+        for (let i = 0; i < spec.n; i++) { const r = spec.r0 + (spec.r1 - spec.r0) * (i / Math.max(1, spec.n - 1)); const g = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, spec.metal ? 4 : 5), m); g.castShadow = true; root.add(g); segs.push(g); }
+        if (spec.ball) root.add(spec.ball);
+        return { spec, segs, p: Array.from({ length: spec.n + 1 }, () => new THREE.Vector3()), q: Array.from({ length: spec.n + 1 }, () => new THREE.Vector3()), init: false };
+    }
+    function dropRope(R) { if (!R) return; for (const g of R.segs) { g.removeFromParent(); g.geometry.dispose(); } R.spec.ball?.removeFromParent(); }
+    function stepRope(R, dt, crack) {
+        const { spec, p, q } = R, n = spec.n;
+        spec.anchor.getWorldPosition(_rv); root.worldToLocal(_rv);
+        if (!R.init) { for (let i = 0; i <= n; i++) { const dy = Math.min(i * spec.seg, _rv.y - 0.015); p[i].set(_rv.x, _rv.y - dy, _rv.z + (i * spec.seg - dy)); q[i].copy(p[i]); } R.init = true; }   /* (hanging, the rest of it laid ahead on the ground) */
+        const h = Math.min(dt, 1 / 30), gy = -9.8 * h * h;
+        for (let i = 1; i <= n; i++) {
+            _rd.subVectors(p[i], q[i]).multiplyScalar(0.985); q[i].copy(p[i]); p[i].add(_rd); p[i].y += gy;
+            if (crack > 0) { p[i].z += crack * 9 * (i / n) * h; p[i].y += crack * 2.5 * (i / n) * h; }
+            if (p[i].y < 0.015) { p[i].y = 0.015; q[i].y = 0.015; q[i].x += (p[i].x - q[i].x) * 0.5; q[i].z += (p[i].z - q[i].z) * 0.5; }   /* (on the ground: it drags) */
+        }
+        for (let it = 0; it < 6; it++) {
+            p[0].copy(_rv);
+            for (let i = 0; i < n; i++) {
+                _rd.subVectors(p[i + 1], p[i]); const L = _rd.length() || 1e-6, d = (L - spec.seg) / L;
+                if (i === 0) p[1].addScaledVector(_rd, -d); else { p[i].addScaledVector(_rd, d * 0.5); p[i + 1].addScaledVector(_rd, -d * 0.5); }
+            }
+        }
+        for (let i = 0; i < n; i++) setSeg(R.segs[i], p[i], p[i + 1]);
+        if (spec.ball) spec.ball.position.copy(p[n]);
+    }
     const _bv = new THREE.Vector3(), _bw = new THREE.Vector3(), _UP = new THREE.Vector3(0, 1, 0);
     function makeBowRig(str, g) {
         const par = str.parent, half = 0.68, z = str.position.z;
@@ -380,6 +412,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     }
     function setWeapons(main, off) {
         lastWeapons = [main, off]; bowRig = null; quiverMesh?.removeFromParent(); quiverMesh = null;
+        dropRope(ropes.R); dropRope(ropes.L); ropes.R = ropes.L = null;
         for (const h of ['R', 'L']) if (sheath[h]) { sheath[h].group.removeFromParent(); sheath[h].holder.removeFromParent(); sheath[h] = null; }
         mainMount.clear();
         offMount.clear();
@@ -401,6 +434,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
             crystal = m.crystal; tip = m.tip; mainType = type;
             mount(mainMount, type, true);
             if (EDGED.has(type)) m.group.rotation.y = edgeTurn(type);   // the edge leads the cut, not the flat
+            if (m.rope) ropes.R = makeRope(m.rope);
             if (type === 'bow') { let str = null; m.group.traverse(o => { if (o.name === 'bowString') str = o; }); if (str) bowRig = makeBowRig(str, m.group); quiverMesh = buildQuiver();
                 sheath.R = { holder: buildSling(), group: m.group, home: m.group.rotation.clone(), on: false, last: -99, onRot: new THREE.Euler(0, 0, 0) }; }
             if (type === 'sword' || type === 'dagger' || HEADED.has(type) || GREAT[type]) { sheath.R = { holder: buildScabbard('R', type), group: m.group, home: m.group.rotation.clone(), on: false, last: -99, onRot: type === 'battleaxe' ? new THREE.Euler(0, 0, 0) : null }; }   /* (the battle axe's head flat against the back) */
@@ -408,6 +442,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         offType = off?.type ?? null; offTip = null;
         if (off) {
             const o = buildWeapon(off.type, { accent: off.accent, crystalMat: off.type === 'staff' ? M.crystal : null });
+            if (o.rope) ropes.L = makeRope(o.rope);
             offMount.add(o.group);
             mount(offMount, off.type, false);
             if (off.type !== 'shield') o.group.rotation.x = 0.75;
@@ -658,6 +693,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
             spear: { k: 0.2, x: 0.05, z: -0.1, fore: -1.5, mount: 2.8 },   /* (a ready guard: the right hand back at the hip, the point ahead and a little up) */
             dagger: { k: 0.55, x: -0.2, z: -0.22, fore: -0.95, mount: GUARD_MOUNT + 0.4 },   // (2026-11-26: a ready forward grip — forearms raised, arms a little out, the blades ahead and down, as Seraphina Rebel's sheet; the reverse grip, blade hanging from the fist, "looked so dumb")
             axe: { k: 0.7, x: 0.0, z: -0.2, fore: -0.38, mount: 2.9 }, mace: { k: 0.7, x: 0.0, z: -0.2, fore: -0.38, mount: 2.9 },   /* (the axe sheet, 01) relaxed at the side, the head down */
+            whip: { k: 0.5, x: -0.1, z: -0.2, fore: -0.6, mount: 2.5 }, flail: { k: 0.6, x: -0.15, z: -0.22, fore: -0.75, mount: 2.0 },   /* (the whip and flail sheets, 01: the handle held low, the lash trailing / the ball hanging) */
             bow: { k: 0.6, x: -0.08, z: -0.3, fore: -0.42, mount: 1.0 }, crossbow: { k: 0.5, x: -0.1, z: -0.15, fore: -0.45, mount: 2.45 },
         };
         const restOf = type => REST[type] ?? REST.sword;
@@ -1090,6 +1126,14 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
             && (!move || atkMove || GRIP_MOVES.has(move.id));
         if (two) gripWith(arms.L, mainMount, (TWO_HANDED.has(mainType) ? GRIP_GAP[mainType] : null) ?? atkNow?.two ?? GRIP_GAP[mainType] ?? 0.12);   /* (a two-handed weapon keeps its own hands' spacing: a battle axe's are wide on the haft) */
         if (drawWish) solveDraw();
+        if (ropes.R || ropes.L) {
+            root.updateMatrixWorld(true);
+            for (const h of ['R', 'L']) {
+                const R = ropes[h]; if (!R) continue;
+                const k = strikeK != null && strikeHand === h ? strikeK : atkMove && (move.hand ?? 'R') === h ? move.k : null;
+                stepRope(R, dt, R.spec.crack && k != null ? Math.sin(Math.min(1, Math.max(0, (k - 0.3) / 0.3)) * Math.PI) : 0);
+            }
+        }
         if (bowRig) {
             /* (07) a twirl of the bow in the hand a moment after a shot */
             const since = t - fightT, tw = mainType === 'bow' && !busy && !sheath.R?.on && since > 0.7 && since < 1.6 ? (since - 0.7) / 0.9 : null;
