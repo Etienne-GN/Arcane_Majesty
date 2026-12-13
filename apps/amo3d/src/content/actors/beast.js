@@ -454,6 +454,7 @@ function createBeast({ scene, map, rng, type, home, elite = null, name = null, l
         get engaged() { return s.engaged; },
         get debug() { return { state: ai.state, hp: s.hp }; },
         update,
+        distract: pt => { if (!s.dead && (ai.state === 'idle' || ai.state === 'wander')) { ai.state = 'wander'; ai.target = { x: pt.x, z: pt.z }; } },   /* (a thrown stone: it goes to look) */
         hit: (...a) => { const r = core.hit(...a); if (!s.dead && (ai.state === 'idle' || ai.state === 'wander')) ai.state = 'chase'; return r; },
         // Online: the host applies another player's blow; snapshots out and in; kill credit.
         net: core.net, snapshot, applySnapshot,

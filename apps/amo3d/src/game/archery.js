@@ -45,8 +45,8 @@ export function createArchery({ stats, player, hud, cam, world, loot }) {
         cd = (W.cooldown / 1000) * M.levelCooldownMult(stats.weaponLevel(type));
         const aim = cam.forward();
         p.facing = Math.atan2(aim.x, aim.z);
-        // The bow: loosed from full draw, the string hand flies back; the crossbow kicks, then is cranked again.
-        if (type === 'crossbow') player.playMove('xbow', Math.max(0.5, cd), 'R'); else player.playMove('loose', 0.45, 'R');
+        // The bow: loosed from full draw, then the hand back to the quiver, nocked and drawn again (0.64); the crossbow kicks, is cranked, a new bolt set.
+        if (type === 'crossbow') player.playMove('xbow', Math.max(0.5, cd), 'R'); else player.playMove(opts ? 'loose' : 'bowshot', opts ? 0.45 : Math.max(0.65, cd), 'R');
         const from = p.pos.clone().setY(p.pos.y + 1.45).addScaledVector(aim, 0.5);
         const mesh = makeArrow(AMMO[id]?.type);
         mesh.position.copy(from);

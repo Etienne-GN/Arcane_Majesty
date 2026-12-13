@@ -258,6 +258,7 @@ function createWolf({ scene, map, rng, home, tint, layer = 'wolf' }) {
         get engaged() { return s.engaged; },
         get debug() { return { state: ai.state, hp: s.hp }; },
         update,
+        distract: pt => { if (!s.dead && (ai.state === 'idle' || ai.state === 'wander')) { ai.state = 'wander'; ai.target = { x: pt.x, z: pt.z }; } },   /* (a thrown stone: it goes to look) */
         hit: (...args) => { const r = core.hit(...args); if (!s.dead && ai.state !== 'lunge') { ai.state = 'chase'; } return r; },
         reset: () => { if (!s.dead) { ai.state = 'return'; s.fx = {}; } },
         net: core.net, snapshot, applySnapshot,

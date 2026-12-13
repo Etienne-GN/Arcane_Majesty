@@ -35,6 +35,7 @@ import { createHotbar } from './game/hotbar.js';
 import { createClassSlot } from './game/classSlot.js';
 import { createSkills } from './game/skills.js';
 import { createArchery } from './game/archery.js';
+import { createThrowing } from './game/throwing.js';
 import { createGathering } from './game/gathering.js';
 import { wornLook } from './game/wardrobe.js';
 import { createMapView } from './game/mapview.js';
@@ -561,6 +562,7 @@ function thirdCurrent() { return classSlot.current(); }
 function thirdUse() { return classSlot.useCurrent(); }
 const skills = createSkills({ stats, player, hud, cam, world, archery: () => archery });
 const archery = createArchery({ stats, player, hud, cam, world, loot });
+const throwing = createThrowing({ stats, player, cam, world, hud });
 // Working a node: the tool it needs comes out in the right hand (a pickaxe at the ore, the axe at the deadwood, the
 // sickle at the reeds, the rod at the water), the hero turns to it and swings, cuts or casts — or kneels to pick by
 // hand — then puts it away.
@@ -1051,6 +1053,7 @@ function tick(dt) {
     fireballs.update(dt, map, map.hittables);
     loot.update(dt, player.state, map);
     archery.update(dt);
+    throwing.update(dt);
     travel.update(dt, map.fx ?? fireballs);
     crossing.update(dt, map.fx ?? fireballs);
     godSpells();
@@ -1117,5 +1120,5 @@ window.__poc = {
     setTime: h => { stats.gameMinutes = Math.floor((stats.gameMinutes ?? 0) / 1440) * 1440 + h * 60; },
     setWeather: w => { weatherOverride = w; },
     strike: () => input.press('strike'),
-    hands, sight, scent, crossing, workNode, loot, inventory, sheet, hotbar, skills, archery, title, gathering, campfire, chests, mapView, travel, dialogue, shop, quests, codex, net, fireballs, aiming, options, slots, bountyBoard, SPELLS: spellsAll.SPELLS, player: player.state, playerApi: player,
+    hands, sight, scent, crossing, workNode, loot, inventory, sheet, hotbar, skills, archery, throwing, title, gathering, campfire, chests, mapView, travel, dialogue, shop, quests, codex, net, fireballs, aiming, options, slots, bountyBoard, SPELLS: spellsAll.SPELLS, player: player.state, playerApi: player,
 };

@@ -1272,6 +1272,14 @@ export const ITEMS = {
         description: 'Gathered timber. Used in campfire construction and basic crafting.',
         color: 0x8b5e3c, icon: 'itm_log', stackable: true, sellPrice: 4, onUse: () => false,
     },
+    // (0.64, the user 2026-12-12: "make throwing small rocks possible to distract enemies… harvestable and stackable") thrown
+    // from the hotbar or the Inventory: where it lands, a foe that has not seen you goes to look
+    small_rock: {
+        id: 'small_rock', name: 'Small Rock',
+        description: 'A smooth stone that fits the hand. Thrown, it clatters where it lands — a foe that has not seen you goes to look.',
+        color: 0x8a8580, stackable: true, sellPrice: 0, throwable: true,
+        onUse: (stats) => { stats._throwQueue = (stats._throwQueue ?? 0) + 1; return true; },
+    },
     mineral_ore: {
         id: 'mineral_ore', name: 'Mineral Ore',
         description: 'Raw ore from a mineral vein. Can be smelted or traded for Glint.',

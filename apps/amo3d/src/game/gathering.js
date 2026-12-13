@@ -62,6 +62,9 @@ function buildNode(type, rng) {
             for (let i = 0; i < 4; i++) { const t = add(new THREE.BoxGeometry(1.1, 0.008, 0.008), nm(0xf0f0f8), 0, 1.0, 0.01); t.rotation.z = i * Math.PI / 4; t.castShadow = false; }
             break;
         }
+        case 'stones':   /* (0.64) a few smooth stones, to throw */
+            for (let i = 0; i < 6; i++) add(new THREE.DodecahedronGeometry(0.07 + rng() * 0.05, 0), nm(i % 2 ? 0x8a8580 : 0x6f6a64), (rng() - 0.5) * 0.6, 0.05, (rng() - 0.5) * 0.6).scale.y = 0.6;
+            break;
         case 'shallows':
             add(new THREE.CircleGeometry(0.8, 14).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x9fd6e8, transparent: true, opacity: 0.3 }), 0, 0.02, 0);
             for (let i = 0; i < 6; i++) add(new THREE.SphereGeometry(0.06, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2), nm(0x2a2a3a), (rng() - 0.5) * 1.0, 0.0, (rng() - 0.5) * 1.0).scale.set(1.4, 0.6, 1);

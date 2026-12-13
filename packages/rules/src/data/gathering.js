@@ -18,6 +18,8 @@ export const NODE_TYPES = {
                 text: 'Bright threads of silver in dark rock. Iron only scratches it: it takes a Steel Pickaxe.' },
     gems:     { label: 'Gem Vein',        texture: 'mineral_node',    tool: 'steel_pickaxe', yields: 'gem_vein',         rolls: 1, regrowMs: 480000, tint: 0xc8303a, prompt: '#c86a7a',
                 text: 'Red grit and the odd glint of crystal in a crack. It takes a Steel Pickaxe to chip it out.' },
+    stones:   { label: 'Loose Stones',    texture: 'stones',          tool: null,           yields: 'loose_stones',     rolls: 1, regrowMs: 120000, tint: 0x8a8580, prompt: '#9a958e',
+                text: 'Smooth stones the size of a fist. Good for throwing.' },
     web:      { label: 'Spider Web',      texture: 'web',             tool: null,           yields: 'spider_webs',      rolls: 1, regrowMs: 300000, tint: 0xd8d8e0, prompt: '#c8c8d8',
                 text: 'An old web strung between the trees, its owner long gone. The silk could be wound off by hand.' },
     wood:     { label: 'Deadwood',        texture: 'wood_pile',       tool: 'iron_axe',     yields: 'deadwood',         rolls: 1, regrowMs: 240000, tint: 0x8b5e3c, prompt: '#886633',
@@ -56,6 +58,7 @@ export const NODE_TYPES = {
 export const YIELD_TABLES = {
     deadwood:         [{ id: 'wood', w: 1, min: 1, max: 2 }, { id: 'resin', chance: 0.20, min: 1, max: 1 }, { id: 'heartwood', chance: 0.08, min: 1, max: 1 },
                        { id: 'stick', chance: 0.30, min: 2, max: 4 }],   // Combat C5
+    loose_stones:     [{ id: 'small_rock', w: 1, min: 2, max: 4 }],
     ore_seam:         [{ id: 'mineral_ore', w: 1, min: 1, max: 2 }, { id: 'silver_ore', chance: 0.25, min: 1, max: 1 }],
     forest_herbs:     [{ id: 'forest_herb', w: 8, min: 1, max: 2 }, { id: 'silverleaf', w: 3, min: 1, max: 1 }, { id: 'moonpetal', w: 1, min: 1, max: 1, nightOnly: true }],
     meadow_herbs:     [{ id: 'silverleaf', w: 5, min: 1, max: 2 }, { id: 'forest_herb', w: 4, min: 1, max: 2 }, { id: 'moonpetal', w: 2, min: 1, max: 1, nightOnly: true }],

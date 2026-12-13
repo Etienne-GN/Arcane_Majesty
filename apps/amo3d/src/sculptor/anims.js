@@ -17,7 +17,7 @@ const STYLE_MOVES = {
     parry: 'Parry', riposte: 'Riposte', stab: 'Backstab', guard: 'Steady advance', cleave: 'Cleave', sweep: 'Sweep', overhead: 'Overhead blow',
     sidelong: 'Sidelong blow', chop: 'Chop', haymaker: 'Haymaker', grab: 'Grab and throw', headbutt: 'Headbutt', roar: 'Roar', wall: 'Shield wall',
     twirl: 'Staff twirl', channel: 'Channel', raise: 'Staff raised', flourish: 'Wand flourish', aim: 'Steady aim', vanish: 'Vanish', beckon: 'Taunt',
-    spinhigh: 'Whirlwind', cross: 'Cross cut', loose: 'Bow loosed', xbow: 'Crossbow shot', change: 'The change (werewolf)', land: 'Leaping strike', kneel: 'Kneel (pick, skin)',
+    spinhigh: 'Whirlwind', cross: 'Cross cut', loose: 'Bow loosed', bowshot: 'Bow: shot and reload (nock, draw)', xbow: 'Crossbow: shot, crank, new bolt', throw: 'Throw (a stone)', change: 'The change (werewolf)', land: 'Leaping strike', kneel: 'Kneel (pick, skin)',
 };
 
 export const HERO = {

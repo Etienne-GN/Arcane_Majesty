@@ -359,7 +359,7 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
     }
 
     // Gathering spots: type → count, placed where they suit.
-    for (const [type, count] of Object.entries(def.gather ?? {})) {
+    for (const [type, count] of Object.entries({ stones: 2, ...(def.gather ?? {}) })) {   /* (0.64: loose stones in every region, to throw) */
         let n = 0;
         for (let i = 0; i < 3000 && n < count; i++) {
             const x = (rng() - 0.5) * SIZE * 0.85, z = (rng() - 0.5) * SIZE * 0.85, h = heightAt(x, z);

@@ -327,6 +327,7 @@ function createAnimal({ scene, map, rng, type, home, layer = type }) {
         get engaged() { return s.engaged; },
         get debug() { return { state: ai.state, hp: s.hp }; },
         update,
+        distract: pt => { if (!s.dead && (ai.state === 'idle' || ai.state === 'wander')) { ai.state = 'wander'; ai.target = { x: pt.x, z: pt.z }; } },   /* (a thrown stone: it goes to look) */
         hit: (...a) => { const r = core.hit(...a); if (!s.dead) { if (fighter) ai.state = 'chase'; else { ai.state = 'flee'; ai.timer = 3; if (K.flies) ai.fly = 1; } } return r; },
         reset: () => { if (!s.dead) ai.state = fighter ? 'return' : 'idle'; },
         net: core.net, snapshot, applySnapshot,

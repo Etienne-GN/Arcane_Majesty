@@ -72,6 +72,24 @@ function v2Shoulder(mesh) {
     mesh.parent.updateMatrixWorld(true); const q = spine.worldToLocal(mesh.parent.localToWorld(best.clone()));
     return { x: q.x, y: q.y, up };
 }
+// the bow's shot and reload (0.64, the user: "don't forget reload animations"): the bow arm (A) out, the string hand (B) at the
+// cheek; loosed, it flies back past the ear; then over its shoulder to the quiver, the arrow brought to the bow, nocked, drawn
+const BOW_KEYS = [
+    [0, { ux: -1.55, uz: 0.05, fx: -0.05, m: 1.6, bx: -1.45, bz: -0.25, bf: -2.1, sy: 0.35, sx: 0 }],
+    [0.08, { ux: -1.55, uz: 0.05, fx: -0.05, m: 1.6, bx: -1.15, bz: -0.75, bf: -1.5, sy: 0.38, sx: 0 }],
+    [0.25, { ux: -1.4, uz: 0.05, fx: -0.15, m: 1.55, bx: -1.0, bz: -0.6, bf: -1.3, sy: 0.3, sx: 0 }],
+    [0.48, { ux: -0.85, uz: 0.1, fx: -0.45, m: 1.3, bx: -2.75, bz: -0.35, bf: -2.4, sy: 0.12, sx: 0.05 }],
+    [0.66, { ux: -1.1, uz: 0.08, fx: -0.4, m: 1.4, bx: -1.35, bz: 0.15, bf: -1.1, sy: 0.15, sx: 0 }],
+    [0.8, { ux: -1.5, uz: 0.05, fx: -0.1, m: 1.6, bx: -1.5, bz: 0.0, bf: -1.5, sy: 0.25, sx: 0 }],
+    [1, { ux: -1.55, uz: 0.05, fx: -0.05, m: 1.6, bx: -1.45, bz: -0.25, bf: -2.1, sy: 0.35, sx: 0 }]];
+// a throw (a stone, a flask…): the hand back behind the head, the other arm pointing; the shoulder whips round, a step in
+const THROW_KEYS = [
+    [0, { ux: -0.2, uz: -0.15, fx: -0.3, bx: -0.2, bz: -0.15, bf: -0.3, sy: 0, sx: 0, st: 0 }],
+    [0.35, { ux: -2.7, uz: -0.45, fx: -1.7, bx: -1.45, bz: -0.1, bf: -0.15, sy: -0.55, sx: -0.12, st: 0.2 }],
+    [0.5, { ux: -1.35, uz: 0.1, fx: -0.1, bx: -0.6, bz: -0.35, bf: -0.9, sy: 0.5, sx: 0.22, st: 0.8 }],
+    [0.7, { ux: -0.6, uz: 0.45, fx: -0.3, bx: -0.4, bz: -0.3, bf: -1.0, sy: 0.6, sx: 0.25, st: 0.7 }],
+    [1, { ux: -0.2, uz: -0.15, fx: -0.3, bx: -0.2, bz: -0.15, bf: -0.3, sy: 0, sx: 0, st: 0 }]];
+
 export function createCharacter(lookIn) { const it = createCharacterSteps(lookIn); let r; while (!(r = it.next()).done); return r.value; }
 // The same in steps (2026-12-10, perf): a v2 body built over a few frames (v2/base.js buildBaseSteps) — a town's people,
 // a place's soldiers (engine/region.js runs them within its build steps)
@@ -686,6 +704,19 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
                     wmount(h2, lerp(2.75, 3.2, 2.7, 2.75));
                 }
                 spine.rotation.x += lerp(0, -0.15, 0.3, 0); crouch(0.4 * cut * (1 - back));
+            } else if (id === 'bowshot' || id === 'throw') {   /* (0.64) keyed poses: the bow's shot and reload (loosed, a hand back to the quiver, nocked, drawn again) — and a throw, overhand */
+                const keys = id === 'bowshot' ? BOW_KEYS : THROW_KEYS;
+                let a = keys[0], b = keys[0];
+                for (const key of keys) { if (key[0] <= k) a = key; else { b = key; break; } }
+                if (b === a) b = keys.at(-1);
+                const f = b[0] > a[0] ? Math.min(1, Math.max(0, (k - a[0]) / (b[0] - a[0]))) : 1, e = f * f * (3 - 2 * f), v = q => a[1][q] + (b[1][q] - a[1][q]) * e;
+                const fade = id === 'throw' ? 1 - sm(0.8, 1) : 1;   /* (a throw gives the arms back to the guard at its end; the bow ends drawn, ready) */
+                const mix = (o, key, val) => { o[key] += (val - o[key]) * fade; };
+                mix(A.upper.rotation, 'x', v('ux')); mix(A.upper.rotation, 'z', sz * v('uz')); mix(A.fore.rotation, 'x', v('fx'));
+                mix(B.upper.rotation, 'x', v('bx')); mix(B.upper.rotation, 'z', -sz * v('bz')); mix(B.fore.rotation, 'x', v('bf'));
+                if (id === 'bowshot') wmount(H, v('m'));
+                spine.rotation.y += sz * v('sy') * fade; head.rotation.y -= sz * v('sy') * 0.85 * fade; spine.rotation.x += v('sx') * fade;
+                if (id === 'throw') { const st = v('st') * fade; legs[H === 'R' ? 'L' : 'R'].thigh.rotation.x -= 0.5 * st; legs[H].thigh.rotation.x += 0.3 * st; legs[H].shin.rotation.x += 0.2 * st; }
             } else if (id === 'loose') {   // the bow arm out, the string hand at the cheek — loosed, it flies back past the ear
                 const v = 1 - sm(0.7, 1), rel = sm(0.05, 0.22);
                 A.upper.rotation.x += (-1.55 - A.upper.rotation.x) * v; A.upper.rotation.z = sz * 0.05 * v; A.fore.rotation.x += (-0.05 - A.fore.rotation.x) * v;
@@ -698,6 +729,8 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
                 A.fore.rotation.x += (-0.9 - A.fore.rotation.x) * low; wmount(H, 2.45 + 0.5 * low);
                 B.upper.rotation.x += (-0.85 + crank * 0.3 - B.upper.rotation.x) * low; B.upper.rotation.z = -sz * (0.1 + crank * 0.15) * low; B.fore.rotation.x += (-1.5 + crank * 0.4 - B.fore.rotation.x) * low;
                 spine.rotation.x += 0.2 * low - 0.1 * kick; head.rotation.x += 0.35 * low;
+                const bolt = sm(0.62, 0.72) * (1 - sm(0.8, 0.92));   /* (then a bolt from the quiver at the hip, set in the groove) */
+                B.upper.rotation.x += (0.15 - B.upper.rotation.x) * bolt; B.upper.rotation.z += (-sz * 0.35 - B.upper.rotation.z) * bolt; B.fore.rotation.x += (-0.5 - B.fore.rotation.x) * bolt;
             } else if (id === 'change') {   // the change taking hold: doubled over, arms clutched to the chest, shaking
                 const v = sm(0, 0.35), sh = Math.sin(t * 55) * 0.07 * v;
                 spine.rotation.x += 0.75 * v + sh; head.rotation.x += 0.4 * v - sh;
