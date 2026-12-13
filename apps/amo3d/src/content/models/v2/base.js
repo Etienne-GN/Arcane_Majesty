@@ -784,23 +784,7 @@ function* genBaseSteps(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530',
             if (out?.mesh) { out.mesh.userData.garment = 'beard'; hairPieces.push(out.mesh); }
         }
     }
-    // the camisole's straps (female): from the neckline over each shoulder to the back
-    if (F) {
-        const cm = new THREE.MeshStandardMaterial({ color: cloth, flatShading: true, roughness: 0.9 });
-        const strap = (a, b) => {   // a flat band from a to b (body coordinates), carried by the spine
-            const A = spine.worldToLocal(body.localToWorld(new THREE.Vector3(...a))), B = spine.worldToLocal(body.localToWorld(new THREE.Vector3(...b)));
-            const m = new THREE.Mesh(new THREE.BoxGeometry(0.034, A.distanceTo(B) + 0.008, 0.01), cm);
-            m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize());
-            m.castShadow = true; m.userData.keep = m.userData.v2 = true; spine.add(m);
-        };
-        for (const s of [-1, 1]) {
-            strap([s * 0.09, 1.45, 0.124], [s * 0.106, 1.515, 0.1]);     // the front: from the bust's top, out along the chest
-            strap([s * 0.106, 1.515, 0.1], [s * 0.118, 1.566, 0.05]);
-            strap([s * 0.118, 1.566, 0.05], [s * 0.118, 1.57, -0.054]);  // over the shoulder's line, lying on it
-            strap([s * 0.118, 1.57, -0.054], [s * 0.106, 1.515, -0.096]); // down the back
-            strap([s * 0.106, 1.515, -0.096], [s * 0.09, 1.45, -0.11]);
-        }
-    }
+    /* (the camisole's straps, fixed boxes that floated off the sculpted body: removed 2026-12-13, the user) */
 
     // (2026-12-06) a bun at the back of the head, or a topknot on the crown: a wound knot of hair, a band round its foot
     if (!BALD && (STYLE === 'bun' || STYLE === 'topknot')) {
