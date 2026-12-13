@@ -890,9 +890,13 @@ function clock(min = stats.gameMinutes ?? clockRules.START_MINUTES) {
     return { minutes: min, hour: clockRules.gameHour(min), weather, voidMult: clockRules.isNight(min) ? clockRules.NIGHT_DAMAGE_MULT : 1 };
 }
 
-let simT = 0;
+let simT = 0, airSlow = 0;
 function tick(dt) {
     dt = hitStopScale(dt);   // a heavy blow holds the world a moment
+    /* (the user's bow sheet, 05) a bow drawn in a jump: time slows (1.2 s of it a jump at most) */
+    const hopNow = player.state.hop;
+    if (!hopNow) airSlow = 0;
+    else if (aiming.shot && !hopNow.roll && airSlow < 1.2) { airSlow += dt; dt *= 0.35; }
     simT += dt;
     /* (2026-12-13, the user's sword sheets) a back scabbard carried: the sword rides on the back, not the belt */
     const scab = stats.countItem('back_scabbard') > 0 ? 'back' : 'belt';

@@ -169,6 +169,7 @@ export function buildWeapon(type, { accent = 0x8855ff, crystalMat = null, raw = 
             part(g, new THREE.CylinderGeometry(0.026, 0.026, 0.02, 7), mat(accent), 0, 0.09, 0);
             part(g, new THREE.CylinderGeometry(0.026, 0.026, 0.02, 7), mat(accent), 0, -0.09, 0);
             const string = part(g, new THREE.CylinderGeometry(0.0025, 0.0025, 1.36, 3), mat(0xece4d0), 0, 0, -0.135);   // from tip to tip
+            string.name = 'bowString';   /* (character.js draws it back to the hand: the user's bow sheet, 03) */
             string.scale.y = 1;
             tip.position.set(0, 0.05, 0.05);
             break;

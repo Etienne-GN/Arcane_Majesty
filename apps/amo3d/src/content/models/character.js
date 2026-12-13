@@ -72,16 +72,6 @@ function v2Shoulder(mesh) {
     mesh.parent.updateMatrixWorld(true); const q = spine.worldToLocal(mesh.parent.localToWorld(best.clone()));
     return { x: q.x, y: q.y, up };
 }
-// the bow's shot and reload (0.64, the user: "don't forget reload animations"): the bow arm (A) out, the string hand (B) at the
-// cheek; loosed, it flies back past the ear; then over its shoulder to the quiver, the arrow brought to the bow, nocked, drawn
-const BOW_KEYS = [
-    [0, { ux: -1.55, uz: 0.05, fx: -0.05, m: 1.6, bx: -1.45, bz: -0.25, bf: -2.1, sy: 0.35, sx: 0 }],
-    [0.08, { ux: -1.55, uz: 0.05, fx: -0.05, m: 1.6, bx: -1.15, bz: -0.75, bf: -1.5, sy: 0.38, sx: 0 }],
-    [0.25, { ux: -1.4, uz: 0.05, fx: -0.15, m: 1.55, bx: -1.0, bz: -0.6, bf: -1.3, sy: 0.3, sx: 0 }],
-    [0.48, { ux: -0.85, uz: 0.1, fx: -0.45, m: 1.3, bx: -2.75, bz: -0.35, bf: -2.4, sy: 0.12, sx: 0.05 }],
-    [0.66, { ux: -1.1, uz: 0.08, fx: -0.4, m: 1.4, bx: -1.35, bz: 0.15, bf: -1.1, sy: 0.15, sx: 0 }],
-    [0.8, { ux: -1.5, uz: 0.05, fx: -0.1, m: 1.6, bx: -1.5, bz: 0.0, bf: -1.5, sy: 0.25, sx: 0 }],
-    [1, { ux: -1.55, uz: 0.05, fx: -0.05, m: 1.6, bx: -1.45, bz: -0.25, bf: -2.1, sy: 0.35, sx: 0 }]];
 // a throw (a stone, a flask…): the hand back behind the head, the other arm pointing; the shoulder whips round, a step in
 const THROW_KEYS = [
     [0, { ux: -0.2, uz: -0.15, fx: -0.3, bx: -0.2, bz: -0.15, bf: -0.3, sy: 0, sx: 0, st: 0 }],
@@ -327,14 +317,55 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         (back ? spine : hips).add(holder);
         return holder;
     }
+    // (the user's bow sheet, 2026-12-13) the bow: its string drawn back to the hand with an arrow nocked (03), loosed (04);
+    // a quiver of arrows on the back (02, drawn over the left shoulder); the bow slung across the back out of a fight (08)
+    let bowRig = null, quiverMesh = null;
+    const _bv = new THREE.Vector3(), _bw = new THREE.Vector3(), _UP = new THREE.Vector3(0, 1, 0);
+    function makeBowRig(str, g) {
+        const par = str.parent, half = 0.68, z = str.position.z;
+        str.visible = false;
+        const seg = () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 1, 3), str.material); par.add(m); return m; };
+        const arrow = new THREE.Group();
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.74, 4), new THREE.MeshStandardMaterial({ color: 0x8a6a42, flatShading: true }));
+        shaft.position.y = 0.37; arrow.add(shaft);
+        const head = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.05, 4), M.gold); head.position.y = 0.76; arrow.add(head);
+        const fl = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.09, 0.003), new THREE.MeshStandardMaterial({ color: 0xd8d0c0, flatShading: true })); fl.position.y = 0.06; arrow.add(fl);
+        arrow.visible = false; par.add(arrow);
+        return { g, par, s1: seg(), s2: seg(), arrow, top: new THREE.Vector3(0, half, z), bot: new THREE.Vector3(0, -half, z), rest: new THREE.Vector3(0, 0, z), grip: new THREE.Vector3(0, 0, 0.03) };
+    }
+    const setSeg = (m, a, b) => { m.position.copy(a).add(b).multiplyScalar(0.5); _bw.copy(b).sub(a); m.scale.set(1, Math.max(1e-3, _bw.length()), 1); m.quaternion.setFromUnitVectors(_UP, _bw.normalize()); };
+    function bowString(pull, nocked) {
+        const R = bowRig; if (!R) return;
+        if (pull > 0.01 && R.g.parent !== sheath.R?.holder) { root.updateMatrixWorld(true); offMount.getWorldPosition(_bv); R.par.worldToLocal(_bv); _bv.lerpVectors(R.rest, _bv, pull); } else _bv.copy(R.rest);
+        setSeg(R.s1, R.top, _bv); setSeg(R.s2, _bv, R.bot);
+        R.arrow.visible = nocked && pull > 0.05;
+        if (R.arrow.visible) { R.arrow.position.copy(_bv); _bw.copy(R.grip).sub(_bv).normalize(); R.arrow.quaternion.setFromUnitVectors(_UP, _bw); }
+    }
+    function buildQuiver() {
+        const q = new THREE.Group();
+        const leather = new THREE.MeshStandardMaterial({ color: 0x5a3620, flatShading: true, roughness: 0.85 });
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.5, 7), leather); q.add(body);
+        const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.035, 7), M.gold); rim.position.y = 0.25; q.add(rim);
+        const fm = new THREE.MeshStandardMaterial({ color: 0xd8d0c0, flatShading: true });
+        for (const [x, z] of [[0.02, 0.01], [-0.02, 0.015], [0, -0.02], [0.025, -0.015]]) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.1, 0.004), fm); f.position.set(x, 0.32, z); f.rotation.y = x * 20; q.add(f); }
+        q.position.set(0.12, 0.28, -0.17); q.rotation.set(-0.12, 0, -0.42);   /* (over the left shoulder: the drawing hand's side) */
+        spine.add(q);
+        return q;
+    }
+    function buildSling() {   /* (the bow across the back, the upper limb over the right shoulder) */
+        const holder = new THREE.Group();
+        holder.position.set(0, 0.22, -0.19); holder.rotation.set(0, 0, 0.62);
+        spine.add(holder);
+        return holder;
+    }
     function setSheathed(h, on) {
         const sh = sheath[h]; if (!sh || sh.on === on) return;
         sh.on = on;
-        if (on) { sh.holder.add(sh.group); sh.group.position.set(0, 0.04, 0); sh.group.rotation.set(0, Math.PI / 2, 0); }
+        if (on) { sh.holder.add(sh.group); sh.group.position.set(0, 0.04, 0); if (sh.onRot) sh.group.rotation.copy(sh.onRot); else sh.group.rotation.set(0, Math.PI / 2, 0); }
         else { (h === 'R' ? mainMount : offMount).add(sh.group); sh.group.position.set(0, 0, 0); sh.group.rotation.copy(sh.home); }
     }
     function setWeapons(main, off) {
-        lastWeapons = [main, off];
+        lastWeapons = [main, off]; bowRig = null; quiverMesh?.removeFromParent(); quiverMesh = null;
         for (const h of ['R', 'L']) if (sheath[h]) { sheath[h].group.removeFromParent(); sheath[h].holder.removeFromParent(); sheath[h] = null; }
         mainMount.clear();
         offMount.clear();
@@ -356,6 +387,8 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
             crystal = m.crystal; tip = m.tip; mainType = type;
             mount(mainMount, type, true);
             if (EDGED.has(type)) m.group.rotation.y = edgeTurn(type);   // the edge leads the cut, not the flat
+            if (type === 'bow') { let str = null; m.group.traverse(o => { if (o.name === 'bowString') str = o; }); if (str) bowRig = makeBowRig(str, m.group); quiverMesh = buildQuiver();
+                sheath.R = { holder: buildSling(), group: m.group, home: m.group.rotation.clone(), on: false, last: -99, onRot: new THREE.Euler(0, 0, 0) }; }
             if (type === 'sword' || GREAT[type]) { sheath.R = { holder: buildScabbard('R', type), group: m.group, home: m.group.rotation.clone(), on: false, last: -99 }; }
         }
         offType = off?.type ?? null; offTip = null;
@@ -375,7 +408,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     function setScabbard(where) { if (where === scabbardAt) return; scabbardAt = where; if (lastWeapons) setWeapons(...lastWeapons); }
 
     let phase = 0, amp = 0, run = 0, air = 0, t = 0, swimW = 0, swimMove = 0, diveW = 0, stroke = 0, fallW = 0;
-    let lastYaw = null, turn = 0, lastSpeed = 0, accel = 0, idleT = 0, lookW = 0, lookY = 0, limpW = 0, stanceW = 0, shoulderW = 0, fightT = -99, readyW = 0, fidget = null;   /* (0.64: turns, starts and stops, idling, looking) */
+    let lastYaw = null, turn = 0, lastSpeed = 0, accel = 0, idleT = 0, lookW = 0, lookY = 0, limpW = 0, stanceW = 0, shoulderW = 0, bowPull = 0, bowNock = false, fightT = -99, readyW = 0, fidget = null;   /* (0.64: turns, starts and stops, idling, looking) */
     const hipsY0 = hips.position.y;
     const GUARD_MOUNT = 2.75;   // a blade at rest: pointing ahead and a little down
     const calm = new THREE.Color(0x3ce0d0), blaze = new THREE.Color(0xff7a20);
@@ -405,6 +438,30 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         const w = lunge * lungePose(k);   /* (a step forward: the front knee bent deep, the back leg stretched behind, the body low and leaning in) */
         if (w) { legs[Bh].thigh.rotation.x -= 0.3 * w; legs[Bh].shin.rotation.x += 0.35 * w; legs[Hh].thigh.rotation.x += 0.3 * w; legs[Hh].shin.rotation.x += 0.05 * w; body.position.y -= 0.05 * w; spine.rotation.x += 0.15 * w; head.rotation.x -= 0.1 * w; }
     }
+    // (the user's bow sheet, 03) the string hand: dd 0 at the bow, 1 at the cheek — the elbow out and back at shoulder
+    // height, the forearm folded in to the jaw (past 1: loosed, flying back past the ear); w its weight
+    let drawWish = null;
+    // (the bow sheet, 03) an archer stands side-on to the mark: hips and chest turned (less while walking), the bow arm
+    // out from the turned shoulder still pointing at the mark, the head turned back to look along the arrow
+    function sideOn(A, sz, e) {
+        const hp = 0.55 * (1 - 0.6 * amp), T = hp + 0.45;
+        hips.rotation.y += sz * hp * e; spine.rotation.y += sz * 0.45 * e;
+        A.upper.rotation.z = -sz * (T - 0.1) * e; head.rotation.y = -sz * 0.9 * T * e;
+    }
+    const DRAW_POLE = new THREE.Vector3(0.55, -0.3, -0.8).normalize(), _dq = new THREE.Quaternion(), _dq2 = new THREE.Quaternion(), _dh = new THREE.Vector3();
+    function drawArm(B, sz, dd, w) { drawWish = { B, sz, dd, w }; }
+    function solveDraw() {
+        const { B, sz, dd, w } = drawWish; drawWish = null;
+        if (w < 0.01) return;
+        root.updateMatrixWorld(true);
+        mainMount.getWorldPosition(_dh);   /* (the bow hand: the nock begins there) */
+        head.localToWorld(_bv.set(0.06 * sz + 0.05 * Math.max(0, dd - 1) * sz, 0.07, 0.07 - 0.12 * Math.max(0, dd - 1)));   /* (the jaw, the drawing side; past 1, back past the ear) */
+        _dh.lerp(_bv, Math.min(1, dd) * 0.97 + 0.03);
+        if (dd > 1) _dh.copy(_bv);
+        _dq.copy(B.upper.quaternion); _dq2.copy(B.fore.quaternion);
+        solveArm(B, _dh, DRAW_POLE);
+        B.upper.quaternion.copy(_dq.slerp(B.upper.quaternion, w)); B.fore.quaternion.copy(_dq2.slerp(B.fore.quaternion, w));   /* (slerpQuaternions(a, this) would copy a over its own target first) */
+    }
     // the arm solver: the hand (the arm's mount) put on a point of the weapon held in the other — a two-handed grip
     const TWO_Y = 0.3;   /* (a spear: SPEAR_GAP < 0, the left hand ahead of the right, toward the point) */
     const STANCE = { greatsword: 1, claymore: 1, spear: 0.75 };
@@ -415,7 +472,11 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     const GRIP_POLE = new THREE.Vector3(0.7, -0.6, -0.35).normalize();   // the elbow out, down and back — never up across the chest
     function gripWith(Ar, mount, gap) {
         root.updateMatrixWorld(true);
-        _gv.set(0, -gap, 0); mount.localToWorld(_gv); Ar.upper.parent.worldToLocal(_gv); _gv.sub(Ar.upper.position);
+        _gv.set(0, -gap, 0); mount.localToWorld(_gv);
+        solveArm(Ar, _gv, GRIP_POLE);
+    }
+    function solveArm(Ar, target, pole) {   /* (target: a world point for the hand — moved; pole: where the elbow points, in the shoulder's frame) */
+        _gv.copy(target); Ar.upper.parent.worldToLocal(_gv); _gv.sub(Ar.upper.position);
         const ls = Ar.upper.scale.y, L1 = -Ar.fore.position.y * ls, L2 = 0.31 * ls;
         const d = Math.min(L1 + L2 - 1e-3, Math.max(0.06, _gv.length()));
         const bend = Math.PI - Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2))));
@@ -424,7 +485,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         Ar.upper.quaternion.setFromUnitVectors(_gh, _gv.normalize());
         // (2026-12-13) the arm turned about the shoulder-to-hand line so the elbow points to the pole
         _ge.set(0, -L1, 0).applyQuaternion(Ar.upper.quaternion); _ge.addScaledVector(_gv, -_gv.dot(_ge));
-        _gp.copy(GRIP_POLE).addScaledVector(_gv, -_gv.dot(GRIP_POLE));
+        _gp.copy(pole).addScaledVector(_gv, -_gv.dot(pole));
         if (_ge.lengthSq() > 1e-6 && _gp.lengthSq() > 1e-6) { const ang = Math.atan2(_gv.dot(_gh.crossVectors(_ge, _gp)), _ge.dot(_gp)); Ar.upper.quaternion.premultiply(_gq.setFromAxisAngle(_gv, ang)); }
     }
     // speed in m/s, sprinting bool, hopK 0..1 progress (null when grounded), castK 0..1 (null when not casting)
@@ -603,7 +664,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         // and back, the free hand open before you; put away with a flourish (04: the blade twirled round the wrist) and
         // guided home (08: across to the left hip, or over the right shoulder).
         const mixR = (o, k, v, w) => { o[k] += (v - o[k]) * w; };
-        const HILT = scabbardAt === 'back' || GREAT[mainType] ? { x: -2.7, z: -0.35, f: -1.7, m: 1.4 } : { x: -0.35, z: 0.62, f: -1.5, m: 4.0 };
+        const HILT = scabbardAt === 'back' || GREAT[mainType] || mainType === 'bow' ? { x: -2.7, z: -0.35, f: -1.7, m: 1.4 } : { x: -0.35, z: 0.62, f: -1.5, m: 4.0 };
         if (mainType === 'sword') {
             const A = arms.R, B = arms.L;
             if (readyW > 0.01 && !sheath.R?.on) {
@@ -624,7 +685,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         }
         // (the two-handed sheet, 01) out of a fight the great blade rests on the right shoulder, one hand on the grip; (08)
         // stowed over the shoulder into the back scabbard, no twirl
-        if (GREAT[mainType]) {
+        if (GREAT[mainType] || mainType === 'bow') {
             const A = arms.R, w = shoulderW;
             if (w > 0.01) { mixR(A.upper.rotation, 'x', -0.55, w); mixR(A.upper.rotation, 'z', 0.2, w); A.upper.rotation.y *= 1 - w; mixR(A.fore.rotation, 'x', -1.95, w); mixR(mainMount.rotation, 'x', 1.35, w); }
             const put = sheath.R?.put;
@@ -856,8 +917,16 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
                     wmount(h2, lerp(2.75, 3.2, 2.7, 2.75));
                 }
                 spine.rotation.x += lerp(0, -0.15, 0.3, 0); crouch(0.4 * cut * (1 - back));
-            } else if (id === 'bowshot' || id === 'throw') {   /* (0.64) keyed poses: the bow's shot and reload (loosed, a hand back to the quiver, nocked, drawn again) — and a throw, overhand */
-                const keys = id === 'bowshot' ? BOW_KEYS : THROW_KEYS;
+            } else if (id === 'bowshot') {   /* (the bow sheet) a shot without aiming: loosed (the hand flies back past the ear), then a hand over the shoulder to the quiver, nocked and half drawn again, side-on; let down at the end */
+                const e = 1 - sm(0.85, 1), qv = sm(0.14, 0.26) * (1 - sm(0.36, 0.48)), rel = sm(0.02, 0.14), d = sm(0.48, 0.78);
+                A.upper.rotation.x += (-1.55 - A.upper.rotation.x) * e; A.fore.rotation.x += (-0.05 - A.fore.rotation.x) * e;
+                wmount(H, 1.0 + 0.6 * e);
+                drawArm(B, sz, k < 0.3 ? 1 + 0.35 * rel : 0.2 + 0.6 * d, e * (1 - qv));
+                B.upper.rotation.x += (-2.75 - B.upper.rotation.x) * qv; B.upper.rotation.z += (-sz * -0.35 - B.upper.rotation.z) * qv; B.fore.rotation.x += (-1.75 - B.fore.rotation.x) * qv;
+                sideOn(A, sz, e);
+                bowPull = k < 0.3 ? 1 - sm(0, 0.04) : sm(0.5, 0.6) * (0.35 + 0.5 * d) * e; bowNock = k > 0.42 && e > 0.3;
+            } else if (id === 'throw') {   /* (0.64) a keyed pose: a throw, overhand */
+                const keys = THROW_KEYS;
                 let a = keys[0], b = keys[0];
                 for (const key of keys) { if (key[0] <= k) a = key; else { b = key; break; } }
                 if (b === a) b = keys.at(-1);
@@ -866,21 +935,28 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
                 const mix = (o, key, val) => { o[key] += (val - o[key]) * fade; };
                 mix(A.upper.rotation, 'x', v('ux')); mix(A.upper.rotation, 'z', sz * v('uz')); mix(A.fore.rotation, 'x', v('fx'));
                 mix(B.upper.rotation, 'x', v('bx')); mix(B.upper.rotation, 'z', -sz * v('bz')); mix(B.fore.rotation, 'x', v('bf'));
-                if (id === 'bowshot') wmount(H, v('m'));
                 spine.rotation.y += sz * v('sy') * fade; head.rotation.y -= sz * v('sy') * 0.85 * fade; spine.rotation.x += v('sx') * fade;
                 if (id === 'throw') { const st = v('st') * fade; legs[H === 'R' ? 'L' : 'R'].thigh.rotation.x -= 0.5 * st; legs[H].thigh.rotation.x += 0.3 * st; legs[H].shin.rotation.x += 0.2 * st; }
             } else if (id === 'loose') {   // the bow arm out, the string hand at the cheek — loosed, it flies back past the ear
                 const v = 1 - sm(0.7, 1), rel = sm(0.05, 0.22);
-                A.upper.rotation.x += (-1.55 - A.upper.rotation.x) * v; A.upper.rotation.z = sz * 0.05 * v; A.fore.rotation.x += (-0.05 - A.fore.rotation.x) * v;
+                bowPull = 1 - sm(0.0, 0.05); bowNock = false;   /* (04: the string snaps back, the arrow gone) */
+                A.upper.rotation.x += (-1.55 - A.upper.rotation.x) * v; A.fore.rotation.x += (-0.05 - A.fore.rotation.x) * v;
                 wmount(H, 1.0 + (1.6 - 1.0) * v);   // the bow upright before you
-                B.upper.rotation.x += (-1.45 + 0.35 * rel - B.upper.rotation.x) * v; B.upper.rotation.z = -sz * (-0.25 - 0.5 * rel) * v; B.fore.rotation.x += (-2.1 + 0.6 * rel - B.fore.rotation.x) * v;
-                spine.rotation.y += sz * 0.35 * v; head.rotation.y = -sz * 0.3 * v;
+                drawArm(B, sz, 1 + 0.35 * rel, v);   /* (the hand flies back past the ear) */
+                sideOn(A, sz, v);
             } else if (id === 'bowdraw') {   /* (2026-12-13, aiming) held while you aim: the bow arm out, the string drawn from the nock to the cheek as k (the draw) grows */
-                const e = Math.min(1, k * 4 + 0.35), d = k;
-                A.upper.rotation.x += (-1.55 - A.upper.rotation.x) * e; A.upper.rotation.z = sz * 0.05 * e; A.fore.rotation.x += (-0.05 - A.fore.rotation.x) * e;
+                /* (the user's bow sheet) 02 the hand first over the shoulder to the quiver for an arrow, then to the string;
+                   03 drawn to the cheek, crouched, the feet wide; 06 moving, lower still (stalking) */
+                const e = Math.min(1, k * 4 + 0.35), d = k, qv = 1 - sm(0.06, 0.18);
+                A.upper.rotation.x += (-1.55 - A.upper.rotation.x) * e; A.fore.rotation.x += (-0.05 - A.fore.rotation.x) * e;
                 wmount(H, 1.0 + 0.6 * e);
-                B.upper.rotation.x += (-1.15 - 0.3 * d - B.upper.rotation.x) * e; B.upper.rotation.z = -sz * (-0.75 + 0.5 * d) * e; B.fore.rotation.x += (-1.5 - 0.6 * d - B.fore.rotation.x) * e;
-                spine.rotation.y += sz * (0.3 + 0.05 * d) * e; head.rotation.y = -sz * 0.3 * e;
+                drawArm(B, sz, 0.2 + 0.8 * d, e * (1 - qv));
+                B.upper.rotation.x += (-2.75 - B.upper.rotation.x) * qv; B.upper.rotation.z += (-sz * -0.35 - B.upper.rotation.z) * qv; B.fore.rotation.x += (-1.75 - B.fore.rotation.x) * qv;
+                sideOn(A, sz, e);
+                const cr = (0.35 + 0.3 * amp) * e, wd = 0.22 * e * (1 - amp);
+                body.position.y -= 0.13 * cr; for (const Lg of [legs.L, legs.R]) { Lg.thigh.rotation.x -= 0.45 * cr; Lg.shin.rotation.x += 0.85 * cr; }
+                legs.L.thigh.rotation.z += wd; legs.R.thigh.rotation.z -= wd; spine.rotation.x += 0.12 * amp * e;
+                bowPull = sm(0.14, 0.24) * (0.35 + 0.65 * d); bowNock = k > 0.12;
             } else if (id === 'xbowaim') {   /* (aiming) the crossbow up at the shoulder, the other hand under it, the head down to the sight */
                 const e = Math.min(1, k * 4 + 0.35);
                 A.upper.rotation.x += (-1.2 - A.upper.rotation.x) * e; A.fore.rotation.x += (-0.35 - A.fore.rotation.x) * e; wmount(H, 2.45);
@@ -951,6 +1027,13 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         const two = shoulderW < 0.5 && sheath.R?.put == null && (TWO_HANDED.has(mainType) || (atkNow?.two && !offType && (strikeK != null ? strikeHand : move.hand ?? 'R') === 'R')) && !sheath.R?.on && swimW < 0.3 && fallW < 0.3 && !seated && rollK == null && castK == null && blockK == null
             && (!move || atkMove || GRIP_MOVES.has(move.id));
         if (two) gripWith(arms.L, mainMount, atkNow?.two ?? GRIP_GAP[mainType] ?? 0.12);
+        if (drawWish) solveDraw();
+        if (bowRig) {
+            /* (07) a twirl of the bow in the hand a moment after a shot */
+            const since = t - fightT, tw = mainType === 'bow' && !busy && !sheath.R?.on && since > 0.7 && since < 1.6 ? (since - 0.7) / 0.9 : null;
+            bowRig.g.rotation.y = tw == null ? 0 : Math.PI * 2 * tw * tw * (3 - 2 * tw);
+            bowString(bowPull, bowNock); bowPull = 0; bowNock = false;
+        }
         M.crystal.emissive.copy(calm).lerp(blaze, blazeK);
         M.crystal.emissiveIntensity = 1.8 + Math.sin(t * 3) * 0.6;
 
