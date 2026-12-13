@@ -368,7 +368,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     setWeapons(handSpec(L.parts.right) ?? false, handSpec(L.parts.left));
 
     let phase = 0, amp = 0, run = 0, air = 0, t = 0, swimW = 0, swimMove = 0, diveW = 0, stroke = 0, fallW = 0;
-    let lastYaw = null, turn = 0, lastSpeed = 0, accel = 0, idleT = 0, lookW = 0, lookY = 0, limpW = 0, stanceW = 0;   /* (0.64: turns, starts and stops, idling, looking) */
+    let lastYaw = null, turn = 0, lastSpeed = 0, accel = 0, idleT = 0, lookW = 0, lookY = 0, limpW = 0, stanceW = 0, fightT = -99, readyW = 0, fidget = null;   /* (0.64: turns, starts and stops, idling, looking) */
     const hipsY0 = hips.position.y;
     const GUARD_MOUNT = 2.75;   // a blade at rest: pointing ahead and a little down
     const calm = new THREE.Color(0x3ce0d0), blaze = new THREE.Color(0xff7a20);
@@ -500,8 +500,10 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         hips.rotation.z += shift * 0.035; spine.rotation.z -= shift * 0.03;
         legs.L.shin.rotation.x += Math.max(0, -shift) * 0.16; legs.R.shin.rotation.x += Math.max(0, shift) * 0.16;
         legs.L.thigh.rotation.x -= Math.max(0, -shift) * 0.07; legs.R.thigh.rotation.x -= Math.max(0, shift) * 0.07;
+        fidget = null;
         if (idleT > 6) {
             const cyc = (idleT - 6) % 9, which = Math.floor((idleT - 6) / 9) % 3, f = cyc < 3 ? Math.sin(cyc / 3 * Math.PI) : 0;
+            fidget = { which, f, cyc };
             if (which === 0) { head.rotation.y += Math.sin(cyc / 3 * Math.PI * 2) * 0.75 * f; spine.rotation.y += Math.sin(cyc / 3 * Math.PI * 2) * 0.12 * f; }   /* a look round */
             else if (which === 1) { for (const [A, sd] of [[arms.L, 1], [arms.R, -1]]) A.upper.rotation.z += sd * 0.12 * f; spine.rotation.x -= 0.1 * f; head.rotation.x -= 0.15 * f; }   /* the shoulders rolled back */
             else { head.rotation.x += 0.4 * f; head.rotation.y -= 0.35 * f; arms.R.upper.rotation.x -= 0.4 * f; arms.R.fore.rotation.x -= 0.5 * f; }   /* a glance down at the hand */
@@ -509,8 +511,12 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         // (2026-12-13, the user: "2-hand swords are heavy, spreading legs is important for weight") a great blade held at
         // rest: the feet set wide, the left one ahead, knees bent, the hips low and turned, the shoulders back toward the front.
         // A spear (the same day, "the way it's held doesn't work") in a ready guard: the same stance, a little less deep.
+        // (the user's wand sheet, 2026-12-13: 03 "ready stance") a wand after a fight: a few seconds on guard, feet apart
+        if (castK != null || strikeK != null || move) fightT = t;
+        const wandR = mainType === 'wand';
+        readyW += ((wandR && !busy && t - fightT < 5 ? (1 - amp) * g : 0) - readyW) * ease(5);
         const heavy = !offType && !sheath.R?.on ? STANCE[mainType] ?? 0 : 0;
-        stanceW += ((!busy ? heavy * (1 - amp) * g : 0) - stanceW) * ease(6);
+        stanceW += ((!busy ? Math.max(heavy, 0.6 * readyW) * (1 - amp) * g : 0) - stanceW) * ease(6);
         if (stanceW > 0.01) {
             const w = stanceW;
             legs.L.thigh.rotation.z += 0.26 * w; legs.R.thigh.rotation.z -= 0.26 * w;
@@ -553,6 +559,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         const REST = {
             sword: { k: 0.5, x: -0.3, z: -0.22, fore: -0.6, mount: GUARD_MOUNT }, greatsword: { k: 0.25, x: -0.35, z: 0.25, fore: -0.7, mount: 1.9 },
             claymore: { k: 0.25, x: -0.35, z: 0.25, fore: -0.7, mount: 1.9 },
+            wand: { k: 0.5, x: -0.1, z: -0.15, fore: -0.5, mount: 2.9 },   /* (the sheet's 01: low at the side, the tip ahead and down) */
             spear: { k: 0.2, x: 0.05, z: -0.1, fore: -1.5, mount: 2.8 },   /* (a ready guard: the right hand back at the hip, the point ahead and a little up) */
             dagger: { k: 0.55, x: -0.2, z: -0.22, fore: -0.95, mount: GUARD_MOUNT + 0.4 },   // (2026-11-26: a ready forward grip — forearms raised, arms a little out, the blades ahead and down, as Seraphina Rebel's sheet; the reverse grip, blade hanging from the fist, "looked so dumb")
             axe: { k: 0.7, x: 0.0, z: -0.2, fore: -0.38, mount: 1.15 }, mace: { k: 0.7, x: 0.0, z: -0.2, fore: -0.38, mount: 1.15 },
@@ -574,6 +581,23 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         }
         if ((BLADE.has(mainType) || REST[mainType]) && !sheath.R?.on) guard('R', mainType);
         if ((BLADE.has(offType) || REST[offType]) && !sheath.L?.on) guard('L', offType);
+        // The wand (the user's sheet): on guard after a fight — the wand angled up, the free hand open, low and forward;
+        // standing a while, now and then a twirl (a circle traced with the tip) or the wand lifted before the eyes.
+        if (mainType === 'wand') {
+            const A = arms.R, B = arms.L, mix = (o, k, v, w) => { o[k] += (v - o[k]) * w; };
+            if (readyW > 0.01) {
+                const w = readyW;
+                mix(A.upper.rotation, 'x', -0.55, w); mix(A.upper.rotation, 'z', -0.2, w); mix(A.fore.rotation, 'x', -0.85, w); mix(mainMount.rotation, 'x', 2.15, w);
+                if (!offType) { mix(B.upper.rotation, 'x', -0.5, w); mix(B.upper.rotation, 'z', 0.35, w); mix(B.fore.rotation, 'x', -0.6, w); }
+            }
+            if (fidget && fidget.which === 1) {   /* a twirl */
+                const f = fidget.f, a = fidget.cyc / 3 * Math.PI * 4;
+                A.upper.rotation.x -= 0.35 * f; A.fore.rotation.x -= 0.6 * f; A.fore.rotation.y = Math.sin(a) * 0.5 * f; mainMount.rotation.x += (Math.cos(a) * 0.5 - 0.4) * f;
+            } else if (fidget && fidget.which === 2) {   /* the wand lifted before the eyes, looked at */
+                const f = fidget.f;
+                A.upper.rotation.x -= 0.2 * f; A.fore.rotation.x -= 1.2 * f; mainMount.rotation.x -= 0.9 * f; head.rotation.x -= 0.25 * f; head.rotation.y -= 0.1 * f;
+            }
+        }
         if (blockK != null) {   // the shield up: the arm across the body, the shield in front of the chest
             const h = mainShield ? 'R' : 'L', A = arms[h], sz = h === 'R' ? 1 : -1;
             A.upper.rotation.x = -1.35 * blockK; A.upper.rotation.z = sz * 0.55 * blockK; A.fore.rotation.x = -1.1 * blockK;
@@ -599,6 +623,22 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
             head.rotation.x += -0.6 * up;
             m.rotation.x += 2.4 * up + 0.7 * fwd;   // the staff stands up to the sky, then points
             blazeK = Math.min(1, k * 1.4);
+        } else if (castK != null && (castHand === 'R' ? mainType : offType) === 'wand') {
+            // (the user's wand sheet, 06–08) wound up — the wand raised high behind, the body low and wide, the free arm out —
+            // then thrust at the target, the arm straight along the wand, a step in and the weight forward; back to rest
+            const { A, B, sz, mount: m } = side(castHand), Fh = castHand === 'R' ? 'L' : 'R', Bk = castHand;
+            const k = Math.min(1, castK), sm = (a0, b0) => { const x = Math.min(1, Math.max(0, (k - a0) / (b0 - a0))); return x * x * (3 - 2 * x); };
+            const draw = sm(0, 0.3) * (1 - sm(0.3, 0.42)), push = sm(0.3, 0.42) * (1 - sm(0.72, 1)), w = Math.max(draw, push);
+            const mix = (o, key, v, ww) => { o[key] += (v - o[key]) * ww; };
+            mix(A.upper.rotation, 'x', -2.4, draw); mix(A.upper.rotation, 'z', -sz * 0.45, draw); mix(A.fore.rotation, 'x', -1.3, draw);
+            mix(B.upper.rotation, 'x', 0.25, draw); mix(B.upper.rotation, 'z', sz * 0.45, draw); mix(B.fore.rotation, 'x', -0.5, draw);
+            mix(A.upper.rotation, 'x', -1.55, push); mix(A.upper.rotation, 'z', sz * 0.05, push); mix(A.fore.rotation, 'x', -0.05, push);
+            mix(B.upper.rotation, 'x', 0.45, push); mix(B.upper.rotation, 'z', sz * 0.25, push); mix(B.fore.rotation, 'x', -0.3, push);
+            mix(m.rotation, 'x', castHand === 'R' ? 3.05 : 2.3, w);
+            spine.rotation.x += -0.08 * draw + 0.18 * push; spine.rotation.y += sz * (0.3 * draw - 0.3 * push); hips.rotation.y += sz * (0.15 * draw - 0.15 * push);
+            for (const [Lk, sd] of [['L', 1], ['R', -1]]) { legs[Lk].thigh.rotation.z += sd * 0.2 * draw; legs[Lk].thigh.rotation.x -= 0.35 * draw; legs[Lk].shin.rotation.x += 0.6 * draw; }
+            legs[Fh].thigh.rotation.x -= 0.55 * push; legs[Fh].shin.rotation.x += 0.35 * push; legs[Bk].thigh.rotation.x += 0.35 * push; legs[Bk].shin.rotation.x += 0.2 * push;
+            body.position.y -= 0.07 * draw + 0.05 * push;
         } else if (castK != null) {
             const { A, B, sz, fore0 } = side(castHand);
             /* (0.64, the sheet: the free hand did nothing) drawn in to the shoulder, then both hands pushed out at the

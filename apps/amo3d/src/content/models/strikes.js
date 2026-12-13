@@ -120,8 +120,10 @@ const BACKHANDS = {
 };
 for (const [id, [label, keys]] of Object.entries(BACKHANDS)) ATTACKS[`fist_${id}`] = { label: `Fists — ${label}`, hit: 0.4, keys: keys.map(([t, p]) => [t, { ...G, ...p }]) };
 // a wand: a flick of the wrist for its poke
-ATTACKS.wand_poke = { label: 'Wand — Flick', hit: 0.4, keys: [
-    [0.22, { ux: -1.2, uz: -0.4, fx: -1.6, m: 1.4, sy: 0.25 }], [0.42, { ux: -1.6, uz: 0.15, fx: -0.15, m: 2.6, sy: -0.25, sx: 0.08, st: 0.4 }], [0.66, { ux: -1.45, uz: 0.15, fx: -0.3, m: 2.7, sy: -0.2, st: 0.3 }]] };
+ATTACKS.wand_poke = { label: 'Wand — Flick', hit: 0.42, keys: [   /* (the user's wand sheet 06–07: raised high behind, then thrust, a step in) */
+    [0.24, { ux: -2.4, uz: -0.45, fx: -1.3, m: 3.1, sy: 0.3, hy: 0.15, sx: -0.08, cr: 0.35, st: 0.1, bx: 0.25, bz: -0.45, bf: -0.5 }],
+    [0.42, { ux: -1.55, uz: 0.05, fx: -0.05, m: 3.0, sy: -0.3, hy: -0.15, sx: 0.18, cr: 0.3, st: 0.8, bx: 0.45, bz: -0.25, bf: -0.3 }],
+    [0.66, { ux: -1.45, uz: 0.05, fx: -0.15, m: 3.0, sy: -0.25, sx: 0.12, cr: 0.25, st: 0.6, bx: 0.35, bz: -0.25, bf: -0.3 }]] };
 
 // each weapon's family, and its basic blows 1 and 2 (the third is its finisher, player.js FINISHER)
 export const WEAPON_FAMILY = { sword: 'blade', wand: 'blade', dagger: 'dagger', greatsword: 'blade2', claymore: 'blade2', axe: 'head', mace: 'head', torch: 'head',
