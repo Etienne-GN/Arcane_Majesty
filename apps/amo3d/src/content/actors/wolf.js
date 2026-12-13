@@ -8,6 +8,7 @@ import { flat } from '../../engine/lib.js';
 import { bakeRig } from '../../engine/batch.js';
 import { settings } from '../../engine/settings.js';
 import { buildWolfV2 } from '../models/v2/creatures.js';
+import { WOLF_GAITS, stride, legAt, footOf } from '../models/gaits.js';
 
 const TYPE = 'wolf';
 const TUNE = { sight: 3, reach: 2, speed: 1.6 };   // 2D distances feel short in 3D (as for the soldiers)
@@ -82,17 +83,17 @@ export function buildWolf(tint, { layer = 'wolf' } = {}) {   // (layer: a Librar
 // The wolf's motion (0.64: shared with the Sculptor): a = { speed, state, t, phase } — trot / gallop by the speed, a crouch
 // on the windup, a stretch on the lunge; a.phase runs on
 export function animateWolf(d, ai, dt) {
-    const gallop = Math.min(1, Math.max(0, (ai.speed - 3) / 3));
-    ai.phase += dt * ai.speed * (gallop > 0.5 ? 2.2 : 4.5);
-    const amp = Math.min(1, ai.speed / 1.5);
+    /* (0.64, A6) the real gaits by the speed: a walk, the trot, the lope, the gallop (gaits.js) */
+    const st = (ai.gait ??= { p: ai.phase ?? 0 }), { g, amp, ride } = stride(WOLF_GAITS, st, ai.speed, dt);
+    ai.phase = st.p * Math.PI * 2;
     for (const L of d.legs) {
-        const off = gallop > 0.5 ? (L.front ? 0 : Math.PI * 0.6) : (L.front === (L.upper.position.x > 0) ? 0 : Math.PI);
-        L.upper.rotation.x = Math.sin(ai.phase + off) * (0.5 + gallop * 0.4) * amp;
-        L.lower.rotation.x = Math.max(0, -Math.cos(ai.phase + off)) * (L.front ? 0.8 : 0.6) * amp;   // (2026-11-27, the user: "he walks weirdly" — the paw lifted while the leg pushed back, and the hind ones kicked forward: now lifted as the leg swings forward, folding back)
+        const a = legAt(g, st.p, (L.foot ??= footOf(L.upper.position.x, L.front)), amp);
+        L.upper.rotation.x = a.up;
+        L.lower.rotation.x = a.low;   // (2026-11-27, the user: "he walks weirdly" — the paw lifted while the leg pushed back, and the hind ones kicked forward: now lifted as the leg swings forward, folding back)
     }
     const crouch = ai.state === 'windup' ? 1 : 0;
-    d.body.position.y = 0.62 - crouch * 0.16 + gallop * Math.abs(Math.sin(ai.phase)) * 0.08;
-    d.body.rotation.x = ai.state === 'lunge' ? -0.25 : crouch * 0.12 + gallop * Math.sin(ai.phase) * 0.1;
+    d.body.position.y = 0.62 - crouch * 0.16 + ride.y * 0.8;
+    d.body.rotation.x = ai.state === 'lunge' ? -0.25 : crouch * 0.12 + ride.pitch;
     d.head.rotation.x = crouch * 0.35 + (ai.state === 'notice' ? -0.5 : 0);
     d.tail.rotation.x = ai.state === 'idle' ? Math.sin(ai.t * 2) * 0.15 : -0.4 * amp;
 }
@@ -102,6 +103,7 @@ export const WOLF_ANIMS = {
     walk: { label: 'Wander (walk)', len: 2, at: () => ({ speed: 1.2, state: 'wander' }) },
     circle: { label: 'Circling the prey', len: 2, at: () => ({ speed: 2.4, state: 'circle' }) },
     trot: { label: 'Run back home (trot)', len: 2, at: () => ({ speed: 3, state: 'return' }) },
+    lope: { label: 'Lope', len: 2, at: () => ({ speed: 4.8, state: 'chase' }) },
     chase: { label: 'Chase (gallop)', len: 2, at: () => ({ speed: 6.5, state: 'chase' }) },
     notice: { label: 'Notices you (growl)', len: 1.5, at: k => ({ speed: 0, state: k < 0.4 ? 'notice' : 'idle' }) },
     bite: { label: 'Bite: crouch, lunge, recover', len: 1.8, at: k => (k < 0.2 ? { speed: 0, state: 'windup' } : k < 0.36 ? { speed: 8.5, state: 'lunge' } : k < 0.64 ? { speed: 0, state: 'recover' } : { speed: 2.4, state: 'circle' }) },

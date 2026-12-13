@@ -67,7 +67,7 @@ export function strikeState(def, k, n, type) {
 // a creature's animations on the stage: anims { id: { label, len, at(k, n) → its motion's state, fall? (s to fall dead) } } and
 // step(d, state, dt) — the creature's own animate function (wolf.js animateWolf, animals.js animateAnimal…), as the game plays it
 export function creatureDriver(d, anims, step) {
-    const KEEP = ['t', 'phase', 'legPh', 'graze', 'fly', 'flash'];   /* (what runs on from frame to frame; the rest is the animation's own each frame) */
+    const KEEP = ['t', 'phase', 'legPh', 'graze', 'fly', 'flash', 'gait'];   /* (what runs on from frame to frame; the rest is the animation's own each frame) */
     let mem = { t: 0, phase: 0, legPh: 0, graze: 0, fly: 0, flash: 0 };
     return { anims, animate(id, k, n, dt) {
         const A = anims[id]; if (!A) return;

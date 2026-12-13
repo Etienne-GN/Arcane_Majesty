@@ -33,8 +33,8 @@ Done (2026-12-12/13):
   horse animated there by the game's own functions.
 
 Left:
-1. [ ] The other creatures in the Sculptor: deer, werewolf, beasts, the Balrog, shadow soldiers, Malphas.
-2. [ ] A6 Creature gaits: the horse's four-beat walk, diagonal trot, canter, gallop (blended by speed); the wolf's trot and
+1. [x] The other creatures in the Sculptor: deer, werewolf, beasts, the Balrog, shadow soldiers (Malphas later, with his fight).
+2. [x] A6 Creature gaits (models/gaits.js: the footfall orders, blended by speed): the horse's four-beat walk, diagonal trot, canter, gallop (blended by speed); the wolf's trot and
    lope; the deer's bound.
 3. [ ] The hero's other animations reviewed on sheets and fixed: style moves, finishers, cast, block, roll, jump, swim,
    death, idle, walk (A1–A3 finished there).

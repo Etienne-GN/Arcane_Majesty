@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { flat } from '../../engine/lib.js';
 import { settings } from '../../engine/settings.js';
 import { buildHorseV2 } from './v2/creatures.js';
+import { HORSE_GAITS, stride, legAt, footOf } from './gaits.js';
 
 export const SADDLE_Y = 1.15;
 
@@ -50,15 +51,17 @@ export function buildHorse({ coat = 0x6a4a32, mane = 0x2a1e16, layer = 'horse' }
         buildHorseV2({ root, body, neck, head, tail, legs }, { layer });
         root.traverse(o => { if (o.isMesh) o.castShadow = true; });
     }
-    let t = 0;
+    // (0.64, A6) the real gaits, by the speed: a four-beat walk, the diagonal trot, the three-beat canter, the gallop (gaits.js)
+    let t = 0; const st = { p: 0 };
+    for (const L of legs) L.foot = footOf(L.g.position.x, L.g.position.z > 0);
     function update(dt, speed = 0) {
-        const gait = Math.min(1, speed / 3), k = speed > 7 ? 1.6 : 1;   // walk → gallop
-        t += dt * (2 + speed * 1.1);
-        for (const L of legs) { const a = Math.sin(t * k + L.ph); L.g.rotation.x = a * 0.55 * gait; L.low.rotation.x = Math.max(0, -Math.cos(t * k + L.ph)) * 0.7 * gait; }
-        body.position.y = Math.abs(Math.sin(t * k)) * 0.06 * gait;
-        body.rotation.x = Math.sin(t * k * 2) * 0.03 * gait;
-        neck.rotation.x = -0.95 + Math.sin(t * k) * 0.08 * gait;
-        tail.rotation.x = 0.4 + Math.sin(t * 0.7) * 0.1 + gait * 0.4;
+        t += dt;
+        const { g, amp, ride } = stride(HORSE_GAITS, st, speed, dt);
+        for (const L of legs) { const a = legAt(g, st.p, L.foot, amp); L.g.rotation.x = a.up; L.low.rotation.x = a.low; }
+        body.position.y = ride.y;
+        body.rotation.x = ride.pitch;
+        neck.rotation.x = -0.95 + ride.nod;
+        tail.rotation.x = 0.4 + Math.sin(t * 0.7) * 0.1 + Math.min(1, speed / 3) * 0.4;
     }
     return { root, update, body, neck, head, tail, legs };
 }
