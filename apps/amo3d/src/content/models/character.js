@@ -398,6 +398,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         if (w) { legs[Bh].thigh.rotation.x -= 0.3 * w; legs[Bh].shin.rotation.x += 0.35 * w; legs[Hh].thigh.rotation.x += 0.3 * w; legs[Hh].shin.rotation.x += 0.05 * w; body.position.y -= 0.05 * w; spine.rotation.x += 0.15 * w; head.rotation.x -= 0.1 * w; }
     }
     // the arm solver: the hand (the arm's mount) put on a point of the weapon held in the other — a two-handed grip
+    const TWO_Y = 0.3;
     const GRIP_GAP = { greatsword: 0.11, claymore: 0.12, spear: 0.5, halberd: 0.5, bo: 0.55 };
     const STYLE_CUT = { cleave: 'right', sweep: 'left', sidelong: 'right' };
     const GRIP_MOVES = new Set(['parry', 'riposte', 'guard', 'cleave', 'sweep', 'overhead', 'sidelong', 'chop', 'spinhigh']);
@@ -444,6 +445,15 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         arms.L.fore.rotation.x = -(0.2 + 0.5 * amp + 0.5 * run);
         arms.R.fore.rotation.x = rArmed ? -(0.75 + 0.2 * run) : -(0.2 + 0.5 * amp + 0.5 * run);   /* (holding: the forearm up; empty: as the left) */
         for (const Ar of [arms.L, arms.R]) { Ar.upper.rotation.y = 0; Ar.fore.rotation.y = 0; Ar.fore.rotation.z = 0; }   /* (the grip solver twists them: back to plain each frame) */
+        // (2026-12-13, the user: "holding a weapon two hands should be a bit centered, not all the way to the position of a
+        // single arm weapon") a two-hander at rest: the right hand drawn in before the belly, the weapon across the body,
+        // the left hand meeting it there (gripWith below) — swinging less as you walk
+        if (TWO_HANDED.has(mainType) && !offType) {
+            arms.R.upper.rotation.x = -0.32 + g * s * SW * 0.25 + air * -0.5;
+            arms.R.upper.rotation.z = 0.45 - air * 0.3;
+            arms.R.upper.rotation.y = TWO_Y;   /* (turned in: the forearm, and the blade, point ahead, not out to the side) */
+            arms.R.fore.rotation.x = -1.05 - 0.1 * run;
+        }
 
         body.position.y = g * (Math.abs(c) * 0.06 - 0.03) * amp - air * 0.06;
         spine.rotation.x = 0.06 * amp + 0.16 * run + air * 0.15 + breathe * 0.015 + P.stoop;
