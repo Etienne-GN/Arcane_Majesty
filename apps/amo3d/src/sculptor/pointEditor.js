@@ -395,7 +395,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     toggle('eyes', 'Eyes', () => eyesOn, v => { eyesOn = v; if (faceMesh) faceMesh.visible = v && headShown(); });
     toggle('mouth', 'Mouth', () => mouthOn, v => { mouthOn = v; if (mouthMesh) mouthMesh.visible = v && headShown(); });
     toggle('wire', 'Wireframe', () => prefs.wireOn, v => { prefs.wireOn = v; keep(); if (wire) wire.visible = v && !polish; });
-    toggle('paintbox', 'Paint box', () => prefs.paintBox ?? true, v => { prefs.paintBox = v; keep(); layout(); }, 'The paint box (colour, brush, eraser, eyedropper) — floating at the bottom left on a phone');
+    toggle('paintbox', 'Paint box', () => prefs.paintBox ?? true, v => { prefs.paintBox = v; keep(); layout(); }, 'The paint box (colour, brush, eraser, eyedropper) floating at the bottom left with the Paint tool — off: in the panel');
     toggle('pad', 'Pad', () => prefs.padOn, v => { prefs.padOn = v; keep(); layout(); }, 'The navigation pad (turn, move, zoom with buttons)');
     toggle('polish', 'Polish', () => polish, v => setPolish(v), 'The model as in the game: no points, no wireframe');
     /* the hands' grips and a weapon held (2026-12-13, the user: "work on the hands … see how it holds a sword, the points
@@ -873,8 +873,9 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         const compact = narrow || innerHeight < 500;   // (a phone, held either way)
         bar.style.display = on ? 'flex' : 'none'; tools.style.display = on ? 'grid' : 'none'; status.style.display = on ? 'flex' : 'none'; pad.style.display = on && prefs.padOn ? 'grid' : 'none';
         tools.classList.toggle('compact', compact); bar.classList.toggle('compact', compact); tools.classList.toggle('more', !!prefs.toolsMore); panel.classList.toggle('compact', compact);
-        { const home = compact ? paintBox : panel; if (paintRow.parentNode !== home) { if (compact) paintBox.append(paintRow); else paintH4.after(paintRow); } paintH4.style.display = compact ? 'none' : '';
-          paintBox.style.display = on && compact && (prefs.paintBox ?? true) && prefs.tool === 'paint' ? 'block' : 'none';
+        { const boxed = prefs.paintBox ?? true, home = boxed ? paintBox : panel;   /* (the floating box on a computer too, 2026-12-14, the user; off: the controls in the panel) */
+          if (paintRow.parentNode !== home) { if (boxed) paintBox.append(paintRow); else paintH4.after(paintRow); } paintH4.style.display = boxed ? 'none' : '';
+          paintBox.style.display = on && boxed && prefs.tool === 'paint' ? 'block' : 'none';
           // (bottom left — beside the palette when the palette reaches down that far: a phone held sideways)
           if (paintBox.style.display === 'block') { const tb = tools.getBoundingClientRect(), bh = paintBox.offsetHeight || 112, top = innerHeight - 40 - bh; paintBox.style.left = `${tb.bottom > top - 6 ? tb.right + 6 : 8}px`; } }   // (shown while painting)
         for (const el of [bodySel, layerSel, verSel, verMenu]) { const home = compact ? fileRow : bar; if (el.parentNode !== home) { if (compact) home.append(el); else bar.insertBefore(el, barAnchor); } }
