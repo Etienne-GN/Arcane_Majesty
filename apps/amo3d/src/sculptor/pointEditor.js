@@ -421,15 +421,15 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     let holdNow = null, holdDirty = false;
     function fillHold() { holdBox.style.display = holdNow ? '' : 'none'; if (!holdNow) return; for (const f of Object.values(holdIn)) { f.inp.value = f.k === 'at' ? holdNow.at[f.i] : (holdNow.rot[f.i] * 180) / Math.PI; f.show(); } }
     const holdMat = (at, rot) => { const H = T.hold; return new THREE.Matrix4().compose(new THREE.Vector3(...H.P0).add(new THREE.Vector3(...at)), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)).multiply(new THREE.Quaternion(...H.Q0)), new THREE.Vector3(...H.S)); };
-    async function saveHold() {
-        if (!holdNow || !T.hold) return; const name = `weapon_${T.hold.type}`;
+    async function saveHold(rehold = true) {   /* (also by the main Save: 2026-12-13, the user's slider changes were lost when Save reloaded the editor) */
+        if (!holdNow || !T.hold) return false; const name = `weapon_${T.hold.type}`;
         const L = await fetch(`/api/v2layer?layer=${name}`).then(r => (r.ok ? r.json() : {})).catch(() => ({}));
         const r6 = a => a.map(v => +v.toFixed(4)), zero = [...holdNow.at, ...holdNow.rot].every(v => Math.abs(v) < 1e-4);
         if (zero) delete L['@hold']; else L['@hold'] = { at: r6(holdNow.at), rot: r6(holdNow.rot) };
         info.textContent = `Saving how the ${T.hold.type} is held…`;
         const r = await writeL(name, L, null);
-        if (!r.ok) { info.textContent = `Save refused: ${(await r.json().catch(() => ({}))).error ?? r.status}`; return; }
-        holdDirty = false; await B.refreshGame?.(name); B.hold?.(T.hold.type); info.textContent = `Saved: every body holds the ${T.hold.type} so.`;
+        if (!r.ok) { info.textContent = `Save refused: ${(await r.json().catch(() => ({}))).error ?? r.status}`; return false; }
+        holdDirty = false; await B.refreshGame?.(name); const type = T.hold.type; if (rehold) { B.hold?.(type); info.textContent = `Saved: every body holds the ${type} so.`; } return true;
     }
     function showHeld() {
         const list = B?.weapons ?? []; holdRow.style.display = B?.hold ? '' : 'none'; if (!B?.hold) return;
@@ -1167,7 +1167,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         if (sel < 0) { info.textContent = `${toolName} · ${where} · ${n} unsaved`; return; }
         info.textContent = `${toolName} · point ${sel}${mirrorOf[sel] === -2 ? ' (centre)' : ''} x ${bind[sel * 3].toFixed(3)} y ${bind[sel * 3 + 1].toFixed(3)} z ${bind[sel * 3 + 2].toFixed(3)} · ${where} · ${n} unsaved`;
     }
-    const sessionMoves = () => { let c = Object.keys(paintEdits).length + (gripDirty ? 1 : 0); for (let i = 0; i < (T?.keys.length ?? 0); i++) if (Math.hypot(bind[i * 3] - loaded[i * 3], bind[i * 3 + 1] - loaded[i * 3 + 1], bind[i * 3 + 2] - loaded[i * 3 + 2]) > 1e-6) c++; return c; };
+    const sessionMoves = () => { let c = Object.keys(paintEdits).length + (gripDirty ? 1 : 0) + (holdDirty ? 1 : 0); for (let i = 0; i < (T?.keys.length ?? 0); i++) if (Math.hypot(bind[i * 3] - loaded[i * 3], bind[i * 3 + 1] - loaded[i * 3 + 1], bind[i * 3 + 2] - loaded[i * 3 + 2]) > 1e-6) c++; return c; };
     // a layer read and written: the shared layers through /api/v2layer; 'override' (the character's own) through getBody's io
     const readL = n => (n === 'override' ? B.io.read() : fetch(`/api/v2layer?${src(n)}`).then(r => r.json()));
     const writeL = (n, points, alt) => (n === 'override' ? B.io.write(points) : fetch('/api/v2layer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ layer: n, points, ...(alt ? { alt } : {}) }) }));
@@ -1236,6 +1236,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         // of its stack already give, is the chosen layer's entry. Merged into the layer as this body has it (a new alternate
         // starts as a copy of it): entries the table cannot show (the chin's hidden corners) stay, and only what was moved
         // in this session is written — a point derived from others (the chin's rounded tip) keeps following unless moved.
+        let heldType = null; if (!into && holdDirty) { heldType = T.hold?.type; if (!await saveHold(false)) return false; if (!sessionMoves()) { B.hold?.(heldType); info.textContent = `Saved how the ${heldType} is held (every body holds it so).`; return true; } }
         if (!alt && !into && layer !== 'override') { info.textContent = 'This is the game\'s version (view only) — pick a work version to save into; Apply to game puts it in the game.'; return false; }
         const stack = stackOf(), others = {};
         for (const n of stack) if (n !== layer) others[n] = await readL(n);
@@ -1263,6 +1264,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         if (into) { if (!r.ok) info.textContent = `Save refused: ${(await r.json().catch(() => ({}))).error ?? r.status}`; return r.ok; }
         const where = `the ${LAYER_LABEL[layer] ?? layer} layer` + (alt ? ` (variant "${alt}")` : '');
         info.textContent = r.ok ? `Saved ${changed} moved points into ${where}…` : `Save refused: ${(await r.json().catch(() => ({}))).error ?? r.status}`;
+        if (r.ok && heldType) B.hold?.(heldType);   /* (the weapon rebuilt with its new hold) */
         if (r.ok) { if (await (alt ? B.liveAlt?.(layer, alt) : B.live?.(layer))) { info.textContent = `Saved ${changed} moved points into ${where} — applied live.`; countSaves(); } else setTimeout(() => B.go({ edit: who, layer, alt: alt ? `${layer}:${alt}` : null }), 700); }
     }
 
