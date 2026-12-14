@@ -185,6 +185,10 @@ function v2EditsApi() {
                                 if (!v || typeof v !== 'object' || Array.isArray(v) || !ok(v.at ?? [0, 0, 0], 0.3) || !ok(v.rot ?? [0, 0, 0], 3.2) || Object.keys(v).some(x => !['at', 'rot'].includes(x))) return send(400, { error: 'bad @hold' });
                                 out[k] = v; continue;
                             }
+                            if (k === '@facing') {   // faces turned round (2026-12-14): ['key|key|key'…]
+                                if (!Array.isArray(v) || v.length > 20000 || !v.every(fk => typeof fk === 'string' && fk.split('|').length === 3 && fk.split('|').every(t => keyRe.test(t)))) return send(400, { error: 'bad @facing' });
+                                out[k] = v; continue;
+                            }
                             if (k === '@paint') {   // painted faces: { 'key|key|key': '#rrggbb' | null } (2026-11-27)
                                 if (!v || typeof v !== 'object' || Array.isArray(v) || Object.keys(v).length > 20000 || !Object.entries(v).every(([fk, c]) => fk.split('|').length === 3 && fk.split('|').every(t => keyRe.test(t)) && (c === null || /^#[0-9a-f]{6}$/i.test(c)))) return send(400, { error: 'bad @paint' });
                                 out[k] = v; continue;

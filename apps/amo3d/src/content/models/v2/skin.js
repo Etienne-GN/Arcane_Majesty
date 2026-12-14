@@ -42,6 +42,24 @@ export function applyPaint(mesh, paint) {
 }
 const PAINT_RE = /^#[0-9a-f]{6}$/i;
 // the "@paint" of layers, merged in stack order (a later layer's face over an earlier one's; null clears it)
+// Turned faces (2026-12-14, the user: "a triangle renders on the wrong face, can I fix it myself"): a layer's "@facing" —
+// ['tA|tB|tC'…] (faceKey) — faces turned round (their corners' order reversed) after the build; listed twice up the stack,
+// turned back. Applied to the mesh as it stands (a live rebuild: only the faces whose state changed are turned).
+export function stackFacing(layers) { const on = new Set(); for (const L of layers) { const F = L?.['@facing']; if (Array.isArray(F)) for (const k of F) { if (typeof k !== 'string') continue; if (on.has(k)) on.delete(k); else on.add(k); } } return on; }
+export function applyFacing(mesh, want) {
+    const geo = mesh?.geometry, keys = mesh?.userData?.editKeys, pts = mesh?.userData?.points; if (!geo || !keys || !pts || geo.index) return;
+    const have = mesh.userData.facing ?? new Set(), target = want instanceof Set ? want : new Set(want ?? []);
+    if (!have.size && !target.size) return;
+    const attrs = Object.values(geo.attributes); let n = 0;
+    for (let v = 0; v + 2 < keys.length; v += 3) {
+        const ts = [keys[v], keys[v + 1], keys[v + 2]].map(k => pts.get(k)?.t); if (ts.some(t => !t)) continue;
+        const k = faceKey(ts); if (have.has(k) === target.has(k)) continue;
+        for (const A of attrs) { const s = A.itemSize, a = A.array; for (let j = 0; j < s; j++) { const t = a[(v + 1) * s + j]; a[(v + 1) * s + j] = a[(v + 2) * s + j]; a[(v + 2) * s + j] = t; } A.needsUpdate = true; }
+        const t = keys[v + 1]; keys[v + 1] = keys[v + 2]; keys[v + 2] = t; n++;
+    }
+    mesh.userData.facing = new Set(target);
+    if (n) geo.computeVertexNormals();
+}
 export function stackPaint(layers) { const out = {}; for (const L of layers) { const P = L?.['@paint']; if (P && typeof P === 'object') for (const [k, v] of Object.entries(P)) { if (v === null) delete out[k]; else if (PAINT_RE.test(v)) out[k] = v; } } return out; }
 // Cloth colours (2026-12-02, the user: every garment editable on its own): an outfit may colour a face with cloth(hex, slot,
 // under) — the garment's colour, which garment it is (1 torso, 2 legs, 3 feet, 4 arms) and the plain colour under it. The

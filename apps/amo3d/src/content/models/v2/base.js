@@ -6,7 +6,7 @@
 // ears. Underwear (dark shorts; a top for the female) is coloured into the mesh. Hair is part of it too.
 // buildBase(ctx, { sex }) → { mesh, update }.
 import * as THREE from 'three';
-import { createSkin, blend, profile, ringPts, pointKey, applyPaint, stackPaint } from './skin.js';
+import { createSkin, blend, profile, ringPts, pointKey, applyPaint, stackPaint, applyFacing, stackFacing } from './skin.js';
 import { buildLayered } from './creatures.js';
 import { RACES } from '../look.js';
 // The shape layers (docs/3d/characters/LAYERS_PLAN.md): models/v2/layers/<layer>.json — { structural key: [dx, dy, dz] },
@@ -54,6 +54,7 @@ export function stackTopo(ctx, sex) {
 }
 const EDIT_CACHE = new Map();
 // the painted faces of a body's layer stack (as stackTopo: the raw layers, an alternate swapped in, the character's own last)
+function facingOf(ctx, sex) { const sc = ctx.look?.sculpt, swap = sc?.swap ?? {}; return stackFacing([...layerNames(ctx, sex).map(n => (Object.hasOwn(swap, n) && swap[n] && typeof swap[n] === 'object' ? swap[n] : LAYERS[n])), sc?.points]); }   /* (turned faces: the layers' "@facing") */
 function paintOf(ctx, sex) { const sc = ctx.look?.sculpt, swap = sc?.swap ?? {}; return stackPaint([...layerNames(ctx, sex).map(n => (Object.hasOwn(swap, n) && swap[n] && typeof swap[n] === 'object' ? swap[n] : LAYERS[n])), sc?.points]); }
 // the face's features (2026-12-07, the user: "move and resize eyes, eyebrows and mouth" in the Sculptor): each layer's
 // "@face" — offsets head-local in metres (eyeX/eyeY, browX/browY, mouthY: added up the stack) and sizes (eyeS, browS,
@@ -105,7 +106,7 @@ export function* buildBaseSteps(ctx, opts = {}) {
     const O = opts.outfit, reshapes = !!(O && (O.armTube || O.legTube || O.armLoose || O.legLoose));
     const P = ctx.preset ?? {}, B = ctx.look?.body ?? {};
     const ckey = !ctx.look?.sculpt && !reshapes ? [opts.sex, opts.v3 ? 'v3' : 'v2', ctx.look?.body?.preset, B.height, B.width, P.height, P.width, opts.headK ?? 1, opts.footK ?? 1, ctx.look?.hair?.style === 'bald' || opts.bald ? 1 : 0, ctx.look?.hair?.style ?? 'short', shapeOf(ctx) ?? '', RACES[ctx.look?.body?.race]?.ears ?? ''].join('|') : null;
-    if (ckey && EDIT_CACHE.has(ckey)) { const out = yield* genBaseSteps(ctx, opts, { edits: EDIT_CACHE.get(ckey), topo }); if (out?.mesh) { yield 'shells'; out.mesh.userData.layers = layerNames(ctx, opts.sex); out.shells = garmentShells(ctx, opts, out.mesh); if (out.pieces?.length && !keepGarments) { mergeShells(out.mesh, out.pieces); out.pieces = []; } applyPaint(out.mesh, paintOf(ctx, opts.sex)); } return out; }
+    if (ckey && EDIT_CACHE.has(ckey)) { const out = yield* genBaseSteps(ctx, opts, { edits: EDIT_CACHE.get(ckey), topo }); if (out?.mesh) { yield 'shells'; out.mesh.userData.layers = layerNames(ctx, opts.sex); out.shells = garmentShells(ctx, opts, out.mesh); if (out.pieces?.length && !keepGarments) { mergeShells(out.mesh, out.pieces); out.pieces = []; } applyPaint(out.mesh, paintOf(ctx, opts.sex)); applyFacing(out.mesh, facingOf(ctx, opts.sex)); } return out; }
     const plain = genBase(ctx, { ...opts, outfit: null }, { dry: true, topo });
     yield 'dry';
     const dressed = opts.outfit && reshapes ? genBase(ctx, opts, { dry: true, topo }) : plain;
@@ -129,7 +130,7 @@ export function* buildBaseSteps(ctx, opts = {}) {
     if (out?.mesh) { yield 'shells'; out.mesh.userData.layers = layerNames(ctx, opts.sex); }
     if (out?.mesh) out.shells = garmentShells(ctx, opts, out.mesh);   // (the clothes lifted off as pieces of their own, the body plain under them)
     if (out?.mesh && out.pieces?.length && !keepGarments) { mergeShells(out.mesh, out.pieces); out.pieces = []; }   // (the hair and beard pieces too: one mesh in the game)
-    if (out?.mesh) applyPaint(out.mesh, paintOf(ctx, opts.sex));   // (painted faces: the layers' "@paint", the character's own last)   // (the Sculptor's layer picker: which layers this body stacks)
+    if (out?.mesh) applyPaint(out.mesh, paintOf(ctx, opts.sex)); applyFacing(out.mesh, facingOf(ctx, opts.sex));   // (painted faces: the layers' "@paint", the character's own last)   // (the Sculptor's layer picker: which layers this body stacks)
     return out;
 }
 

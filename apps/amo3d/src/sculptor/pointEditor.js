@@ -121,6 +121,7 @@ const ICON = {
     add: svg('<circle cx="8" cy="20" r="3" fill="currentColor"/><circle cx="20" cy="20" r="3" fill="currentColor"/><path d="M11 20h6"/><path d="M14 6v8M10 10h8" stroke-width="2.4"/>'),
     edge: svg('<path d="M4 26L20 6M4 6l16 20" stroke-dasharray="2 3"/><path d="M4 26L20 6" stroke-width="2.6"/><circle cx="4" cy="26" r="2.6" fill="currentColor"/><circle cx="20" cy="6" r="2.6" fill="currentColor"/>'),
     group: svg('<rect x="3" y="8" width="18" height="16" rx="2" stroke-dasharray="3 2"/><circle cx="9" cy="14" r="2.2" fill="currentColor"/><circle cx="15" cy="18" r="2.2" fill="currentColor"/><circle cx="15" cy="12" r="2.2" fill="currentColor"/>'),
+    facing: svg('<path d="M3 27L17 27L10 13Z"/><path d="M13 6a8 8 0 0 1 8 8" /><path d="M21 14l-3.5-1.5M21 14l1.5-3.5"/>'),
     fuse: svg('<circle cx="5" cy="10" r="2.6" fill="currentColor"/><circle cx="19" cy="10" r="2.6" fill="currentColor"/><path d="M7 12l4 8M17 12l-4 8"/><circle cx="12" cy="24" r="3.4" fill="currentColor"/>'),
     paint: svg('<path d="M14 4l6 6-9 9-6-6z"/><path d="M5 13c-2 2-3 5-2 9 4 1 7 0 9-2" fill="currentColor" fill-opacity=".5"/>'),
     remove: svg('<circle cx="12" cy="20" r="3.5" fill="currentColor"/><path d="M8 9h8" stroke-width="2.4"/>'),
@@ -348,7 +349,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     // ---- the tool palette ----
     const tools = make('div', 'pe pe-tools', document.body);
     const cap = (parent, text) => make('div', 'pe-cap', parent, text);   // (a group's name: Tool, View, Frame, Show)
-    const TOOLS = [['move', ICON.move, 'Move points (V): pick a dot and drag it (its mirror follows)'], ['add', ICON.add, 'Add a point (A): pick a dot, then a neighbour — a new point halfway between them'], ['remove', ICON.remove, 'Remove a point (X): it merges into its nearest neighbour'], ['fuse', ICON.fuse, 'Fuse (F): pick a point, then the point it joins — the two become one, the faces between them go (its mirror too)'], ['edge', ICON.edge, 'Turn a line (E): pick the two ends of a line between two triangles — it turns to join their other two corners (its mirror too, where it is the same line)'], ['paint', ICON.paint, 'Paint (B): tap or drag over faces to paint them the colour chosen in the panel (Paint section: brush, eraser, eyedropper) — the fox\'s tail tip'], ['group', ICON.group, 'Group (G): tap points to add or remove them, or drag a box round them; drag any of them to move them all (their mirrors follow). Esc clears the group'], ['orbit', ICON.orbit, 'Turn the view (O)'], ['pan', ICON.pan, 'Move the view (P): strafe, up and down']];
+    const TOOLS = [['move', ICON.move, 'Move points (V): pick a dot and drag it (its mirror follows)'], ['add', ICON.add, 'Add a point (A): pick a dot, then a neighbour — a new point halfway between them'], ['remove', ICON.remove, 'Remove a point (X): it merges into its nearest neighbour'], ['fuse', ICON.fuse, 'Fuse (F): pick a point, then the point it joins — the two become one, the faces between them go (its mirror too)'], ['edge', ICON.edge, 'Turn a line (E): pick the two ends of a line between two triangles — it turns to join their other two corners (its mirror too, where it is the same line)'], ['facing', ICON.facing, 'Turn a face (T): tap a face drawn from its wrong side (you see through it, or its inside) — it turns round (its mirror too), saved at once'], ['paint', ICON.paint, 'Paint (B): tap or drag over faces to paint them the colour chosen in the panel (Paint section: brush, eraser, eyedropper) — the fox\'s tail tip'], ['group', ICON.group, 'Group (G): tap points to add or remove them, or drag a box round them; drag any of them to move them all (their mirrors follow). Esc clears the group'], ['orbit', ICON.orbit, 'Turn the view (O)'], ['pan', ICON.pan, 'Move the view (P): strafe, up and down']];
     const toolBtns = {};
     cap(tools, 'Tool');
     for (const [id, icon, title] of TOOLS) toolBtns[id] = button(tools, icon, () => setTool(id), title);
@@ -1172,7 +1173,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     function resetAll() { for (let i = 0; i < T.keys.length; i++) { const [x, y, z] = keyPos(T.keys[i]); setPoint(i, x, y, z); } geo.attributes.position.needsUpdate = true; undo.length = 0; redo.length = 0; placeDots(); describe(); }
     function describe() {
         if (!T) return;
-        const n = sessionMoves(), toolName = { move: 'Move', add: addFrom >= 0 ? 'Add — now pick a neighbour' : 'Add — pick a point', remove: 'Remove — pick a point', fuse: fuseFrom >= 0 ? 'Fuse — now the point it joins' : 'Fuse — pick the point that goes', edge: edgeFrom >= 0 ? 'Turn a line — now its other end' : 'Turn a line — pick one end', group: `Group — ${groupSel.size} points`, paint: `Paint — ${paintMode === 'erase' ? 'eraser' : paintMode === 'pick' ? 'eyedropper' : `brush ${paintCol.value}`}`, orbit: 'Orbit', pan: 'Pan' }[prefs.tool] ?? prefs.tool;
+        const n = sessionMoves(), toolName = { move: 'Move', add: addFrom >= 0 ? 'Add — now pick a neighbour' : 'Add — pick a point', remove: 'Remove — pick a point', fuse: fuseFrom >= 0 ? 'Fuse — now the point it joins' : 'Fuse — pick the point that goes', edge: edgeFrom >= 0 ? 'Turn a line — now its other end' : 'Turn a line — pick one end', facing: 'Turn a face — tap the face seen from its wrong side', group: `Group — ${groupSel.size} points`, paint: `Paint — ${paintMode === 'erase' ? 'eraser' : paintMode === 'pick' ? 'eyedropper' : `brush ${paintCol.value}`}`, orbit: 'Orbit', pan: 'Pan' }[prefs.tool] ?? prefs.tool;
         const where = `${bodies.find(b => b.id === who)?.name ?? sex} → ${LAYER_LABEL[layer] ?? layer}`;
         if (sel < 0) { info.textContent = `${toolName} · ${where} · ${n} unsaved`; return; }
         info.textContent = `${toolName} · point ${sel}${mirrorOf[sel] === -2 ? ' (centre)' : ''} x ${bind[sel * 3].toFixed(3)} y ${bind[sel * 3 + 1].toFixed(3)} z ${bind[sel * 3 + 2].toFixed(3)} · ${where} · ${n} unsaved`;
@@ -1194,6 +1195,19 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         if (mi >= 0 && mj >= 0 && !(new Set([mi, mj]).size === 2 && [mi, mj].every(x => x === i || x === j)) && t(mi) && t(mj)) ops.push([kind, t(mi), t(mj), g]);
         info.textContent = kind === 'remove' && prefs.tool === 'fuse' ? `Fusing ${ops.length === 2 ? 'two points and their mirrors' : 'two points'} — saving…` : kind === 'flip' ? `Turning the line${ops.length === 2 ? ' (and its mirror, where it is the same line)' : ''} — saving…` : `${kind === 'add' ? 'Adding' : 'Removing'} ${ops.length === 2 ? 'a point and its mirror' : 'a point'} — saving…`;
         saveTo(B?.alt?.layer === layer ? B.alt.name : null, ops);
+    }
+    // turning a face round (2026-12-14, the user: "a triangle renders on the wrong face, can I fix it myself"): the face under
+    // the pen, whichever way it looks, its corners' order reversed — the layer's "@facing" (skin.js applyFacing), its mirror too
+    async function turnFaceAt(e) {
+        const r = area(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
+        const side = mesh.material.side; mesh.material.side = THREE.DoubleSide; const hit = ray.intersectObject(mesh, false)[0]; mesh.material.side = side;
+        if (!hit?.face) { info.textContent = 'Turn a face: no face there.'; return; }
+        const ids = [hit.face.a, hit.face.b, hit.face.c], k = keyOfFace(ids); if (!k) { info.textContent = 'This face cannot be turned (a corner has no key).'; return; }
+        const mo = i => (mirrorOf[i] === -2 ? i : mirrorOf[i]), mids = ids.map(mo), mk = mids.every(i => i >= 0) ? keyOfFace(mids) : null;
+        const points = await readL(layer).catch(() => ({})), list = new Set(Array.isArray(points?.['@facing']) ? points['@facing'] : []);
+        for (const x of new Set([k, mk].filter(Boolean))) { if (list.has(x)) list.delete(x); else list.add(x); }
+        info.textContent = `Turning ${mk && mk !== k ? 'a face and its mirror' : 'a face'} — saving…`;
+        await saveTo(B?.alt?.layer === layer ? B.alt.name : null, null, { '@facing': list.size ? [...list] : null });
     }
     // every pair of points lying on each other (within 3 mm, as they are now — moves not yet saved included) fused at once
     function fuseOverlapping() {
@@ -1319,6 +1333,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
             return null;
         }
         if (t === 'move') { const h = pickGrip(e, reachOf(e)); if (h) { const at = gripAt(grips[h]); return { kind: 'grip', h, plane: new THREE.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()), at), last: at.clone() }; } }
+        if (t === 'facing') { turnFaceAt(e); return null; }
         if (t === 'edge') return { kind: 'tap', x0: e.clientX, y0: e.clientY, pt: e.pointerType };   /* (2026-12-10, the user: turn the model with this tool — a tap picks a line's end, a drag turns the view: edgeTap on lift) */
         return useTool2(e, t, i);
     }
@@ -1436,7 +1451,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         if (e.code === 'Escape' && fuseFrom >= 0) { fuseFrom = -1; placeDots(); info.textContent = 'Fuse cancelled.'; return; }
         if (e.code === 'Escape' && edgeFrom >= 0) { edgeFrom = -1; placeDots(); info.textContent = 'Turn cancelled.'; return; }
         if (e.code === 'Escape' && groupSel.size) { groupSel.clear(); placeDots(); info.textContent = 'Group cleared.'; return; }
-        const key = { KeyV: 'move', KeyA: 'add', KeyX: 'remove', KeyF: 'fuse', KeyB: 'paint', KeyE: 'edge', KeyG: 'group', KeyO: 'orbit', KeyP: 'pan' }[e.code]; if (key && !e.ctrlKey && !e.metaKey) { setTool(key); return; }
+        const key = { KeyV: 'move', KeyA: 'add', KeyX: 'remove', KeyF: 'fuse', KeyB: 'paint', KeyE: 'edge', KeyT: 'facing', KeyG: 'group', KeyO: 'orbit', KeyP: 'pan' }[e.code]; if (key && !e.ctrlKey && !e.metaKey) { setTool(key); return; }
         if (sel < 0 || !/^Arrow/.test(e.code)) return;
         e.preventDefault();
         nudge(e.shiftKey ? (e.code === 'ArrowUp' ? 'in' : e.code === 'ArrowDown' ? 'out' : null) : e.code, e.altKey);
