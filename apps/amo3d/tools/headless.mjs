@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const [outDir, scriptJson] = process.argv.slice(2);
-const script = JSON.parse(scriptJson);
+const script = JSON.parse(scriptJson.startsWith('@') ? (await import('node:fs')).readFileSync(scriptJson.slice(1), 'utf8') : scriptJson);   /* (@file: steps too long for a command line) */
 // HL_ATTACH=<port>: drive a browser already open instead (a phone's Chrome over USB: adb forward tcp:<port>
 // localabstract:chrome_devtools_remote) — its tab on the game (localhost:5190) is used as it is: no launch, no resize.
 const ATTACH = +(process.env.HL_ATTACH ?? 0);
