@@ -758,6 +758,10 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         toggles.ref?.(); refBtn.classList.toggle('on', prefs.refOn); placeRef(!showing); if (prefs.refOn) drawRef(true);
     }
     let lastRef = '';
+    /* each sheet's own size (2026-12-14, the user: the model off the figure on the new female sheets — the picture was drawn
+       as 896×1200, the old sheets' size; the new ones, the buff and the werewolf are 864 wide): read once it has loaded */
+    const SHEET_SIZE = new Map();
+    const sheetSize = url => { if (!SHEET_SIZE.has(url)) { SHEET_SIZE.set(url, [896, 1200]); const im = new Image(); im.onload = () => { SHEET_SIZE.set(url, [im.naturalWidth, im.naturalHeight]); drawRef(true); liveKey = ''; drawLine?.(); }; im.src = url; } return SHEET_SIZE.get(url); };
     function drawRef(force = false) {
         const { view, mirror } = refView(), url = refUrl();
         const key = `${sex}|${view}|${mirror}|${url}|${region}|${refMode}|${prefs.refSize}`; if (key === lastRef && !force) return; lastRef = key;
@@ -766,7 +770,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         if (!REF[refBoxKey()] && refMode !== 'sheet') { refPic.style.width = `${prefs.refSize}px`; refPic.style.height = '60px'; refPic.style.backgroundImage = 'none'; refLabel.textContent = `No reference sheet for the ${sex} yet`; return; }   // (a creature: none yet)
         refPic.style.backgroundImage = `url(${url})`;
         const box = refMode === 'sheet' ? [0, 0, 896, 1200]  : REF[refBoxKey()][view][region === 'head' ? 1 : 0], [x0, y0, x1, y1] = box, k = prefs.refSize / (x1 - x0);
-        Object.assign(refPic.style, { width: `${prefs.refSize}px`, height: `${Math.round((y1 - y0) * k)}px`, backgroundSize: `${Math.round(896 * k)}px ${Math.round(1200 * k)}px`, backgroundPosition: `${-Math.round(x0 * k)}px ${-Math.round(y0 * k)}px` });
+        Object.assign(refPic.style, { width: `${prefs.refSize}px`, height: `${Math.round((y1 - y0) * k)}px`, backgroundSize: `${Math.round(sheetSize(url)[0] * k)}px ${Math.round(sheetSize(url)[1] * k)}px`, backgroundPosition: `${-Math.round(x0 * k)}px ${-Math.round(y0 * k)}px` });
         refLabel.textContent = (refMode === 'sheet' ? 'The sheet' : `${sex}, ${view === 'noarms' ? 'side, no arms' : view}${mirror ? ' (mirrored)' : ''}`) + (bald() ? ' (no hair)' : '');
         drawLine(box);
     }
