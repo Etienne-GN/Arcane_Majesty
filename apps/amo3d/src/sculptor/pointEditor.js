@@ -705,9 +705,12 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     // Fit (2026-11-27): each sheet figure's head top, sole and centre line (sheet px; with and without hair) — the view is
     // turned square to the reference's view and moved so the model's top, feet and middle land on the figure's
     const FIG = {
-        hair: { male: { front: [92, 596, 188.5], side: [91, 596, 459.5], back: [92, 595, 719.5], noarms: [679, 1147, 717.5] }, female: { front: [110, 599, 185.5], side: [111, 596, 458], back: [106, 595, 718.5], noarms: [672, 1134, 458.6] } },
-        bald: { male: { front: [95, 596, 188.5], side: [95, 596, 459.5], back: [96, 595, 719.5], noarms: [682, 1147, 717.5] }, female: { front: [122, 599, 185.5], side: [123, 596, 458], back: [122, 595, 718.5], noarms: [684, 1134, 458.6] } },
+        /* (2026-12-14, the user: the female drawn left of her figure — re-measured: her front's centre 186.0, not 185.5; a 4th value,
+           the head's own centre on the sheet, for the head's framing: the sheets' heads sit up to 1.5 px off their bodies' line) */
+        hair: { male: { front: [92, 596, 188.5, 188.0], side: [91, 596, 459.5], back: [92, 595, 719.5, 720.5], noarms: [679, 1147, 717.5] }, female: { front: [110, 599, 186.0, 187.0], side: [111, 596, 458], back: [106, 595, 718.5, 717.0], noarms: [672, 1134, 458.6] } },
+        bald: { male: { front: [95, 596, 188.5, 188.5], side: [95, 596, 459.5], back: [96, 595, 719.5, 720.0], noarms: [682, 1147, 717.5] }, female: { front: [122, 599, 186.0, 186.5], side: [123, 596, 458], back: [122, 595, 718.5, 718.0], noarms: [684, 1134, 458.6] } },
     };
+    const cxOf = fig => (region === 'head' && fig[3] != null ? fig[3] : fig[2]);   /* (the centre line: the head's own when the head is framed) */
     const figKey = () => { const k = rk(); if (FIG.hair[k]) return k; if (/^male_/.test(k)) return 'male'; if (/^female_/.test(k)) return 'female'; if (FIG.hair[sex]) return sex; return k; };
     /* (2026-12-13, the user: "over usage the model desaligns with the ref, I have to refresh") — Fit's shift is in screen px:
        the panel opening, the bars re-laid, the phone's address bar or the reference moved left it behind. While the view is
@@ -730,7 +733,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         const pos = geo.attributes.position; let top = 0;
         for (let i = 0; i < pos.count; i++) if ((hairOn || !T.hair?.[i]) && pos.getY(i) > top) top = pos.getY(i);
         const box = REF[refBoxKey()][view][region === 'head' ? 1 : 0], pr = refPic.getBoundingClientRect(), k = pr.width / (box[2] - box[0]);
-        const figTop = pr.top + (fig[0] - box[1]) * k, figSole = pr.top + (fig[1] - box[1]) * k, figCx = pr.left + (mirror ? box[2] - fig[2] : fig[2] - box[0]) * k;   /* (mirrored: from the other edge) */
+        const figTop = pr.top + (fig[0] - box[1]) * k, figSole = pr.top + (fig[1] - box[1]) * k, figCx = pr.left + (mirror ? box[2] - cxOf(fig) : cxOf(fig) - box[0]) * k;   /* (mirrored: from the other edge) */
         const r = area(), tanH = Math.tan(camera.fov * Math.PI / 360), pxPerM = (figSole - figTop) / top;
         const dk = r.height / (2 * tanH * pxPerM), stretch = Math.max(1, 0.8 / camera.aspect);
         dist = Math.min(MAX_DIST, dk / stretch);
@@ -837,7 +840,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         for (let i = 0; i < n; i++) if ((hairOn || !T.hair?.[i]) && pos.getY(i) > top) top = pos.getY(i);
         if (!(top > 0)) return;
         const k = W / (box[2] - box[0]), pxPerM = (fig[1] - fig[0]) * k / top;
-        const sx = (mirror ? box[2] - fig[2] : fig[2] - box[0]) * k, sy = (fig[1] - box[1]) * k;
+        const sx = (mirror ? box[2] - cxOf(fig) : cxOf(fig) - box[0]) * k, sy = (fig[1] - box[1]) * k;
         const yw = view === 'front' ? 0 : view === 'back' ? Math.PI : mirror ? 1.5 * Math.PI : Math.PI / 2;
         const rx = Math.cos(yw), rz = -Math.sin(yw), dx = Math.sin(yw), dz = Math.cos(yw);   // (the screen's right; toward the eye)
         const X = new Float32Array(n), Y = new Float32Array(n), D = new Float32Array(n);
