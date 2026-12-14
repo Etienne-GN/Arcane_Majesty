@@ -59,7 +59,8 @@ const LATER_REFS = Object.fromEntries(Object.entries(import.meta.glob('./ref_{ma
 const REF = {
     // (2026-12-07: each sex its own sheet — the whole figure, hair and ponytail included, +12 px; noarms: the side without arms)
     male: { front: [[18, 80, 359, 608], [113, 75, 263, 230]], side: [[377, 79, 542, 608], [384, 74, 534, 229]], back: [[549, 80, 890, 607], [644, 75, 794, 230]], noarms: [[635, 666, 800, 1157], [642, 661, 792, 816]] },
-    female: { front: [[10, 98, 361, 611], [110, 93, 260, 248]], side: [[376, 99, 541, 608], [383, 94, 533, 249]], back: [[543, 94, 894, 608], [643, 89, 793, 244]], noarms: [[376, 660, 541, 1147], [383, 655, 533, 810]] },
+    /* (2026-12-14: the user's updated female sheet, 864×1157, no hair — its own layout; the female body types keep the old one) */
+    female: { front: [[10, 98, 349, 590], [105, 99, 255, 254]], side: [[358, 99, 523, 587], [366, 100, 516, 255]], back: [[524, 98, 862, 585], [617, 99, 767, 254]], noarms: [[356, 642, 521, 1105], [366, 643, 516, 798]] },
     // body-variant sheets (same 896x1200 layout as the base sheets; boxes start at base values — tune with Fit)
     male_elder: { front: [[18, 80, 359, 608], [113, 75, 263, 230]], side: [[377, 79, 542, 608], [384, 74, 534, 229]], back: [[549, 80, 890, 607], [644, 75, 794, 230]], noarms: [[635, 666, 800, 1157], [642, 661, 792, 816]] },
     male_elder_fat: { front: [[18, 80, 359, 608], [113, 75, 263, 230]], side: [[377, 79, 542, 608], [384, 74, 534, 229]], back: [[549, 80, 890, 607], [644, 75, 794, 230]], noarms: [[635, 666, 800, 1157], [642, 661, 792, 816]] },
@@ -166,6 +167,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         return { view: noArms ? 'noarms' : v, mirror: v === 'side' && a > Math.PI };
     };
     const bald = () => hairless || !hairOn;
+    const sheetHair = () => hairOn && rk() !== 'female';   /* (the female's sheet has no hair, 2026-12-14: her model measured without it) */
     const refUrl = () => {
         const k = rk();
         if (REF_IMG[k]) return REF_IMG[k];   // (a variant / creature with its own sheet image)
@@ -707,11 +709,11 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     const FIG = {
         /* (2026-12-14, the user: the female drawn left of her figure — re-measured: her front's centre 186.0, not 185.5; a 4th value,
            the head's own centre on the sheet, for the head's framing: the sheets' heads sit up to 1.5 px off their bodies' line) */
-        hair: { male: { front: [92, 596, 188.5, 188.0], side: [91, 596, 459.5], back: [92, 595, 719.5, 720.5], noarms: [679, 1147, 717.5] }, female: { front: [110, 599, 186.0, 187.0], side: [111, 596, 458], back: [106, 595, 718.5, 717.0], noarms: [672, 1134, 458.6] } },
-        bald: { male: { front: [95, 596, 188.5, 188.5], side: [95, 596, 459.5], back: [96, 595, 719.5, 720.0], noarms: [682, 1147, 717.5] }, female: { front: [122, 599, 186.0, 186.5], side: [123, 596, 458], back: [122, 595, 718.5, 718.0], noarms: [684, 1134, 458.6] } },
+        hair: { male: { front: [92, 596, 188.5, 188.0], side: [91, 596, 459.5], back: [92, 595, 719.5, 720.5], noarms: [679, 1147, 717.5] }, female: { front: [116, 578, 179.5, 179.5], side: [117, 575, 441.0], back: [116, 573, 692.5, 692.0], noarms: [660, 1093, 438.5] }, female_v1: { front: [110, 599, 186.0, 187.0], side: [111, 596, 458], back: [106, 595, 718.5, 717.0], noarms: [672, 1134, 458.6] } },
+        bald: { male: { front: [95, 596, 188.5, 188.5], side: [95, 596, 459.5], back: [96, 595, 719.5, 720.0], noarms: [682, 1147, 717.5] }, female: { front: [116, 578, 179.5, 179.5], side: [117, 575, 441.0], back: [116, 573, 692.5, 692.0], noarms: [660, 1093, 438.5] }, female_v1: { front: [122, 599, 186.0, 186.5], side: [123, 596, 458], back: [122, 595, 718.5, 718.0], noarms: [684, 1134, 458.6] } },
     };
     const cxOf = fig => (region === 'head' && fig[3] != null ? fig[3] : fig[2]);   /* (the centre line: the head's own when the head is framed) */
-    const figKey = () => { const k = rk(); if (FIG.hair[k]) return k; if (/^male_/.test(k)) return 'male'; if (/^female_/.test(k)) return 'female'; if (FIG.hair[sex]) return sex; return k; };
+    const figKey = () => { const k = rk(); if (FIG.hair[k]) return k; if (/^male_/.test(k)) return 'male'; if (/^female_/.test(k)) return 'female_v1'; if (FIG.hair[sex]) return sex; return k; };   /* (the female body types: the old sheet's layout) */
     /* (2026-12-13, the user: "over usage the model desaligns with the ref, I have to refresh") — Fit's shift is in screen px:
        the panel opening, the bars re-laid, the phone's address bar or the reference moved left it behind. While the view is
        still the fitted one (not turned, zoomed or panned since), Fit is done again whenever the layout moves */
@@ -731,7 +733,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         if (!quiet && !seeThrough()) { prefs.refOpacity = 0.5; keep(); layoutRef(); }
         yaw = view === 'front' ? 0 : view === 'back' ? Math.PI : mirror ? 1.5 * Math.PI : Math.PI / 2; pitch = 0;   // (the sheet's side view faces left: seen from +x)
         const pos = geo.attributes.position; let top = 0;
-        for (let i = 0; i < pos.count; i++) if ((hairOn || !T.hair?.[i]) && pos.getY(i) > top) top = pos.getY(i);
+        for (let i = 0; i < pos.count; i++) if ((sheetHair() || !T.hair?.[i]) && pos.getY(i) > top) top = pos.getY(i);
         const box = REF[refBoxKey()][view][region === 'head' ? 1 : 0], pr = refPic.getBoundingClientRect(), k = pr.width / (box[2] - box[0]);
         const figTop = pr.top + (fig[0] - box[1]) * k, figSole = pr.top + (fig[1] - box[1]) * k, figCx = pr.left + (mirror ? box[2] - cxOf(fig) : cxOf(fig) - box[0]) * k;   /* (mirrored: from the other edge) */
         const r = area(), tanH = Math.tan(camera.fov * Math.PI / 360), pxPerM = (figSole - figTop) / top;
@@ -837,7 +839,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         refLive.width = Math.round(W * dpr); refLive.height = Math.round(H * dpr);
         const g = refLive.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
         const pos = geo.attributes.position, n = pos.count; let top = 0;
-        for (let i = 0; i < n; i++) if ((hairOn || !T.hair?.[i]) && pos.getY(i) > top) top = pos.getY(i);
+        for (let i = 0; i < n; i++) if ((sheetHair() || !T.hair?.[i]) && pos.getY(i) > top) top = pos.getY(i);
         if (!(top > 0)) return;
         const k = W / (box[2] - box[0]), pxPerM = (fig[1] - fig[0]) * k / top;
         const sx = (mirror ? box[2] - cxOf(fig) : cxOf(fig) - box[0]) * k, sy = (fig[1] - box[1]) * k;
