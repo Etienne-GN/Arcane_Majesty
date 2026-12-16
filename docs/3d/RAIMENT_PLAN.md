@@ -1,0 +1,42 @@
+# 0.66 "Raiment" — clothes, hair, beards, garments and armour (plan, 2026-12-16)
+
+The user (2026-12-16): clothes, hair and garments, **beards and armours in this too**. The classic models are gone
+(done 2026-12-16): everything below is built for the v2 bodies only, fitted to every body type (male/female base, kids,
+elders, fat, skinny, buffed, werewolf), moving with it, and editable in the Sculptor (each piece its own layer).
+
+## Where it starts (2026-12-16)
+- Hair: 7 styles + bald (v2/base.js). Beards: 6 (stubble, beard, moustache, goatee, muttonchops, chinstrap).
+- Clothes: 16 torso, 6 legs, 5 feet, 4 arms (models/parts/*.js = ids, names, colours). On the body most are **paint**
+  (v2/wardrobe.js colours the skin's surface); only what hangs (coat tails, robes, skirts, gowns) has a shape of its own.
+- Armour: paint too (the plate cuirass, the chain shirt) — only the rigid pieces (helmets, pauldrons, gauntlets, belts)
+  have volume.
+
+## R1 — Garments with volume
+Every torso, leg and arm garment becomes a shell of its own over the body (as the skirts are): a collar, cuffs, a hem, a
+belt that stands out, folds where the cloth gathers. Thickness by kind: linen thin, gambeson padded, coat heavy.
+
+## R2 — Armour
+Plate that reads as plate: a cuirass (breast and back), faulds, pauldrons fitted to the deltoid, vambraces, gauntlets,
+cuisses, greaves, sabatons; chain mail with its own surface; leather armour (studded, lamellar); helmets fitted to the v2
+head. Sets: light (leather), medium (chain, brigandine), heavy (plate) — each a full look, the pieces also alone.
+
+## R3 — Hair
+More styles: short crop, curly, wavy shoulder-length, mohawk / shaved sides, warrior braids, long loose, a crown braid,
+an undercut, a shaved head with a top tail; women's and men's sets; hair under a hood (a fringe showing) instead of bald.
+
+## R4 — Beards
+More beards: a full long beard, a forked beard, braided beard (dwarf-like), short boxed, a mutton chops + moustache,
+a long thin moustache, an old man's white beard; each fitted to the v2 jaw and moving with it.
+
+## R5 — New clothes
+More of each slot: a cloak with a hood (up/down), a noble's doublet, a peasant dress, a hunter's leathers, a mage's robe
+with layers, a priest's vestments, boots and shoes with shape (cuffs, laces), gloves.
+
+## R6 — Fitted everywhere
+Every piece checked on every body type (shots per body), the Forge and the Sculptor listing them all, the NPCs and the
+cast dressed with the new pieces, the Library's Wearables.
+
+## Open questions for the user
+- Reference sheets for armour, hair and beards (as for the bodies and weapons)? Or the look decided from WoW Classic's
+  quality bar, shown in shots first.
+- Which first: armour, or hair and beards?
