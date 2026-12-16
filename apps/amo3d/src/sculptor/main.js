@@ -373,14 +373,14 @@ let mode = BASE ? 'apose' : 'idle', spin = !BASE, yaw = BASE ? 0 : 0.35;
 #labels { position: fixed; top: 74px; left: 0; right: 0; display: flex; justify-content: space-around; pointer-events: none; z-index: 2; }
 #labels span { display: flex; flex-direction: column; align-items: center; gap: 7px; font: 600 13px var(--font); letter-spacing: .34em; color: var(--text); text-shadow: 0 2px 12px #000a; }
 #labels span::after { content: ''; width: 26px; height: 2px; border-radius: 2px; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
-#scMenu { position: fixed; top: 56px; right: 10px; min-width: 210px; padding: 6px; background: var(--panel); border: 1px solid var(--line2); border-radius: 12px; box-shadow: 0 12px 32px #000a; z-index: 20; display: none; }
+#scMenu { position: fixed; top: 56px; right: 10px; min-width: 210px; max-width: calc(100vw - 20px); box-sizing: border-box; padding: 6px; background: var(--panel); border: 1px solid var(--line2); border-radius: 12px; box-shadow: 0 12px 32px #000a; z-index: 20; display: none; }
 #scMenu.on { display: block; }
 #scMenu button { display: flex; align-items: center; gap: 10px; width: 100%; font: 13px var(--font); padding: 10px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--text); cursor: pointer; text-align: left; }
 #scMenu button:hover { background: var(--btn); }
 #scMenu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 6px; }
 #scModal { position: fixed; inset: 0; z-index: 30; display: none; place-items: center; background: #05060ac0; }
 #scModal.on { display: grid; }
-#scModal .box { width: min(420px, 92vw); padding: 22px 22px 18px; border-radius: 16px; background: var(--bg2); border: 1px solid var(--line2); box-shadow: 0 20px 60px #000c; font: 13px/1.5 var(--font); color: var(--text); }
+#scModal .box { box-sizing: border-box; width: min(420px, 92vw); padding: 22px 22px 18px; border-radius: 16px; background: var(--bg2); border: 1px solid var(--line2); box-shadow: 0 20px 60px #000c; font: 13px/1.5 var(--font); color: var(--text); }
 #scModal h3 { margin: 0 0 2px; font: 600 15px var(--font); letter-spacing: .22em; } #scModal .ver { color: var(--hi); font-size: 12px; margin-bottom: 12px; }
 #scModal p { margin: 0 0 10px; color: var(--dim); } #scModal .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 #scToast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); padding: 10px 16px; border-radius: 10px; background: var(--bg2); border: 1px solid var(--line2); box-shadow: 0 10px 30px #000a; font: 13px var(--font); color: var(--text); z-index: 31; display: none; max-width: 86vw; }
