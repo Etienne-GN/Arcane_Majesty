@@ -58,7 +58,56 @@ lord), aprons, rope belts, patched cloth. Each archetype = one set in the Sculpt
   Then (the user: "yes add those slots"): equipment slots neck, waist, wrist, ring1, ring2 of their own (PlayerStats
   accessorySlot); the two accessory slots keep the rest (eyepatch, earrings); an older save's accessories move over on load.
 
+## Execution plan (2026-12-16, to run without stopping once approved)
+**Rule:** once approved, every step below runs in order, committed and pushed after each, with no stop to report or ask
+"what next". Stop only for a real blocker: something only the user can decide or give (listed under each step), a check
+that fails twice with no clear cause, or the machine (disk/CPU). Progress is logged in this file as each step lands.
+Shots go to the user at the end of each phase, without waiting for an answer.
+
+Every step's checks: `node --check` on changed files; `npx vite build`; `node packages/rules/test_rules.mjs`;
+`node apps/amo3d/tools/items_audit.mjs` (0 gaps); `verify_bodies.mjs` (bodies unchanged); renders with `shots.mjs`
+(front / three-quarter / side / back, male and female), looked at against the sheet; one headless game run
+(`?play=1&q=low`, equip the new items, no errors); one headless Chrome at a time, under the CPU cap.
+
+### P1 — Archetype pieces (R5): the parts the 18 remaining looks need
+New garments and rigid pieces, each with real shape (shells with thickness, rims, gold/leather trim):
+- Robes: a mage robe with layered collar and wide sleeves (sorceress, wizard), a cleric's vestment with a stole, a monk's
+  wrapped robe with a sash.
+- Leathers: a ranger/hunter jerkin with a hood up or down, a rogue/thief's strapped vest with wrapped forearms, bracers.
+- Noble/lord: a doublet with puffed sleeves, a fur-trimmed mantle, a noblewoman's gown with a bodice.
+- Work: a blacksmith's leather apron over bare arms, a peasant dress, a villager's tunic with patches, rope belts.
+- Barbarian: fur loincloth and harness straps, fur boots, a bone/fur shoulder.
+- Mercenary: a mail hauberk to the knee under a leather surcoat.
+- Hood up as a headgear piece; a cloak with a hood; pouches and straps as waist/back pieces.
+Each one gets an item (stats, price, shop) — the audit must stay at 0 gaps.
+
+### P2 — The 20 archetype sets
+Each archetype on the user's sheet = a set in the Sculptor (`outfit_<archetype>_<sex>`) and a list of items; the 10 women
+and 10 men, in the sheet's colours. Shots of all 20 sent as one contact sheet.
+Needs from the user: nothing (the sheet is in the conversation); the image saved as
+docs/3d/characters/character_variations.jpg when convenient.
+
+### P3 — Armour sets brought up to plate's level (R2)
+Chain (a mail surface: rings pattern in the shell's colour, a mail coif with its collar falling on the shoulders),
+leather (studs, stitched panels), padded (quilting lines), brigandine (rivets, cloth face). Shots of each set.
+
+### P4 — Hair (R3)
+Hair as shapes with volume on the v2 head: short crop, curly, wavy shoulder length, long loose, ponytail (hangs down the
+back, seen from behind), warrior braids, crown braid, undercut, mohawk, top knot on a shaved head; a fringe showing under a
+hood instead of bald. Every style moving with the head, in the Forge and the Sculptor, and checked from behind.
+
+### P5 — Beards (R4)
+Full long, forked, braided (dwarf-like), short boxed, long thin moustache, muttonchops with moustache, an old man's white
+beard; on the v2 jaw, moving with it, never through a helmet's face (a covering helm hides what it covers).
+
+### P6 — Fitted everywhere (R6)
+Every piece on every body type (male/female base, buff, fat, kid, old, werewolf where it applies): shots per body type,
+fixes for clipping and floating; NPCs and the cast given the new pieces where their look calls for it; the Library's
+Wearables complete; perf check (`perf_survey.py --q low`: a town full of dressed people stays inside the phone budget).
+
+### P7 — Release
+RELEASES.md row, manual, version 0.66.0, tag `amo3d-v0.66.0` (APK by CI). The phone test is the user's.
+
 ## Open questions for the user
-- Reference sheets for armour, hair and beards (as for the bodies and weapons)? Or the look decided from WoW Classic's
-  quality bar, shown in shots first.
-- Which first: armour, or hair and beards?
+- None blocking. (Reference sheets for hair and beards would help P4/P5 — without them, WoW Classic's quality bar and
+  the character variations sheet.)
