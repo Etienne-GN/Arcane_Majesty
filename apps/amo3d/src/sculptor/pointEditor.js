@@ -273,7 +273,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     /* a toggle: its state as a small switch at its end */
     .pe-sw { justify-content: space-between !important; }
     .pe-sw::after { content: ''; flex: none; width: 22px; height: 12px; border-radius: 6px; background: #00000066 radial-gradient(circle at 6px 50%, var(--dim) 3.5px, transparent 4px); border: 1px solid var(--line2); }
-    .pe-b.pe-sw.on { background: #3b2a15; box-shadow: none; }
+    .pe-b.pe-sw.on { background: #262a3a; border-color: #8b7bff66; box-shadow: none; }
     .pe-sw.on::after { background: var(--accent) radial-gradient(circle at 15px 50%, #ffffff 3.5px, transparent 4px); border-color: var(--hi); }
     .pe-slider { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--dim); margin-top: 4px; }
     .pe-slider b { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
@@ -288,6 +288,14 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     .pe-status { position: fixed; left: 0; right: 0; bottom: 0; height: 28px; display: none; align-items: center; padding: 0 12px; font: 12px var(--font); color: var(--dim); background: var(--panel); border-top: 1px solid var(--line); z-index: 8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     /* the navigation pad: a View / Point switch, the nine keys, and a fold to a single button */
+    .pe-partsbox { position: fixed; right: 12px; top: 56px; display: none; width: 200px; overflow: auto; padding: 6px 8px 8px; background: var(--panel); border: 1px solid var(--line2); border-radius: 12px; z-index: 7; box-shadow: 0 8px 24px #0008; scrollbar-width: thin; }
+    .pe-pbh { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; font: 600 10px var(--font); letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
+    .pe-partsbox .pe-parts { display: flex; flex-wrap: wrap; gap: 4px; }
+    .pe-partsbox .pe-parts .pe-b { height: 32px; padding: 0 9px; font-size: 12px; }
+    .pe-partsbox .pe-b.pe-fold { width: 28px; height: 28px; min-width: 0; padding: 0; }
+    .pe-partsbox.min { width: auto; padding: 4px; border-radius: 22px; overflow: visible; }
+    .pe-partsbox.min .pe-parts, .pe-partsbox.min .pe-pbh span { display: none; } .pe-partsbox.min .pe-pbh { margin: 0; }
+    .pe-partsbox.min .pe-b.pe-fold { width: 40px; height: 40px; border-radius: 20px; }
     .pe-pad { position: fixed; right: 12px; bottom: 40px; display: none; grid-template-columns: repeat(3, 40px); gap: 4px; padding: 6px; background: var(--panel); border: 1px solid var(--line2); border-radius: 12px; z-index: 7; touch-action: none; user-select: none; -webkit-user-select: none; box-shadow: 0 6px 18px #0005; }
     .pe-pad .pe-b { width: 40px; height: 38px; min-width: 0; padding: 0; font-size: 17px; }
     .pe-pad .pe-b.t { font-size: 11px; }
@@ -396,6 +404,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     toggle('eyes', 'Eyes', () => eyesOn, v => { eyesOn = v; if (faceMesh) faceMesh.visible = v && headShown(); });
     toggle('mouth', 'Mouth', () => mouthOn, v => { mouthOn = v; if (mouthMesh) mouthMesh.visible = v && headShown(); });
     toggle('wire', 'Wireframe', () => prefs.wireOn, v => { prefs.wireOn = v; keep(); if (wire) wire.visible = v && !polish; });
+    toggle('partsbox', 'Parts box', () => prefs.partsBox ?? true, v => { prefs.partsBox = v; keep(); layout(); }, 'The body parts\' switches floating at the top right — off: in the panel');
     toggle('paintbox', 'Paint box', () => prefs.paintBox ?? true, v => { prefs.paintBox = v; keep(); layout(); }, 'The paint box (colour, brush, eraser, eyedropper) floating at the bottom left with the Paint tool — off: in the panel');
     toggle('pad', 'Pad', () => prefs.padOn, v => { prefs.padOn = v; keep(); layout(); }, 'The navigation pad (turn, move, zoom with buttons)');
     toggle('polish', 'Polish', () => polish, v => setPolish(v), 'The model as in the game: no points, no wireframe');
@@ -486,8 +495,15 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     // Parts (2026-12-02, the user: "make each body part togglable — human models AND animals and mobs"): one switch per
     // part the loaded body is built from (its sections: head, face, ears, arms, legs, tail, wings…; an object: each piece),
     // rebuilt whenever another body is loaded (fillParts) — a hidden part's points can't be picked
-    make('h4', '', panel, 'Parts');
+    const partsH4 = make('h4', '', panel, 'Parts');
     const partRow = make('div', 'pe-row pe-parts', panel);
+    // (2026-12-16, the user: "a floating panel for body parts displaying that can be minimized like the view panel, top
+    // right") the same switches in a box of their own, top right, folded to a round button; Show › Parts box off: in the panel
+    const partsBox = make('div', 'pe pe-partsbox', document.body), partsHead = make('div', 'pe-pbh', partsBox);
+    make('span', '', partsHead, 'Parts');
+    const PARTS_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="2.5"/><path d="M12 8v7M6.5 10.5h11M8.5 22l3.5-7 3.5 7"/></svg>';
+    const partsFold = button(partsHead, '▾', () => { prefs.partsMin = !prefs.partsMin; keep(); layout(); }, 'Fold or unfold the parts');
+    partsFold.classList.add('pe-fold');
     // Dress & compare (2026-11-27, the user: "test dress my model in the sculptor, and display it in the compare too"): the
     // edited body's dress (painted on: every edit still lands), and what the Compare shows — any subject, its own dress
     make('h4', '', panel, 'Dress & compare');
@@ -892,6 +908,11 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         const pw = on && prefs.panel ? panel.offsetWidth + 8 : 0, padW = pad.offsetWidth || 160;
         const beside = !prefs.panel || (!narrow && innerWidth - pw - padW - 20 > toolsRight + 160);
         pad.style.right = `${pw && beside ? pw + 12 : 12}px`; pad.style.bottom = beside ? '40px' : '-999px';
+        { const boxed = prefs.partsBox ?? true, home = boxed ? partsBox : panel;   /* (the parts' box: top right, left of an open panel) */
+          if (partRow.parentNode !== home) { if (boxed) partsBox.append(partRow); else partsH4.after(partRow); } partsH4.style.display = boxed ? 'none' : '';
+          partsBox.style.display = on && boxed && partRow.children.length ? 'block' : 'none';
+          partsBox.classList.toggle('min', !!prefs.partsMin); partsFold.innerHTML = prefs.partsMin ? PARTS_ICON : '▾'; partsFold.title = prefs.partsMin ? 'Show the body parts' : 'Fold the body parts';
+          partsBox.style.top = `${topPx}px`; partsBox.style.right = `${pw ? pw + 12 : 12}px`; partsBox.style.maxHeight = `${Math.max(120, room - 200)}px`; }
         layoutRef();
     }
 
@@ -995,6 +1016,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         }
         for (const [lb, ids] of groups) { const shown = () => ids.some(id => showPart[id] !== false); const b = button(partRow, lb, () => { const v = !shown(); for (const id of ids) showPart[id] = v; b.classList.toggle('on', shown()); applyHair(); }, `Show or hide: ${lb} (hidden: its points can't be picked)`); b.classList.add('pe-sw'); b.classList.toggle('on', shown()); }
         if (partList.length > 2) for (const [t, v] of [['All', true], ['None', false]]) { const b = button(partRow, t, () => { for (const id of partList) showPart[id] = v; fillParts(); applyHair(); }, v ? 'Show every part' : 'Hide every part'); b.classList.add('pe-sw'); }
+        if (on) layout();   /* (the parts' box shown once it has switches) */
     }
     function applyHair() {
         if (!T) return;
