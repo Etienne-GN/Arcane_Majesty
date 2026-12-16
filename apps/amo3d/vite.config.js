@@ -117,6 +117,20 @@ function v2EditsApi() {
                 } catch { /* history is best-effort: never block a save */ }
             };
             const history = (layer, alt) => { const d = histDir(layer, alt); return existsSync(d) ? readdirSync(d).filter(n => n.endsWith('.json')).sort() : []; };
+            // (2026-12-16) the Workshop app's Sync: every file the Sculptor keeps, at once — the layers, their work versions, and
+            // the cast, people, Library and NPC notes files (src/workshop/sync.js); read only (the app sends its saves through the routes below)
+            server.middlewares.use('/api/wsync', (req, res) => {
+                const send = (code, body) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(body)); };
+                if (!own().has(hostOf(req.headers.host))) return send(403, { error: 'only when reached as this machine' });
+                if (req.method !== 'GET') return send(405, { error: 'GET' });
+                const read = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
+                const jsons = d => (existsSync(d) ? readdirSync(d).filter(n => n.endsWith('.json')) : []);
+                const L = join(v2Dir, 'layers'), A = join(L, 'alt'), out = { layers: {}, alts: {}, json: {} };
+                for (const n of jsons(L)) { const d = read(join(L, n)); if (d) out.layers[n.slice(0, -5)] = d; }
+                for (const l of existsSync(A) ? readdirSync(A) : []) for (const n of jsons(join(A, l))) { const d = read(join(A, l, n)); if (d) (out.alts[l] ??= {})[n.slice(0, -5)] = d; }
+                for (const [label, dir] of [['cast', castDir], ['people', peopleDir], ['library', libraryDir], ['npc_notes', npcNotesDir]]) out.json[label] = jsons(dir).map(n => read(join(dir, n))).filter(d => d?.id);
+                send(200, out);
+            });
             server.middlewares.use('/api/v2undo', (req, res) => {
                 const send = (code, body) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(body)); };
                 const ok = own();

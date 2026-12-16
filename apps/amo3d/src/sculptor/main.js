@@ -34,6 +34,7 @@ import { HERO as HERO_ANIMS, WEAPONS as WEAPON_LIST, OFFHANDS as OFFHAND_LIST, s
 
 // every cast file (2026-12-02: the characters from the user's sheets too — Kael, Valhen, Acheron, Nychtoros, Anya ×2)
 const CAST = { ...Object.fromEntries(Object.values(import.meta.glob('../content/cast/*.json', { eager: true, import: 'default' })).filter(c => c?.id && c.look).map(c => [c.id, c])), seraphina, seraphina_rebel: seraphinaRebel, eldrin, anya }, Q = new URLSearchParams(location.search);
+globalThis.__wsOverlay?.('cast', CAST);   /* (the Workshop app: the phone's own cast files) */
 // the Library's class for a clone made in the Sculptor (2026-12-02), by the layer it is shaped in
 const CLS_OF = layer => (/^weapon_/.test(layer) ? ['Equipment', 'Weapons'] : /^tree_/.test(layer) ? ['World', 'Trees'] : /^house_/.test(layer) ? ['World', 'Houses'] : /^(piece|hair|beard|ears)_/.test(layer) ? ['Equipment', 'Pieces'] : /^garment_/.test(layer) ? ['Equipment', 'Garments'] : ['World', 'Props']);
 const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.shadowMap.enabled = true;

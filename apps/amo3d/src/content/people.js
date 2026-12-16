@@ -8,6 +8,7 @@ import { normalizeLook } from './models/look.js';
 
 const FILES = import.meta.glob('./people/*.json', { eager: true, import: 'default' });
 export const PEOPLE = Object.fromEntries(Object.values(FILES).filter(p => p?.id).map(p => [p.id, p]));
+globalThis.__wsOverlay?.('people', PEOPLE);   /* (the Workshop app: the phone's own files) */
 
 const plain = v => v && typeof v === 'object' && !Array.isArray(v);
 function merge(a, b) {   // b over a; objects merged, anything else (arrays, sculpt points) replaced

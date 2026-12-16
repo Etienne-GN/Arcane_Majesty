@@ -13,7 +13,8 @@
     "server": "node server/index.js",
     "bake-map": "node tools/bake_map.mjs",
     "bake-land": "node tools/bake_land.mjs",
-    "release": "node tools/release.mjs"
+    "release": "node tools/release.mjs",
+    "workshop": "node tools/workshop.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^8.1.2",

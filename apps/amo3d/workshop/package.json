@@ -1,0 +1,10 @@
+{
+  "name": "am-workshop",
+  "private": true,
+  "description": "The Arcane Majesty Workshop app (the Sculptor on Android) — built from ../ by tools/workshop.mjs; its modules are ../node_modules",
+  "dependencies": {
+    "@capacitor/android": "^8.6.0",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.0"
+  }
+}

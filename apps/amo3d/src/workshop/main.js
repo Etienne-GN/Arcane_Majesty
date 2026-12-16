@@ -1,0 +1,29 @@
+// The Arcane Majesty Workshop (2026-12-16): the Sculptor as an Android app of its own — workshop.html → this, then the
+// Sculptor unchanged. Before the Sculptor loads: the phone's files (store.js) are read, the build's layers / cast /
+// people / clones replaced by them (globalThis.__wsOverlay, read by those modules), the dev server's APIs answered
+// on the phone (api.js), and a quick sync tried so a PC on the Wi-Fi gives its latest first (offline: skipped).
+import { App } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
+import { loadStore, overlay } from './store.js';
+import { installApi, onStoreChange } from './api.js';
+import { sync, syncUi } from './sync.js';
+
+const note = document.createElement('div');
+note.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:18px Georgia,serif;color:#e8dcb8;letter-spacing:.12em;z-index:99;background:#3c3c40';
+note.textContent = 'ARCANE MAJESTY WORKSHOP';
+document.body.append(note);
+
+window.__realFetch = window.fetch.bind(window);
+await loadStore();
+globalThis.__wsOverlay = overlay;
+installApi();
+try { const r = await sync({ quick: true }); if (r.failed.length) console.warn('workshop sync:', r.failed); } catch { /* offline: the phone's own files */ }
+
+const ui = syncUi({ onReload: () => location.reload() });
+onStoreChange(() => ui.refresh());
+if (Capacitor.isNativePlatform()) {
+    // the back button never closes the app (unsaved sculpting stays): it closes the Sync panel, else puts the app aside
+    App.addListener('backButton', () => { if (!ui.close()) App.minimizeApp(); });
+}
+await import('../sculptor/main.js');
+note.remove();

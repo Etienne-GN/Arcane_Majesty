@@ -4,3 +4,6 @@ tools/.out/
 
 # the baked land: on the GitHub release amo3d-land, its fingerprint in src/content/world/baked (tools/land.mjs)
 public/land/
+
+# the Workshop app (tools/workshop.mjs): its build
+workshop/dist/

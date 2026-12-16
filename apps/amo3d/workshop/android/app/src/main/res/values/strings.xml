@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Arcane Majesty Workshop</string>
+    <string name="title_activity_main">Arcane Majesty Workshop</string>
+    <string name="package_name">com.arcanemajesty.workshop</string>
+    <string name="custom_url_scheme">com.arcanemajesty.workshop</string>
+</resources>
