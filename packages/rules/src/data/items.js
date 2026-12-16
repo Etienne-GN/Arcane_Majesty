@@ -152,6 +152,14 @@ export const ARMOURER_CATALOG = [
     { id: 'gold_earrings', price: 40, currency: 'gold' },
     { id: 'eyepatch', price: 6, currency: 'gold' },
     { id: 'gold_crown', price: 600, currency: 'gold' },
+    { id: 'ranger_jerkin', price: 110, currency: 'gold' },
+    { id: 'rogue_vest', price: 120, currency: 'gold' },
+    { id: 'fur_harness', price: 90, currency: 'gold' },
+    { id: 'mercenary_hauberk', price: 260, currency: 'gold' },
+    { id: 'fur_boots', price: 30, currency: 'gold' },
+    { id: 'bone_pauldron', price: 70, currency: 'gold' },
+    { id: 'potion_belt', price: 60, currency: 'gold' },
+    { id: 'alchemist_goggles', price: 55, currency: 'gold' },
     /* worked materials (Harvest): for those who make rather than mine — dearer than their sell price, no loop */
     { id: 'iron_ingot', price: 38, currency: 'gold' },
     { id: 'silver_ingot', price: 92, currency: 'gold' },
@@ -189,6 +197,18 @@ export const TAILOR_CATALOG = [
     { id: 'leather_belt', price: 12, currency: 'gold' },
     { id: 'wizards_hat', price: 80, currency: 'gold' },
     { id: 'shoulder_bag', price: 18, currency: 'gold' },
+    { id: 'mage_robe', price: 140, currency: 'gold' },
+    { id: 'monk_robe', price: 45, currency: 'gold' },
+    { id: 'noble_doublet', price: 220, currency: 'gold' },
+    { id: 'noble_gown', price: 240, currency: 'gold' },
+    { id: 'peasant_dress', price: 14, currency: 'gold' },
+    { id: 'patched_tunic', price: 8, currency: 'gold' },
+    { id: 'forearm_wraps', price: 6, currency: 'gold' },
+    { id: 'wide_sleeves', price: 40, currency: 'gold' },
+    { id: 'puffed_sleeves', price: 50, currency: 'gold' },
+    { id: 'hood_down', price: 18, currency: 'gold' },
+    { id: 'prayer_beads', price: 25, currency: 'gold' },
+    { id: 'hooded_cloak', price: 45, currency: 'gold' },
     { id: 'linen', price: 22, currency: 'gold' },
     { id: 'silk_cloth', price: 58, currency: 'gold' },
     { id: 'fur', price: 30, currency: 'gold' },
@@ -660,6 +680,147 @@ export const ITEMS = {
         wear: 'earrings', wearSlot: 'accessory', wearColors: { primary: '#d4a84a' },   // 3D: the part it puts on
         stats: { agility: 1 }, buyPrice: 40, sellPrice: 13,
         onUse: (stats) => stats.equipItem('gold_earrings'),
+    },
+    // ── The archetypes' pieces (0.66 Raiment P1, the user's character variations) ──
+    mage_robe: {
+        id: 'mage_robe', name: "Mage's Robe", description: "Deep blue to the ankle, a layered collar edged in gold, sleeves that fall wide from the elbow.",
+        color: 0x2a2a6a, icon: 'itm_mantua', stackable: false, slot: 'body', tier: 2, rarity: 'uncommon',
+        wear: 'mage_robe', wearColors: { primary: '#2a2a6a', collar: '#4a2a7a', trim: '#d4a84a' },   // 3D: the part it puts on
+        stats: { intelligence: 3 }, buyPrice: 140, sellPrice: 46,
+        onUse: (stats) => stats.equipItem('mage_robe'),
+    },
+    monk_robe: {
+        id: 'monk_robe', name: "Monk's Robe", description: "Saffron cloth wrapped across the chest and tied with a red sash.",
+        color: 0xb8742a, icon: 'itm_mantua', stackable: false, slot: 'body', tier: 1, rarity: 'common',
+        wear: 'monk_robe', wearColors: { primary: '#b8742a', trim: '#7a4a1a', sash: '#6a1a1a' },   // 3D: the part it puts on
+        stats: { stamina: 1, agility: 1 }, buyPrice: 45, sellPrice: 15,
+        onUse: (stats) => stats.equipItem('monk_robe'),
+    },
+    ranger_jerkin: {
+        id: 'ranger_jerkin', name: "Ranger's Jerkin", description: "Green-dyed leather, laced at the front, split skirts for riding, a strap across the chest.",
+        color: 0x4a5a2a, icon: 'itm_leather_armor', stackable: false, slot: 'body', tier: 2, rarity: 'uncommon',
+        wear: 'ranger_jerkin', wearColors: { primary: '#4a5a2a', collar: '#3e2a18', trim: '#8a6a44', lace: '#c8b48a' },   // 3D: the part it puts on
+        stats: { agility: 2, stamina: 1 }, buyPrice: 110, sellPrice: 36,
+        onUse: (stats) => stats.equipItem('ranger_jerkin'),
+    },
+    rogue_vest: {
+        id: 'rogue_vest', name: "Rogue's Vest", description: "Black leather with two straps crossed over it. Nothing on it shines.",
+        color: 0x2a2a30, icon: 'itm_leather_armor', stackable: false, slot: 'body', tier: 2, rarity: 'uncommon',
+        wear: 'rogue_vest', wearColors: { primary: '#2a2a30', collar: '#1a1410', trim: '#8a8e96', shirt: '#4a4048' },   // 3D: the part it puts on
+        stats: { agility: 3 }, buyPrice: 120, sellPrice: 40,
+        onUse: (stats) => stats.equipItem('rogue_vest'),
+    },
+    noble_doublet: {
+        id: 'noble_doublet', name: "Noble's Doublet", description: "Wine-red velvet, slashed to show gold, buttoned to the throat, the sleeves puffed.",
+        color: 0x6a1a2a, icon: 'itm_mantua', stackable: false, slot: 'body', tier: 2, rarity: 'rare',
+        wear: 'doublet', wearColors: { primary: '#6a1a2a', collar: '#3a0e16', trim: '#d4a84a' },   // 3D: the part it puts on
+        stats: { intelligence: 1, stamina: 1, agility: 1 }, buyPrice: 220, sellPrice: 72,
+        onUse: (stats) => stats.equipItem('noble_doublet'),
+    },
+    noble_gown: {
+        id: 'noble_gown', name: "Noble Gown", description: "Blue silk to the floor, a cream bodice laced in gold.",
+        color: 0x2a4a7a, icon: 'itm_mantua', stackable: false, slot: 'body', tier: 2, rarity: 'rare',
+        wear: 'noble_gown', wearColors: { primary: '#2a4a7a', collar: '#e8dcc0', trim: '#d4a84a', lace: '#d4a84a' },   // 3D: the part it puts on
+        stats: { intelligence: 2, stamina: 1 }, buyPrice: 240, sellPrice: 80,
+        onUse: (stats) => stats.equipItem('noble_gown'),
+    },
+    peasant_dress: {
+        id: 'peasant_dress', name: "Peasant Dress", description: "Brown wool over a linen shirt, a laced bodice, a hem that has seen mud.",
+        color: 0x6a5a3a, icon: 'itm_mantua', stackable: false, slot: 'body', tier: 1, rarity: 'common',
+        wear: 'peasant_dress', wearColors: { primary: '#6a5a3a', collar: '#4a3a2a', trim: '#3e2a18', shirt: '#d8ccb0', lace: '#d8ccb0' },   // 3D: the part it puts on
+        stats: { stamina: 1 }, buyPrice: 14, sellPrice: 5,
+        onUse: (stats) => stats.equipItem('peasant_dress'),
+    },
+    patched_tunic: {
+        id: 'patched_tunic', name: "Patched Tunic", description: "A villager's tunic, mended more times than anyone has counted.",
+        color: 0x7a6a4a, icon: 'itm_leather_armor', stackable: false, slot: 'body', tier: 1, rarity: 'common',
+        wear: 'patched_tunic', wearColors: { primary: '#7a6a4a', collar: '#4a3a2a' },   // 3D: the part it puts on
+        stats: { stamina: 1 }, buyPrice: 8, sellPrice: 3,
+        onUse: (stats) => stats.equipItem('patched_tunic'),
+    },
+    fur_harness: {
+        id: 'fur_harness', name: "Fur Harness", description: "Leather straps crossed on an iron ring and a kilt of fur. Little else.",
+        color: 0x6a5040, icon: 'itm_leather_armor', stackable: false, slot: 'body', tier: 2, rarity: 'uncommon',
+        wear: 'fur_harness', wearColors: { primary: '#6a5040', collar: '#3e2416', strap: '#3e2416', trim: '#8a8e96' },   // 3D: the part it puts on
+        stats: { strength: 3 }, buyPrice: 90, sellPrice: 30,
+        onUse: (stats) => stats.equipItem('fur_harness'),
+    },
+    mercenary_hauberk: {
+        id: 'mercenary_hauberk', name: "Mercenary's Hauberk", description: "Mail to the knee under a scuffed leather surcoat.",
+        color: 0x5a3a22, icon: 'itm_iron_armor', stackable: false, slot: 'body', tier: 3, rarity: 'rare',
+        wear: 'hauberk', wearColors: { primary: '#5a3a22', collar: '#2a1e16', mail: '#7a7f88', trim: '#a8acb4' },   // 3D: the part it puts on
+        stats: { strength: 2, stamina: 3 }, buyPrice: 260, sellPrice: 86,
+        onUse: (stats) => stats.equipItem('mercenary_hauberk'),
+    },
+    forearm_wraps: {
+        id: 'forearm_wraps', name: "Forearm Wraps", description: "Strips of linen wound from wrist to elbow.",
+        color: 0xc8bca0, icon: 'itm_leather_armor', stackable: false, slot: 'arms', tier: 1, rarity: 'common',
+        wear: 'wraps', wearColors: { primary: '#c8bca0' },   // 3D: the part it puts on
+        stats: { agility: 1 }, buyPrice: 6, sellPrice: 2,
+        onUse: (stats) => stats.equipItem('forearm_wraps'),
+    },
+    wide_sleeves: {
+        id: 'wide_sleeves', name: "Wide Sleeves", description: "Sleeves that fall open from the elbow, edged in gold.",
+        color: 0x2a2a6a, icon: 'itm_mantua', stackable: false, slot: 'arms', tier: 1, rarity: 'uncommon',
+        wear: 'wide_sleeves', wearColors: { primary: '#2a2a6a', trim: '#d4a84a' },   // 3D: the part it puts on
+        stats: { intelligence: 1 }, buyPrice: 40, sellPrice: 13,
+        onUse: (stats) => stats.equipItem('wide_sleeves'),
+    },
+    puffed_sleeves: {
+        id: 'puffed_sleeves', name: "Puffed Sleeves", description: "Full at the shoulder, slashed to show the gold beneath.",
+        color: 0x6a1a2a, icon: 'itm_mantua', stackable: false, slot: 'arms', tier: 1, rarity: 'uncommon',
+        wear: 'puffed_sleeves', wearColors: { primary: '#6a1a2a', trim: '#d4a84a' },   // 3D: the part it puts on
+        stats: { stamina: 1 }, buyPrice: 50, sellPrice: 16,
+        onUse: (stats) => stats.equipItem('puffed_sleeves'),
+    },
+    fur_boots: {
+        id: 'fur_boots', name: "Fur Boots", description: "Hide boots with the fur turned out at the top.",
+        color: 0x4a3424, icon: 'itm_leather_armor', stackable: false, slot: 'feet', tier: 1, rarity: 'common',
+        wear: 'fur_boots', wearColors: { primary: '#4a3424', trim: '#8a7a64' },   // 3D: the part it puts on
+        stats: { stamina: 1 }, buyPrice: 30, sellPrice: 10,
+        onUse: (stats) => stats.equipItem('fur_boots'),
+    },
+    hood_down: {
+        id: 'hood_down', name: "Woodsman's Hood", description: "A hood worn down on the shoulders, for when the rain comes.",
+        color: 0x3a4a2a, icon: 'itm_necklace_01', stackable: false, slot: 'accessory', tier: 1, rarity: 'common',
+        wear: 'hood_down', wearSlot: 'neck', wearColors: { primary: '#3a4a2a' },   // 3D: the part it puts on
+        stats: { agility: 1 }, buyPrice: 18, sellPrice: 6,
+        onUse: (stats) => stats.equipItem('hood_down'),
+    },
+    prayer_beads: {
+        id: 'prayer_beads', name: "Prayer Beads", description: "Wooden beads worn smooth by counting.",
+        color: 0x5a3a22, icon: 'itm_necklace_01', stackable: false, slot: 'accessory', tier: 1, rarity: 'common',
+        wear: 'beads', wearSlot: 'neck', wearColors: { primary: '#5a3a22', trim: '#c8a050' },   // 3D: the part it puts on
+        stats: { intelligence: 1, stamina: 1 }, buyPrice: 25, sellPrice: 8,
+        onUse: (stats) => stats.equipItem('prayer_beads'),
+    },
+    bone_pauldron: {
+        id: 'bone_pauldron', name: "Bone Pauldron", description: "A fur cap on one shoulder, a horned skull on top of it.",
+        color: 0x5a4636, icon: 'itm_leather_armor', stackable: false, slot: 'shoulders', tier: 2, rarity: 'uncommon',
+        wear: 'bone_pauldron', wearColors: { primary: '#5a4636', trim: '#e0d6bc', dark: '#3e2416' },   // 3D: the part it puts on
+        stats: { strength: 2 }, buyPrice: 70, sellPrice: 23,
+        onUse: (stats) => stats.equipItem('bone_pauldron'),
+    },
+    potion_belt: {
+        id: 'potion_belt', name: "Alchemist's Belt", description: "A belt of glass vials, every colour a different mistake waiting.",
+        color: 0x4a3020, icon: 'itm_pouch', stackable: false, slot: 'accessory', tier: 1, rarity: 'uncommon',
+        wear: 'potion_belt', wearSlot: 'waist', wearColors: { primary: '#4a3020', trim: '#a8acb4', dark: '#2a1a10' },   // 3D: the part it puts on
+        stats: { intelligence: 2 }, buyPrice: 60, sellPrice: 20,
+        onUse: (stats) => stats.equipItem('potion_belt'),
+    },
+    hooded_cloak: {
+        id: 'hooded_cloak', name: "Hooded Cloak", description: "A long green cloak, the hood down, a bronze clasp at the throat.",
+        color: 0x3a4a2a, icon: 'itm_mantua', stackable: false, slot: 'back', tier: 1, rarity: 'common',
+        wear: 'hooded_cloak', wearSlot: 'cape', wearColors: { primary: '#3a4a2a', trim: '#8a6a44' },   // 3D: the part it puts on
+        stats: { agility: 1, stamina: 1 }, buyPrice: 45, sellPrice: 15,
+        onUse: (stats) => stats.equipItem('hooded_cloak'),
+    },
+    alchemist_goggles: {
+        id: 'alchemist_goggles', name: "Alchemist's Goggles", description: "Brass-rimmed lenses worn pushed up on the brow until something bubbles.",
+        color: 0x3e2416, icon: 'itm_headgear_01', stackable: false, slot: 'head', tier: 1, rarity: 'uncommon',
+        wear: 'goggles', wearColors: { primary: '#3e2416', trim: '#b08a4a', glass: '#7ac8c0' },   // 3D: the part it puts on
+        stats: { intelligence: 1, agility: 1 }, buyPrice: 55, sellPrice: 18,
+        onUse: (stats) => stats.equipItem('alchemist_goggles'),
     },
     rope_belt: {
         id: 'rope_belt', name: "Rope Belt", description: "A cord twice round the waist, knotted at the side.",

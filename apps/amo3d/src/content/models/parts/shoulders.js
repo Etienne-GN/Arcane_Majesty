@@ -41,5 +41,18 @@ export const SHOULDERS = [
             ctx.add(ctx.spine, new THREE.SphereGeometry(0.025, 6, 4), ctx.mat(ctx.colors.trim, { metalness: 0.7 }), 0, 0.53, 0.18);
         },
     },
+    {
+        id: 'bone_pauldron', label: 'Bone pauldron',
+        colors: { primary: '#5a4636', trim: '#e0d6bc', dark: '#3e2416' },
+        build(ctx) {   // (0.66 P1, the barbarian) on the left shoulder: a fur cap, a beast's skull on it, horns, a strap across
+            const fur = ctx.mat(ctx.colors.primary, { roughness: 1 }), bone = ctx.mat(ctx.colors.trim, { roughness: 0.7 }), strap = ctx.mat(ctx.colors.dark, { roughness: 0.85 });
+            const up = ctx.arms.L.upper;
+            const cap = ctx.add(up, new THREE.SphereGeometry(0.105, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.45), fur, 0.012, 0.03, 0); cap.scale.set(1.05, 0.85, 1.1); cap.rotation.z = -0.5;
+            const sk = ctx.add(up, new THREE.SphereGeometry(0.06, 8, 6), bone, 0.06, 0.07, 0.01); sk.scale.set(0.8, 0.75, 1.1);
+            for (const s of [1, -1]) { const h = ctx.add(up, new THREE.ConeGeometry(0.018, 0.12, 6), bone, 0.07, 0.11, 0.01 + s * 0.04); h.rotation.set(s * 0.9, 0, -0.5); }
+            const st = ctx.add(ctx.spine, new THREE.BoxGeometry(0.035, 0.62, 0.02), strap, 0, 0.3, 0.155); st.rotation.z = -0.62;
+            const sb = ctx.add(ctx.spine, new THREE.BoxGeometry(0.035, 0.62, 0.02), strap, 0, 0.3, -0.155); sb.rotation.z = 0.62;
+        },
+    },
     { id: 'none', label: 'None', build() {} },
 ];

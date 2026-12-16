@@ -41,5 +41,18 @@ export const CAPE = [
             ctx.onUpdate(({ t, amp, run, air }) => { cape.rotation.x = 0.08 + amp * 0.35 + run * 0.55 + air * 0.45 + Math.sin(t * 3.1) * 0.03; });
         },
     },
+    {
+        id: 'hooded_cloak', label: 'Hooded cloak',
+        colors: { primary: '#3a4a2a', trim: '#8a6a44' },
+        build(ctx) {   // (0.66 P1, the ranger, the hunter) a long cloak, its hood down on the shoulders, a clasp at the throat
+            const cloth = ctx.mat(ctx.colors.primary, { side: THREE.DoubleSide, roughness: 0.92 }), clasp = ctx.mat(ctx.colors.trim, { metalness: 0.5, roughness: 0.4 });
+            const cape = new THREE.Group(); cape.position.set(0, 0.55, -0.17); ctx.spine.add(cape);
+            ctx.add(cape, new THREE.PlaneGeometry(0.56, 1.18, 2, 6).translate(0, -0.59, 0), cloth);
+            const hood = ctx.add(ctx.spine, new THREE.SphereGeometry(0.13, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), cloth, 0, 0.5, -0.17); hood.rotation.x = -2.2; hood.scale.set(1.05, 0.75, 0.55);
+            const cowl = ctx.add(ctx.spine, new THREE.TorusGeometry(0.11, 0.04, 6, 14).rotateX(Math.PI / 2), cloth, 0, 0.555, -0.01); cowl.scale.set(1.15, 1, 1);
+            ctx.add(ctx.spine, new THREE.CylinderGeometry(0.022, 0.022, 0.012, 8).rotateX(Math.PI / 2), clasp, 0, 0.53, 0.12);
+            ctx.onUpdate(({ t, amp, run, air }) => { cape.rotation.x = 0.06 + amp * 0.28 + run * 0.42 + air * 0.38 + Math.sin(t * 2.6) * 0.03; });
+        },
+    },
     { id: 'none', label: 'None', build() {} },
 ];

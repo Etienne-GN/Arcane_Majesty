@@ -123,5 +123,19 @@ export const HEADGEAR = [
             ctx.add(ctx.head, new THREE.TorusGeometry(0.135, 0.006, 4, 18).rotateX(Math.PI / 2), ctx.mat(ctx.colors.trim, { metalness: 0.7, roughness: 0.3 }), 0, 0.18, 0);
         },
     },
+    {
+        id: 'goggles', label: 'Goggles',
+        colors: { primary: '#3e2416', trim: '#b08a4a', glass: '#7ac8c0' },
+        build(ctx) {   // (0.66 P1, the alchemist) a strap round the head, two brass-rimmed lenses pushed up on the brow
+            const strap = ctx.mat(ctx.colors.primary, { roughness: 0.85 }), brass = ctx.mat(ctx.colors.trim, { metalness: 0.7, roughness: 0.35 });
+            const glass = new THREE.MeshStandardMaterial({ color: ctx.colors.glass, emissive: ctx.colors.glass, emissiveIntensity: 0.25, roughness: 0.1, metalness: 0.3 });
+            const band = ctx.add(ctx.head, new THREE.TorusGeometry(0.118, 0.011, 4, 18).rotateX(Math.PI / 2), strap, 0, 0.185, -0.005); band.rotation.x = -0.22; band.scale.set(1, 1, 1.12);
+            for (const s of [1, -1]) {
+                const g = new THREE.Group(); g.position.set(s * 0.045, 0.21, 0.118); g.rotation.x = -0.7; ctx.head.add(g);
+                ctx.add(g, new THREE.CylinderGeometry(0.034, 0.03, 0.03, 10).rotateX(Math.PI / 2), brass);
+                ctx.add(g, new THREE.CylinderGeometry(0.026, 0.026, 0.004, 10).rotateX(Math.PI / 2), glass, 0, 0, 0.016);
+            }
+        },
+    },
     { id: 'none', label: 'None', build() {} },
 ];

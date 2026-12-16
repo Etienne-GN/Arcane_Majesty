@@ -60,5 +60,21 @@ export const WAIST = [
             }
         },
     },
+    {
+        id: 'potion_belt', label: 'Potion belt',
+        colors: { primary: '#4a3020', trim: '#a8acb4', dark: '#2a1a10' },
+        build(ctx) {   // (0.66 P1, the alchemist) a belt with loops of glass vials round the front, a pouch behind
+            const leather = ctx.mat(ctx.colors.primary, { roughness: 0.8 }), metal = ctx.mat(ctx.colors.trim, { metalness: 0.6, roughness: 0.4 }), cork = ctx.mat('#8a6a44');
+            ctx.add(ctx.spine, new THREE.CylinderGeometry(0.192, 0.19, 0.06, 12), leather, 0, 0.02, 0);
+            ctx.add(ctx.spine, new THREE.BoxGeometry(0.05, 0.05, 0.02), metal, 0, 0.02, 0.15);
+            ['#3ab06a', '#c0402a', '#4a7ae8', '#d8b03a', '#9a4ad8'].forEach((col, i) => {
+                const a = (i - 2) * 0.42 + (i >= 2 ? 0.5 : -0.5), x = Math.sin(a) * 0.2, z = Math.cos(a) * 0.19;
+                const glass = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.35, roughness: 0.2, transparent: true, opacity: 0.85 });
+                ctx.add(ctx.spine, new THREE.CylinderGeometry(0.016, 0.02, 0.07, 6), glass, x, 0.0, z);
+                ctx.add(ctx.spine, new THREE.CylinderGeometry(0.009, 0.009, 0.02, 5), cork, x, 0.045, z);
+            });
+            ctx.add(ctx.spine, new THREE.BoxGeometry(0.12, 0.1, 0.06), ctx.mat(ctx.colors.dark, { roughness: 0.85 }), 0, -0.03, -0.18);
+        },
+    },
     { id: 'none', label: 'None', build() {} },
 ];

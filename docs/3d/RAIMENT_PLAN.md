@@ -58,6 +58,15 @@ lord), aprons, rope belts, patched cloth. Each archetype = one set in the Sculpt
   Then (the user: "yes add those slots"): equipment slots neck, waist, wrist, ring1, ring2 of their own (PlayerStats
   accessorySlot); the two accessory slots keep the rest (eyepatch, earrings); an older save's accessories move over on load.
 
+- 2026-12-16 P1 + P2 done: new garments mage_robe (bell sleeves), monk_robe, ranger_jerkin, rogue_vest, doublet (puffed
+  sleeves), noble_gown, peasant_dress, patched_tunic, fur_harness (bare chest; a fur band for a woman), hauberk; arms wraps,
+  wide_sleeves, puffed_sleeves; fur_boots; pieces hood_down, beads, bone_pauldron, potion_belt, hooded_cloak, goggles — each
+  an item (110 shown, 0 gaps). The 20 looks of the sheet: SHEET_ARCHETYPES (models/archetypes.js) — in the Forge's
+  archetypes and the Sculptor (Look · Knight (woman)…); contact sheets tools/models/sheet.mjs with SHEET_VIEWS=fqb.
+  For P6: goggles sit over the eyes on the game's hero (on the brow in the Sculptor); the lord's fur collar is heavy; the
+  hanging cloth (skirts, bell/puff sleeves) has fixed widths — to follow the bases' hips and arms (the user is still
+  sculpting the bases).
+
 ## Execution plan (2026-12-16, to run without stopping once approved)
 **Rule:** once approved, every step below runs in order, committed and pushed after each, with no stop to report or ask
 "what next". Stop only for a real blocker: something only the user can decide or give (listed under each step), a check

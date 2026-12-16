@@ -45,5 +45,26 @@ export const NECK = [
             const r = ctx.add(ctx.spine, new THREE.TorusGeometry(0.2, 0.008, 4, 18).rotateX(Math.PI / 2), trim, 0, 0.47, 0); r.scale.y = 0.82;
         },
     },
+    {
+        id: 'hood_down', label: 'Hood (down)',
+        colors: { primary: '#3a4a2a' },
+        build(ctx) {   // (0.66 P1) a hood let down: a cowl round the neck, its crown lying on the shoulders behind
+            const m = ctx.mat(ctx.colors.primary, { side: THREE.DoubleSide, roughness: 0.95 });
+            const cowl = ctx.add(ctx.spine, new THREE.TorusGeometry(0.11, 0.045, 6, 14).rotateX(Math.PI / 2), m, 0, 0.555, -0.01); cowl.scale.set(1.15, 1, 1);
+            const hood = ctx.add(ctx.spine, new THREE.SphereGeometry(0.13, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), m, 0, 0.5, -0.15); hood.rotation.x = -2.2; hood.scale.set(1, 0.75, 0.55);
+            const tip = ctx.add(ctx.spine, new THREE.ConeGeometry(0.06, 0.16, 6), m, 0, 0.36, -0.19); tip.rotation.x = Math.PI - 0.15;
+        },
+    },
+    {
+        id: 'beads', label: 'Prayer beads',
+        colors: { primary: '#5a3a22', trim: '#c8a050' },
+        build(ctx) {   // (0.66 P1, the monk) a long loop of wooden beads, a tassel at the breast
+            const wood = ctx.mat(ctx.colors.primary, { roughness: 0.6 });
+            for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2, y = 0.53 - (1 + Math.cos(a)) * 0.08 * (Math.cos(a) > 0 ? 0 : 0) - Math.max(0, Math.cos(a)) * 0.15;
+                ctx.add(ctx.spine, new THREE.SphereGeometry(0.014, 5, 4), wood, Math.sin(a) * 0.13, y, 0.02 + Math.cos(a) * 0.15); }
+            ctx.add(ctx.spine, new THREE.SphereGeometry(0.02, 6, 5), wood, 0, 0.36, 0.17);
+            ctx.add(ctx.spine, new THREE.ConeGeometry(0.018, 0.06, 6), ctx.mat(ctx.colors.trim, { roughness: 0.9 }), 0, 0.31, 0.17);
+        },
+    },
     { id: 'none', label: 'None', build() {} },
 ];

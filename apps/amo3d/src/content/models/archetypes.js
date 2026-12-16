@@ -190,4 +190,72 @@ export const ARCHETYPES = {
     },
 };
 
-export const ARCHETYPE_ORDER = ['soldier', 'soldier_left', 'guard', 'trader', 'civilian', 'noble', 'child', 'mage', 'peasant'];
+
+// The user's character variations sheet (0.66 Raiment, 2026-12-16: "the kind of things I want in this game") — ten women
+// and ten men, each a whole look built from the wearable pieces (every one of them an item).
+const P = (id, colors) => ({ id, ...(colors ? { colors } : {}) });
+const GOLD = '#d4a84a', PLATE = { primary: '#a9afb8', dark: '#5c616a', trim: '#c9a24a' };
+const NO = { arms: P('none'), shoulders: P('none'), waist: P('none'), neck: P('none'), headgear: P('none'), cape: P('none'), back: P('none'), quiver: P('none') };
+const sheet = (label, lore, sex, skin, hair, beard, parts) => ({
+    label, name: label, lore, sheet: true,
+    look: make({ body: { preset: sex === 'F' ? 'adult_female' : 'adult_male', skin }, hair, facialHair: beard ?? { style: 'none', color: hair.color }, parts: { ...NO, ...parts } }),
+});
+export const SHEET_ARCHETYPES = {
+    knight_f: sheet('Knight', 'Plate edged in gold over a mail skirt, sword and shield.', 'F', '#e2b590', { style: 'braids', color: '#8a5a2a' }, null, {
+        torso: P('plate_cuirass', { primary: '#5a4a3a', steel: '#b8bcc4', trim: GOLD, mail: '#585e67' }), arms: P('plate_arms', PLATE), legs: P('plate_legs', PLATE), feet: P('sabatons', { primary: '#a8acb4' }),
+        shoulders: P('steel_pauldrons', { primary: '#9aa0a8', trim: GOLD }), waist: P('tassets', { primary: '#a8acb4' }), cape: P('short_cape', { primary: '#8a1a24', trim: GOLD }), right: { id: 'sword' }, left: { id: 'shield', accent: '#8a1a24' } }),
+    sorceress: sheet('Sorceress', 'Violet robes with a layered collar, a circlet and a staff.', 'F', '#ecc8a8', { style: 'long', color: '#2a1a14' }, null, {
+        torso: P('mage_robe', { primary: '#4a1a5a', collar: '#2a1a4a', trim: GOLD }), legs: P('trousers', { primary: '#2a1a2a', dark: '#2a1a2a' }), feet: P('shoes', { primary: '#2a1a1a' }),
+        headgear: P('circlet', { primary: '#e8c878', trim: '#b06ae8' }), neck: P('amulet', { primary: GOLD, trim: '#b06ae8' }), waist: P('sash', { primary: '#2a1a4a' }), right: { id: 'staff' } }),
+    ranger: sheet('Ranger', 'Green leathers, a hooded cloak, a bow and a full quiver.', 'F', '#d8a880', { style: 'ponytail', color: '#a05a2a' }, null, {
+        torso: P('ranger_jerkin'), arms: P('bracers', { primary: '#3e2a18', trim: '#8a6a44', sleeve: '#4a5a2a' }), legs: P('trousers', { primary: '#3a3020', dark: '#3a3020' }), feet: P('boots'),
+        cape: P('hooded_cloak'), quiver: P('large_quiver'), waist: P('pouches'), right: { id: 'bow' } }),
+    rogue: sheet('Rogue', 'Black leather, crossed straps, a hood up and two knives.', 'F', '#e0b090', { style: 'ponytail', color: '#1a1410' }, null, {
+        torso: P('rogue_vest'), arms: P('wraps', { primary: '#4a4048' }), legs: P('trousers', { primary: '#1e1a1e', dark: '#1e1a1e' }), feet: P('riding_boots'),
+        headgear: P('hood', { primary: '#1e1a22' }), waist: P('pouches', { primary: '#2a1e16', trim: '#8a8e96', dark: '#1a1410' }), right: { id: 'dagger' }, left: { id: 'dagger' } }),
+    noble_f: sheet('Noble', 'A blue silk gown, a laced bodice, gold at the throat and on the brow.', 'F', '#f0d0b8', { style: 'bun', color: '#c8a060' }, null, {
+        torso: P('noble_gown'), feet: P('shoes', { primary: '#2a3a5a' }), headgear: P('circlet', { primary: '#e8c878', trim: '#4ab8e8' }), neck: P('necklace', { primary: GOLD, trim: '#4ab8e8' }), cape: P('short_cape', { primary: '#1a2a4a', trim: GOLD }) }),
+    cleric: sheet('Cleric', 'White vestments with a red stole, a holy amulet and a mace.', 'F', '#d8a880', { style: 'bun', color: '#5a3a22' }, null, {
+        torso: P('vestment', { primary: '#e8e2d4', collar: '#c8c0b0', trim: GOLD, stole: '#8a1a24' }), arms: P('sleeves', { primary: '#e8e2d4' }), legs: P('trousers', { primary: '#c8c0b0', dark: '#c8c0b0' }), feet: P('sandals'),
+        neck: P('amulet', { primary: GOLD, trim: '#f0e0a0' }), waist: P('rope_belt', { primary: '#d4a84a' }), right: { id: 'mace' } }),
+    blacksmith_f: sheet('Blacksmith', 'A leather apron over bare arms, boots, a hammer.', 'F', '#c08a60', { style: 'ponytail', color: '#3a2418' }, null, {
+        torso: P('apron', { primary: '#5a3a22', trim: '#2a1a10', shirt: '#4a4038' }), arms: P('bare'), legs: P('trousers', { primary: '#3a3028', dark: '#3a3028' }), feet: P('boots'), waist: P('belt'), right: { id: 'mace' } }),
+    peasant_f: sheet('Peasant', 'A laced brown dress over a linen shirt, braids, plain shoes.', 'F', '#e2b590', { style: 'braids', color: '#c89a5a' }, null, {
+        torso: P('peasant_dress'), arms: P('sleeves', { primary: '#d8ccb0' }), feet: P('shoes'), waist: P('rope_belt'), back: P('satchel', { primary: '#6a4a2a' }) }),
+    barbarian_f: sheet('Barbarian', 'Fur and leather straps, a bone pauldron, an axe.', 'F', '#c8906a', { style: 'braids', color: '#c86a2a' }, null, {
+        torso: P('fur_harness'), arms: P('bracers', { primary: '#3e2416', trim: '#8a8e96', sleeve: 'none' }), legs: P('trousers', { primary: '#4a3424', dark: '#4a3424' }), feet: P('fur_boots'),
+        shoulders: P('bone_pauldron'), waist: P('belt', { primary: '#3e2416', trim: '#8a8e96', dark: '#2a1a10' }), right: { id: 'axe' } }),
+    alchemist: sheet('Alchemist', 'An apron, goggles on the brow, a belt of vials.', 'F', '#e8c0a0', { style: 'bun', color: '#7a3a1a' }, null, {
+        torso: P('apron', { primary: '#4a5a3a', trim: '#3e2a18', shirt: '#d8ccb0' }), arms: P('sleeves', { primary: '#d8ccb0' }), legs: P('trousers', { primary: '#3a3028', dark: '#3a3028' }), feet: P('boots'),
+        headgear: P('goggles'), waist: P('potion_belt'), back: P('satchel', { primary: '#5a3a22' }) }),
+    paladin: sheet('Paladin', 'Plate under a blue tabard with a gold sun, a mace and a shield.', 'M', '#d8a880', { style: 'short', color: '#c8a060' }, { style: 'beard', color: '#b8904a' }, {
+        torso: P('paladin_plate'), arms: P('plate_arms', PLATE), legs: P('plate_legs', PLATE), feet: P('sabatons', { primary: '#a8acb4' }), shoulders: P('steel_pauldrons', { primary: '#9aa0a8', trim: GOLD }),
+        waist: P('belt'), cape: P('travelling_cloak', { primary: '#1a2a5a', trim: GOLD }), right: { id: 'mace' }, left: { id: 'shield', accent: '#2a4a8a' } }),
+    wizard: sheet('Wizard', 'A tall hat, a blue robe with a gold collar, a staff.', 'M', '#e2b590', { style: 'long', color: '#b8b4ac' }, { style: 'beard', color: '#c8c4bc' }, {
+        torso: P('mage_robe'), legs: P('trousers', { primary: '#1a1a3a', dark: '#1a1a3a' }), feet: P('shoes', { primary: '#2a1a1a' }), headgear: P('wizard_hat', { primary: '#2a2a6a', trim: '#ffcf6a' }), waist: P('sash', { primary: '#4a2a7a' }), right: { id: 'staff' } }),
+    hunter: sheet('Hunter', 'Brown leathers, a cloak, a bow and a quiver of arrows.', 'M', '#c8906a', { style: 'tousled', color: '#4a3020' }, { style: 'stubble', color: '#4a3020' }, {
+        torso: P('ranger_jerkin', { primary: '#5a3e24', collar: '#3e2a18', trim: '#8a6a44', lace: '#c8b48a' }), arms: P('bracers', { primary: '#3e2a18', trim: '#8a6a44', sleeve: '#6a5a3a' }), legs: P('trousers', { primary: '#3a3020', dark: '#3a3020' }), feet: P('boots'),
+        cape: P('hooded_cloak', { primary: '#4a3a24', trim: '#8a6a44' }), quiver: P('hunters_quiver'), waist: P('pouches'), right: { id: 'bow' } }),
+    thief: sheet('Thief', 'Hooded, strapped, wrapped forearms and a knife in each hand.', 'M', '#d8a880', { style: 'short', color: '#1a1410' }, { style: 'stubble', color: '#1a1410' }, {
+        torso: P('rogue_vest', { primary: '#2a2420', collar: '#1a1410', trim: '#8a8e96', shirt: '#3a3030' }), arms: P('wraps', { primary: '#3a3030' }), legs: P('trousers', { primary: '#1e1a1e', dark: '#1e1a1e' }), feet: P('boots', { primary: '#2a1e16', dark: '#1a120c' }),
+        headgear: P('hood', { primary: '#2a2420' }), neck: P('scarf', { primary: '#2a2420', trim: '#3a3030' }), right: { id: 'dagger' }, left: { id: 'dagger' } }),
+    lord: sheet('Lord', 'A slashed doublet, a fur-trimmed cloak, a gold circlet, a sword at the hip.', 'M', '#e8c0a0', { style: 'short', color: '#3a2418' }, { style: 'goatee', color: '#3a2418' }, {
+        torso: P('doublet'), legs: P('breeches', { primary: '#2a1a1a', dark: '#1a1010', hose: '#3a2a2a' }), feet: P('riding_boots'), headgear: P('circlet', { primary: '#e8c878', trim: '#c0402a' }),
+        cape: P('fur_cloak', { primary: '#6a1a2a', trim: '#8a7a64' }), neck: P('necklace', { primary: GOLD, trim: '#c0402a' }), right: { id: 'sword' } }),
+    barbarian: sheet('Barbarian', 'Bare-chested in a fur harness, a bone pauldron, a great axe.', 'M', '#c8906a', { style: 'braids', color: '#3a2418' }, { style: 'beard', color: '#3a2418' }, {
+        torso: P('fur_harness'), arms: P('bracers', { primary: '#3e2416', trim: '#8a8e96', sleeve: 'none' }), legs: P('trousers', { primary: '#4a3424', dark: '#4a3424' }), feet: P('fur_boots'),
+        shoulders: P('bone_pauldron'), waist: P('belt', { primary: '#3e2416', trim: '#8a8e96', dark: '#2a1a10' }), right: { id: 'battleaxe' } }),
+    blacksmith: sheet('Blacksmith', 'A leather apron, bare arms, a beard and a hammer.', 'M', '#c08a60', { style: 'short', color: '#2a1a10' }, { style: 'beard', color: '#2a1a10' }, {
+        torso: P('apron', { primary: '#5a3a22', trim: '#2a1a10', shirt: '#4a4038' }), arms: P('bare'), legs: P('trousers', { primary: '#3a3028', dark: '#3a3028' }), feet: P('boots'), waist: P('belt'), right: { id: 'mace' } }),
+    villager: sheet('Villager', 'A patched tunic, plain trousers and shoes.', 'M', '#e2b590', { style: 'tousled', color: '#7a5a3a' }, { style: 'stubble', color: '#7a5a3a' }, {
+        torso: P('patched_tunic'), arms: P('sleeves', { primary: '#7a6a4a' }), legs: P('trousers', { primary: '#4a4030', dark: '#4a4030' }), feet: P('shoes'), waist: P('rope_belt') }),
+    monk: sheet('Monk', 'A saffron robe wrapped and sashed, beads, wrapped forearms, a staff.', 'M', '#c8906a', { style: 'bald', color: '#2a1a10' }, null, {
+        torso: P('monk_robe'), arms: P('wraps'), legs: P('trousers', { primary: '#b8742a', dark: '#b8742a' }), feet: P('sandals'), neck: P('beads'), right: { id: 'bo' } }),
+    mercenary: sheet('Mercenary', 'Mail to the knee under a leather surcoat, a leather pauldron, a greatsword.', 'M', '#d8a880', { style: 'short', color: '#4a3020' }, { style: 'stubble', color: '#4a3020' }, {
+        torso: P('hauberk'), arms: P('gloves', { primary: '#3e2a18', sleeve: '#7a7f88' }), legs: P('trousers', { primary: '#3a3028', dark: '#3a3028' }), feet: P('riding_boots'),
+        shoulders: P('pauldron'), waist: P('belt'), right: { id: 'claymore' } }),
+};
+Object.assign(ARCHETYPES, SHEET_ARCHETYPES);
+export const SHEET_ORDER = Object.keys(SHEET_ARCHETYPES);
+
+export const ARCHETYPE_ORDER = ['soldier', 'soldier_left', 'guard', 'trader', 'civilian', 'noble', 'child', 'mage', 'peasant', ...SHEET_ORDER];

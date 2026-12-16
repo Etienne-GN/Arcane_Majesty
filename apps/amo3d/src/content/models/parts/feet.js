@@ -7,5 +7,6 @@ export const FEET = [
     { id: 'sandals', label: 'Sandals', colors: { primary: '#8a6a44' } },
     { id: 'riding_boots', label: 'Riding boots', colors: { primary: '#2a1e16', dark: '#1a120c' } },
     { id: 'sabatons', label: 'Sabatons', colors: { primary: '#a8acb4' } },
+    { id: 'fur_boots', label: 'Fur boots', colors: { primary: '#4a3424', trim: '#8a7a64' } },
     { id: 'none', label: 'None' },
 ];

@@ -15,6 +15,7 @@ import { createPointEditor } from './pointEditor.js';
 import { createDressTab, lookDiff } from './dressTab.js';
 import { BODY_TYPES as BODY_TYPE_LIST } from '../content/models/v2/bodyTypes.js';
 import { normalizeLook, DEFAULT_LOOK } from '../content/models/look.js';
+import { SHEET_ARCHETYPES } from '../content/models/archetypes.js';
 import { V2_MODELS } from '../content/models/v2/index.js';
 import { DRESSES } from '../content/models/v2/dress.js';
 import seraphina from '../content/cast/seraphina.json';
@@ -258,6 +259,8 @@ for (const [id, c] of Object.entries(CAST)) SUBJECTS[id] = { name: c.name, vers:
         SUBJECTS[`armour_${k}_${sex}`] = { name: `Armour · ${name} (${sex})`, vers: ['new'], look: () => ({ body: { preset, race: 'human', skin: '#e2b590' }, hair: { style: 'short', color: '#4a3020' }, facialHair: { style: 'none' },
             parts: { ...NONE, ...Object.fromEntries(Object.entries(parts).map(([slot, v]) => [slot, Array.isArray(v) ? { id: v[0], colors: v[1] } : { id: v }])) } }) };   /* (a piece in its own colours: [id, colors]) */
 }
+// (0.66 Raiment P2) the user's character variations: the twenty looks, each a subject of its own
+for (const [k, A] of Object.entries(SHEET_ARCHETYPES)) SUBJECTS[`look_${k}`] = { name: `Look · ${A.label} (${/female/.test(A.look.body.preset) ? 'woman' : 'man'})`, vers: ['new'], look: () => JSON.parse(JSON.stringify(A.look)) };
 // The villagers, Thaloria's residents and the story's people (2026-12-09, the user: "I want them all editable"): each the
 // base, its body type and its own character layer (content/people/<id>.json: look.sculpt.points, body.shape…)
 for (const p of npcCast()) SUBJECTS[`person_${p.id}`] = { name: `${p.name} (${p.group})`, person: p.id, base: p.base ?? null, vers: ['new'], look: () => JSON.parse(JSON.stringify(p.look)) };
