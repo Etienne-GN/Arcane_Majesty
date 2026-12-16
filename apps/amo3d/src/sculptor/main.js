@@ -30,6 +30,7 @@ import { applyPalette } from '../content/palette.js';
 import { NAMES as BEAST_NAMES } from '../content/actors/beast.js';
 import { NAMES as ANIMAL_NAMES } from '../content/actors/animals.js';
 import { npcCast } from '../content/castList.js';
+import { VERSION, checkForUpdate, openDownload, lastError, isPhone } from '../game/updates.js';
 import { HERO as HERO_ANIMS, WEAPONS as WEAPON_LIST, OFFHANDS as OFFHAND_LIST, strikeState as heroStrike, attackState as heroAttack, creatureDriver, HORSE_ANIMS, rigOf } from './anims.js';
 
 // every cast file (2026-12-02: the characters from the user's sheets too — Kael, Valhen, Acheron, Nychtoros, Anya ×2)
@@ -304,53 +305,113 @@ if (LINEUP) {   // (the two slots hidden; six bodies in a row instead, view only
 }
 let mode = BASE ? 'apose' : 'idle', spin = !BASE, yaw = BASE ? 0 : 0.35;
 // the top bar: what stands on each side (changing one reloads the page with it), then the editor and the hair
-// (2026-12-16, the user: "make the start interface more nice … it's an advanced modeling tool"; and a new theme, the
-// colours in sculptor.html / workshop.html :root) the start screen: a header bar (the name, Find, the model, its actions),
-// the model's name over it, a dock at the bottom (poses, animation, weapons, speed, Compare); the stage lit like a studio
+// The start screen (2026-12-16, the user: "a revamp of the start interface, where we choose the model to edit — rework the
+// menu placement, and redundancy, the hair on/off switch… the animation menu at the bottom feels weird"; then "add a menu
+// for an about and a check for update"). Three places, each with one job:
+//  - the header: the name, the model now on stage (tap: the Library), the panels' switches, + New, the menu (☰: updates, About);
+//  - the Library (left): every model by category, Find, a tap puts it on stage — the one way to choose (no second list);
+//  - the Preview (right): how it stands and moves on stage — pose, turntable, animation, hands, speed, dress, Compare with
+//    another model (the second side's list and the old Compare button in one);
+//  - the actions (bottom): Edit, and Outfit / Delete when they apply. The hair switch is gone: the editor's Show › Hair has it.
+// A phone: the Library and the Preview open as sheets from the header's switches.
 { const css = document.createElement('style'); css.textContent = `
-#top { position: fixed; top: 0; left: 0; right: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; background: var(--panel);
-    border-bottom: 1px solid var(--line2); box-shadow: 0 6px 24px #0006; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font: 13px var(--font); color: var(--dim); z-index: 5; box-sizing: border-box; }
-#top .sc-brand { display: flex; align-items: center; gap: 8px; margin-right: 6px; font: 600 12px var(--font); letter-spacing: .28em; color: var(--text); white-space: nowrap; }
+#top { position: fixed; top: 0; left: 0; right: 0; height: 52px; display: flex; align-items: center; gap: 6px; padding: 0 10px; background: var(--panel);
+    border-bottom: 1px solid var(--line2); box-shadow: 0 6px 24px #0006; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font: 13px var(--font); color: var(--dim); z-index: 9; box-sizing: border-box; }
+#top .sc-brand { display: flex; align-items: center; gap: 8px; margin-right: 8px; font: 600 12px var(--font); letter-spacing: .28em; color: var(--text); white-space: nowrap; }
 #top .sc-brand i { width: 10px; height: 10px; transform: rotate(45deg); border-radius: 2px; background: linear-gradient(135deg, var(--hi), var(--accent)); box-shadow: 0 0 10px var(--accent); }
-#top label { display: inline-flex; align-items: center; gap: 8px; font: 600 10px var(--font); letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
-#top label.sc-model { flex: 1 1 220px; min-width: 0; } #top label.sc-model select { flex: 1; min-width: 0; width: 100%; }
-.sc-in { font: 13px var(--font); height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line2); background: var(--btn); color: var(--text); outline: none; box-sizing: border-box; min-width: 0; }
-.sc-in:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #8b7bff33; }
-.sc-in option, .sc-in optgroup { background: var(--bg2); color: var(--text); }
-.sc-find { width: 11em; padding-left: 30px; background: var(--btn) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%239aa1b0' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='6' cy='6' r='4.5'/%3E%3Cpath d='M9.5 9.5 13 13'/%3E%3C/svg%3E") no-repeat 10px 50%; }
-.sc-b { font: 500 13px var(--font); height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line2); background: var(--btn); color: var(--text); cursor: pointer; white-space: nowrap;
-    display: inline-flex; align-items: center; gap: 6px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: background .12s, border-color .12s, box-shadow .12s; }
+#top .sc-cur { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; max-width: 40vw; height: 40px; justify-content: center; padding: 0 12px; border-radius: 9px; border: 1px solid var(--line2);
+    background: var(--btn); color: var(--text); cursor: pointer; font: 600 13px var(--font); text-align: left; }
+#top .sc-cur small { font: 500 10px var(--font); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+#top .sc-cur span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#top .sc-grow { flex: 1; }
+.sc-b { font: 500 13px var(--font); height: 36px; min-width: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line2); background: var(--btn); color: var(--text); cursor: pointer; white-space: nowrap;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: background .12s, border-color .12s; box-sizing: border-box; }
+.sc-b svg { flex: none; }
 @media (hover: hover) { .sc-b:hover { background: var(--btn-h); } }
 .sc-b:active { background: var(--btn-a); }
 .sc-b.on { background: var(--on); border-color: var(--accent); color: #fff; }
-.sc-b.primary { background: linear-gradient(#9b8cff, #7462f0); border-color: #b9afffaa; color: #fff; font-weight: 600; box-shadow: 0 2px 12px #7462f066; }
+.sc-b.icon { padding: 0; width: 38px; }
+.sc-b.primary { background: linear-gradient(#9b8cff, #7462f0); border-color: #b9afffaa; color: #fff; font-weight: 600; box-shadow: 0 4px 16px #7462f066; }
 @media (hover: hover) { .sc-b.primary:hover { background: linear-gradient(#ab9eff, #8272ff); } }
-.sc-count { font-size: 11px; color: var(--dim); }
-#labels { position: fixed; top: 64px; left: 0; right: 0; display: flex; justify-content: space-around; pointer-events: none; z-index: 2; }
+.sc-b.danger { color: var(--danger); }
+.sc-in { font: 13px var(--font); height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line2); background: var(--btn); color: var(--text); outline: none; box-sizing: border-box; min-width: 0; width: 100%; }
+.sc-in:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #8b7bff33; }
+.sc-in option, .sc-in optgroup { background: var(--bg2); color: var(--text); }
+.sc-find { padding-left: 32px; background: var(--btn) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%239aa1b0' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='6' cy='6' r='4.5'/%3E%3Cpath d='M9.5 9.5 13 13'/%3E%3C/svg%3E") no-repeat 11px 50%; }
+.sc-panel { position: fixed; top: 62px; bottom: 12px; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line2); border-radius: 14px;
+    box-shadow: 0 12px 32px #0009; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); z-index: 6; box-sizing: border-box; font: 13px var(--font); color: var(--text); overflow: hidden; }
+.sc-panel[hidden] { display: none; }
+.sc-ph { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 8px; font: 600 10px var(--font); letter-spacing: .18em; text-transform: uppercase; color: var(--accent); }
+.sc-ph .sc-x { display: none; }
+#scLib { left: 12px; width: 272px; }
+#scLib .sc-libtop { padding: 0 12px 8px; display: flex; flex-direction: column; gap: 8px; }
+#scLib .sc-chips { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+#scLib .sc-chips button { flex: none; font: 500 12px var(--font); height: 28px; padding: 0 11px; border-radius: 14px; border: 1px solid var(--line2); background: transparent; color: var(--dim); cursor: pointer; }
+#scLib .sc-chips button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+#scLib .sc-list { flex: 1; overflow-y: auto; padding: 0 6px 10px; scrollbar-width: thin; scrollbar-color: #ffffff30 transparent; overscroll-behavior: contain; }
+#scLib .sc-cat { position: sticky; top: 0; padding: 10px 8px 4px; font: 600 10px var(--font); letter-spacing: .16em; text-transform: uppercase; color: var(--dim); z-index: 1; background: #181b22; }
+#scLib .sc-item { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; font: 13px var(--font); padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text); cursor: pointer; }
+#scLib .sc-item:hover { background: var(--btn); }
+#scLib .sc-item.cur { background: var(--on); box-shadow: inset 3px 0 0 var(--accent); }
+#scLib .sc-item.cmp::after { content: 'COMPARED'; margin-left: auto; font: 600 9px var(--font); letter-spacing: .12em; color: var(--hi); }
+#scLib .sc-none { padding: 18px 10px; color: var(--dim); }
+#scPrev { right: 12px; width: 256px; bottom: auto; max-height: calc(100% - 74px); }
+#scPrev .sc-body { overflow-y: auto; padding: 0 14px 14px; display: flex; flex-direction: column; gap: 14px; scrollbar-width: thin; }
+.sc-field { display: flex; flex-direction: column; gap: 6px; }
+.sc-field > label { font: 600 10px var(--font); letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+.sc-two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.sc-seg { display: flex; flex-wrap: nowrap; padding: 3px; gap: 2px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); }
+.sc-seg button { flex: 1 1 auto; font: 500 12px var(--font); height: 30px; padding: 0 5px; min-width: 0; border: 0; border-radius: 7px; background: transparent; color: var(--dim); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) { .sc-seg button:hover { color: var(--text); background: var(--btn); } }
+.sc-seg button.on { background: var(--accent); color: #fff; }
+.sc-tog { display: flex; align-items: center; justify-content: space-between; font: 13px var(--font); color: var(--text); cursor: pointer; padding: 2px 0; background: none; border: 0; width: 100%; }
+.sc-tog::after { content: ''; width: 30px; height: 17px; border-radius: 9px; background: #00000066 radial-gradient(circle at 8.5px 50%, var(--dim) 5px, transparent 5.5px); border: 1px solid var(--line2); }
+.sc-tog.on::after { background: var(--accent) radial-gradient(circle at 21.5px 50%, #fff 5px, transparent 5.5px); border-color: var(--hi); }
+#bar { position: fixed; left: 0; right: 0; margin: 0 auto; width: fit-content; max-width: calc(100vw - 24px); bottom: 18px; transform: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; z-index: 5; }
+#bar .sc-b { height: 44px; padding: 0 18px; font-size: 14px; border-radius: 11px; box-shadow: 0 8px 24px #0008; }
+#bar .sc-b.primary { padding: 0 26px; }
+#labels { position: fixed; top: 74px; left: 0; right: 0; display: flex; justify-content: space-around; pointer-events: none; z-index: 2; }
 #labels span { display: flex; flex-direction: column; align-items: center; gap: 7px; font: 600 13px var(--font); letter-spacing: .34em; color: var(--text); text-shadow: 0 2px 12px #000a; }
 #labels span::after { content: ''; width: 26px; height: 2px; border-radius: 2px; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
-#bar { position: fixed; left: 8px; right: 8px; margin: 0 auto; width: fit-content; bottom: 14px; transform: none; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px; max-width: calc(100vw - 16px); box-sizing: border-box;
-    background: var(--panel); border: 1px solid var(--line2); border-radius: 14px; box-shadow: 0 12px 32px #0009; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); z-index: 4; }
-#bar .sc-seg { display: flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); flex-wrap: wrap; justify-content: center; }
-#bar .sc-seg button { font: 500 13px var(--font); height: 32px; padding: 0 13px; border: 0; border-radius: 7px; background: transparent; color: var(--dim); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-@media (hover: hover) { #bar .sc-seg button:hover { color: var(--text); background: var(--btn); } }
-#bar .sc-seg button.on { background: var(--accent); color: #fff; box-shadow: 0 2px 10px #7462f066; }
-#bar .sc-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; align-items: center; }
-#bar .sc-row .sc-in { height: 32px; font-size: 12px; max-width: 12em; }
-#bar .sc-row .sc-b { height: 32px; font-size: 12px; }
-.sc-link { position: fixed; bottom: 8px; z-index: 50; padding: 6px 11px; font: 500 12px var(--font); color: var(--text); background: var(--panel); border: 1px solid var(--line2); border-radius: 8px; text-decoration: none; }
+#scMenu { position: fixed; top: 56px; right: 10px; min-width: 210px; padding: 6px; background: var(--panel); border: 1px solid var(--line2); border-radius: 12px; box-shadow: 0 12px 32px #000a; z-index: 20; display: none; }
+#scMenu.on { display: block; }
+#scMenu button { display: flex; align-items: center; gap: 10px; width: 100%; font: 13px var(--font); padding: 10px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--text); cursor: pointer; text-align: left; }
+#scMenu button:hover { background: var(--btn); }
+#scMenu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 6px; }
+#scModal { position: fixed; inset: 0; z-index: 30; display: none; place-items: center; background: #05060ac0; }
+#scModal.on { display: grid; }
+#scModal .box { width: min(420px, 92vw); padding: 22px 22px 18px; border-radius: 16px; background: var(--bg2); border: 1px solid var(--line2); box-shadow: 0 20px 60px #000c; font: 13px/1.5 var(--font); color: var(--text); }
+#scModal h3 { margin: 0 0 2px; font: 600 15px var(--font); letter-spacing: .22em; } #scModal .ver { color: var(--hi); font-size: 12px; margin-bottom: 12px; }
+#scModal p { margin: 0 0 10px; color: var(--dim); } #scModal .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+#scToast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); padding: 10px 16px; border-radius: 10px; background: var(--bg2); border: 1px solid var(--line2); box-shadow: 0 10px 30px #000a; font: 13px var(--font); color: var(--text); z-index: 31; display: none; max-width: 86vw; }
 #scVignette { position: fixed; inset: 0; pointer-events: none; z-index: 1; background: radial-gradient(ellipse 75% 70% at 50% 46%, transparent 45%, #0000009a 100%); }
 canvas { position: relative; z-index: 0; }
-`; document.head.append(css);
+@media (max-width: 759px) {
+    #top { gap: 4px; padding: 0 6px; } #top .sc-brand span { display: none; } #top .sc-brand { margin-right: 2px; } #top .sc-cur { max-width: none; flex: 1; } #top .sc-grow { display: none; }
+    #top .sc-new b { display: none; }
+    .sc-panel { top: auto; left: 0 !important; right: 0 !important; bottom: 0; width: auto !important; max-height: 78vh; border-radius: 16px 16px 0 0; z-index: 12; }
+    #scLib { height: 78vh; }
+    .sc-ph .sc-x { display: inline-flex; }
+    #labels { top: 64px; }
+}`; document.head.append(css);
   const v = document.createElement('div'); v.id = 'scVignette'; document.body.append(v); }
-const top = document.createElement('div'); top.id = 'top';
-{ const b = document.createElement('div'); b.className = 'sc-brand'; b.innerHTML = '<i></i>SCULPTOR'; top.append(b); }
 const go = changes => { const u = new URL(location.href); u.searchParams.delete('who'); for (const [k, v] of Object.entries(changes)) { if (v == null) u.searchParams.delete(k); else u.searchParams.set(k, v); } location.href = u; };
-const topSel = [];
-// (2026-12-09, the user: "I'd like it alpha sorted in the list of the Sculptor and I want a search there to find my things")
-// every subject by name, A to Z; the Find box narrows both lists to the names (or ids) holding what is typed — Enter puts the
-// first match on the left
-// (and kept in categories, A to Z inside each — "so all weapons are together")
+const topSel = [];   /* (the old top lists: gone — swapSide still names them) */
+const el = (tag, cls, parent, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; parent?.append(e); return e; };
+const ICON = {
+    lib: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>',
+    prev: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',
+    menu: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+    plus: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    edit: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
+    close: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+    upd: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>',
+    about: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
+    link: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg>',
+};
+const sbtn = (parent, html, fn, { cls = '', title = '' } = {}) => { const b = el('button', `sc-b ${cls}`.trim(), parent, html); b.title = title; b.onclick = fn; return b; };
+// (2026-12-09, the user: "I'd like it alpha sorted … and I want a search there to find my things"; "all weapons together")
+// every subject by category (the bodies first), A to Z inside each
 const GEAR = new Set(['Accessory', 'Arms', 'Back', 'Cape', 'Ears', 'Feet', 'Headgear', 'Legs', 'Neck', 'Shoulders', 'Torso', 'Waist']);
 const PLURAL = { Weapon: 'Weapons', Prop: 'Props', Tree: 'Trees', House: 'Houses', Mob: 'Mobs', Garment: 'Garments', Beard: 'Beards', Hair: 'Hair' };
 const catOf = (id, S) => {
@@ -365,75 +426,126 @@ const catOf = (id, S) => {
 };
 const byName = (x, y) => x.localeCompare(y, undefined, { numeric: true, sensitivity: 'base' });
 const ALL_SUBJ = Object.entries(SUBJECTS).flatMap(([id, S]) => S.vers.map(ver => ({ v: `${id}:${ver}`, t: `${S.name}${verTag(ver)}`, id, c: catOf(id, S) }))).sort((x, y) => (y.c === 'Bodies') - (x.c === 'Bodies') || byName(x.c, y.c) || byName(x.t, y.t));   /* (the bodies first: 2026-12-09, the user) */
-const fillSel = (sel, q, cur) => {
-    const words = q.toLowerCase().split(/\s+/).filter(Boolean), hit = o => words.every(w => o.t.toLowerCase().includes(w) || o.id.includes(w) || o.c.toLowerCase().includes(w));
-    const list = ALL_SUBJ.filter(o => o.v === cur || hit(o)), groups = new Map();
-    for (const o of list) { let g = groups.get(o.c); if (!g) { g = document.createElement('optgroup'); g.label = o.c; groups.set(o.c, g); } const op = document.createElement('option'); op.value = o.v; op.textContent = o.t; g.append(op); }
-    sel.replaceChildren(...groups.values()); sel.value = cur;
-    return list.filter(o => o.v !== cur || hit(o)).length;
-};
-if (!LINEUP) {
-    const find = document.createElement('input'); find.type = 'search'; find.placeholder = 'Find…'; find.title = 'Find a model, a creature, a weapon, a clone… (both lists show only what matches; Enter: the first one, on the left)';
-    find.className = 'sc-in sc-find';
-    const count = document.createElement('span'); count.className = 'sc-count';
-    find.oninput = () => { let n = 0; topSel.forEach((sel, i) => { n = fillSel(sel, find.value, `${slots[i].id}:${slots[i].ver}`); }); count.textContent = find.value.trim() ? `${n} found` : ''; };
-    find.onkeydown = e => { if (e.key !== 'Enter' || !find.value.trim()) return; const words = find.value.toLowerCase().split(/\s+/).filter(Boolean), m = ALL_SUBJ.find(o => words.every(w => o.t.toLowerCase().includes(w) || o.id.includes(w) || o.c.toLowerCase().includes(w))); if (m) go({ a: m.v, b: `${slots[1].id}:${slots[1].ver}`, edit: null, alt0: null }); };
-    top.append(find, count);
-}
-if (LINEUP) { const a = document.createElement('a'); a.textContent = '← Two sides'; a.href = '?'; a.style.cssText = 'color:var(--hi)'; top.append(a); }
-else slots.forEach((sl, i) => {
-    const lab = document.createElement('label'); lab.textContent = i ? 'Right ' : 'Left '; lab.dataset.side = i; lab.dataset.word = i ? 'Right ' : 'Left '; lab.className = 'sc-model';
-    const sel = document.createElement('select'); sel.className = 'sc-in';
-    fillSel(sel, '', `${sl.id}:${sl.ver}`); topSel[i] = sel;
-    sel.onchange = () => go({ a: i ? `${slots[0].id}:${slots[0].ver}` : sel.value, b: i ? sel.value : `${slots[1].id}:${slots[1].ver}`, edit: null, [`alt${i}`]: null });
-    lab.append(sel); top.append(lab);
+const CATS = [...new Set(ALL_SUBJ.map(o => o.c))];
+const slotV = i => `${slots[i].id}:${slots[i].ver}`;
+const IS_PHONE = () => innerWidth < 760;
+const panelPref = (k, dflt) => { const v = localStorage.getItem(`sculptor.${k}`); return v == null ? dflt : v === '1'; };
+// ---- the header ----
+const top = el('div', '', document.body); top.id = 'top';
+el('div', 'sc-brand', top, `<i></i><span>${globalThis.__workshop ? 'WORKSHOP' : 'SCULPTOR'}</span>`);
+const cur = el('button', 'sc-cur', top); cur.title = 'The model on stage — choose another in the Library';
+const curName = () => { const o = ALL_SUBJ.find(x => x.v === slotV(0)); cur.innerHTML = `<small>${o?.c ?? 'Model'}</small><span>${slotName(slots[0])} ▾</span>`; };
+el('div', 'sc-grow', top);
+const libBtn = sbtn(top, ICON.lib, () => showPanel('lib', !isOpen('lib')), { cls: 'icon', title: 'The Library: every model, by category' });
+const prevBtn = sbtn(top, ICON.prev, () => showPanel('prev', !isOpen('prev')), { cls: 'icon', title: 'Preview: pose, animation, hands, dress, compare' });
+const newBtn = LINEUP ? null : sbtn(top, `${ICON.plus}<b>New</b>`, async () => { const name = prompt('The new character\'s name:'); if (!name?.trim()) return; const r = await newCharacter(name, DEFAULT_LOOK); if (!r.ok) alert(`Not made: ${r.error}`); }, { cls: 'sc-new', title: 'A new character (a base body, its own layer)' });
+const menuBtn = sbtn(top, ICON.menu, e => { e.stopPropagation(); menu.classList.toggle('on'); }, { cls: 'icon', title: 'Menu' });
+cur.onclick = () => showPanel('lib', !isOpen('lib') || !IS_PHONE());
+// ---- the menu: updates, About (and the dev pages, on the PC) ----
+const menu = el('div', '', document.body); menu.id = 'scMenu';
+addEventListener('click', e => { if (!menu.contains(e.target)) menu.classList.remove('on'); });
+const toast = (t, ms = 3200) => { let x = document.getElementById('scToast'); if (!x) { x = el('div', '', document.body); x.id = 'scToast'; } x.textContent = t; x.style.display = 'block'; clearTimeout(x._t); x._t = setTimeout(() => { x.style.display = 'none'; }, ms); };
+const mItem = (icon, t, fn) => { const b = el('button', '', menu, `${icon}<span>${t}</span>`); b.onclick = () => { menu.classList.remove('on'); fn(); }; return b; };
+mItem(ICON.upd, 'Check for updates', async () => {
+    if (!isPhone()) { toast('The Sculptor in the browser runs your PC\'s code: always the latest.'); return; }
+    toast('Checking GitHub for a newer version…', 8000);
+    const u = await checkForUpdate({ force: true });
+    if (u) { document.getElementById('scToast').style.display = 'none'; openDownload(u); } else toast(lastError() ? `Could not check: ${lastError()}` : `You have the latest version (${VERSION}).`);
 });
-if (slots.some(sl => SUBJECTS[sl.id].sex) || LINEUP) {   // dress the base bodies: undressed, or a basic outfit (painted on: every edit still lands)
-    const lab = document.createElement('label'); lab.textContent = 'Dress ';
-    const sel = document.createElement('select'); sel.className = 'sc-in';
-    for (const [v, t] of [['', 'Undressed'], ...Object.entries(DRESSES).map(([id, d]) => [id, d.label])]) { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.append(o); }
-    sel.value = DRESS ?? dressOf(0) ?? ''; sel.onchange = () => go({ dress: sel.value || null, dress0: null, dress1: null });
-    lab.append(sel); top.append(lab);
+mItem(ICON.about, 'About', () => modal.classList.add('on'));
+if (!globalThis.__workshop) { el('hr', '', menu); mItem(ICON.link, 'Open the game', () => { location.href = 'index.html'; }); mItem(ICON.link, 'Open the Library page', () => { location.href = 'library.html'; }); }
+const modal = el('div', '', document.body); modal.id = 'scModal';
+modal.innerHTML = `<div class="box"><h3>◆ ${globalThis.__workshop ? 'ARCANE MAJESTY WORKSHOP' : 'THE SCULPTOR'}</h3><div class="ver">Version ${VERSION}${globalThis.__workshop ? '' : ' · the dev server'}</div>
+<p>The model workshop of Arcane Majesty: every body, creature, weapon and object of the game, shaped point by point, layer by layer — base bodies, body types, then each character — painted, posed and tried in motion before it goes into the game.</p>
+<p>${globalThis.__workshop ? 'Your models are kept on this phone; Sync exchanges them with the dev server on your PC. New versions come from GitHub (☰ › Check for updates).' : 'Saved straight into the game files on this PC (every save undoable); the Workshop app carries it to the phone.'}</p>
+<p style="font-size:12px">Arcane Majesty · a dark-fantasy world told in music, books and this game.</p><div class="row"><button class="sc-b primary">Close</button></div></div>`;
+modal.querySelector('button').onclick = () => modal.classList.remove('on');
+modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('on'); });
+// ---- the panels: shown or not (remembered on a computer; a phone opens one at a time, as a sheet) ----
+const panels = {};
+const isOpen = k => !panels[k]?.hidden;
+function showPanel(k, on) {
+    if (!panels[k]) return;
+    if (on && IS_PHONE()) for (const o of Object.keys(panels)) if (o !== k) panels[o].hidden = true;
+    panels[k].hidden = !on; if (!IS_PHONE()) localStorage.setItem(`sculptor.panel_${k}`, on ? '1' : '0');
+    libBtn.classList.toggle('on', isOpen('lib')); prevBtn.classList.toggle('on', isOpen('prev'));
+    if (on && k === 'lib') setTimeout(() => panels.lib.querySelector('.sc-item.cur')?.scrollIntoView({ block: 'center' }), 0);
 }
-document.body.append(top);
-const topBtn = (t, fn, hot = false) => { const b = document.createElement('button'); b.textContent = t; b.className = `sc-b${hot ? ' primary' : ''}`; b.onclick = fn; top.append(b); return b; };
-{ const a = document.createElement('a'); a.id = 'lnkForge'; a.href = 'library.html'; a.textContent = 'The Library →'; a.className = 'sc-link'; a.style.left = '92px'; document.body.append(a); }
-{ const a = document.createElement('a'); a.id = 'lnkGame'; a.href = 'index.html'; a.textContent = '← Game'; a.className = 'sc-link'; a.style.left = '8px'; document.body.append(a); }
-const bar = document.getElementById('bar');
-const seg = document.createElement('div'); seg.className = 'sc-seg'; const row2 = document.createElement('div'); row2.className = 'sc-row'; bar.append(seg, row2);
-for (const [id, label] of [['apose', 'A-pose'], ['idle', 'Idle'], ['walk', 'Walk'], ['run', 'Run'], ['strike', 'Strike'], ['spin', 'Turn']]) {
-    const b = document.createElement('button'); b.textContent = label; b.dataset.id = id;
-    b.onclick = () => { if (id === 'spin') spin = !spin; else { mode = id; anim = ''; animSel.value = ''; } refresh(); }; seg.append(b);
+const panel = (k, title) => { const p = el('div', 'sc-panel', document.body); p.id = k === 'lib' ? 'scLib' : 'scPrev'; const h = el('div', 'sc-ph', p, `<span>${title}</span>`); sbtn(h, ICON.close, () => showPanel(k, false), { cls: 'icon sc-x', title: 'Close' }); panels[k] = p; return p; };
+let cmpOn = !LINEUP && localStorage.getItem('sculptor.compareOn') === '1';
+// ---- the Library ----
+if (!LINEUP) {
+    const p = panel('lib', 'Library'), t = el('div', 'sc-libtop', p);
+    const find = el('input', 'sc-in sc-find', t); find.type = 'search'; find.placeholder = 'Find a model…';
+    const chips = el('div', 'sc-chips', t), list = el('div', 'sc-list', p);
+    let cat = localStorage.getItem('sculptor.libCat') ?? 'All'; if (cat !== 'All' && !CATS.includes(cat)) cat = 'All';
+    const fill = () => {
+        const words = find.value.toLowerCase().split(/\s+/).filter(Boolean), hit = o => words.every(w => o.t.toLowerCase().includes(w) || o.id.includes(w) || o.c.toLowerCase().includes(w));
+        const shown = ALL_SUBJ.filter(o => (words.length || cat === 'All' || o.c === cat) && hit(o));
+        list.replaceChildren(); let c0 = null;
+        for (const o of shown) {
+            if (o.c !== c0) { c0 = o.c; el('div', 'sc-cat', list).textContent = o.c; }
+            const b = el('button', 'sc-item', list); b.textContent = o.t;
+            b.classList.toggle('cur', o.v === slotV(0)); b.classList.toggle('cmp', cmpOn && o.v === slotV(1));
+            b.onclick = () => { if (o.v === slotV(0)) { if (IS_PHONE()) showPanel('lib', false); return; } go({ a: o.v, edit: null, alt0: null }); };
+        }
+        if (!shown.length) el('div', 'sc-none', list).textContent = 'Nothing by that name.';
+    };
+    const fillChips = () => { chips.replaceChildren(); for (const c of ['All', ...CATS]) { const b = el('button', c === cat ? 'on' : '', chips); b.textContent = c; b.onclick = () => { cat = c; localStorage.setItem('sculptor.libCat', c); fillChips(); fill(); list.scrollTop = 0; }; } };
+    find.oninput = fill;
+    find.onkeydown = e => { if (e.key === 'Enter') list.querySelector('.sc-item')?.click(); };
+    fillChips(); fill(); panels.lib.refill = fill;
 }
-// (0.64) Animation: every motion the game plays, on a loop (anims.js) — with the weapon held, an off hand, the speed;
-// a creature or mob plays its own (its actor's animate(): idle, walk, run, attack, hurt, death)
+// ---- the Preview ----
 let anim = '', animT = 0, animN = 0, animRate = 1, freezeK = null, weap = '', offW = '';
-const barSel = (title, opts, val, on) => { const sel = document.createElement('select'); sel.title = title; sel.className = 'sc-in';
+const pv = panel('prev', 'Preview'), body = el('div', 'sc-body', pv);
+const field = label => { const f = el('div', 'sc-field', body); el('label', '', f).textContent = label; return f; };
+const mkSel = (parent, title, opts, val, on) => { const sel = el('select', 'sc-in', parent); sel.title = title;
     for (const [v, t, g] of opts) { let par = sel; if (g) { par = [...sel.children].find(c => c.label === g) ?? sel.appendChild(Object.assign(document.createElement('optgroup'), { label: g })); } const o = document.createElement('option'); o.value = v; o.textContent = t; par.append(o); }
-    sel.value = val; sel.onchange = () => on(sel.value); row2.append(sel); return sel; };
-const animOpts = () => { const cr = models.find(m => m.creature && m.anims); return [['', '— Animation —'], ...(models.some(m => !m.creature) ? Object.entries(HERO_ANIMS).map(([id, a]) => [id, a.label, a.group]) : []), ...(cr ? Object.entries(cr.anims).map(([id, a]) => [`c:${id}`, a.label, 'Creature']) : [])]; };
-const animSel = barSel("Play an animation (the game's own, on a loop)", animOpts(), '', v => { anim = v; animT = 0; animN = 0; if (v) mode = 'idle'; refresh(); });
+    sel.value = val; sel.onchange = () => on(sel.value); return sel; };
+const poseSeg = el('div', 'sc-seg', field('Pose'));
+for (const [id, label] of [['apose', 'A-pose'], ['idle', 'Idle'], ['walk', 'Walk'], ['run', 'Run'], ['strike', 'Strike']]) {
+    const b = el('button', '', poseSeg); b.textContent = label; b.dataset.id = id;
+    b.onclick = () => { mode = id; anim = ''; animSel.value = ''; refresh(); };
+}
+const spinTog = el('button', 'sc-tog', poseSeg.parentNode); spinTog.textContent = 'Turntable'; spinTog.dataset.id = 'spin'; spinTog.onclick = () => { spin = !spin; refresh(); };
+const animOpts = () => { const cr = models.find(m => m.creature && m.anims); return [['', '— None —'], ...(models.some(m => !m.creature) ? Object.entries(HERO_ANIMS).map(([id, a]) => [id, a.label, a.group]) : []), ...(cr ? Object.entries(cr.anims).map(([id, a]) => [`c:${id}`, a.label, 'Creature']) : [])]; };
+const animSel = mkSel(field('Animation'), "Play an animation (the game's own, on a loop)", animOpts(), '', v => { anim = v; animT = 0; animN = 0; if (v) mode = 'idle'; refresh(); });
 const setHands = () => { for (const m of models) if (!m.creature && m.setWeapons && weap) m.setWeapons(weap === 'fists' ? false : { type: weap }, offW ? { type: offW } : null); };
-barSel('What the right hand holds', [['', '— Weapon —'], ...WEAPON_LIST.map(w => [w, w[0].toUpperCase() + w.slice(1)])], '', v => { weap = v; setHands(); });
-barSel('What the left hand holds', OFFHAND_LIST.map(w => [w, w ? `Left: ${w}` : 'Left: —']), '', v => { offW = v; if (!weap) weap = 'fists'; setHands(); });
-barSel('Speed', [['1', '×1'], ['0.5', '×½'], ['0.25', '×¼'], ['0.1', '×⅒']], '1', v => { animRate = +v; });
-// (2026-12-13, the user: "make compare toggleable in the sculptor too") the stage's second subject on or off — off, the
-// first stands alone, framed to it; remembered (localStorage), and the editor's own Compare (off / beside / over) apart
-let cmpOn = !LINEUP && localStorage.getItem('sculptor.compareOn') === '1';   /* (2026-12-16, the user: compare off by default — a new key, so the old remembered 'on' is not kept) */
-// (2026-12-16, the user: "rework the starting interface") compare off: one model on stage, so the top bar shows only its controls —
-// the second side's list and buttons hidden, the first side's list called Model
-function sideUi() { for (const e of document.querySelectorAll('[data-side]')) { const one = e.dataset.side === '1'; if (one) e.style.display = cmpOn || LINEUP ? '' : 'none'; else if (e.dataset.word && e.firstChild?.nodeType === 3) e.firstChild.textContent = cmpOn ? e.dataset.word : 'Model '; } }
+if (models.some(m => !m.creature)) {
+    const two = el('div', 'sc-two', field('Hands'));
+    mkSel(two, 'What the right hand holds', [['', 'Right: —'], ...WEAPON_LIST.map(w => [w, w[0].toUpperCase() + w.slice(1)])], '', v => { weap = v; setHands(); });
+    mkSel(two, 'What the left hand holds', OFFHAND_LIST.map(w => [w, w ? w[0].toUpperCase() + w.slice(1) : 'Left: —']), '', v => { offW = v; if (!weap) weap = 'fists'; setHands(); });
+}
+{ const s = el('div', 'sc-seg', field('Speed')); for (const [v, t] of [['1', '×1'], ['0.5', '×½'], ['0.25', '×¼'], ['0.1', '×⅒']]) { const b = el('button', v === '1' ? 'on' : '', s); b.textContent = t; b.onclick = () => { animRate = +v; for (const x of s.children) x.classList.toggle('on', x === b); }; } }
+if (slots.some(sl => SUBJECTS[sl.id].sex) || LINEUP)   // dress the base bodies: undressed, or a basic outfit (painted on: every edit still lands)
+    mkSel(field('Dress'), 'A basic outfit on the base bodies', [['', 'Undressed'], ...Object.entries(DRESSES).map(([id, d]) => [id, d.label])], DRESS ?? dressOf(0) ?? '', v => go({ dress: v || null, dress0: null, dress1: null }));
+// (2026-12-13, "make compare toggleable"; 2026-12-16: the second side's list and the Compare button made one) — another model
+// beside this one, or none; remembered
+const cmpSel = LINEUP ? null : mkSel(field('Compare with'), 'Another model beside this one', [['', '— Nothing —'], ...ALL_SUBJ.map(o => [o.v, o.t, o.c])], '', v => {
+    if (!v) return setStageCompare(false);
+    if (v === slotV(1)) return setStageCompare(true);
+    localStorage.setItem('sculptor.compareOn', '1'); go({ b: v, edit: null, alt1: null });
+});
+function sideUi() { for (const e of document.querySelectorAll('[data-side="1"]')) e.style.display = cmpOn || LINEUP ? '' : 'none'; }
 const cmpLbl = () => document.getElementById('labels')?.children[1];
 function setStageCompare(on) {
     cmpOn = on; localStorage.setItem('sculptor.compareOn', on ? '1' : '0'); sideUi();
     let editing = false; try { editing = !!editor?.on; } catch { /* (the editor not made yet) */ }
     if (!LINEUP && !editing && models[1]) models[1].root.visible = on;
     const L = cmpLbl(); if (L) L.style.display = on ? '' : 'none';   /* (gone, not hidden: the first name centred over the one model) */
-    cmpBtn.classList.toggle('on', on); stageSig = '';
+    if (cmpSel) cmpSel.value = on ? slotV(1) : '';
+    panels.lib?.refill?.(); stageSig = '';
 }
-const cmpBtn = document.createElement('button'); cmpBtn.textContent = 'Compare'; cmpBtn.dataset.id = 'compare'; cmpBtn.title = 'Show the second subject beside the first (on / off)';
-cmpBtn.className = 'sc-b'; if (!LINEUP) { cmpBtn.onclick = () => setStageCompare(!cmpOn); row2.append(cmpBtn); }
-const refresh = () => bar.querySelectorAll('button').forEach(b => b.classList.toggle('on', (!anim && b.dataset.id === mode) || (b.dataset.id === 'spin' && spin) || (b.dataset.id === 'compare' && cmpOn)));
+const refresh = () => { for (const b of poseSeg.children) b.classList.toggle('on', !anim && b.dataset.id === mode); spinTog.classList.toggle('on', spin); };
+// ---- the actions (bottom): Edit, and Outfit / Delete when they apply ----
+const bar = document.getElementById('bar');
+const topBtn = (t, fn, hot = false) => sbtn(bar, t, fn, { cls: hot ? 'primary' : '' });
+if (LINEUP) { const a = el('a', 'sc-b', top); a.textContent = '← Two sides'; a.href = '?'; }
+curName();
+showPanel('lib', !LINEUP && !IS_PHONE() && panelPref('panel_lib', true));
+showPanel('prev', !IS_PHONE() && panelPref('panel_prev', true));
+addEventListener('resize', () => { if (IS_PHONE() && isOpen('lib') && isOpen('prev')) showPanel('prev', false); });
 refresh(); if (!LINEUP) setTimeout(() => setStageCompare(cmpOn), 0);
 let drag = null;
 renderer.domElement.addEventListener('pointerdown', e => { drag = e.clientX; spin = false; refresh(); });
@@ -441,7 +553,7 @@ addEventListener('pointerup', () => { drag = null; });
 addEventListener('pointermove', e => { if (drag != null) { yaw += (e.clientX - drag) * 0.01; drag = e.clientX; } });
 // a phone (2026-11-26): the labels below the wrapped top bar, the pose buttons above the two links
 const NARROW = () => innerWidth < 760;
-function layoutBars() { const L = document.getElementById('labels'), b = document.getElementById('bar'), T = document.getElementById('top'); if (L && T) L.style.top = `${T.offsetHeight + 16}px`; if (b && NARROW()) b.style.bottom = '48px'; }   /* (the model's name under the header, at any width; a phone: the dock above the links) */
+function layoutBars() { /* (2026-12-16: the start screen's places are set by its stylesheet) */ }
 addEventListener('resize', layoutBars); setTimeout(layoutBars, 0);
 function resize() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); const d = (camera.aspect < 0.6 ? 11.5 : camera.aspect < 1 ? 9 : 6) * (LINEUP ? 1.55 : 1); /* (a phone held upright: further back, both bodies whole) */ camera.position.set(0, 1.1, d); camera.lookAt(0, 0.95, 0); }
 // (2026-12-13, the user: "make sure we can see big creatures in the Sculptor") the stage framed to what is on it: the two
@@ -632,11 +744,10 @@ const editor = EDITABLE.length && !LINEUP ? createPointEditor({ bodyTypes: BODY_
         refreshGame: layer => liveLayer(layer), viewGame: layer => new URLSearchParams(location.search).get('view') === layer,   /* (the game's version: refreshed after Apply to game; shown only when asked for) */
         go: ({ alt, ...ch }) => go({ ...ch, [`alt${i}`]: alt ?? null }) }; },
     viewRect: () => ({ left: 0, top: 0, width: split() ? Math.floor(innerWidth / 2) : innerWidth, height: innerHeight }),
-    onEnter: () => { models.forEach(m => { m.root.visible = false; }); floor.visible = false; for (const id of ['bar', 'labels', 'blender', 'top', 'lnkGame', 'lnkForge', 'wsBtn', 'wsPanel']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; } },
-    onExit: () => { models.forEach((m, j) => { m.root.visible = j !== 1 || cmpOn; }); stageSig = ''; floor.visible = true; for (const id of ['bar', 'labels', 'blender', 'top', 'lnkGame', 'lnkForge', 'wsBtn', 'wsPanel']) { const e = document.getElementById(id); if (e) e.style.display = ''; } resize(); } }) : null;
+    onEnter: () => { models.forEach(m => { m.root.visible = false; }); floor.visible = false; for (const id of ['bar', 'labels', 'blender', 'top', 'lnkGame', 'lnkForge', 'wsBtn', 'wsPanel', 'scLib', 'scPrev', 'scMenu']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; } },
+    onExit: () => { models.forEach((m, j) => { m.root.visible = j !== 1 || cmpOn; }); stageSig = ''; floor.visible = true; for (const id of ['bar', 'labels', 'blender', 'top', 'lnkGame', 'lnkForge', 'wsBtn', 'wsPanel', 'scLib', 'scPrev', 'scMenu']) { const e = document.getElementById(id); if (e) e.style.display = ''; } resize(); } }) : null;
 if (editor) {
-    for (const b of EDITABLE) topBtn(`✎ Edit ${b.name}`, () => editor.enter(b.id), true).dataset.side = b.id;
-    topBtn(HAIRLESS ? 'Hair: off' : 'Hair: on', () => go({ hair: HAIRLESS ? null : '0', edit: editor.on ? editor.state().who : null, layer: editor.on ? editor.state().layer : null }));
+    for (const b of EDITABLE) topBtn(`${ICON.edit} Edit ${b.name}`, () => editor.enter(b.id), true).dataset.side = b.id;   /* (the hair switch: gone from here, 2026-12-16 — the editor's Show › Hair) */
     const want = Q.get('edit'), wb = EDITABLE.find(b => String(b.id) === want) ?? EDITABLE.find(b => b.sex === want);
     if (wb) setTimeout(() => editor.enter(wb.id, Q.get('layer')), 50);
 }
@@ -714,7 +825,7 @@ async function saveDress(i, lk, who = {}) {
 const phoneDress = () => innerWidth <= 700;
 function dressView(on) {
     top.style.right = on && !phoneDress() ? '372px' : '12px';
-    for (const id of ['labels', ...(phoneDress() ? ['top', 'bar', 'lnkGame', 'lnkForge'] : [])]) { const e = document.getElementById(id); if (e) e.style.display = on ? 'none' : ''; }
+    for (const id of ['labels', 'scLib', 'scPrev', ...(phoneDress() ? ['top', 'bar', 'lnkGame', 'lnkForge'] : [])]) { const e = document.getElementById(id); if (e) e.style.display = on ? 'none' : ''; }
     if (!on) { camera.clearViewOffset(); return; }
     const W = innerWidth, H = innerHeight; if (phoneDress()) camera.setViewOffset(W, H, 0, Math.round(H * 0.26), W, H); else camera.setViewOffset(W, H, 180, 0, W, H);
 }
@@ -745,12 +856,12 @@ function openDress(i) {
             why: 'Their name and role come from the game (the region\'s or the town\'s file) — their look is theirs here.', notesId: d.cast ? `cast_${d.cast}` : d.person, onNew: (name, lk) => newCharacter(name, lk, S.name) },
         onClose: () => { putModel(i, S.look()); models[i].root.position.x = x0; models[1 - i].root.visible = true; dressView(false); const v = new URL(location.href); v.searchParams.delete('tab'); history.replaceState(null, '', v); } });
 }
-for (const i of [0, 1]) if (dressable(i)) topBtn(`👗 Dress ${SUBJECTS[slots[i].id].name}`, () => openDress(i), true).dataset.side = i;
+for (const i of [0, 1]) if (dressable(i)) topBtn(`Outfit · ${SUBJECTS[slots[i].id].name}`, () => openDress(i)).dataset.side = i;
 // a clone on stage: deletable here too (2026-12-09, the user: "if I clone a weapon I can't delete it") — its Library entry goes
 // (as the Library's Delete does; its layer file stays, and git has it), the side then shows what it was cloned from
 for (const i of [0, 1]) {
     const c = !LINEUP && LIBRARY.find(e => e.id === slots[i]?.id); if (!c) continue;
-    topBtn(`🗑 Delete ${c.name}`, async () => {
+    topBtn(`Delete ${c.name}`, async () => {
         if (!confirm(`Delete the clone "${c.name}"? It leaves the Library and this list (its shape's file stays; git has it if it was committed).`)) return;
         const r = await fetch('/api/library', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: c.id }) });
         if (!r.ok) { alert(`Not deleted: ${(await r.json().catch(() => ({}))).error ?? r.status}`); return; }
@@ -758,7 +869,7 @@ for (const i of [0, 1]) {
         go({ a: i ? other : back, b: i ? back : other, edit: null, alt0: null, alt1: null, layer: null });
     }).dataset.side = i;
 }
-if (!LINEUP) topBtn('+ New character', async () => { const name = prompt('The new character\'s name:'); if (!name?.trim()) return; const r = await newCharacter(name, DEFAULT_LOOK); if (!r.ok) alert(`Not made: ${r.error}`); });
+/* (+ New character: in the header, 2026-12-16) */
 sideUi();
 if (Q.get('tab') === 'dress') { const i = dressable(+(Q.get('edit') ?? 0)) ? +(Q.get('edit') ?? 0) : 0; setTimeout(() => openDress(i), 80); }
 window.__dress = { open: openDress, tab: dressTab, get models() { return models; } };

@@ -64,6 +64,8 @@ export function syncUi({ onReload }) {
 #wsPanel{position:fixed;left:8px;bottom:48px;z-index:61;width:min(340px,calc(100vw - 16px));box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);color:var(--text);font:13px var(--font);box-shadow:0 12px 32px #0009;display:none}
 #wsPanel.on{display:block}#wsPanel input{width:100%;box-sizing:border-box;margin:4px 0 8px;padding:6px;font:13px monospace;background:var(--bg);color:var(--text);border:1px solid var(--line2);border-radius:8px}
 #wsPanel button{font:500 13px var(--font);height:34px;padding:0 12px;margin:0 6px 6px 0;border-radius:8px;border:1px solid var(--line2);background:var(--btn);color:var(--text)}#wsPanel #wsSync{background:linear-gradient(#9b8cff,#7462f0);color:#fff;border-color:#b9afffaa}
+#top #wsBtn{position:static;height:36px;padding:0 12px;margin-right:6px;flex:none}
+#wsPanel{top:58px;right:10px;bottom:auto;left:auto}
 #wsPanel .msg{white-space:pre-wrap;font-size:13px;color:var(--dim);max-height:30vh;overflow:auto}`;
     document.head.append(css);
     const btn = document.createElement('button'); btn.id = 'wsBtn';

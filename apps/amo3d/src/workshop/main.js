@@ -28,6 +28,8 @@ if (Capacitor.isNativePlatform()) {
     App.addListener('backButton', () => { if (!ui.close()) App.minimizeApp(); });
 }
 await import('../sculptor/main.js');
+/* the Sync button sits in the Sculptor's header, before its menu */
+{ const top = document.getElementById('top'), b = document.getElementById('wsBtn'); if (top && b && top.lastElementChild) top.insertBefore(b, top.lastElementChild); }
 note.remove();
 // updates from GitHub (the workshop-v… releases, built by .github/workflows/workshop-apk.yml): offered once the Sculptor is up
 if (Capacitor.isNativePlatform()) checkForUpdate().then(u => { if (u) { ui.offer(u, () => openDownload(u)); openDownload(u); } });
