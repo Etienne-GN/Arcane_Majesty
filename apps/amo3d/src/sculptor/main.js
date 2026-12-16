@@ -390,7 +390,7 @@ canvas { position: relative; z-index: 0; }
     #top { gap: 4px; padding: 0 6px; } #top .sc-brand span { display: none; } #top .sc-brand { margin-right: 2px; } #top .sc-cur { max-width: none; flex: 1; } #top .sc-grow { display: none; }
     #top .sc-new b { display: none; }
     .sc-panel { top: auto; left: 0 !important; right: 0 !important; bottom: 0; width: auto !important; max-height: 78vh; border-radius: 16px 16px 0 0; z-index: 12; }
-    #scLib { height: 78vh; }
+    #scLib { height: 78vh; } #scPrev { bottom: 0; max-height: 78vh; }
     .sc-ph .sc-x { display: inline-flex; }
     #labels { top: 64px; }
 }`; document.head.append(css);
