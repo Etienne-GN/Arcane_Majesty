@@ -2,9 +2,9 @@
   "appId": "com.arcanemajesty.workshop",
   "appName": "Arcane Majesty Workshop",
   "webDir": "dist",
-  "backgroundColor": "#3c3c40",
+  "backgroundColor": "#24272e",
   "android": {
-    "backgroundColor": "#3c3c40",
+    "backgroundColor": "#24272e",
     "allowMixedContent": true
   },
   "server": {

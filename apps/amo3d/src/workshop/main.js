@@ -10,7 +10,7 @@ import { sync, syncUi } from './sync.js';
 import { checkForUpdate, openDownload } from '../game/updates.js';
 
 const note = document.createElement('div');
-note.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:18px Georgia,serif;color:#e8dcb8;letter-spacing:.12em;z-index:99;background:#3c3c40';
+note.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:600 13px system-ui,sans-serif;color:#e7e9ef;letter-spacing:.34em;z-index:99;background:#24272e';
 note.textContent = 'ARCANE MAJESTY WORKSHOP';
 document.body.append(note);
 

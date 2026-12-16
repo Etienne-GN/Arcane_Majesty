@@ -19,7 +19,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ApkUpdater.class);   // updates from the GitHub releases (workshop-v…)
         super.onCreate(savedInstanceState);
         clearCacheAfterUpdate();
-        getWindow().getDecorView().setBackgroundColor(Color.parseColor("#1d140c"));   // (behind the bars)
+        getWindow().getDecorView().setBackgroundColor(Color.parseColor("#14161b"));   // (behind the bars)
         WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightStatusBars(false);
         View web = getBridge().getWebView();
         ViewCompat.setOnApplyWindowInsetsListener(web, (v, insets) -> {

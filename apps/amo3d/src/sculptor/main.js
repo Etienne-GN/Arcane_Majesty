@@ -39,11 +39,11 @@ globalThis.__wsOverlay?.('cast', CAST);   /* (the Workshop app: the phone's own 
 const CLS_OF = layer => (/^weapon_/.test(layer) ? ['Equipment', 'Weapons'] : /^tree_/.test(layer) ? ['World', 'Trees'] : /^house_/.test(layer) ? ['World', 'Houses'] : /^(piece|hair|beard|ears)_/.test(layer) ? ['Equipment', 'Pieces'] : /^garment_/.test(layer) ? ['Equipment', 'Garments'] : ['World', 'Props']);
 const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.shadowMap.enabled = true;
 renderer.outputColorSpace = THREE.SRGBColorSpace; document.body.prepend(renderer.domElement);
-const scene = new THREE.Scene(); scene.background = new THREE.Color(0x3c3c40);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x24272e);
 const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
 scene.add(new THREE.HemisphereLight(0xdedcf0, 0x404048, 1.3));
 const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(2, 4, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; scene.add(sun);   // (the bias as in the game: without it the flat faces striped themselves — shadow acne)
-const floor = new THREE.Mesh(new THREE.CircleGeometry(6, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x46464c, roughness: 1 })); floor.receiveShadow = true; scene.add(floor);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(6, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x343842, roughness: 1, transparent: true, alphaMap: (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 8, 64, 64, 64); r.addColorStop(0, '#fff'); r.addColorStop(0.55, '#ddd'); r.addColorStop(1, '#000'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })() })); floor.receiveShadow = true; scene.add(floor);
 
 const HAIRLESS = Q.get('hair') === '0';   // ?hair=0: the base bodies without hair
 const DRESS = Object.hasOwn(DRESSES, Q.get('dress') ?? '') ? Q.get('dress') : null;
@@ -296,7 +296,6 @@ async function liveLayer(layer, given = null) {   // (given: a layer's data to s
 const slotName = sl => `${SUBJECTS[sl.id].name}${verTag(sl.ver)}` + ((a => a ? ` · ${a.layer}: ${a.name}` : '')(altOf[slots.indexOf(sl)]));
 const BASE = slots.some(sl => SUBJECTS[sl.id].sex);   // a base body on stage: the point editor and the hair toggle are offered
 document.getElementById('labels').innerHTML = slots.map(sl => `<span>${slotName(sl).toUpperCase()}</span>`).join('');
-document.getElementById('labels').style.top = '56px';
 models[0].root.position.x = -0.75; models[1].root.position.x = 0.75;
 if (LINEUP) {   // (the two slots hidden; six bodies in a row instead, view only — editing an age layer comes with the Sculptor)
     models.forEach(m => { m.root.visible = false; });
@@ -305,8 +304,47 @@ if (LINEUP) {   // (the two slots hidden; six bodies in a row instead, view only
 }
 let mode = BASE ? 'apose' : 'idle', spin = !BASE, yaw = BASE ? 0 : 0.35;
 // the top bar: what stands on each side (changing one reloads the page with it), then the editor and the hair
+// (2026-12-16, the user: "make the start interface more nice … it's an advanced modeling tool"; and a new theme, the
+// colours in sculptor.html / workshop.html :root) the start screen: a header bar (the name, Find, the model, its actions),
+// the model's name over it, a dock at the bottom (poses, animation, weapons, speed, Compare); the stage lit like a studio
+{ const css = document.createElement('style'); css.textContent = `
+#top { position: fixed; top: 0; left: 0; right: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; background: var(--panel);
+    border-bottom: 1px solid var(--line2); box-shadow: 0 6px 24px #0006; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font: 13px var(--font); color: var(--dim); z-index: 5; box-sizing: border-box; }
+#top .sc-brand { display: flex; align-items: center; gap: 8px; margin-right: 6px; font: 600 12px var(--font); letter-spacing: .28em; color: var(--text); white-space: nowrap; }
+#top .sc-brand i { width: 10px; height: 10px; transform: rotate(45deg); border-radius: 2px; background: linear-gradient(135deg, var(--hi), var(--accent)); box-shadow: 0 0 10px var(--accent); }
+#top label { display: inline-flex; align-items: center; gap: 8px; font: 600 10px var(--font); letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+#top label.sc-model { flex: 1 1 220px; min-width: 0; } #top label.sc-model select { flex: 1; min-width: 0; width: 100%; }
+.sc-in { font: 13px var(--font); height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line2); background: var(--btn); color: var(--text); outline: none; box-sizing: border-box; min-width: 0; }
+.sc-in:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #8b7bff33; }
+.sc-in option, .sc-in optgroup { background: var(--bg2); color: var(--text); }
+.sc-find { width: 11em; padding-left: 30px; background: var(--btn) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%239aa1b0' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='6' cy='6' r='4.5'/%3E%3Cpath d='M9.5 9.5 13 13'/%3E%3C/svg%3E") no-repeat 10px 50%; }
+.sc-b { font: 500 13px var(--font); height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line2); background: var(--btn); color: var(--text); cursor: pointer; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 6px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: background .12s, border-color .12s, box-shadow .12s; }
+@media (hover: hover) { .sc-b:hover { background: var(--btn-h); } }
+.sc-b:active { background: var(--btn-a); }
+.sc-b.on { background: var(--on); border-color: var(--accent); color: #fff; }
+.sc-b.primary { background: linear-gradient(#9b8cff, #7462f0); border-color: #b9afffaa; color: #fff; font-weight: 600; box-shadow: 0 2px 12px #7462f066; }
+@media (hover: hover) { .sc-b.primary:hover { background: linear-gradient(#ab9eff, #8272ff); } }
+.sc-count { font-size: 11px; color: var(--dim); }
+#labels { position: fixed; top: 64px; left: 0; right: 0; display: flex; justify-content: space-around; pointer-events: none; z-index: 2; }
+#labels span { display: flex; flex-direction: column; align-items: center; gap: 7px; font: 600 13px var(--font); letter-spacing: .34em; color: var(--text); text-shadow: 0 2px 12px #000a; }
+#labels span::after { content: ''; width: 26px; height: 2px; border-radius: 2px; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+#bar { position: fixed; left: 8px; right: 8px; margin: 0 auto; width: fit-content; bottom: 14px; transform: none; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px; max-width: calc(100vw - 16px); box-sizing: border-box;
+    background: var(--panel); border: 1px solid var(--line2); border-radius: 14px; box-shadow: 0 12px 32px #0009; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); z-index: 4; }
+#bar .sc-seg { display: flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); flex-wrap: wrap; justify-content: center; }
+#bar .sc-seg button { font: 500 13px var(--font); height: 32px; padding: 0 13px; border: 0; border-radius: 7px; background: transparent; color: var(--dim); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) { #bar .sc-seg button:hover { color: var(--text); background: var(--btn); } }
+#bar .sc-seg button.on { background: var(--accent); color: #fff; box-shadow: 0 2px 10px #7462f066; }
+#bar .sc-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; align-items: center; }
+#bar .sc-row .sc-in { height: 32px; font-size: 12px; max-width: 12em; }
+#bar .sc-row .sc-b { height: 32px; font-size: 12px; }
+.sc-link { position: fixed; bottom: 8px; z-index: 50; padding: 6px 11px; font: 500 12px var(--font); color: var(--text); background: var(--panel); border: 1px solid var(--line2); border-radius: 8px; text-decoration: none; }
+#scVignette { position: fixed; inset: 0; pointer-events: none; z-index: 1; background: radial-gradient(ellipse 75% 70% at 50% 46%, transparent 45%, #0000009a 100%); }
+canvas { position: relative; z-index: 0; }
+`; document.head.append(css);
+  const v = document.createElement('div'); v.id = 'scVignette'; document.body.append(v); }
 const top = document.createElement('div'); top.id = 'top';
-top.style.cssText = 'position:fixed;top:10px;left:12px;right:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font:14px Georgia,serif;color:#e8dcb8;z-index:5';
+{ const b = document.createElement('div'); b.className = 'sc-brand'; b.innerHTML = '<i></i>SCULPTOR'; top.append(b); }
 const go = changes => { const u = new URL(location.href); u.searchParams.delete('who'); for (const [k, v] of Object.entries(changes)) { if (v == null) u.searchParams.delete(k); else u.searchParams.set(k, v); } location.href = u; };
 const topSel = [];
 // (2026-12-09, the user: "I'd like it alpha sorted in the list of the Sculptor and I want a search there to find my things")
@@ -335,43 +373,44 @@ const fillSel = (sel, q, cur) => {
     return list.filter(o => o.v !== cur || hit(o)).length;
 };
 if (!LINEUP) {
-    const find = document.createElement('input'); find.type = 'search'; find.placeholder = '🔍 Find…'; find.title = 'Find a model, a creature, a weapon, a clone… (both lists show only what matches; Enter: the first one, on the left)';
-    find.style.cssText = 'font:14px Georgia,serif;padding:5px 8px;border-radius:8px;border:1px solid #c8963a88;background:#2e1e12;color:#f1e4c4;width:9em';
-    const count = document.createElement('span'); count.style.cssText = 'font-size:12px;opacity:0.75';
+    const find = document.createElement('input'); find.type = 'search'; find.placeholder = 'Find…'; find.title = 'Find a model, a creature, a weapon, a clone… (both lists show only what matches; Enter: the first one, on the left)';
+    find.className = 'sc-in sc-find';
+    const count = document.createElement('span'); count.className = 'sc-count';
     find.oninput = () => { let n = 0; topSel.forEach((sel, i) => { n = fillSel(sel, find.value, `${slots[i].id}:${slots[i].ver}`); }); count.textContent = find.value.trim() ? `${n} found` : ''; };
     find.onkeydown = e => { if (e.key !== 'Enter' || !find.value.trim()) return; const words = find.value.toLowerCase().split(/\s+/).filter(Boolean), m = ALL_SUBJ.find(o => words.every(w => o.t.toLowerCase().includes(w) || o.id.includes(w) || o.c.toLowerCase().includes(w))); if (m) go({ a: m.v, b: `${slots[1].id}:${slots[1].ver}`, edit: null, alt0: null }); };
     top.append(find, count);
 }
-if (LINEUP) { const a = document.createElement('a'); a.textContent = '← Two sides'; a.href = '?'; a.style.cssText = 'color:#f3d88b'; top.append(a); }
+if (LINEUP) { const a = document.createElement('a'); a.textContent = '← Two sides'; a.href = '?'; a.style.cssText = 'color:var(--hi)'; top.append(a); }
 else slots.forEach((sl, i) => {
-    const lab = document.createElement('label'); lab.textContent = i ? 'Right ' : 'Left '; lab.dataset.side = i; lab.dataset.word = i ? 'Right ' : 'Left ';
-    const sel = document.createElement('select'); sel.style.cssText = 'font:14px Georgia,serif;padding:5px 8px;border-radius:8px;border:1px solid #c8963a88;background:#2e1e12;color:#f1e4c4';
+    const lab = document.createElement('label'); lab.textContent = i ? 'Right ' : 'Left '; lab.dataset.side = i; lab.dataset.word = i ? 'Right ' : 'Left '; lab.className = 'sc-model';
+    const sel = document.createElement('select'); sel.className = 'sc-in';
     fillSel(sel, '', `${sl.id}:${sl.ver}`); topSel[i] = sel;
     sel.onchange = () => go({ a: i ? `${slots[0].id}:${slots[0].ver}` : sel.value, b: i ? sel.value : `${slots[1].id}:${slots[1].ver}`, edit: null, [`alt${i}`]: null });
     lab.append(sel); top.append(lab);
 });
 if (slots.some(sl => SUBJECTS[sl.id].sex) || LINEUP) {   // dress the base bodies: undressed, or a basic outfit (painted on: every edit still lands)
     const lab = document.createElement('label'); lab.textContent = 'Dress ';
-    const sel = document.createElement('select'); sel.style.cssText = 'font:14px Georgia,serif;padding:5px 8px;border-radius:8px;border:1px solid #c8963a88;background:#2e1e12;color:#f1e4c4';
+    const sel = document.createElement('select'); sel.className = 'sc-in';
     for (const [v, t] of [['', 'Undressed'], ...Object.entries(DRESSES).map(([id, d]) => [id, d.label])]) { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.append(o); }
     sel.value = DRESS ?? dressOf(0) ?? ''; sel.onchange = () => go({ dress: sel.value || null, dress0: null, dress1: null });
     lab.append(sel); top.append(lab);
 }
 document.body.append(top);
-const topBtn = (t, fn, hot = false) => { const b = document.createElement('button'); b.textContent = t; b.style.cssText = `font:14px Georgia,serif;padding:6px 12px;border-radius:9px;border:1px solid ${hot ? '#f3d88b' : '#c8963a88'};background:${hot ? '#8a6a2a' : '#2e1e12'};color:#f1e4c4;cursor:pointer`; b.onclick = fn; top.append(b); return b; };
-{ const a = document.createElement('a'); a.id = 'lnkForge'; a.href = 'library.html'; a.textContent = 'The Library →'; a.style.cssText = 'position:fixed;left:92px;bottom:8px;z-index:50;padding:5px 10px;font:14px Georgia,serif;color:#f3e2b0;background:#120a06d8;border:1px solid #f3d88b66;border-radius:4px;text-decoration:none'; document.body.append(a); }
-{ const a = document.createElement('a'); a.id = 'lnkGame'; a.href = 'index.html'; a.textContent = '← Game'; a.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:50;padding:5px 10px;font:14px Georgia,serif;color:#f3e2b0;background:#120a06d8;border:1px solid #f3d88b66;border-radius:4px;text-decoration:none'; document.body.append(a); }
+const topBtn = (t, fn, hot = false) => { const b = document.createElement('button'); b.textContent = t; b.className = `sc-b${hot ? ' primary' : ''}`; b.onclick = fn; top.append(b); return b; };
+{ const a = document.createElement('a'); a.id = 'lnkForge'; a.href = 'library.html'; a.textContent = 'The Library →'; a.className = 'sc-link'; a.style.left = '92px'; document.body.append(a); }
+{ const a = document.createElement('a'); a.id = 'lnkGame'; a.href = 'index.html'; a.textContent = '← Game'; a.className = 'sc-link'; a.style.left = '8px'; document.body.append(a); }
 const bar = document.getElementById('bar');
+const seg = document.createElement('div'); seg.className = 'sc-seg'; const row2 = document.createElement('div'); row2.className = 'sc-row'; bar.append(seg, row2);
 for (const [id, label] of [['apose', 'A-pose'], ['idle', 'Idle'], ['walk', 'Walk'], ['run', 'Run'], ['strike', 'Strike'], ['spin', 'Turn']]) {
     const b = document.createElement('button'); b.textContent = label; b.dataset.id = id;
-    b.onclick = () => { if (id === 'spin') spin = !spin; else { mode = id; anim = ''; animSel.value = ''; } refresh(); }; bar.append(b);
+    b.onclick = () => { if (id === 'spin') spin = !spin; else { mode = id; anim = ''; animSel.value = ''; } refresh(); }; seg.append(b);
 }
 // (0.64) Animation: every motion the game plays, on a loop (anims.js) — with the weapon held, an off hand, the speed;
 // a creature or mob plays its own (its actor's animate(): idle, walk, run, attack, hurt, death)
 let anim = '', animT = 0, animN = 0, animRate = 1, freezeK = null, weap = '', offW = '';
-const barSel = (title, opts, val, on) => { const sel = document.createElement('select'); sel.title = title; sel.style.cssText = 'font:13px Georgia,serif;padding:4px 6px;border-radius:8px;border:1px solid #c8963a88;background:#2e1e12;color:#f1e4c4;max-width:12em';
+const barSel = (title, opts, val, on) => { const sel = document.createElement('select'); sel.title = title; sel.className = 'sc-in';
     for (const [v, t, g] of opts) { let par = sel; if (g) { par = [...sel.children].find(c => c.label === g) ?? sel.appendChild(Object.assign(document.createElement('optgroup'), { label: g })); } const o = document.createElement('option'); o.value = v; o.textContent = t; par.append(o); }
-    sel.value = val; sel.onchange = () => on(sel.value); bar.append(sel); return sel; };
+    sel.value = val; sel.onchange = () => on(sel.value); row2.append(sel); return sel; };
 const animOpts = () => { const cr = models.find(m => m.creature && m.anims); return [['', '— Animation —'], ...(models.some(m => !m.creature) ? Object.entries(HERO_ANIMS).map(([id, a]) => [id, a.label, a.group]) : []), ...(cr ? Object.entries(cr.anims).map(([id, a]) => [`c:${id}`, a.label, 'Creature']) : [])]; };
 const animSel = barSel("Play an animation (the game's own, on a loop)", animOpts(), '', v => { anim = v; animT = 0; animN = 0; if (v) mode = 'idle'; refresh(); });
 const setHands = () => { for (const m of models) if (!m.creature && m.setWeapons && weap) m.setWeapons(weap === 'fists' ? false : { type: weap }, offW ? { type: offW } : null); };
@@ -393,7 +432,7 @@ function setStageCompare(on) {
     cmpBtn.classList.toggle('on', on); stageSig = '';
 }
 const cmpBtn = document.createElement('button'); cmpBtn.textContent = 'Compare'; cmpBtn.dataset.id = 'compare'; cmpBtn.title = 'Show the second subject beside the first (on / off)';
-if (!LINEUP) { cmpBtn.onclick = () => setStageCompare(!cmpOn); bar.append(cmpBtn); }
+cmpBtn.className = 'sc-b'; if (!LINEUP) { cmpBtn.onclick = () => setStageCompare(!cmpOn); row2.append(cmpBtn); }
 const refresh = () => bar.querySelectorAll('button').forEach(b => b.classList.toggle('on', (!anim && b.dataset.id === mode) || (b.dataset.id === 'spin' && spin) || (b.dataset.id === 'compare' && cmpOn)));
 refresh(); if (!LINEUP) setTimeout(() => setStageCompare(cmpOn), 0);
 let drag = null;
@@ -402,7 +441,7 @@ addEventListener('pointerup', () => { drag = null; });
 addEventListener('pointermove', e => { if (drag != null) { yaw += (e.clientX - drag) * 0.01; drag = e.clientX; } });
 // a phone (2026-11-26): the labels below the wrapped top bar, the pose buttons above the two links
 const NARROW = () => innerWidth < 760;
-function layoutBars() { if (!NARROW()) return; const L = document.getElementById('labels'), b = document.getElementById('bar'); if (L) L.style.top = `${document.getElementById('top').offsetHeight + 18}px`; if (b) b.style.bottom = '48px'; }
+function layoutBars() { const L = document.getElementById('labels'), b = document.getElementById('bar'), T = document.getElementById('top'); if (L && T) L.style.top = `${T.offsetHeight + 16}px`; if (b && NARROW()) b.style.bottom = '48px'; }   /* (the model's name under the header, at any width; a phone: the dock above the links) */
 addEventListener('resize', layoutBars); setTimeout(layoutBars, 0);
 function resize() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); const d = (camera.aspect < 0.6 ? 11.5 : camera.aspect < 1 ? 9 : 6) * (LINEUP ? 1.55 : 1); /* (a phone held upright: further back, both bodies whole) */ camera.position.set(0, 1.1, d); camera.lookAt(0, 0.95, 0); }
 // (2026-12-13, the user: "make sure we can see big creatures in the Sculptor") the stage framed to what is on it: the two
@@ -535,14 +574,14 @@ async function importBody(i, file) {
     if (r.ok) setTimeout(() => location.reload(), 900);
 }
 if (BASE && Q.get('blender') === '1') {   // the Blender round trip: not in use for now — kept, shown only with ?blender=1
-    const box = document.createElement('div'); box.id = 'blender'; box.style.cssText = 'position:fixed;top:90px;left:12px;display:flex;flex-direction:column;gap:6px;font:14px Georgia,serif;max-width:340px';
-    const btn = (t, fn) => { const b = document.createElement('button'); b.textContent = t; b.style.cssText = 'font:14px Georgia,serif;padding:6px 12px;border-radius:8px;border:1px solid #c8963a88;background:#2e1e12;color:#f1e4c4;cursor:pointer;text-align:left'; b.onclick = fn; box.append(b); return b; };
+    const box = document.createElement('div'); box.id = 'blender'; box.style.cssText = 'position:fixed;top:90px;left:12px;display:flex;flex-direction:column;gap:6px;font:13px var(--font);max-width:340px';
+    const btn = (t, fn) => { const b = document.createElement('button'); b.textContent = t; b.className = 'sc-b'; b.onclick = fn; box.append(b); return b; };
     for (const [i, name] of slots.map((sl, i) => [i, SUBJECTS[sl.id].sex]).filter(([, x]) => x)) {
         btn(`Export ${name} body (Blender)`, () => exportBody(i));
         const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.glb'; inp.style.display = 'none'; inp.onchange = () => inp.files[0] && importBody(i, inp.files[0]); box.append(inp);
         btn(`Import ${name} body (.glb)`, () => inp.click());
     }
-    const m = document.createElement('div'); m.id = 'labmsg'; m.style.cssText = 'color:#e8dcb8;font-style:italic'; box.append(m);
+    const m = document.createElement('div'); m.id = 'labmsg'; m.style.cssText = 'color:var(--dim);font-style:italic'; box.append(m);
     document.body.append(box);
 }
 window.__lab_io = { exportBody, importBody, pointTable, bodyMesh };
@@ -602,8 +641,8 @@ if (editor) {
     if (wb) setTimeout(() => editor.enter(wb.id, Q.get('layer')), 50);
 }
 const cmpLabel = document.createElement('div');
-cmpLabel.style.cssText = 'position:fixed;top:14px;left:50%;right:0;text-align:center;letter-spacing:.18em;color:#e8dcb8;pointer-events:none;display:none;font:15px Georgia,serif';
-const divider = document.createElement('div'); divider.style.cssText = 'position:fixed;top:0;bottom:0;left:50%;width:2px;background:#c8963a66;pointer-events:none;display:none';
+cmpLabel.style.cssText = 'position:fixed;top:14px;left:50%;right:0;text-align:center;letter-spacing:.34em;color:var(--text);pointer-events:none;display:none;font:600 13px var(--font)';
+const divider = document.createElement('div'); divider.style.cssText = 'position:fixed;top:0;bottom:0;left:50%;width:2px;background:var(--accent);opacity:.5;pointer-events:none;display:none';
 document.body.append(cmpLabel, divider);
 window.__editor = editor;
 // a side changed live (2026-12-09, the compare made convenient): rebuilt where it stood, the page and the editor's unsaved

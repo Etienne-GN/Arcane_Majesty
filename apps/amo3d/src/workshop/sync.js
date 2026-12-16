@@ -59,16 +59,16 @@ export async function sync({ quick = false } = {}) {
 export function syncUi({ onReload }) {
     const css = document.createElement('style');
     css.textContent = `#lnkForge,#lnkGame{display:none!important}
-#wsBtn{position:fixed;left:8px;bottom:8px;z-index:60;font:14px Georgia,serif;padding:6px 12px;border-radius:9px;border:1px solid #c8963a88;background:#2e1e12;color:#f1e4c4}
-#wsBtn b{display:inline-block;min-width:16px;margin-left:6px;padding:0 4px;border-radius:8px;background:#8a6a2a;color:#fff4d8;font-weight:normal}
-#wsPanel{position:fixed;left:8px;bottom:48px;z-index:61;width:min(340px,calc(100vw - 16px));box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #c8963a88;background:#1d140ced;color:#eee6d2;font:14px Georgia,serif;display:none}
-#wsPanel.on{display:block}#wsPanel input{width:100%;box-sizing:border-box;margin:4px 0 8px;padding:6px;font:14px monospace;background:#120c07;color:#f1e4c4;border:1px solid #c8963a66;border-radius:6px}
-#wsPanel button{font:14px Georgia,serif;padding:6px 12px;margin:0 6px 6px 0;border-radius:8px;border:1px solid #c8963a88;background:#2e1e12;color:#f1e4c4}
-#wsPanel .msg{white-space:pre-wrap;font-size:13px;color:#d8c9a4;max-height:30vh;overflow:auto}`;
+#wsBtn{position:fixed;left:8px;bottom:8px;z-index:60;font:500 12px var(--font);padding:6px 11px;border-radius:8px;border:1px solid var(--line2);background:var(--panel);color:var(--text)}
+#wsBtn b{display:inline-block;min-width:16px;margin-left:6px;padding:0 4px;border-radius:8px;background:var(--accent);color:#fff;font-weight:600}
+#wsPanel{position:fixed;left:8px;bottom:48px;z-index:61;width:min(340px,calc(100vw - 16px));box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);color:var(--text);font:13px var(--font);box-shadow:0 12px 32px #0009;display:none}
+#wsPanel.on{display:block}#wsPanel input{width:100%;box-sizing:border-box;margin:4px 0 8px;padding:6px;font:13px monospace;background:var(--bg);color:var(--text);border:1px solid var(--line2);border-radius:8px}
+#wsPanel button{font:500 13px var(--font);height:34px;padding:0 12px;margin:0 6px 6px 0;border-radius:8px;border:1px solid var(--line2);background:var(--btn);color:var(--text)}#wsPanel #wsSync{background:linear-gradient(#9b8cff,#7462f0);color:#fff;border-color:#b9afffaa}
+#wsPanel .msg{white-space:pre-wrap;font-size:13px;color:var(--dim);max-height:30vh;overflow:auto}`;
     document.head.append(css);
     const btn = document.createElement('button'); btn.id = 'wsBtn';
     const panel = document.createElement('div'); panel.id = 'wsPanel';
-    panel.innerHTML = `<div style="font-size:16px;margin-bottom:6px">Arcane Majesty Workshop <span style="font-size:12px;opacity:.7">${VERSION}</span></div>
+    panel.innerHTML = `<div style="font:600 12px var(--font);letter-spacing:.2em;margin-bottom:8px">ARCANE MAJESTY WORKSHOP <span style="font-size:12px;opacity:.7">${VERSION}</span></div>
 <div>Your models are kept on this phone. Sync exchanges them with your PC's dev server when it is running and on the same Wi-Fi.</div>
 <label style="display:block;margin-top:8px">PC address</label><input id="wsUrl" spellcheck="false" autocapitalize="off">
 <button id="wsSync">Sync now</button><button id="wsUpd" style="display:none"></button><button id="wsReload" style="display:none">Reload models</button><button id="wsClose">Close</button><div class="msg" id="wsMsg"></div>`;

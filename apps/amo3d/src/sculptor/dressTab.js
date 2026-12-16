@@ -21,15 +21,15 @@ export function lookDiff(a, b) {
 
 const CSS = `
 #dressTab { position: fixed; top: 0; right: 0; bottom: 0; width: 360px; z-index: 40; display: none; flex-direction: column;
-  background: #120a06ee; border-left: 1px solid #f3d88b44; color: #eee6d2; font: 14px Georgia, serif; }
+  background: var(--panel); border-left: 1px solid var(--line2); color: var(--text); font: 13px var(--font); }
 #dressTab.on { display: flex; }
-#dressTab .dt-head { padding: 10px 12px 6px; border-bottom: 1px solid #f3d88b22; }
-#dressTab .dt-head b { display: block; letter-spacing: .12em; font-weight: normal; color: #f3d88b; }
+#dressTab .dt-head { padding: 10px 12px 6px; border-bottom: 1px solid var(--line); }
+#dressTab .dt-head b { display: block; letter-spacing: .12em; font-weight: normal; color: var(--hi); }
 #dressTab .dt-body { flex: 1; overflow-y: auto; padding: 0 12px 12px; -webkit-overflow-scrolling: touch; }
-#dressTab .dt-foot { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; border-top: 1px solid #f3d88b22; }
+#dressTab .dt-foot { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--line); }
 #dressTab textarea { width: 100%; box-sizing: border-box; }
 #dressTab .dt-msg { flex-basis: 100%; font-size: 12px; opacity: .7; min-height: 1em; }
-@media (max-width: 700px) { #dressTab { top: auto; left: 0; width: auto; height: 52vh; border-left: 0; border-top: 1px solid #f3d88b44; } }
+@media (max-width: 700px) { #dressTab { top: auto; left: 0; width: auto; height: 52vh; border-left: 0; border-top: 1px solid var(--line2); } }
 ` + DRESSER_CSS;
 
 /**
@@ -71,9 +71,9 @@ export function createDressTab() {
             frag.append(el('h2', {}, 'Notes for Claude'));
             const list = el('div');
             const drawNotes = () => { list.replaceChildren(); for (const [i, n] of (notes?.notes ?? []).entries()) {
-                const d = el('div', { className: 'note' }); d.style.cssText = `opacity:${n.status === 'done' ? 0.55 : 1};margin:6px 0;border-left:2px solid ${n.status === 'done' ? '#7a9a5a' : '#f3d88b'};padding-left:8px`;
+                const d = el('div', { className: 'note' }); d.style.cssText = `opacity:${n.status === 'done' ? 0.55 : 1};margin:6px 0;border-left:2px solid ${n.status === 'done' ? '#7a9a5a' : '#8b7bff'};padding-left:8px`;
                 d.append(el('div', {}, n.text)); if (n.reply) d.append(el('div', { className: 'hint' }, `↳ ${n.reply}`));
-                const x = el('a', { href: '#' }, 'delete'); x.style.cssText = 'font-size:11px;color:#f3d88b99'; x.onclick = ev => { ev.preventDefault(); notes.notes.splice(i, 1); saveNotes(); drawNotes(); }; d.append(x); list.append(d);
+                const x = el('a', { href: '#' }, 'delete'); x.style.cssText = 'font-size:11px;color:var(--dim)'; x.onclick = ev => { ev.preventDefault(); notes.notes.splice(i, 1); saveNotes(); drawNotes(); }; d.append(x); list.append(d);
             } };
             const ta = el('textarea', { rows: 2, placeholder: 'What you want changed — Claude reads these' });
             const add = el('button', { type: 'button', className: 'act' }, 'Add the note');
