@@ -12,8 +12,10 @@ import { gameClock as clockRules } from '@rules';
 
 const ROLE_ARCH = { merchant: 'trader', innkeeper: 'civilian', guard: 'guard', soldier: 'soldier', miner: 'peasant', fisher: 'peasant', farmer: 'peasant', noble: 'noble', child: 'child', mage: 'mage' };
 
+// (0.66 Raiment P6) the working folk in the new clothes too: a role's people take turns among these looks (unless one is named)
+const ROLE_POOL = { villager: ['civilian', 'villager', 'peasant_f'], farmer: ['peasant', 'villager', 'peasant_f'], miner: ['peasant', 'blacksmith', 'blacksmith_f'], fisher: ['peasant', 'villager'], soldier: ['soldier', 'mercenary'] };
 export function lookFor(p, i) {   // (the Forge's cast list reads it too)
-    const A = ARCHETYPES[p.archetype ?? ROLE_ARCH[p.role] ?? 'civilian'] ?? ARCHETYPES.civilian;
+    const pool = ROLE_POOL[p.role], A = ARCHETYPES[p.archetype ?? (pool ? pool[(i ?? 0) % pool.length] : ROLE_ARCH[p.role]) ?? 'civilian'] ?? ARCHETYPES.civilian;
     const base = JSON.parse(JSON.stringify(A.look ?? A));
     base.body = { ...(base.body ?? {}), ...(p.body ?? {}) };
     const skins = ['#e2b48f', '#c89a74', '#a8785a', '#f0c8a8', '#8a5e44'];

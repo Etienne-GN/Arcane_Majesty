@@ -136,9 +136,9 @@ export const HEADGEAR = [
             const glass = new THREE.MeshStandardMaterial({ color: ctx.colors.glass, emissive: ctx.colors.glass, emissiveIntensity: 0.25, roughness: 0.1, metalness: 0.3 });
             const band = ctx.add(ctx.head, new THREE.TorusGeometry(0.118, 0.011, 4, 18).rotateX(Math.PI / 2), strap, 0, 0.185, -0.005); band.rotation.x = -0.22; band.scale.set(1, 1, 1.12);
             for (const s of [1, -1]) {
-                const g = new THREE.Group(); g.position.set(s * 0.045, 0.21, 0.118); g.rotation.x = -0.7; ctx.head.add(g);
-                ctx.add(g, new THREE.CylinderGeometry(0.034, 0.03, 0.03, 10).rotateX(Math.PI / 2), brass);
-                ctx.add(g, new THREE.CylinderGeometry(0.026, 0.026, 0.004, 10).rotateX(Math.PI / 2), glass, 0, 0, 0.016);
+                /* (straight on the head, the tilt in the geometry: the v2 skull fit moves the head's own children only — 2026-12-16, lenses left over the eyes) */
+                ctx.add(ctx.head, new THREE.CylinderGeometry(0.034, 0.03, 0.03, 10).rotateX(Math.PI / 2).rotateX(-0.7), brass, s * 0.045, 0.21, 0.118);
+                ctx.add(ctx.head, new THREE.CylinderGeometry(0.026, 0.026, 0.004, 10).rotateX(Math.PI / 2).rotateX(-0.7), glass, s * 0.045, 0.21 + 0.016 * Math.sin(0.7), 0.118 + 0.016 * Math.cos(0.7));
             }
         },
     },

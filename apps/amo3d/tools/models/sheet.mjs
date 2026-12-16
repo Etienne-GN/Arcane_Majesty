@@ -16,7 +16,8 @@ const frame = (yaw, pitch, k, head = false) => `(() => { const m = __lab_models[
 const VIEWS = { f: [0, 0.12, 1.9], q: [0.7, 0.2, 1.9], b: [Math.PI, 0.12, 1.9], s: [Math.PI / 2, 0.06, 1.9], h: [0.1, 0.1, 0, true], j: [0.9, 0.15, 0, true], k: [Math.PI + 0.3, 0.15, 0, true] }   /* (h j k: the head close, front / three-quarter / back) */, want = [...(process.env.SHEET_VIEWS ?? 'qs')].filter(v => VIEWS[v]);
 const steps = [];
 for (const sub of subjects) {
-    steps.push(['nav', `http://localhost:5190/sculptor.html?a=${sub}:new&b=base_male:new`], ['wait', 3500],
+    const [sb, shp] = sub.split('@');   /* (look_x@male_fat: the look on that body type) */
+    steps.push(['nav', `http://localhost:5190/sculptor.html?a=${sb}:new&b=base_male:new${shp ? `&shape=${shp}` : ''}`], ['wait', 3500],
         ['eval', `(() => { __lab.solo(0); __lab.setMode('idle'); for (const id of ['top', 'bar', 'labels', 'scLib', 'scPrev', 'scMenu', 'lnkGame', 'lnkForge']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; } return 1; })()`]);
     for (const [v, [yaw, pitch, k, hd]] of want.map(v => [v, VIEWS[v]])) steps.push(['eval', frame(yaw, pitch, k, !!hd)], ['wait', 400], ['shot', `sh_${sub}_${v}`]);
 }

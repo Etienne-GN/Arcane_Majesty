@@ -81,6 +81,17 @@ lord), aprons, rope belts, patched cloth. Each archetype = one set in the Sculpt
   braided_beard (a bronze ring), long_moustache — the patch on the face (as before: follows the face) and below the chin
   volumes of their own, in the beard_v2_<style> layer; the archetypes wear them. Sheet heads lower: SHEET_HEAD_DY / _D.
 
+- 2026-12-16 P6 done: the hanging cloth follows the bodies — bodyFit (wardrobe.js) measures the hips and the arms from the
+  body's own points as built (skin.live(): the layers' edits applied) against the plain bases' (FIT_REF): the skirts and
+  hems take the hips' difference (added, not multiplied, and a child's flare held to its height), the tabard's flaps sit on
+  the hips, the bell and puffed sleeves on the arms. On the plain bases nothing moves; a base or a body type sculpted wider
+  or slimmer carries its cloth. Fit sheets per body type: sheet.mjs takes look_<k>@<body type> (Sculptor ?shape=).
+  Headgear: the skull fit moves every new child of the head (groups too) — the goggles sit up on the brow, the wizard
+  hat's crown with its brim. The fur cloak's collar lighter. Villagers: farmers, miners, fishers, villagers and soldiers
+  take turns among the new looks (ROLE_POOL). Library: People › Looks (every archetype), Hair (each style, man and
+  woman), Beards. Perf --q low, Thaloria + five towns: 0 flagged (Thaloria 211k tris, 290 calls).
+  Body types fat/skinny/elder-fat/kid layers are still empty (your sculpting to come): they fit by the same measure.
+
 ## Execution plan (2026-12-16, to run without stopping once approved)
 **Rule:** once approved, every step below runs in order, committed and pushed after each, with no stop to report or ask
 "what next". Stop only for a real blocker: something only the user can decide or give (listed under each step), a check

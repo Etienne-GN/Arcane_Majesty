@@ -26,7 +26,7 @@ export const CAPE = [
             const cloth = ctx.mat(ctx.colors.primary, { side: THREE.DoubleSide, roughness: 0.95 }), fur = ctx.mat(ctx.colors.trim, { roughness: 1 });
             const cape = new THREE.Group(); cape.position.set(0, 0.55, -0.17); ctx.spine.add(cape);
             ctx.add(cape, new THREE.PlaneGeometry(0.6, 1.2, 2, 6).translate(0, -0.6, 0), cloth);
-            const col = ctx.add(ctx.spine, new THREE.TorusGeometry(0.17, 0.06, 6, 16), fur, 0, 0.55, -0.01); col.rotation.x = Math.PI / 2; col.scale.set(1.1, 0.85, 1);
+            const col = ctx.add(ctx.spine, new THREE.TorusGeometry(0.165, 0.04, 6, 16), fur, 0, 0.54, -0.015); col.rotation.x = Math.PI / 2; col.scale.set(1.08, 0.8, 1);   /* (lighter: 2026-12-16, the lord read as a ruff) */
             ctx.onUpdate(({ t, amp, run, air }) => { cape.rotation.x = 0.05 + amp * 0.22 + run * 0.32 + air * 0.3 + Math.sin(t * 2.2) * 0.02; });
         },
     },

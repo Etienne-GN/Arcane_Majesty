@@ -167,12 +167,13 @@ const tabardDecor = c => ({ lay, poly }) => {
 };
 // the tabard's flaps below the belt, front and back, swinging with the thighs (the paladin)
 function tabardExtra(c, F) {
-    return ({ root, V, body, hips, legs }) => {
+    return ctx => {
+        const { root, V, body, hips, legs } = ctx, fit = bodyFit(ctx);
         root.updateMatrixWorld(true);
         const m = new THREE.MeshStandardMaterial({ color: c.primary, flatShading: true, roughness: 0.85, side: THREE.DoubleSide });
         const gm = new THREE.MeshStandardMaterial({ color: c.trim ?? '#d4a84a', flatShading: true, roughness: 0.5, metalness: 0.3, side: THREE.DoubleSide });
         const flap = back => {
-            const [, , df, db] = rowAt(1.0), k = F ? 1.07 : 1, z = (back ? -(db * k + 0.035) : df * k + 0.035);
+            const [, , df, db] = rowAt(1.0), z = (back ? -(db * fit.b + 0.035) : df * fit.f + 0.035);
             const g = new THREE.Group(); g.position.copy(hips.worldToLocal(root.localToWorld(V(body, 0, 1.04, z)))); hips.add(g);
             const shape = (w0, w1, h) => { const s = new THREE.Shape(); s.moveTo(-w0, 0); s.lineTo(w0, 0); s.lineTo(w1, -h); s.lineTo(0, -h - 0.03); s.lineTo(-w1, -h); s.closePath(); return new THREE.ShapeGeometry(s); };
             for (const [geo, mat, dz] of [[shape(0.095, 0.105, 0.46), gm, 0], [shape(0.083, 0.092, 0.445), m, back ? -0.003 : 0.003]]) { const o = new THREE.Mesh(geo, mat); o.position.z = dz; o.castShadow = o.receiveShadow = true; o.userData.v2 = o.userData.keep = true; g.add(o); }
@@ -190,9 +191,31 @@ function tabardExtra(c, F) {
 // each thigh, the back swinging out behind as the body runs) — Eldrin's coat tails made general.
 const ROWS = [[1.07, 0.17, 0.115, 0.115, 0], [1.01, 0.19, 0.14, 0.135, 0.35], [0.95, 0.216, 0.17, 0.16, 0.85], [0.75, 0.246, 0.192, 0.193, 1], [0.55, 0.263, 0.2, 0.215, 1], [0.38, 0.274, 0.204, 0.227, 1], [0.24, 0.286, 0.208, 0.24, 1], [0.05, 0.3, 0.215, 0.25, 1]];
 const rowAt = y => { for (let i = 0; i < ROWS.length - 1; i++) { const a = ROWS[i], b = ROWS[i + 1]; if (y <= a[0] && y >= b[0]) { const t = (a[0] - y) / (a[0] - b[0]); return a.map((v, j) => v + (b[j] - v) * t); } } return ROWS.at(-1).slice(); };
+// (2026-12-16, Raiment P6) the hanging cloth follows the body as sculpted: the hips and the arms measured from the body's
+// own points (the layers' edits applied), as ratios to the drawn widths — the skirts, the hems, the bell and puffed sleeves
+// scale by them, so a base made wider or slimmer (or a buff, fat or kid body) keeps its cloth on, not inside it
+const FITS = new WeakMap();
+function bodyFit({ sk, root, V, body, arms, F: fem }) {
+    const g = fem ? 1.07 : 1, R = fem ? FIT_REF.female : FIT_REF.male;   /* (a woman's cloth drawn a touch fuller, as before) */
+    if (!sk?.live) return { g, x: g, f: g, b: g, fore: 1, upper: 1 };
+    if (FITS.has(sk)) return FITS.get(sk);
+    root.updateMatrixWorld(true);
+    const P = sk.live(), c = V(body, 0, 1.0, -0.005), y0 = V(body, 0, 0.92, 0).y, y1 = V(body, 0, 1.1, 0).y;
+    let hx = 0, hf = 0, hb = 0;
+    for (const { t, bone, p } of P) if ((t.startsWith('torso.') || t.startsWith('legs.')) && (bone === 0 || bone === 7 || bone === 9) && p.y > y0 && p.y < y1) { hx = Math.max(hx, Math.abs(p.x - c.x)); hf = Math.max(hf, p.z - c.z); hb = Math.max(hb, c.z - p.z); }
+    const [, w, df, db] = rowAt(1.0), ux = V(body, 1, 1, 0).x - V(body, 0, 1, 0).x, uz = V(body, 0, 1, 1).z - V(body, 0, 1, 0).z;
+    const rad = (bone, j, a, b) => { let s = 0, n = 0; const q = new THREE.Vector3(); for (const o of P) if (o.bone === bone && o.t.startsWith('arms.')) { j.worldToLocal(root.localToWorld(q.copy(o.p))); if (q.y > a && q.y < b) { s += Math.hypot(q.x, q.z); n++; } } return n ? s / n : 0; };
+    const fore = rad(4, arms.L.fore, -0.2, -0.08), upper = rad(3, arms.L.upper, -0.12, -0.03);
+    const cl = (v, r, k = 1) => k * (v > 0 ? Math.min(1.6, Math.max(0.8, v / r)) : 1);
+    const F = { g, x: cl(hx / (w * ux), R.x, g), f: cl(hf / (df * uz), R.f, g), b: cl(hb / (db * uz), R.b, g), fore: cl(fore, R.fore), upper: cl(upper, R.upper) };
+    FITS.set(sk, F); return F;
+}
+// (the plain bases' own ratios as measured 2026-12-16: on them the cloth is as it was drawn)
+const FIT_REF = { male: { x: 0.919, f: 0.759, b: 0.992, fore: 0.0529, upper: 0.0897 }, female: { x: 1.087, f: 0.967, b: 0.809, fore: 0.053, upper: 0.0739 } };
 // (2026-12-02) a garment of its own in the Sculptor: shaped in its layer garment_skirt_<the torso garment, or 'skirt'>
 function skirtExtra({ len, open, col, trim }, F, layer) {
-    return ({ root, createSkin, V, body, hips, legs }) => {
+    return ctx => {
+        const { root, createSkin, V, body, hips, legs } = ctx, fit = bodyFit(ctx);
         root.updateMatrixWorld(true);
         const pivot = () => { const g = new THREE.Group(); g.position.copy(hips.worldToLocal(root.localToWorld(V(body, 0, 1.07, -0.005)))); hips.add(g); return g; };
         const back = pivot(), flapL = pivot(), flapR = pivot(), joints = [hips, back, flapL, flapR];
@@ -204,8 +227,10 @@ function skirtExtra({ len, open, col, trim }, F, layer) {
             return [[hips, 1 - k], [flap, k * (1 - b)], [back, k * b]].filter(([, w]) => w > 1e-3);
         };
         const hem = Math.max(0.05, 0.99 - len), ys = [1.07, 1.01, 0.95]; for (let y = 0.85; y > hem + 0.04; y -= 0.15) ys.push(y); ys.push(hem);
-        const g = F ? 1.07 : 1, OPEN = Math.max(0, open * Math.PI * 1.4), closed = OPEN < 0.01;
-        const rows = ys.filter((y, i) => i < 3 ? y > hem : true).map(y => { const [, w, df, db, k] = rowAt(y); return { y, w: w * g, df: df * g, db: db * g, k }; });
+        const [, W0, D0, B0] = rowAt(1.0);   /* (the hips' difference carried down the skirt, not multiplied: a wider hip does not flare the hem more) */
+        const fk = Math.min(1, (V(body, 0, 1, 0).y - V(body, 0, 0, 0).y) / (V(body, 1, 1, 0).x - V(body, 0, 1, 0).x));   /* (the flare to the height: a child, stockier, not belled out) */
+        const OPEN = Math.max(0, open * Math.PI * 1.4), closed = OPEN < 0.01;
+        const rows = ys.filter((y, i) => i < 3 ? y > hem : true).map(y => { const [, w, df, db, k] = rowAt(y); const fl = (v, v0) => (v0 + (v - v0) * fk) * fit.g; return { y, w: fl(w, W0) + W0 * (fit.x - fit.g), df: fl(df, D0) + D0 * (fit.f - fit.g), db: fl(db, B0) + B0 * (fit.b - fit.g), k }; });
         cs.loft(rows.map(r => ({ c: V(body, 0, r.y, -0.005), shape: profile(r.w, r.df, r.db), w: tailW(r.k), col })), closed ? { seg: 16, mat: 'double' } : { seg: 14, from: OPEN, to: Math.PI * 2 - OPEN, mat: 'double' });
         if (trim) {   // a band at the hem, and down the opening's edges
             const r = rows.at(-1), H = (y, s) => ({ c: V(body, 0, y, -0.005), shape: profile(r.w * s, r.df * s, r.db * s), w: tailW(1), col: trim });
@@ -312,19 +337,20 @@ function armourExtra({ elbows, knees, cuffs, col, trim = '#c9a24a' }) {
 // (P1) pieces on the limbs: a bell sleeve flaring from the elbow, a puffed upper sleeve slashed in its trim, a fur roll at a
 // boot's top (on the joints, moving with them)
 function limbExtra({ bell, puff, fur, trim, bootTop }) {
-    return ({ arms, legs }) => {
+    return ctx => {
+        const { arms, legs } = ctx, fit = bodyFit(ctx), kf = fit.fore, ku = fit.upper;
         const flat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: 0.9, side: THREE.DoubleSide, ...o });
         const add = (parent, geo, mat, x, y, z, rot = [0, 0, 0], sc = [1, 1, 1]) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.set(...rot); o.scale.set(...sc); o.castShadow = o.receiveShadow = true; o.userData.v2 = o.userData.keep = true; parent.add(o); return o; };
         for (const [sd, sx] of [['L', 1], ['R', -1]]) {
             if (bell) {   // from just below the elbow to past the wrist, wide and open, edged
                 const m = flat(bell), g = flat(trim ?? bell, { roughness: 0.5, metalness: 0.3 });
-                add(arms[sd].fore, new THREE.CylinderGeometry(0.06, 0.125, 0.24, 12, 2, true), m, 0, -0.16, -0.01, [0.12, 0, 0]);
-                add(arms[sd].fore, new THREE.TorusGeometry(0.124, 0.007, 4, 16), g, 0, -0.279, -0.025, [Math.PI / 2 + 0.12, 0, 0]);
+                add(arms[sd].fore, new THREE.CylinderGeometry(0.06 * kf, 0.125 * kf, 0.24, 12, 2, true), m, 0, -0.16, -0.01, [0.12, 0, 0]);
+                add(arms[sd].fore, new THREE.TorusGeometry(0.124 * kf, 0.007, 4, 16), g, 0, -0.279, -0.025, [Math.PI / 2 + 0.12, 0, 0]);
             }
             if (puff) {   // a full puffed upper sleeve, three slashes showing the lining
                 const m = flat(puff.col), g = flat(puff.lining ?? trim ?? puff.col);
-                add(arms[sd].upper, new THREE.SphereGeometry(0.072, 10, 7), m, sx * 0.008, -0.07, 0, [0, 0, 0], [1, 1.3, 1.05]);
-                for (let i = 0; i < 3; i++) { const a = sx * Math.PI / 2 + (i - 1) * 0.6, sl = add(arms[sd].upper, new THREE.BoxGeometry(0.012, 0.11, 0.012), g, Math.sin(a) * 0.075, -0.07, Math.cos(a) * 0.077); sl.rotation.y = a; }
+                add(arms[sd].upper, new THREE.SphereGeometry(0.072 * ku, 10, 7), m, sx * 0.008, -0.07, 0, [0, 0, 0], [1, 1.3, 1.05]);
+                for (let i = 0; i < 3; i++) { const a = sx * Math.PI / 2 + (i - 1) * 0.6, sl = add(arms[sd].upper, new THREE.BoxGeometry(0.012, 0.11, 0.012), g, Math.sin(a) * 0.075 * ku, -0.07, Math.cos(a) * 0.077 * ku); sl.rotation.y = a; }
             }
             if (fur) add(legs[sd].shin, new THREE.TorusGeometry(0.066, 0.03, 5, 12), flat(fur, { roughness: 1 }), 0, bootTop ?? -0.12, 0.005, [Math.PI / 2, 0, 0], [1, 1.1, 1]);
         }

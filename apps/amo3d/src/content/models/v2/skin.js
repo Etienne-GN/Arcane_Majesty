@@ -292,7 +292,9 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
     // Ready-made faces (2026-11-28, LIBRARY_PLAN phase 3 — props and weapons in the Sculptor): [[a, b, c, colour]…], each
     // corner { p, w, t } with its own structural key t, kept as given (already turned outward by the model they come from)
     function faces(list) { for (const [a, b, c, col, glow] of list) tri(glow ? 'glow' : 'double', a, b, c, Ct(col)); }
-    return { at, loft, tube, poly, faces, build, section, note, get points() { return pts; } };
+    // (2026-12-16) live(): the points made so far where they stand, the layers' edits applied — the hanging cloth measures the body by it
+    const live = () => { const o = []; for (const [k, v] of pts) { const q = edits?.[k]; o.push({ t: v.t, bone: v.bone, p: q ? new THREE.Vector3(q[0], q[1], q[2]) : v.p }); } return o; };
+    return { at, loft, tube, poly, faces, build, section, note, live, get points() { return pts; } };
 }
 
 // A hand-placed ring: half its outline on the +x side, from the front centre (x = 0, z > 0) round to the back centre

@@ -30,6 +30,8 @@ import { paletteOf, applyPalette } from '../content/palette.js';
 import { shapedProp } from '../content/models/v2/props.js';
 import { buildCraftStation } from '../content/craftStations.js';
 import { GARMENT_KINDS } from '../content/models/v2/wardrobe.js';
+import { ARCHETYPES, ARCHETYPE_ORDER, SHEET_ARCHETYPES } from '../content/models/archetypes.js';
+import { HAIR_STYLES, FACIAL_STYLES } from '../content/models/parts/hair.js';
 const propUrl = layer => `sculptor.html?a=${layer}:new&b=base_male:new&edit=0`;   // (LIBRARY_PLAN phase 3: world objects and weapons in the Sculptor)
 
 const ET = worldMap.ENEMY_TYPES, LORE = BS.BESTIARY_LORE ?? {};
@@ -77,6 +79,15 @@ for (const [slot, list] of Object.entries(PART_CATALOG)) for (const p of list ??
     ENTRIES.push({ id: `wear_${slot}_${p.id}`, cls: ['Equipment', `Wearables — ${SLOT_NAME[slot] ?? title(slot)}`], name: p.label ?? title(p.id), notes: 'item', sculpt: wearSubject(slot, p) && propUrl(wearSubject(slot, p)),
         make: s => { const c = createCharacter({ body: { preset: 'adult_male', race: 'human', skin: '#e2b590' }, hair: { style: 'short' }, parts: { ...PLAIN, [slot]: { id: p.id } } });   /* (on a plain figure: every other slot empty — not Eldrin's coat) */ s.add(c.root); return [{ update: dt => c.update(dt, { speed: 0, sprinting: false, hopK: null }) }]; } });
 }
+// (0.66 Raiment P6) the looks (the Forge's archetypes, the twenty of the variations sheet among them), the hair styles on a
+// man and a woman, the beards — each as the game builds it
+const still = look => s => { const c = createCharacter(look); s.add(c.root); return [{ update: dt => c.update(dt, { speed: 0, sprinting: false, hopK: null }) }]; };
+for (const k of ARCHETYPE_ORDER) { const A = ARCHETYPES[k]; if (!A) continue; const look = A.look ?? A; ENTRIES.push({ id: `look_${k}`, cls: ['People', 'Looks'], name: A.label ?? title(k), notes: 'npc', look, sculpt: SHEET_ARCHETYPES[k] ? propUrl(`look_${k}`) : undefined, make: still(look) }); }
+const BARE = { body: { race: 'human', skin: '#e2b590' }, parts: PLAIN };
+for (const st of HAIR_STYLES) for (const [sex, preset, col] of [['man', 'adult_male', '#4a3020'], ['woman', 'adult_female', '#8a4a22']])
+    ENTRIES.push({ id: `hair_${st}_${sex}`, cls: ['People', 'Hair'], name: `${title(st)} (${sex})`, notes: 'item', make: still({ ...BARE, body: { ...BARE.body, preset }, hair: { style: st, color: col } }) });
+for (const st of FACIAL_STYLES) if (st !== 'none')
+    ENTRIES.push({ id: `beard_${st}`, cls: ['People', 'Beards'], name: title(st), notes: 'item', make: still({ ...BARE, body: { ...BARE.body, preset: 'adult_male' }, hair: { style: 'short', color: '#4a3020' }, facialHair: { style: st, color: '#4a3020' } }) });
 const CLASS_ORDER = ['Creatures', 'People', 'World', 'Equipment'];
 
 // ---------- the stage ----------
