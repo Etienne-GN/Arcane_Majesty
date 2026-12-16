@@ -11,7 +11,7 @@ const [name, ...subjects] = process.argv.slice(2);
 if (!subjects.length) { console.log('usage: node tools/models/sheet.mjs <name> <subject> [subject…]'); process.exit(1); }
 const frame = (yaw, pitch, k, head = false) => `(() => { const m = __lab_models[0]; if (!m) return 'none'; m.root.position.set(0, 0, 0); __lab.setYaw(${yaw});
   m.root.updateMatrixWorld(true); const b = new __THREE.Box3(); m.root.traverse(o => { let v = o.visible, q = o; while (v && (q = q.parent)) v = q.visible; if (o.isMesh && v && !o.isSprite) b.expandByObject(o); }); if (b.isEmpty()) b.setFromObject(m.root); const c = b.getCenter(new __THREE.Vector3()), s = b.getSize(new __THREE.Vector3()), big = Math.max(s.x, s.y, s.z);
-  if (${head}) { c.y = b.max.y - 0.14; } const d = ${head} ? 0.62 : big * ${k}, p = ${pitch}; __lab.cam([c.x, c.y + Math.sin(p) * d, c.z + Math.cos(p) * d], [c.x, c.y, c.z]); return 1; })()`;
+  if (${head}) { c.y = b.max.y - ${+(process.env.SHEET_HEAD_DY ?? 0.14)}; } const d = ${head} ? ${+(process.env.SHEET_HEAD_D ?? 0.62)} : big * ${k}, p = ${pitch}; __lab.cam([c.x, c.y + Math.sin(p) * d, c.z + Math.cos(p) * d], [c.x, c.y, c.z]); return 1; })()`;
 // SHEET_VIEWS=fqb (front, three-quarter, back, side: f q b s; default qs); SHEET_SIZE=WxH of a cell (default 320x240)
 const VIEWS = { f: [0, 0.12, 1.9], q: [0.7, 0.2, 1.9], b: [Math.PI, 0.12, 1.9], s: [Math.PI / 2, 0.06, 1.9], h: [0.1, 0.1, 0, true], j: [0.9, 0.15, 0, true], k: [Math.PI + 0.3, 0.15, 0, true] }   /* (h j k: the head close, front / three-quarter / back) */, want = [...(process.env.SHEET_VIEWS ?? 'qs')].filter(v => VIEWS[v]);
 const steps = [];

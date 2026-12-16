@@ -77,6 +77,10 @@ lord), aprons, rope belts, patched cloth. Each archetype = one set in the Sculpt
   skull's top is y 0.299 in the cap's frame (Yc = y·hk). The user laughed at the first pass ("you are NOT a coiffeur") —
   a hair reference sheet would raise it; Sculptor subjects Hair · <style> (and (woman)), Hair · Fringe under a hood.
 
+- 2026-12-16 P5 done: beards boxed_beard, full_beard (the old man's white: the full beard in white), forked_beard,
+  braided_beard (a bronze ring), long_moustache — the patch on the face (as before: follows the face) and below the chin
+  volumes of their own, in the beard_v2_<style> layer; the archetypes wear them. Sheet heads lower: SHEET_HEAD_DY / _D.
+
 ## Execution plan (2026-12-16, to run without stopping once approved)
 **Rule:** once approved, every step below runs in order, committed and pushed after each, with no stop to report or ask
 "what next". Stop only for a real blocker: something only the user can decide or give (listed under each step), a check

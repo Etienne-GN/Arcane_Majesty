@@ -790,10 +790,12 @@ function* genBaseSteps(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530',
         }
         // the beards, laid on the face as the mouth is (a grid of cells projected onto it, lifted: stubble a shadow, a full
         // beard thickest at the chin), the mouth and the cheeks left bare — a piece of its own (beard_v2_<style>)
-        if (!F && ['stubble', 'beard', 'moustache', 'goatee', 'muttonchops', 'chinstrap'].includes(BEARD)) {
+        // (0.66 P5) the long beards: the beard's patch on the face, and below the chin a volume of its own (layer beard_v2_<style>)
+        const LONGB = ['full_beard', 'forked_beard', 'braided_beard'].includes(BEARD), KIND = LONGB || BEARD === 'boxed_beard' ? 'beard' : BEARD === 'long_moustache' ? 'moustache' : BEARD;
+        if (!F && ['stubble', 'beard', 'moustache', 'goatee', 'muttonchops', 'chinstrap', 'full_beard', 'forked_beard', 'braided_beard', 'boxed_beard', 'long_moustache'].includes(BEARD)) {
             const PH = (x, y, lift) => { const a = V(head, x * hk, y * hk, 0.3 * hk), b = V(head, x * hk, y * hk, 0); dir.copy(b).sub(a).normalize(); const hit = fastCast(a, dir); return hit ? { p: hit.point.clone().addScaledVector(dir, -lift), w: [[head, 1]] } : null; };
             const mask = (x, y) => {
-                const ax = Math.abs(x);
+                const ax = Math.abs(x), BEARD = KIND;   /* (the new beards: the patch of the one they grow from) */
                 if (BEARD === 'moustache') return y > 0.101 && y < 0.119 && ax < 0.042 - (y - 0.101) * 0.5;
                 if (BEARD === 'goatee') return (y > 0.03 && y < 0.088 && ax < 0.03) || (y > 0.101 && y < 0.117 && ax < 0.032);
                 if (BEARD === 'muttonchops') return (ax > 0.046 && ax < 0.088 && y > 0.07 && y < Math.min(0.17, 0.12 + (ax - 0.045) * 1.1)) || (y > 0.101 && y < 0.117 && ax < 0.05);   // (2026-12-06) the cheeks and a moustache joining them, the chin bare
@@ -801,7 +803,7 @@ function* genBaseSteps(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530',
                 const top = ax < 0.045 ? 0.12 : Math.min(0.17, 0.12 + (ax - 0.045) * 1.1);   // (the sideburns rising to the ears)
                 return y > 0.03 && y < top && ax < 0.088 && !(y > MY - 0.012 * MH && y < MY + 0.005 * MH && ax < 0.027 * FM.mouthW);   // (the mouth bare)
             };
-            const lift = (x, y) => (BEARD === 'stubble' ? 0.0016 : BEARD === 'chinstrap' ? 0.0035 : BEARD === 'muttonchops' ? 0.005 : BEARD === 'moustache' ? 0.004 + 0.003 * Math.max(0, 1 - Math.abs(x) / 0.042) : 0.0035 + Math.max(0, 0.1 - y) * (BEARD === 'beard' ? 0.24 : 0.16));
+            const lift = (x, y) => (BEARD === 'boxed_beard' ? 0.009 + Math.max(0, 0.08 - y) * 0.06 : LONGB ? 0.006 + Math.max(0, 0.1 - y) * 0.2 : BEARD === 'long_moustache' ? 0.005 : BEARD === 'stubble' ? 0.0016 : BEARD === 'chinstrap' ? 0.0035 : BEARD === 'muttonchops' ? 0.005 : BEARD === 'moustache' ? 0.004 + 0.003 * Math.max(0, 1 - Math.abs(x) / 0.042) : 0.0035 + Math.max(0, 0.1 - y) * (BEARD === 'beard' ? 0.24 : 0.16));
             const N = 0.0065, I0 = -14, I1 = 14, J0 = 4, J1 = 27, stubbleC = new THREE.Color(skin).lerp(new THREE.Color(BEARD_C), 0.42).getStyle();   // (stubble: a shadow — the skin darkened toward the hair's colour)   // (cells by index: neighbours share their corners exactly)
             const gen = ({ edits = null, dry = false, topo = null } = {}) => {
                 const bs = createSkin(root, [head], { edits, dry, topo }); bs.section('beard');
@@ -811,6 +813,26 @@ function* genBaseSteps(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530',
                     if (!c.every(([a, b2]) => mask(a * N, b2 * N))) continue;
                     const pts = c.map(([a, b2]) => corner(a, b2)); if (pts.some(q => !q)) continue;
                     bs.poly(pts, BEARD === 'stubble' ? stubbleC : BEARD_C, centre);
+                }
+                const chin = PH(0, 0.04, 0.004)?.p;
+                if (chin && LONGB) {   // below the chin: the fall of the beard (rings narrowing down to its end), forked or braided
+                    const at2 = (x, dy, dz) => new THREE.Vector3(chin.x + x * hk, chin.y + dy * hk, chin.z + dz * hk), W = [[head, 1]];
+                    if (BEARD === 'full_beard') bs.loft([[0.035, 0.064, 0.045, -0.04], [-0.005, 0.066, 0.05, -0.022], [-0.05, 0.056, 0.046, -0.012], [-0.1, 0.042, 0.036, -0.004], [-0.15, 0.026, 0.024, 0.002], [-0.185, 0.008, 0.008, 0.006]]
+                        .map(([dy, rx, rz, dz]) => ({ c: at2(0, dy, dz), rx: rx * hk, rz: rz * hk, w: W, col: BEARD_C })), { seg: 10, mat: 'double', capStart: true });
+                    if (BEARD === 'forked_beard') {
+                        bs.loft([[0.035, 0.062, 0.045, -0.04], [-0.01, 0.062, 0.046, -0.02], [-0.05, 0.05, 0.038, -0.012]].map(([dy, rx, rz, dz]) => ({ c: at2(0, dy, dz), rx: rx * hk, rz: rz * hk, w: W, col: BEARD_C })), { seg: 10, mat: 'double', capStart: true });
+                        for (const sd of [-1, 1]) bs.tube([[0.02, -0.045, -0.012, 0.03], [0.028, -0.085, -0.006, 0.025], [0.036, -0.12, 0.0, 0.016], [0.042, -0.145, 0.004, 0.005]].map(([x, dy, dz, r]) => ({ c: at2(sd * x, dy, dz), r: r * hk, w: W, col: BEARD_C })), { seg: 6, mat: 'double' });
+                    }
+                    if (BEARD === 'braided_beard') {
+                        bs.loft([[0.03, 0.074, 0.048, -0.035], [-0.02, 0.06, 0.042, -0.018], [-0.05, 0.03, 0.026, -0.01]].map(([dy, rx, rz, dz]) => ({ c: at2(0, dy, dz), rx: rx * hk, rz: rz * hk, w: W, col: BEARD_C })), { seg: 10, mat: 'double', capStart: true });
+                        bs.tube(Array.from({ length: 8 }, (_, i) => ({ c: at2(0, -0.05 - i * 0.024, -0.008 + i * 0.002), r: (i % 2 ? 0.014 : 0.019) * hk * (i === 7 ? 0.45 : 1), w: W, col: BEARD_C })), { seg: 6, mat: 'double' });
+                        bs.tube([{ c: at2(0, -0.2, -0.004), r: 0.012 * hk, w: W, col: '#b08a4a' }, { c: at2(0, -0.218, -0.003), r: 0.012 * hk, w: W, col: '#b08a4a' }], { seg: 6, mat: 'double' });   /* (a bronze ring on the braid) */
+                    }
+                }
+                if (BEARD === 'long_moustache') for (const sd of [-1, 1]) {   // the moustache's ends drooping past the chin
+                    const m0 = PH(sd * 0.03, 0.105, 0.005)?.p; if (!m0) continue;
+                    const at3 = (x, dy, dz) => new THREE.Vector3(m0.x + sd * x * hk, m0.y + dy * hk, m0.z + dz * hk);
+                    bs.tube([[0, 0, 0, 0.007], [0.01, -0.02, -0.003, 0.006], [0.014, -0.05, -0.004, 0.005], [0.014, -0.08, -0.003, 0.002]].map(([x, dy, dz, r]) => ({ c: at3(x, dy, dz), r: r * hk, w: [[head, 1]], col: BEARD_C })), { seg: 5, mat: 'double' });
                 }
                 return dry ? { points: bs.build().points, bones: [head] } : { mesh: bs.build() };
             };
