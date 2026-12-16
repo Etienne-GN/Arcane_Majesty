@@ -173,7 +173,8 @@ function mergeShells(mesh, shells) {
 }
 // (2026-12-10, perf: in the game a garment whose layer holds nothing is the body's own faces lifted 6 mm, merged back in
 // — a third of a villager's build and its clothed faces drawn twice, for nothing seen: its colour stays on the body)
-const shaped = g => { const L = LAYERS[`garment_${g.slot}_${g.id}`]; return !!L && Object.keys(L).length > 0; };
+const garmentLayer = g => `garment_${g.slot}_${g.id}${g.part ? `_${g.part}` : ''}`;
+const shaped = g => { const L = LAYERS[garmentLayer(g)]; return !!g.thick || (!!L && Object.keys(L).length > 0); };   // (a garment with thickness — armour, padding — always stands off the body)
 function garmentShells(ctx, opts, mesh) {
     let G = opts.outfit?.garments; const geo = mesh.geometry, cs = geo.attributes.clothSlot;
     if (G && !keepGarments) G = Object.fromEntries(Object.entries(G).filter(([, g]) => shaped(g)));
@@ -190,9 +191,30 @@ function garmentShells(ctx, opts, mesh) {
         const s = +sn, faces = [];
         for (let v = 0; v + 2 < pos.count; v += 3) if (cs.getX(v) === s) faces.push(v);
         if (!faces.length) continue;
-        const layer = `garment_${g.slot}_${g.id}`;
-        const corner = i => { const k = keys[i], n = (nrm.get(k) ?? new THREE.Vector3(0, 1, 0)).clone().normalize(), w = []; for (let q = 0; q < 4; q++) { const wt = sw.getComponent(i, q); if (wt > 0) w.push([bones[si.getComponent(i, q)], wt]); } return { p: new THREE.Vector3().fromBufferAttribute(pos, i).addScaledVector(n, CLOTH_OFF), w, t: pm.get(k)?.t ?? `cloth.v${i}` }; };
+        const layer = garmentLayer(g), off = g.thick ?? CLOTH_OFF;
+        const corner = i => { const k = keys[i], n = (nrm.get(k) ?? new THREE.Vector3(0, 1, 0)).clone().normalize(), w = []; for (let q = 0; q < 4; q++) { const wt = sw.getComponent(i, q); if (wt > 0) w.push([bones[si.getComponent(i, q)], wt]); } return { p: new THREE.Vector3().fromBufferAttribute(pos, i).addScaledVector(n, off), w, t: pm.get(k)?.t ?? `cloth.v${i}`, n, i }; };
         const list = faces.map(v => [corner(v), corner(v + 1), corner(v + 2), new THREE.Color(col.getX(v), col.getY(v), col.getZ(v))]);
+        /* (0.66 Raiment, 2026-12-16) a garment with thickness (g.thick, m — plate, mail, padding, a boot's leather) closes its
+           open edges down to the body: a rim all round, so a plate reads as a plate, not a painted skin */
+        if (g.smooth) {   // plate (g.smooth: passes): the muscles smoothed away — each point toward its neighbours, never closer to the body than most of its thickness
+            const at = new Map(), nb = new Map();
+            for (const f of list) for (let e = 0; e < 3; e++) { const k = keys[f[e].i]; if (!at.has(k)) at.set(k, []); at.get(k).push(f[e]); if (!nb.has(k)) nb.set(k, new Set()); nb.get(k).add(keys[f[(e + 1) % 3].i]).add(keys[f[(e + 2) % 3].i]); }
+            const P = new Map([...at].map(([k, cs]) => [k, cs[0].p.clone()])), b = new THREE.Vector3(), avg = new THREE.Vector3();
+            for (let it = 0; it < g.smooth; it++) {
+                const next = new Map();
+                for (const [k, p] of P) { avg.set(0, 0, 0); let n = 0; for (const q of nb.get(k)) { avg.add(P.get(q)); n++; } next.set(k, n ? p.clone().lerp(avg.divideScalar(n), 0.5) : p); }
+                for (const [k, p] of next) { const C = at.get(k)[0]; b.fromBufferAttribute(pos, C.i); const d = p.clone().sub(b).dot(C.n); if (d < off * 0.7) p.addScaledVector(C.n, off * 0.7 - d); P.set(k, p); }
+            }
+            for (const [k, cs] of at) for (const C of cs) C.p.copy(P.get(k));
+        }
+        if (g.thick) {
+            const seen = new Map();   // (an edge by its two points: an edge only one face has is the garment's border)
+            for (const f of list) for (let e = 0; e < 3; e++) { const A = f[e], B = f[(e + 1) % 3], ka = keys[A.i], kb = keys[B.i], id = ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`; seen.set(id, seen.has(id) ? null : [A, B, f[3]]); }
+            const inner = C => ({ p: C.p.clone().addScaledVector(C.n, 0.0015 - off), w: C.w, t: `${C.t}~in` });
+            const border = new Set(), edge = g.edge ? new THREE.Color(g.edge) : null;
+            for (const e of seen.values()) if (e) { const [A, B, c0] = e, Ai = inner(A), Bi = inner(B), rc = edge ?? c0.clone().multiplyScalar(g.rimK ?? 0.62); list.push([A, Bi, B, rc], [A, Ai, Bi, rc]); border.add(keys[A.i]).add(keys[B.i]); }
+            if (edge) for (const f of list) if (f[0].i != null && border.has(keys[f[0].i]) + border.has(keys[f[1].i]) + border.has(keys[f[2].i]) >= 2) f[3] = edge;   // (a plate's edge in its trim: the faces lying along it)
+        }
         const gen = ({ edits = null, dry = false, topo = null } = {}) => { const sk = createSkin(root, bones, { edits, dry, topo }); sk.section('cloth'); sk.faces(list); return dry ? { points: sk.build().points, bones } : { mesh: sk.build() }; };
         const out = buildLayered(root, layer, gen, layer);
         if (out?.mesh) { out.mesh.userData.garment = g.slot; out.mesh.name = layer; shells.push(out.mesh); }

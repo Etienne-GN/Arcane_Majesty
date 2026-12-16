@@ -7,5 +7,6 @@ export const LEGS = [
     { id: 'breeches', label: 'Breeches', colors: { primary: '#4a3a2a', dark: '#2a2018', hose: '#c8bca0' } },
     { id: 'greaves', label: 'Greaves', colors: { primary: '#a8acb4', dark: '#2a2420' } },
     { id: 'kilt', label: 'Kilt', colors: { primary: '#2a4a3a', trim: '#8a2a20' } },
+    { id: 'plate_legs', label: 'Plate legs', colors: { primary: '#a9afb8', dark: '#5c616a', trim: '#c9a24a' } },
     { id: 'none', label: 'None' },
 ];

@@ -17,7 +17,7 @@ const frame = (yaw, pitch, k, head = false) => `(() => { const m = __lab_models[
   __lab.cam([t.x + Math.sin(0) * d, t.y + Math.sin(p) * d, t.z + Math.cos(p) * d], [t.x, t.y, t.z]); return 1; })()`;
 const views = [['front', 0, 0.12, 2.3], ['quarter', 0.7, 0.18, 2.3], ['side', Math.PI / 2, 0.08, 2.3], ['back', Math.PI, 0.12, 2.3], ['below', 0.5, -0.45, 2.1]];
 const steps = [['nav', `http://localhost:5190/sculptor.html?a=${subject}:new&b=base_male:new`], ['wait', 5000],
-    ['eval', `(() => { __lab.solo(0); __lab.setMode('${pose}'); for (const id of ['top', 'bar', 'labels', 'lnkGame', 'lnkForge']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; } return 1; })()`]];
+    ['eval', `(() => { __lab.solo(0); __lab.setMode('${pose}'); for (const id of ['top', 'bar', 'labels', 'scLib', 'scPrev', 'scMenu', 'lnkGame', 'lnkForge']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; } return 1; })()`]];
 for (const [name, yaw, pitch, k] of views) steps.push(['eval', frame(yaw, pitch, k)], ['wait', 500], ['shot', `${subject}_${name}`]);
 steps.push(['eval', frame(0.6, 0.1, 0.7, true)], ['wait', 500], ['shot', `${subject}_head`]);
 const r = spawnSync('node', ['tools/headless.mjs', `${app}/tools/.out/models`, JSON.stringify(steps)], { cwd: app, encoding: 'utf8', maxBuffer: 64 << 20 });

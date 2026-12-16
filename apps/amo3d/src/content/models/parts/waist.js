@@ -50,12 +50,13 @@ export const WAIST = [
     {
         id: 'tassets', label: 'Tassets',
         colors: { primary: '#a8acb4', trim: '#5a3520' },
-        build(ctx) {   // a sword belt with overlapping steel plates hanging over each thigh
-            const steel = ctx.mat(ctx.colors.primary, { metalness: 0.8, roughness: 0.3 }), leather = ctx.mat(ctx.colors.trim, { roughness: 0.8 });
-            ctx.add(ctx.spine, new THREE.CylinderGeometry(0.195, 0.192, 0.06, 10), leather, 0, 0.02, 0);
+        build(ctx) {   // (0.66) a sword belt, and over each thigh three curved lames hanging from it, edged in its leather
+            const steel = ctx.mat(ctx.colors.primary, { metalness: 0.3, roughness: 0.45, side: THREE.DoubleSide }), leather = ctx.mat(ctx.colors.trim, { roughness: 0.8 });
+            ctx.add(ctx.spine, new THREE.CylinderGeometry(0.195, 0.192, 0.05, 12), leather, 0, 0.02, 0);
             for (const s of [1, -1]) for (let i = 0; i < 3; i++) {
-                const p = ctx.add(ctx.hips, new THREE.BoxGeometry(0.15, 0.075, 0.018), steel, s * 0.11, -0.02 - i * 0.065, 0.16 - i * 0.004);
-                p.rotation.set(-0.12, s * 0.35, 0);
+                const r = (0.205 + i * 0.01) * (/female/.test(ctx.look?.body?.preset ?? '') ? 1.14 : 1), th = s > 0 ? 0.25 : -0.25 - 1.05;   /* (her hips are wider) */
+                ctx.add(ctx.hips, new THREE.CylinderGeometry(r, r + 0.018, 0.07, 8, 1, true, th, 1.05), steel, 0, -0.035 - i * 0.058, 0);
+                ctx.add(ctx.hips, new THREE.CylinderGeometry(r + 0.019, r + 0.02, 0.008, 8, 1, true, th, 1.05), leather, 0, -0.07 - i * 0.058, 0);
             }
         },
     },

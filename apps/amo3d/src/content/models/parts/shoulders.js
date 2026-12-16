@@ -16,14 +16,19 @@ export const SHOULDERS = [
     {
         id: 'steel_pauldrons', label: 'Steel pauldrons',
         colors: { primary: '#9aa0a8', trim: '#d4a84a' },
-        build(ctx) {
-            const steel = ctx.mat(ctx.colors.primary, { metalness: 0.75, roughness: 0.35 });
-            const gold = ctx.mat(ctx.colors.trim, { metalness: 0.7, roughness: 0.35 });
-            for (const sg of [1, -1]) {
-                const pd = ctx.add(ctx.spine, new THREE.SphereGeometry(0.12, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), steel, sg * 0.25, 0.52, 0);
-                pd.scale.set(1.05, 0.75, 1.1);
-                pd.rotation.z = -sg * 0.3;
-                ctx.add(ctx.spine, new THREE.TorusGeometry(0.09, 0.01, 4, 12), gold, sg * 0.25, 0.57, 0.02);
+        build(ctx) {   // (0.66 Raiment, after the user's sheet: the knight's and the paladin's) a domed cap over each shoulder and
+            // two lames below it, each edged in gold — on the upper arm, so they ride it as it lifts
+            const steel = ctx.mat(ctx.colors.primary, { metalness: 0.3, roughness: 0.45, side: THREE.DoubleSide });
+            const gold = ctx.mat(ctx.colors.trim, { metalness: 0.5, roughness: 0.35, side: THREE.DoubleSide });
+            for (const [sd, sg] of [['L', 1], ['R', -1]]) {
+                const up = ctx.arms[sd].upper, from = sg > 0 ? -0.35 : Math.PI - 0.35, len = Math.PI + 0.7;
+                const cap = ctx.add(up, new THREE.SphereGeometry(0.105, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.4), steel, sg * 0.012, 0.035, 0); cap.scale.set(1, 0.8, 1.08); cap.rotation.z = -sg * 0.5;
+                const rimC = ctx.add(up, new THREE.TorusGeometry(0.1, 0.009, 4, 14), gold, sg * 0.048, 0.008, 0); rimC.rotation.set(Math.PI / 2, -sg * 0.5, 0); rimC.scale.set(1, 1.08, 1);
+                for (let i = 0; i < 2; i++) {
+                    const r = 0.092 + i * 0.006, y = -0.035 - i * 0.042;
+                    const l = ctx.add(up, new THREE.CylinderGeometry(r, r + 0.012, 0.046, 12, 1, true, from, len), steel, sg * 0.006, y, 0); l.rotation.z = -sg * 0.18;
+                    const e = ctx.add(up, new THREE.CylinderGeometry(r + 0.013, r + 0.014, 0.008, 12, 1, true, from, len), gold, sg * 0.006, y - 0.025, 0); e.rotation.z = -sg * 0.18;
+                }
             }
         },
     },
