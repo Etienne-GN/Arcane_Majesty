@@ -156,7 +156,7 @@ export class SaveManager {
             stats.attributePoints = d.attributePoints ?? 0;
             stats.satchelTier     = d.satchelTier ?? 1;
             stats.inventory       = d.inventory ?? [];
-            if (d.equipment) Object.assign(stats.equipment, d.equipment);
+            if (d.equipment) { Object.assign(stats.equipment, d.equipment); stats.sortAccessories?.(); }
             stats.moveSlots = { attack: null, second: null, ...d.moveSlots };
             Object.assign(stats.attributes, d.attributes);
             Object.entries(d.skills ?? {}).forEach(([k, v]) => {

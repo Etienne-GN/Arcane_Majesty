@@ -55,7 +55,8 @@ lord), aprons, rope belts, patched cloth. Each archetype = one set in the Sculpt
   soldier's armour, linen trousers, belt, necklace, wizard's hat, crown, shoulder bag, eyepatch, earrings (shops stock
   them). Fixed: the hero was only redressed on head/body changes. Eldrin keeps his own model under pieces laid on top;
   a garment or covering hat puts the base body on, dressed by the wardrobe.
-  Note: only two accessory slots (belt, neck, rings, wrist, eyepatch, earrings share them).
+  Then (the user: "yes add those slots"): equipment slots neck, waist, wrist, ring1, ring2 of their own (PlayerStats
+  accessorySlot); the two accessory slots keep the rest (eyepatch, earrings); an older save's accessories move over on load.
 
 ## Open questions for the user
 - Reference sheets for armour, hair and beards (as for the bodies and weapons)? Or the look decided from WoW Classic's

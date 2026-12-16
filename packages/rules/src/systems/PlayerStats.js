@@ -105,7 +105,7 @@ export class PlayerStats {
         this.satchelTier = 1;
 
         // Equipment slots
-        this.equipment = { head: null, body: null, arms: null, legs: null, feet: null, shoulders: null, back: null, weapon: null, offHand: null, accessory1: null, accessory2: null, quiver: null };   // one item per body part
+        this.equipment = { head: null, body: null, arms: null, legs: null, feet: null, shoulders: null, back: null, weapon: null, offHand: null, accessory1: null, accessory2: null, quiver: null, neck: null, waist: null, wrist: null, ring1: null, ring2: null };   // one item per body part
         this.moveSlots = { attack: null, second: null };   // Combat C1: null = the default move
         this.quiverLoad = [];                              // Combat C5: arrows ready, one { id, qty } per compartment
         this.mastery = { weapons: {}, elements: {} };   // Combat C2: points, grown by use
@@ -613,9 +613,7 @@ export class PlayerStats {
             const plan = equipPlan(this.equipment, def, hand, ITEMS);
             eqSlot = plan.slot;
             clear.push(...plan.clear);
-        } else if (eqSlot === 'accessory') {
-            eqSlot = this.equipment.accessory1 === null ? 'accessory1' : 'accessory2';
-        }
+        } else if (eqSlot === 'accessory') eqSlot = this.accessorySlot(def);
         if (!(eqSlot in this.equipment)) return false;
 
         // Everything that comes off must fit back in the satchel (the item being
@@ -630,6 +628,23 @@ export class PlayerStats {
         this._applyEquipStats(itemId);
         this._notifyEquipChange(eqSlot, itemId);
         return true;
+    }
+
+    // Accessories (0.66): a neck, waist or wrist piece has its own slot, a ring the first free hand, anything else
+    // (eyepatch, earrings, trinkets) one of the two accessory slots.
+    accessorySlot(def) {
+        const own = { neck: 'neck', waist: 'waist', wrist: 'wrist' }[def?.wearSlot];
+        if (own) return own;
+        if (def?.wearSlot === 'ring') return this.equipment.ring1 === null || this.equipment.ring2 !== null ? 'ring1' : 'ring2';
+        return this.equipment.accessory1 === null || this.equipment.accessory2 !== null ? 'accessory1' : 'accessory2';
+    }
+    // An older save's accessories moved to their own slots where those are free.
+    sortAccessories() {
+        for (const s of ['accessory1', 'accessory2']) {
+            const id = this.equipment[s], def = ITEMS[id]; if (!def) continue;
+            const to = this.accessorySlot(def);
+            if (to !== s && !to.startsWith('accessory') && this.equipment[to] === null) { this.equipment[to] = id; this.equipment[s] = null; }
+        }
     }
 
     // Remove equipped item from slot, return to inventory
@@ -933,7 +948,7 @@ export class PlayerStats {
         this.skillPoints = 0;
         this.attributePoints = 0;
         this.satchelTier = 1;
-        this.equipment = { head: null, body: null, arms: null, legs: null, feet: null, shoulders: null, back: null, weapon: null, offHand: null, accessory1: null, accessory2: null, quiver: null };   // one item per body part
+        this.equipment = { head: null, body: null, arms: null, legs: null, feet: null, shoulders: null, back: null, weapon: null, offHand: null, accessory1: null, accessory2: null, quiver: null, neck: null, waist: null, wrist: null, ring1: null, ring2: null };   // one item per body part
         this.moveSlots = { attack: null, second: null };   // Combat C1: null = the default move
         this.quiverLoad = [];                              // Combat C5: arrows ready, one { id, qty } per compartment
         this.mastery = { weapons: {}, elements: {} };   // Combat C2: points, grown by use

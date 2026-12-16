@@ -1,5 +1,5 @@
 // The Satchel (I / Tab / gamepad View / MENU → Satchel): a leather bag over the live game, which pauses while it
-// is open. Left: what you wear, round a figure (head, body, each hand, two accessories, the quiver). Middle: the
+// is open. Left: what you wear, round a figure (head, body, each hand, neck, waist, wrist, two rings, two accessories, the quiver). Middle: the
 // satchel's pockets, filtered by kind. Right: a parchment card for the chosen item — what it is, what it does,
 // and big buttons for what you can do with it. Every action is amo's: PlayerStats.equipItem (either hand,
 // refuses if what comes off would not fit), unequipItem, useItem, removeItem.
@@ -9,11 +9,13 @@ import { itemIconSVG, glyphSVG, kindOf, groupOf } from './itemIcons.js';
 
 const { ITEMS } = itemRules;
 // The figure's slots: where each sits round it (grid column / row), and the shape shown while it is empty.
-const WORN = [
+const WORN = [   /* (0.66: neck, waist, wrist and two rings of their own; the two accessories for the rest) */
     ['shoulders', 'Shoulders', 1, 1, 'itm_leather_armor'], ['head', 'Head', 2, 1, 'itm_headgear_01'], ['back', 'Back', 3, 1, 'itm_leather_armor'],
-    ['weapon', 'Right hand', 1, 2, 'sword'], ['body', 'Body', 2, 2, 'itm_leather_armor'], ['offHand', 'Left hand', 3, 2, 'shield'],
-    ['arms', 'Arms', 1, 3, 'itm_leather_armor'], ['legs', 'Legs', 2, 3, 'itm_leather_armor'], ['accessory1', 'Accessory', 3, 3, 'itm_ring_01'],
-    ['quiver', 'Quiver', 1, 4, 'ammo'], ['feet', 'Feet', 2, 4, 'itm_leather_armor'], ['accessory2', 'Accessory', 3, 4, 'itm_necklace_01'],
+    ['weapon', 'Right hand', 1, 2, 'sword'], ['neck', 'Neck', 2, 2, 'itm_necklace_01'], ['offHand', 'Left hand', 3, 2, 'shield'],
+    ['arms', 'Arms', 1, 3, 'itm_leather_armor'], ['body', 'Body', 2, 3, 'itm_leather_armor'], ['quiver', 'Quiver', 3, 3, 'ammo'],
+    ['wrist', 'Wrist', 1, 4, 'itm_ring_01'], ['waist', 'Waist', 2, 4, 'itm_pouch'], ['ring2', 'Ring', 3, 4, 'itm_ring_01'],
+    ['ring1', 'Ring', 1, 5, 'itm_ring_01'], ['legs', 'Legs', 2, 5, 'itm_leather_armor'], ['accessory1', 'Accessory', 3, 5, 'itm_necklace_01'],
+    ['accessory2', 'Accessory', 1, 6, 'itm_necklace_01'], ['feet', 'Feet', 2, 6, 'itm_leather_armor'],
 ];
 const FILTERS = [['all', 'All'], ['weapons', 'Weapons'], ['wear', 'Wear'], ['use', 'Potions & food'], ['learning', 'Scrolls & books'], ['materials', 'Materials']];
 const STAT = { strength: 'STR', intelligence: 'INT', stamina: 'STA', agility: 'AGI', maxHealth: 'Health', maxMana: 'Mana', defense: 'Defence', speed: 'Speed' };
@@ -35,7 +37,7 @@ const CSS = `
 #inv .col { min-height: 0; overflow: auto; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: #c8965a66 transparent; }
 #inv h3 { margin: 2px 0 6px; font-weight: normal; font-style: italic; font-size: calc(16px * var(--ui, 1)); color: #e8c890; }
 #inv .worn { position: relative; display: grid; grid-template-columns: repeat(3, calc(66px * var(--ui, 1))); grid-auto-rows: calc(84px * var(--ui, 1)); gap: 4px 8px; padding: 4px 6px; }
-#inv .figure { position: absolute; left: 50%; top: 4px; width: 120px; height: calc(250px * var(--ui, 1)); transform: translateX(-50%); opacity: .14; pointer-events: none; }
+#inv .figure { position: absolute; left: 50%; top: 4px; width: 160px; height: calc(500px * var(--ui, 1)); transform: translateX(-50%); opacity: .14; pointer-events: none; }
 #inv .slot { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
 #inv .slot .tile { width: calc(58px * var(--ui, 1)); height: calc(58px * var(--ui, 1)); border-radius: 10px; display: grid; place-items: center; background: #0005; border: 2px solid #c8965a44; box-sizing: border-box; }
 #inv .slot.empty .tile { border-style: dashed; } #inv .slot.empty .iglyph { width: 60%; height: 60%; opacity: .28; }

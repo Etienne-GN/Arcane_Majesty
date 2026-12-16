@@ -157,7 +157,7 @@ export function createShop({ stats, hud, save }) {
     const { WEAPON_TYPES, typeOf } = weaponRules;
     function wornSlots(def) {   // where it would go, and so what it would replace
         if (!def?.slot) return [];
-        if (def.slot === 'accessory') return ['accessory1', 'accessory2'];
+        if (def.slot === 'accessory') { const own = { neck: ['neck'], waist: ['waist'], wrist: ['wrist'], ring: ['ring1', 'ring2'] }[def.wearSlot]; return own ?? ['accessory1', 'accessory2']; }
         if (def.slot === 'weapon') { const h = WEAPON_TYPES[typeOf(def)]?.hands; return h === 'off' ? ['offHand'] : h === 2 ? ['weapon'] : ['weapon', 'offHand']; }
         return [def.slot];
     }

@@ -43,9 +43,9 @@ export function wornLook(base, equipment, { ownOutfit = false } = {}) {   // own
         look.wear[it.wearSlot ?? part] = { id: it.wear, colors: it.wearColors ?? {} };
         if (part === 'headgear') { delete look.headgear; look.hood = false; }
     }
-    for (const slot of ['accessory1', 'accessory2']) {   // (neck and waist pieces: accessories that name their part slot)
+    for (const slot of ['neck', 'waist', 'wrist', 'ring1', 'ring2', 'accessory1', 'accessory2']) {   // (accessories name their part slot; the second ring on the other hand)
         const it = ITEMS[equipment[slot]];
-        if (it?.wear && it.wearSlot) { look.wear ??= {}; const at = it.wearSlot === 'ring' && look.wear.ring ? 'ring2' : it.wearSlot; look.wear[at] = { id: it.wear, colors: it.wearColors ?? {} }; }   /* (a second ring: on the other hand) */
+        if (it?.wear && it.wearSlot) { look.wear ??= {}; const at = it.wearSlot === 'ring' && (slot === 'ring2' || look.wear.ring) ? 'ring2' : it.wearSlot; look.wear[at] = { id: it.wear, colors: it.wearColors ?? {} }; }
     }
     // A werewolf in wolf form (stats.flags.wolfForm): the fur body; hat, gloves, boots and cloak come off.
     if (look.body) look.body.wolf = false;   // the Forge's preview switch never sticks: the game decides
