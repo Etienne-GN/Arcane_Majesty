@@ -1,5 +1,16 @@
 apply plugin: 'com.android.application'
 
+// (the Workshop's versions: CI sets them from the tag, workshop-v1.2.3 → name 1.2.3, code 10203; a local build takes the
+// latest workshop tag's code plus one and the name 'dev' — as the game's android/app/build.gradle)
+def localVersionCode() {
+    try {
+        def p = ['git', 'describe', '--tags', '--abbrev=0', '--match', 'workshop-v*'].execute(null, rootProject.projectDir)
+        def out = p.text.trim(); p.waitFor()
+        def v = out.replace('workshop-v', '').tokenize('.').collect { it.toInteger() } + [0, 0, 0]
+        return v[0] * 10000 + v[1] * 100 + v[2] + 1
+    } catch (ignored) { return 1 }
+}
+
 android {
     namespace = "com.arcanemajesty.workshop"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +18,8 @@ android {
         applicationId "com.arcanemajesty.workshop"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode((System.getenv('AMO_VERSION_CODE') ?: String.valueOf(localVersionCode())).toInteger())
+        versionName(System.getenv('AMO_VERSION_NAME') ?: 'dev')
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +27,20 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // CI signs with the same key as the phone's installs (the repo secret = the debug keystore), so a release installs over them
+    signingConfigs {
+        debug {
+            if (System.getenv('AMO_KEYSTORE')) {
+                storeFile file(System.getenv('AMO_KEYSTORE'))
+                storePassword 'android'
+                keyAlias 'androiddebugkey'
+                keyPassword 'android'
+            }
+        }
+    }
     buildTypes {
         release {
+            signingConfig signingConfigs.debug
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

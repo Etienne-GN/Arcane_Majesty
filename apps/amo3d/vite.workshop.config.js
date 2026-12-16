@@ -4,6 +4,7 @@ import config from './vite.config.js';
 
 export default {
     ...config,
-    publicDir: false,   // (the world map and baked land are the game's: not in the Workshop)
+    publicDir: false,
+    define: { ...(config.define ?? {}), 'import.meta.env.VITE_RELEASE_PREFIX': JSON.stringify('workshop-v') },   // (its updates: the workshop-v… releases)   // (the world map and baked land are the game's: not in the Workshop)
     build: { ...config.build, outDir: 'workshop/dist', emptyOutDir: true, rollupOptions: { input: { workshop: 'workshop.html' } } },
 };

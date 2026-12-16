@@ -4,6 +4,7 @@
 // Requests go through the app (CapacitorHttp): the page itself (https://localhost) may not reach the PC's http server.
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import * as S from './store.js';
+import { VERSION } from '../game/updates.js';
 
 const ROUTE = { cast: '/api/cast', people: '/api/people', library: '/api/library', npc_notes: '/api/npcnotes' };
 export const DEFAULT_SERVER = 'http://192.168.0.153:5190';
@@ -67,10 +68,10 @@ export function syncUi({ onReload }) {
     document.head.append(css);
     const btn = document.createElement('button'); btn.id = 'wsBtn';
     const panel = document.createElement('div'); panel.id = 'wsPanel';
-    panel.innerHTML = `<div style="font-size:16px;margin-bottom:6px">Arcane Majesty Workshop</div>
+    panel.innerHTML = `<div style="font-size:16px;margin-bottom:6px">Arcane Majesty Workshop <span style="font-size:12px;opacity:.7">${VERSION}</span></div>
 <div>Your models are kept on this phone. Sync exchanges them with your PC's dev server when it is running and on the same Wi-Fi.</div>
 <label style="display:block;margin-top:8px">PC address</label><input id="wsUrl" spellcheck="false" autocapitalize="off">
-<button id="wsSync">Sync now</button><button id="wsReload" style="display:none">Reload models</button><button id="wsClose">Close</button><div class="msg" id="wsMsg"></div>`;
+<button id="wsSync">Sync now</button><button id="wsUpd" style="display:none"></button><button id="wsReload" style="display:none">Reload models</button><button id="wsClose">Close</button><div class="msg" id="wsMsg"></div>`;
     document.body.append(btn, panel);
     const $ = id => panel.querySelector(id), msg = $('#wsMsg'), url = $('#wsUrl');
     url.value = serverUrl();
@@ -91,5 +92,6 @@ export function syncUi({ onReload }) {
         busy = false; refresh();
     };
     refresh();
-    return { refresh, close: () => { const was = panel.classList.contains('on'); panel.classList.remove('on'); return was; } };
+    const offer = (u, go) => { const b = $('#wsUpd'); b.textContent = `Update to ${u.version}`; b.style.display = ''; b.onclick = go; };
+    return { refresh, offer, close: () => { const was = panel.classList.contains('on'); panel.classList.remove('on'); return was; } };
 }

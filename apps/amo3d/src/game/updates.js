@@ -10,7 +10,7 @@ const ApkUpdater = registerPlugin('ApkUpdater');
 void C;
 
 export const VERSION = import.meta.env.VITE_APP_VERSION || 'dev';
-const REPO = 'Etienne-GN/Arcane_Majesty', PREFIX = 'amo3d-v';
+const REPO = 'Etienne-GN/Arcane_Majesty', PREFIX = import.meta.env.VITE_RELEASE_PREFIX || 'amo3d-v';   /* (the Workshop app's releases: workshop-v…, vite.workshop.config.js) */
 const parse = v => String(v).replace(PREFIX, '').split('.').map(n => parseInt(n, 10) || 0);
 const newer = (a, b) => { const x = parse(a), y = parse(b); for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0); return false; };
 

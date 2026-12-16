@@ -9,5 +9,10 @@
   },
   "server": {
     "cleartext": true
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "disable"
+    }
   }
 }

@@ -7,12 +7,14 @@ import { Capacitor } from '@capacitor/core';
 import { loadStore, overlay } from './store.js';
 import { installApi, onStoreChange } from './api.js';
 import { sync, syncUi } from './sync.js';
+import { checkForUpdate, openDownload } from '../game/updates.js';
 
 const note = document.createElement('div');
 note.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:18px Georgia,serif;color:#e8dcb8;letter-spacing:.12em;z-index:99;background:#3c3c40';
 note.textContent = 'ARCANE MAJESTY WORKSHOP';
 document.body.append(note);
 
+globalThis.__workshop = true;   /* (the Sculptor's Workshop defaults: pointEditor.js) */
 window.__realFetch = window.fetch.bind(window);
 await loadStore();
 globalThis.__wsOverlay = overlay;
@@ -27,3 +29,5 @@ if (Capacitor.isNativePlatform()) {
 }
 await import('../sculptor/main.js');
 note.remove();
+// updates from GitHub (the workshop-v… releases, built by .github/workflows/workshop-apk.yml): offered once the Sculptor is up
+if (Capacitor.isNativePlatform()) checkForUpdate().then(u => { if (u) { ui.offer(u, () => openDownload(u)); openDownload(u); } });

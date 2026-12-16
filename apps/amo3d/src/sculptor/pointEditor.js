@@ -191,6 +191,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     const PHONE = COARSE || NARROW || innerHeight < 500;
     prefs.padOn ??= !PHONE;
     if (PHONE && !prefs.phone2) { Object.assign(prefs, { refOn: false, padOn: false, panel: false, refSize: Math.min(prefs.refSize ?? 220, 180), phone2: true }); try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* storage blocked */ } }
+    if (globalThis.__workshop && !prefs.ws1) { prefs.padOn = true; prefs.ws1 = true; try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* (private mode) */ } }   /* (the Workshop app, 2026-12-16, the user: the move pad shown bottom right — on by default there) */
     const seeThrough = () => prefs.refOpacity < 0.99;
     const keep = () => savePrefs(prefs);
     renderer.domElement.style.touchAction = 'none';

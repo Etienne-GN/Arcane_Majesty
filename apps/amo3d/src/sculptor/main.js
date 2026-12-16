@@ -344,7 +344,7 @@ if (!LINEUP) {
 }
 if (LINEUP) { const a = document.createElement('a'); a.textContent = '← Two sides'; a.href = '?'; a.style.cssText = 'color:#f3d88b'; top.append(a); }
 else slots.forEach((sl, i) => {
-    const lab = document.createElement('label'); lab.textContent = i ? 'Right ' : 'Left ';
+    const lab = document.createElement('label'); lab.textContent = i ? 'Right ' : 'Left '; lab.dataset.side = i; lab.dataset.word = i ? 'Right ' : 'Left ';
     const sel = document.createElement('select'); sel.style.cssText = 'font:14px Georgia,serif;padding:5px 8px;border-radius:8px;border:1px solid #c8963a88;background:#2e1e12;color:#f1e4c4';
     fillSel(sel, '', `${sl.id}:${sl.ver}`); topSel[i] = sel;
     sel.onchange = () => go({ a: i ? `${slots[0].id}:${slots[0].ver}` : sel.value, b: i ? sel.value : `${slots[1].id}:${slots[1].ver}`, edit: null, [`alt${i}`]: null });
@@ -380,13 +380,16 @@ barSel('What the left hand holds', OFFHAND_LIST.map(w => [w, w ? `Left: ${w}` : 
 barSel('Speed', [['1', '×1'], ['0.5', '×½'], ['0.25', '×¼'], ['0.1', '×⅒']], '1', v => { animRate = +v; });
 // (2026-12-13, the user: "make compare toggleable in the sculptor too") the stage's second subject on or off — off, the
 // first stands alone, framed to it; remembered (localStorage), and the editor's own Compare (off / beside / over) apart
-let cmpOn = !LINEUP && localStorage.getItem('sculptor.compare') !== '0';
+let cmpOn = !LINEUP && localStorage.getItem('sculptor.compareOn') === '1';   /* (2026-12-16, the user: compare off by default — a new key, so the old remembered 'on' is not kept) */
+// (2026-12-16, the user: "rework the starting interface") compare off: one model on stage, so the top bar shows only its controls —
+// the second side's list and buttons hidden, the first side's list called Model
+function sideUi() { for (const e of document.querySelectorAll('[data-side]')) { const one = e.dataset.side === '1'; if (one) e.style.display = cmpOn || LINEUP ? '' : 'none'; else if (e.dataset.word && e.firstChild?.nodeType === 3) e.firstChild.textContent = cmpOn ? e.dataset.word : 'Model '; } }
 const cmpLbl = () => document.getElementById('labels')?.children[1];
 function setStageCompare(on) {
-    cmpOn = on; localStorage.setItem('sculptor.compare', on ? '1' : '0');
+    cmpOn = on; localStorage.setItem('sculptor.compareOn', on ? '1' : '0'); sideUi();
     let editing = false; try { editing = !!editor?.on; } catch { /* (the editor not made yet) */ }
     if (!LINEUP && !editing && models[1]) models[1].root.visible = on;
-    const L = cmpLbl(); if (L) L.style.visibility = on ? '' : 'hidden';
+    const L = cmpLbl(); if (L) L.style.display = on ? '' : 'none';   /* (gone, not hidden: the first name centred over the one model) */
     cmpBtn.classList.toggle('on', on); stageSig = '';
 }
 const cmpBtn = document.createElement('button'); cmpBtn.textContent = 'Compare'; cmpBtn.dataset.id = 'compare'; cmpBtn.title = 'Show the second subject beside the first (on / off)';
@@ -590,10 +593,10 @@ const editor = EDITABLE.length && !LINEUP ? createPointEditor({ bodyTypes: BODY_
         refreshGame: layer => liveLayer(layer), viewGame: layer => new URLSearchParams(location.search).get('view') === layer,   /* (the game's version: refreshed after Apply to game; shown only when asked for) */
         go: ({ alt, ...ch }) => go({ ...ch, [`alt${i}`]: alt ?? null }) }; },
     viewRect: () => ({ left: 0, top: 0, width: split() ? Math.floor(innerWidth / 2) : innerWidth, height: innerHeight }),
-    onEnter: () => { models.forEach(m => { m.root.visible = false; }); floor.visible = false; for (const id of ['bar', 'labels', 'blender', 'top', 'lnkGame', 'lnkForge']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; } },
-    onExit: () => { models.forEach((m, j) => { m.root.visible = j !== 1 || cmpOn; }); stageSig = ''; floor.visible = true; for (const id of ['bar', 'labels', 'blender', 'top', 'lnkGame', 'lnkForge']) { const e = document.getElementById(id); if (e) e.style.display = ''; } resize(); } }) : null;
+    onEnter: () => { models.forEach(m => { m.root.visible = false; }); floor.visible = false; for (const id of ['bar', 'labels', 'blender', 'top', 'lnkGame', 'lnkForge', 'wsBtn', 'wsPanel']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; } },
+    onExit: () => { models.forEach((m, j) => { m.root.visible = j !== 1 || cmpOn; }); stageSig = ''; floor.visible = true; for (const id of ['bar', 'labels', 'blender', 'top', 'lnkGame', 'lnkForge', 'wsBtn', 'wsPanel']) { const e = document.getElementById(id); if (e) e.style.display = ''; } resize(); } }) : null;
 if (editor) {
-    for (const b of EDITABLE) topBtn(`✎ Edit ${b.name}`, () => editor.enter(b.id), true);
+    for (const b of EDITABLE) topBtn(`✎ Edit ${b.name}`, () => editor.enter(b.id), true).dataset.side = b.id;
     topBtn(HAIRLESS ? 'Hair: off' : 'Hair: on', () => go({ hair: HAIRLESS ? null : '0', edit: editor.on ? editor.state().who : null, layer: editor.on ? editor.state().layer : null }));
     const want = Q.get('edit'), wb = EDITABLE.find(b => String(b.id) === want) ?? EDITABLE.find(b => b.sex === want);
     if (wb) setTimeout(() => editor.enter(wb.id, Q.get('layer')), 50);
@@ -703,7 +706,7 @@ function openDress(i) {
             why: 'Their name and role come from the game (the region\'s or the town\'s file) — their look is theirs here.', notesId: d.cast ? `cast_${d.cast}` : d.person, onNew: (name, lk) => newCharacter(name, lk, S.name) },
         onClose: () => { putModel(i, S.look()); models[i].root.position.x = x0; models[1 - i].root.visible = true; dressView(false); const v = new URL(location.href); v.searchParams.delete('tab'); history.replaceState(null, '', v); } });
 }
-for (const i of [0, 1]) if (dressable(i)) topBtn(`👗 Dress ${SUBJECTS[slots[i].id].name}`, () => openDress(i), true);
+for (const i of [0, 1]) if (dressable(i)) topBtn(`👗 Dress ${SUBJECTS[slots[i].id].name}`, () => openDress(i), true).dataset.side = i;
 // a clone on stage: deletable here too (2026-12-09, the user: "if I clone a weapon I can't delete it") — its Library entry goes
 // (as the Library's Delete does; its layer file stays, and git has it), the side then shows what it was cloned from
 for (const i of [0, 1]) {
@@ -714,9 +717,10 @@ for (const i of [0, 1]) {
         if (!r.ok) { alert(`Not deleted: ${(await r.json().catch(() => ({}))).error ?? r.status}`); return; }
         const back = SUBJECTS[c.sculpt] ? `${c.sculpt}:new` : SUBJECTS[c.base] ? `${c.base}:new` : 'base_male:new', other = `${slots[1 - i].id}:${slots[1 - i].ver}`;
         go({ a: i ? other : back, b: i ? back : other, edit: null, alt0: null, alt1: null, layer: null });
-    });
+    }).dataset.side = i;
 }
 if (!LINEUP) topBtn('+ New character', async () => { const name = prompt('The new character\'s name:'); if (!name?.trim()) return; const r = await newCharacter(name, DEFAULT_LOOK); if (!r.ok) alert(`Not made: ${r.error}`); });
+sideUi();
 if (Q.get('tab') === 'dress') { const i = dressable(+(Q.get('edit') ?? 0)) ? +(Q.get('edit') ?? 0) : 0; setTimeout(() => openDress(i), 80); }
 window.__dress = { open: openDress, tab: dressTab, get models() { return models; } };
 let last = performance.now(), st = 0;
