@@ -143,7 +143,15 @@ export const ARMOURER_CATALOG = [
     { id: 'bronze_helm', price: 136, currency: 'gold' },
     { id: 'blackened_gauntlets', price: 225, currency: 'gold' },
     { id: 'steel_tassets', price: 140, currency: 'gold' },
+    { id: 'plate_vambraces', price: 240, currency: 'gold' },
+    { id: 'plate_legharness', price: 280, currency: 'gold' },
+    { id: 'paladins_harness', price: 420, currency: 'gold' },
     { id: 'steel_gorget', price: 103, currency: 'gold' },
+    { id: 'soldiers_armour', price: 120, currency: 'gold' },
+    { id: 'silver_necklace', price: 45, currency: 'gold' },
+    { id: 'gold_earrings', price: 40, currency: 'gold' },
+    { id: 'eyepatch', price: 6, currency: 'gold' },
+    { id: 'gold_crown', price: 600, currency: 'gold' },
     /* worked materials (Harvest): for those who make rather than mine — dearer than their sell price, no loop */
     { id: 'iron_ingot', price: 38, currency: 'gold' },
     { id: 'silver_ingot', price: 92, currency: 'gold' },
@@ -176,6 +184,11 @@ export const TAILOR_CATALOG = [
     { id: 'belt_and_pouches', price: 105, currency: 'gold' },
     { id: 'silk_sash', price: 75, currency: 'gold' },
     { id: 'wool_scarf', price: 30, currency: 'gold' },
+    { id: 'longcoat', price: 90, currency: 'gold' },
+    { id: 'linen_trousers', price: 8, currency: 'gold' },
+    { id: 'leather_belt', price: 12, currency: 'gold' },
+    { id: 'wizards_hat', price: 80, currency: 'gold' },
+    { id: 'shoulder_bag', price: 18, currency: 'gold' },
     { id: 'linen', price: 22, currency: 'gold' },
     { id: 'silk_cloth', price: 58, currency: 'gold' },
     { id: 'fur', price: 30, currency: 'gold' },
@@ -286,6 +299,28 @@ export const ITEMS = {
         wear: 'gauntlets', wearColors: { primary: '#a8acb4' },   // 3D: the Forge part it puts on
         stats: { strength: 1, stamina: 1 }, buyPrice: 90, sellPrice: 30,
         onUse: (stats) => stats.equipItem('steel_gauntlets'),
+    },
+    // (0.66 Raiment: the knight's and the paladin's full harness, after the user's sheet)
+    plate_vambraces: {
+        id: 'plate_vambraces', name: "Plate Arms", description: "Rerebraces, elbow cops edged in gold and gauntlets — steel from the shoulder to the fingers.",
+        color: 0xa9afb8, icon: 'itm_iron_armor', stackable: false, slot: 'arms', tier: 3, rarity: 'rare',
+        wear: 'plate_arms', wearColors: { primary: '#a9afb8', trim: '#c9a24a' },   // 3D: the part it puts on
+        stats: { strength: 2, stamina: 2 }, buyPrice: 240, sellPrice: 80,
+        onUse: (stats) => stats.equipItem('plate_vambraces'),
+    },
+    plate_legharness: {
+        id: 'plate_legharness', name: "Plate Legs", description: "Cuisses, knee cops and greaves, the whole leg in steel.",
+        color: 0xa9afb8, icon: 'itm_iron_armor', stackable: false, slot: 'legs', tier: 3, rarity: 'rare',
+        wear: 'plate_legs', wearColors: { primary: '#a9afb8', dark: '#5c616a', trim: '#c9a24a' },   // 3D: the part it puts on
+        stats: { stamina: 3, strength: 1 }, buyPrice: 280, sellPrice: 93,
+        onUse: (stats) => stats.equipItem('plate_legharness'),
+    },
+    paladins_harness: {
+        id: 'paladins_harness', name: "Paladin's Harness", description: "A gold-edged breastplate under a blue tabard with a golden sun, a mail skirt below.",
+        color: 0x2a4a8a, icon: 'itm_iron_armor', stackable: false, slot: 'body', tier: 4, rarity: 'epic',
+        wear: 'paladin_plate', wearColors: { primary: '#2a4a8a', steel: '#b8bcc4', trim: '#d4a84a' },   // 3D: the part it puts on
+        stats: { stamina: 4, strength: 2, intelligence: 1 }, buyPrice: 420, sellPrice: 140,
+        onUse: (stats) => stats.equipItem('paladins_harness'),
     },
     leather_bracers: {
         id: 'leather_bracers', name: "Leather Bracers", description: "Leather bracers banded in brass.",
@@ -554,6 +589,77 @@ export const ITEMS = {
         wear: 'shoes', wearColors: { primary: '#4a3020' },   // 3D: the Forge part it puts on
         stats: { agility: 1 }, buyPrice: 10, sellPrice: 3,
         onUse: (stats) => stats.equipItem('soft_shoes'),
+    },
+    // ── Every wearable piece is an item (0.66 Raiment) ──
+    longcoat: {
+        id: 'longcoat', name: "Longcoat", description: "A long coat to the knee over a dark vest, its cuffs turned back.",
+        color: 0x3a2a20, icon: 'itm_mantua', stackable: false, slot: 'body', tier: 2, rarity: 'uncommon',
+        wear: 'longcoat', wearColors: { primary: '#3a2a20', collar: '#24180f', trim: '#b8a070', vest: '#1c1714', shirt: '#d8ccb0' },   // 3D: the part it puts on
+        stats: { intelligence: 1, stamina: 1 }, buyPrice: 90, sellPrice: 30,
+        onUse: (stats) => stats.equipItem('longcoat'),
+    },
+    soldiers_armour: {
+        id: 'soldiers_armour', name: "Soldier's Armour", description: "A padded coat faced with steel plates on the chest.",
+        color: 0x3a3f4a, icon: 'itm_iron_armor', stackable: false, slot: 'body', tier: 2, rarity: 'common',
+        wear: 'armour', wearColors: { primary: '#3a3f4a', collar: '#22262e', trim: '#b89a5a', steel: '#9aa0a8' },   // 3D: the part it puts on
+        stats: { stamina: 2 }, buyPrice: 120, sellPrice: 40,
+        onUse: (stats) => stats.equipItem('soldiers_armour'),
+    },
+    linen_trousers: {
+        id: 'linen_trousers', name: "Linen Trousers", description: "Loose linen to below the knee.",
+        color: 0xcfc2a4, icon: 'itm_leather_armor', stackable: false, slot: 'legs', tier: 1, rarity: 'common',
+        wear: 'linen_trousers', wearColors: { primary: '#cfc2a4', dark: '#9a8e74' },   // 3D: the part it puts on
+        stats: { agility: 1 }, buyPrice: 8, sellPrice: 3,
+        onUse: (stats) => stats.equipItem('linen_trousers'),
+    },
+    leather_belt: {
+        id: 'leather_belt', name: "Leather Belt", description: "A broad belt with a brass buckle.",
+        color: 0x4a3020, icon: 'itm_pouch', stackable: false, slot: 'accessory', tier: 1, rarity: 'common',
+        wear: 'belt', wearSlot: 'waist', wearColors: { primary: '#4a3020' },   // 3D: the part it puts on
+        stats: { stamina: 1 }, buyPrice: 12, sellPrice: 4,
+        onUse: (stats) => stats.equipItem('leather_belt'),
+    },
+    silver_necklace: {
+        id: 'silver_necklace', name: "Silver Necklace", description: "A fine silver chain with a small pendant.",
+        color: 0xc8ccd4, icon: 'itm_necklace_01', stackable: false, slot: 'accessory', tier: 1, rarity: 'uncommon',
+        wear: 'necklace', wearSlot: 'neck', wearColors: { primary: '#c8ccd4' },   // 3D: the part it puts on
+        stats: { intelligence: 1 }, buyPrice: 45, sellPrice: 15,
+        onUse: (stats) => stats.equipItem('silver_necklace'),
+    },
+    wizards_hat: {
+        id: 'wizards_hat', name: "Wizard's Hat", description: "A tall pointed hat, its brim soft with age.",
+        color: 0x2a2a5a, icon: 'itm_mantua', stackable: false, slot: 'head', tier: 2, rarity: 'uncommon',
+        wear: 'wizard_hat', wearColors: { primary: '#2a2a5a' },   // 3D: the part it puts on
+        stats: { intelligence: 2 }, buyPrice: 80, sellPrice: 26,
+        onUse: (stats) => stats.equipItem('wizards_hat'),
+    },
+    gold_crown: {
+        id: 'gold_crown', name: "Gold Crown", description: "A band of gold with five points. Heavy, and it means something.",
+        color: 0xd4a84a, icon: 'itm_necklace_01', stackable: false, slot: 'head', tier: 4, rarity: 'epic',
+        wear: 'crown', wearColors: { primary: '#d4a84a' },   // 3D: the part it puts on
+        stats: { intelligence: 2, stamina: 2 }, buyPrice: 600, sellPrice: 200,
+        onUse: (stats) => stats.equipItem('gold_crown'),
+    },
+    shoulder_bag: {
+        id: 'shoulder_bag', name: "Shoulder Bag", description: "A leather bag on a strap across the chest.",
+        color: 0x5a3a22, icon: 'itm_pouch', stackable: false, slot: 'back', tier: 1, rarity: 'common',
+        wear: 'satchel', wearColors: { primary: '#5a3a22' },   // 3D: the part it puts on
+        stats: { agility: 1 }, buyPrice: 18, sellPrice: 6,
+        onUse: (stats) => stats.equipItem('shoulder_bag'),
+    },
+    eyepatch: {
+        id: 'eyepatch', name: "Eyepatch", description: "Black leather over one eye.",
+        color: 0x1a1612, icon: 'itm_pouch', stackable: false, slot: 'accessory', tier: 1, rarity: 'common',
+        wear: 'eyepatch', wearSlot: 'accessory', wearColors: { primary: '#1a1612' },   // 3D: the part it puts on
+        stats: { strength: 1 }, buyPrice: 6, sellPrice: 2,
+        onUse: (stats) => stats.equipItem('eyepatch'),
+    },
+    gold_earrings: {
+        id: 'gold_earrings', name: "Gold Earrings", description: "Two small hoops of gold.",
+        color: 0xd4a84a, icon: 'itm_necklace_01', stackable: false, slot: 'accessory', tier: 1, rarity: 'uncommon',
+        wear: 'earrings', wearSlot: 'accessory', wearColors: { primary: '#d4a84a' },   // 3D: the part it puts on
+        stats: { agility: 1 }, buyPrice: 40, sellPrice: 13,
+        onUse: (stats) => stats.equipItem('gold_earrings'),
     },
     rope_belt: {
         id: 'rope_belt', name: "Rope Belt", description: "A cord twice round the waist, knotted at the side.",
@@ -1324,17 +1430,17 @@ export const ITEMS = {
     },
     small_quiver: {
         id: 'small_quiver', name: 'Small Quiver', description: 'Holds 30 arrows or bolts of one kind. Out of a fight it refills from your satchel.',
-        color: 0x8b5a2b, stackable: false, slot: 'quiver', tier: 1, quiver: { kinds: 1 }, buyPrice: 25, sellPrice: 8,
+        color: 0x8b5a2b, stackable: false, slot: 'quiver', wear: 'quiver', tier: 1, quiver: { kinds: 1 }, buyPrice: 25, sellPrice: 8,
         onUse: (stats) => stats.equipItem('small_quiver'),
     },
     large_quiver: {
         id: 'large_quiver', name: 'Large Quiver', description: 'Two kinds, 30 of each (60) — say basic and poison arrows.',
-        color: 0x6b4423, stackable: false, slot: 'quiver', tier: 2, quiver: { kinds: 2 }, buyPrice: 0, sellPrice: 59,
+        color: 0x6b4423, stackable: false, slot: 'quiver', wear: 'large_quiver', tier: 2, quiver: { kinds: 2 }, buyPrice: 0, sellPrice: 59,
         onUse: (stats) => stats.equipItem('large_quiver'),
     },
     hunters_quiver: {
         id: 'hunters_quiver', name: "Hunter's Quiver", description: 'Three kinds, 30 of each (90).',
-        color: 0x4a3018, stackable: false, slot: 'quiver', tier: 3, quiver: { kinds: 3 }, buyPrice: 0, sellPrice: 124,
+        color: 0x4a3018, stackable: false, slot: 'quiver', wear: 'hunters_quiver', tier: 3, quiver: { kinds: 3 }, buyPrice: 0, sellPrice: 124,
         onUse: (stats) => stats.equipItem('hunters_quiver'),
     },
 
@@ -1363,6 +1469,7 @@ export const ITEMS = {
         id: 'hunters_cloak', name: "Hunter's Cloak",
         description: 'Stitched from wolf pelt and deer hide. Light but durable. +2 AGI, +1 STA.',
         color: 0x886644, icon: 'itm_leather_armor', stackable: false, slot: 'body', tier: 2, rarity: 'uncommon',
+        wear: 'travelling_cloak', wearSlot: 'cape', wearColors: { primary: '#886644' },   // 3D: the part it puts on (0.66 Raiment)
         stats: { agility: 2, stamina: 1 }, buyPrice: 0, sellPrice: 107,
         onUse: (stats) => stats.equipItem('hunters_cloak'),
     },
@@ -1370,6 +1477,7 @@ export const ITEMS = {
         id: 'corrupted_hide_armor', name: 'Corrupted Hide Armor',
         description: 'Void-tainted leather that hums with dark energy. +2 STR, +2 INT.',
         color: 0x440066, icon: 'itm_iron_armor', stackable: false, slot: 'body', tier: 3, rarity: 'rare',
+        wear: 'leather_jerkin', wearColors: { primary: '#440066', collar: '#220033' },   // 3D: the part it puts on (0.66 Raiment)
         stats: { strength: 2, intelligence: 2 }, buyPrice: 0, sellPrice: 164,
         onUse: (stats) => stats.equipItem('corrupted_hide_armor'),
     },
@@ -1377,6 +1485,7 @@ export const ITEMS = {
         id: 'bone_ring', name: 'Bone Ring',
         description: 'Carved from tusk and bone. Crude but effective. +1 STR, +1 AGI.',
         color: 0xeeddaa, icon: 'itm_ring_01', stackable: false, slot: 'accessory', tier: 1, rarity: 'common',
+        wear: 'ring', wearSlot: 'ring', wearColors: { primary: '#eeddaa' },   // 3D: the part it puts on (0.66 Raiment)
         stats: { strength: 1, agility: 1 }, buyPrice: 0, sellPrice: 54,
         onUse: (stats) => stats.equipItem('bone_ring'),
     },
@@ -1384,6 +1493,7 @@ export const ITEMS = {
         id: 'void_pendant', name: 'Void Pendant',
         description: 'Crystallised corruption shaped into a focus. +3 INT. Deepens shadow resonance.',
         color: 0x7700cc, icon: 'itm_necklace_02', stackable: false, slot: 'accessory', tier: 3, rarity: 'rare',
+        wear: 'amulet', wearSlot: 'neck', wearColors: { primary: '#7700cc' },   // 3D: the part it puts on (0.66 Raiment)
         stats: { intelligence: 3 }, buyPrice: 0, sellPrice: 152,
         onUse: (stats) => { stats.gainResonance('shadow', 8); return stats.equipItem('void_pendant'); },
     },
@@ -1407,6 +1517,7 @@ export const ITEMS = {
         id: 'scholars_tunic', name: "Scholar's Tunic",
         description: 'Standard scholarly attire. +1 STA.',
         color: 0x334488, icon: 'itm_mantua', stackable: false, slot: 'body', tier: 1,
+        wear: 'tunic', wearColors: { primary: '#334488' },   // 3D: the part it puts on (0.66 Raiment)
         stats: { stamina: 1 }, buyPrice: 70, sellPrice: 24,
         onUse: (stats) => stats.equipItem('scholars_tunic'),
     },
@@ -1414,6 +1525,7 @@ export const ITEMS = {
         id: 'violet_silk_robes', name: 'Violet Silk Robes',
         description: 'Conductive silk that enhances Aether flow. +2 INT, +2 STA.',
         color: 0x6622aa, icon: 'itm_mantua', stackable: false, slot: 'body', tier: 2,
+        wear: 'robe', wearColors: { primary: '#6622aa' },   // 3D: the part it puts on (0.66 Raiment)
         stats: { intelligence: 2, stamina: 2 }, buyPrice: 180, sellPrice: 112,
         onUse: (stats) => stats.equipItem('violet_silk_robes'),
     },
@@ -1423,6 +1535,7 @@ export const ITEMS = {
         id: 'scholars_cowl', name: "Scholar's Cowl",
         description: 'A simple hood. +1 INT.',
         color: 0x224466, icon: 'itm_hood', stackable: false, slot: 'head', tier: 1,
+        wear: 'hood', wearColors: { primary: '#224466' },   // 3D: the part it puts on (0.66 Raiment)
         stats: { intelligence: 1 }, buyPrice: 60, sellPrice: 20,
         onUse: (stats) => stats.equipItem('scholars_cowl'),
     },
@@ -1432,6 +1545,7 @@ export const ITEMS = {
         id: 'iron_ring', name: 'Iron Ring',
         description: 'A plain iron ring. +1 STR.',
         color: 0x888888, icon: 'itm_ring_01', stackable: false, slot: 'accessory', tier: 1,
+        wear: 'ring', wearSlot: 'ring', wearColors: { primary: '#888888' },   // 3D: the part it puts on (0.66 Raiment)
         stats: { strength: 1 }, buyPrice: 40, sellPrice: 14,
         onUse: (stats) => stats.equipItem('iron_ring'),
     },
@@ -1439,6 +1553,7 @@ export const ITEMS = {
         id: 'resonance_amulet', name: 'Resonance Amulet',
         description: 'Hums faintly with Aether. +2 INT, +1 AGI.',
         color: 0xffaa44, icon: 'itm_necklace_01', stackable: false, slot: 'accessory', tier: 2,
+        wear: 'amulet', wearSlot: 'neck', wearColors: { primary: '#ffaa44' },   // 3D: the part it puts on (0.66 Raiment)
         stats: { intelligence: 2, agility: 1 }, buyPrice: 150, sellPrice: 154,
         onUse: (stats) => stats.equipItem('resonance_amulet'),
     },
@@ -2137,6 +2252,7 @@ export const ITEMS = {
         id: 'fishers_hat', name: "Fisher's Hat",
         description: 'A wide hat woven from reeds. Keeps off sun and rain. +1 AGI, +1 STA.',
         color: 0xbbaa66, icon: 'itm_hat', stackable: false, slot: 'head', tier: 1, rarity: 'common',
+        wear: 'wide_hat', wearColors: { primary: '#bbaa66' },   // 3D: the part it puts on (0.66 Raiment)
         stats: { agility: 1, stamina: 1 }, buyPrice: 0, sellPrice: 19,
         onUse: (stats) => stats.equipItem('fishers_hat'),
     },
@@ -2144,6 +2260,7 @@ export const ITEMS = {
         id: 'bone_helm', name: 'Bone Helm',
         description: 'Bone plates lashed over a wolf-pelt cap. +2 STA, +1 STR.',
         color: 0xddddcc, icon: 'itm_headgear_01', stackable: false, slot: 'head', tier: 2, rarity: 'uncommon',
+        wear: 'helmet', wearColors: { primary: '#ddddcc', trim: '#a89a78' },   // 3D: the part it puts on (0.66 Raiment)
         stats: { stamina: 2, strength: 1 }, buyPrice: 0, sellPrice: 63,
         onUse: (stats) => stats.equipItem('bone_helm'),
     },
@@ -2151,6 +2268,7 @@ export const ITEMS = {
         id: 'frostweave_hood', name: 'Frostweave Hood',
         description: 'Hide lined with woven frostmoss. Clears the head. +2 INT, +1 STA.',
         color: 0x99ccdd, icon: 'itm_hood', stackable: false, slot: 'head', tier: 2, rarity: 'uncommon',
+        wear: 'hood', wearColors: { primary: '#99ccdd' },   // 3D: the part it puts on (0.66 Raiment)
         stats: { intelligence: 2, stamina: 1 }, buyPrice: 0, sellPrice: 84,
         onUse: (stats) => stats.equipItem('frostweave_hood'),
     },
@@ -2158,6 +2276,7 @@ export const ITEMS = {
         id: 'silver_ring', name: 'Silver Ring',
         description: 'A plain band of worked silver. +2 INT, +1 AGI.',
         color: 0xccccdd, icon: 'itm_ring_02', stackable: false, slot: 'accessory', tier: 2, rarity: 'uncommon',
+        wear: 'ring', wearSlot: 'ring', wearColors: { primary: '#ccccdd' },   // 3D: the part it puts on (0.66 Raiment)
         stats: { intelligence: 2, agility: 1 }, buyPrice: 0, sellPrice: 111,
         onUse: (stats) => stats.equipItem('silver_ring'),
     },
@@ -2165,6 +2284,7 @@ export const ITEMS = {
         id: 'ember_amulet', name: 'Ember Amulet',
         description: 'An ember stone set in silver, always warm against the chest. +2 STR, +1 INT.',
         color: 0xff6622, icon: 'itm_necklace_01', stackable: false, slot: 'accessory', tier: 2, rarity: 'uncommon',
+        wear: 'amulet', wearSlot: 'neck', wearColors: { primary: '#ff6622' },   // 3D: the part it puts on (0.66 Raiment)
         stats: { strength: 2, intelligence: 1 }, buyPrice: 0, sellPrice: 121,
         onUse: (stats) => stats.equipItem('ember_amulet'),
     },
@@ -2172,6 +2292,7 @@ export const ITEMS = {
         id: 'heartwood_bracer', name: 'Heartwood Bracer',
         description: 'A bracer of resin-hardened heartwood. +2 STR, +2 AGI.',
         color: 0x663311, icon: 'itm_ring_01', stackable: false, slot: 'accessory', tier: 3, rarity: 'rare',
+        wear: 'bracer', wearSlot: 'wrist', wearColors: { primary: '#663311' },   // 3D: the part it puts on (0.66 Raiment)
         stats: { strength: 2, agility: 2 }, buyPrice: 0, sellPrice: 117,
         onUse: (stats) => stats.equipItem('heartwood_bracer'),
     },
@@ -2179,6 +2300,7 @@ export const ITEMS = {
         id: 'pearl_pendant', name: 'Pearl Pendant',
         description: 'Two river pearls on a silver chain. Water mages swear by it. +3 INT, +1 STA.',
         color: 0xeeeeff, icon: 'itm_necklace_02', stackable: false, slot: 'accessory', tier: 3, rarity: 'rare',
+        wear: 'amulet', wearSlot: 'neck', wearColors: { primary: '#eeeeff' },   // 3D: the part it puts on (0.66 Raiment)
         stats: { intelligence: 3, stamina: 1 }, buyPrice: 0, sellPrice: 205,
         onUse: (stats) => stats.equipItem('pearl_pendant'),
     },
@@ -2186,6 +2308,7 @@ export const ITEMS = {
         id: 'tidecaller_robe', name: 'Tidecaller Robe',
         description: 'Reed-woven robes stitched with moonpetal thread and a river pearl at the collar. +3 INT, +2 STA.',
         color: 0x2f7fd0, icon: 'itm_mantua', stackable: false, slot: 'body', tier: 3, rarity: 'rare',
+        wear: 'robe', wearColors: { primary: '#2f7fd0' },   // 3D: the part it puts on (0.66 Raiment)
         stats: { intelligence: 3, stamina: 2 }, buyPrice: 0, sellPrice: 174,
         onUse: (stats) => stats.equipItem('tidecaller_robe'),
     },

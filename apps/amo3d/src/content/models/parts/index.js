@@ -10,6 +10,8 @@ import { HEADGEAR } from './headgear.js';
 import { CAPE } from './cape.js';
 import { BACK } from './back.js';
 import { ACCESSORY } from './accessory.js';
+import { RING, WRIST } from './jewellery.js';
+import { QUIVER } from './quiver.js';
 
 export const PART_CATALOG = {
     torso: TORSO,
@@ -23,6 +25,10 @@ export const PART_CATALOG = {
     cape: CAPE,
     back: BACK,
     accessory: ACCESSORY,
+    ring: RING,
+    ring2: RING,
+    wrist: WRIST,
+    quiver: QUIVER,
 };
 
 // Garment clones (2026-12-02, made in the Sculptor): a Library entry { id, name, garment: { slot, base } } is a part of its

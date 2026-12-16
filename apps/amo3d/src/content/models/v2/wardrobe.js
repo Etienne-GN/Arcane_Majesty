@@ -268,4 +268,4 @@ export function wardrobeOutfit(L, F) {
 }
 
 /** The rigid slots kept as the classic parts on a v2 body. */
-export const RIGID_SLOTS = ['headgear', 'shoulders', 'waist', 'neck', 'cape', 'back', 'accessory'];
+export const RIGID_SLOTS = ['headgear', 'shoulders', 'waist', 'neck', 'cape', 'back', 'accessory', 'ring', 'ring2', 'wrist', 'quiver'];

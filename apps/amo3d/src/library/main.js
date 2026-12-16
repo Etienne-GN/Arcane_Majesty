@@ -73,7 +73,7 @@ const PLAIN = Object.fromEntries([...Object.keys(PART_CATALOG), 'left', 'right']
 const wearSubject = (slot, p) => { const k = p.cloneOf ?? p.id; if (p.id === 'bare') return null; if (slot === 'legs') return p.id === 'skirt' ? 'garment_skirt_skirt' : `garment_legs_${p.id}`; if (slot === 'feet') return `garment_feet_${p.id}`; if ((slot === 'torso' || slot === 'arms') && GARMENT_KINDS[slot].includes(k)) return `garment_${slot}_${p.id}`; return `piece_${slot}_${p.id}`; };
 const SLOT_NAME = { torso: 'Torso', legs: 'Legs', feet: 'Feet', arms: 'Arms', shoulders: 'Shoulders', waist: 'Waist', neck: 'Neck', headgear: 'Headgear', cape: 'Capes', back: 'Back', accessory: 'Accessories' };
 for (const [slot, list] of Object.entries(PART_CATALOG)) for (const p of list ?? []) {
-    if (!p?.id || p.id === 'none') continue;
+    if (!p?.id || p.id === 'none' || slot === 'ring2') continue;   // (the second ring: the same rings)
     ENTRIES.push({ id: `wear_${slot}_${p.id}`, cls: ['Equipment', `Wearables — ${SLOT_NAME[slot] ?? title(slot)}`], name: p.label ?? title(p.id), notes: 'item', sculpt: wearSubject(slot, p) && propUrl(wearSubject(slot, p)),
         make: s => { const c = createCharacter({ body: { preset: 'adult_male', race: 'human', skin: '#e2b590' }, hair: { style: 'short' }, parts: { ...PLAIN, [slot]: { id: p.id } } });   /* (on a plain figure: every other slot empty — not Eldrin's coat) */ s.add(c.root); return [{ update: dt => c.update(dt, { speed: 0, sprinting: false, hopK: null }) }]; } });
 }

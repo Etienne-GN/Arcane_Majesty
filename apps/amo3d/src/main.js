@@ -548,7 +548,7 @@ if (!heroDef && !stats.flags?.eldrinKit) {
     }
 }
 dressHero(); showWeapons();
-stats.onEquipChange(slot => { if (slot === 'head' || slot === 'body') { dressHero(); showWeapons(); } });
+stats.onEquipChange(slot => { if (slot !== 'weapon' && slot !== 'offHand') { dressHero(); showWeapons(); } });   /* (0.66: everything worn shows — arms, legs, feet, back, quiver, accessories, not just head and body) */
 stats.onEquipChange(showWeapons);
 // The class slot (touch: the old BLINK button; H; gamepad): what the Book or the book of Skills put on it
 // (stats.flags.utilSpell) — a movement or seeing spell you know (spells.js utility), or one of your class's abilities

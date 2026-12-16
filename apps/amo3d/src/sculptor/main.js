@@ -145,7 +145,7 @@ for (const c of LIBRARY) {
     for (const st of ['long', 'braids']) v2piece(`hair_v2_${st}`, `Hair · ${tc(st)}`, { hair: { style: st, color: '#4a3020' } });
     for (const st of ['stubble', 'beard', 'moustache', 'goatee']) v2piece(`beard_v2_${st}`, `Beard · ${tc(st)}`, { hair: { style: 'short', color: '#4a3020' }, facialHair: { style: st, color: '#4a3020' } });
     piece('ears_elven', 'Ears · Elven', () => plain({ body: { preset: 'adult_male', race: 'aurorian', skin: '#f4e6d8' } }));
-    for (const slot of RIGID_SLOTS) for (const d of PART_CATALOG[slot] ?? []) {
+    for (const slot of RIGID_SLOTS.filter(s2 => s2 !== 'ring2')) for (const d of PART_CATALOG[slot] ?? []) {   /* (the second ring: the same rings) */
         if (!d?.id || d.id === 'none') continue;
         piece(`piece_${slot}_${d.id}`, `${tc(slot)} · ${d.label ?? tc(d.id)}`, () => { const lk = plain(); lk.parts[slot] = { id: d.id }; return lk; });
     }

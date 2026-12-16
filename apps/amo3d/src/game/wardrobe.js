@@ -35,7 +35,7 @@ export function wornLook(base, equipment, { ownOutfit = false } = {}) {   // own
     }
     // Items made for the new body slots (and head/body items that name a part): `wear` is the part id it puts on,
     // `wearSlot` the part slot when it differs from the equipment slot; `colors` override the part's own.
-    const PART_OF = { head: 'headgear', body: 'torso', arms: 'arms', legs: 'legs', feet: 'feet', shoulders: 'shoulders', back: 'back' };
+    const PART_OF = { head: 'headgear', body: 'torso', arms: 'arms', legs: 'legs', feet: 'feet', shoulders: 'shoulders', back: 'back', quiver: 'quiver' };
     for (const [slot, part] of Object.entries(PART_OF)) {
         const it = ITEMS[equipment[slot]];
         if (!it?.wear) continue;
@@ -45,7 +45,7 @@ export function wornLook(base, equipment, { ownOutfit = false } = {}) {   // own
     }
     for (const slot of ['accessory1', 'accessory2']) {   // (neck and waist pieces: accessories that name their part slot)
         const it = ITEMS[equipment[slot]];
-        if (it?.wear && it.wearSlot) { look.wear ??= {}; look.wear[it.wearSlot] = { id: it.wear, colors: it.wearColors ?? {} }; }
+        if (it?.wear && it.wearSlot) { look.wear ??= {}; const at = it.wearSlot === 'ring' && look.wear.ring ? 'ring2' : it.wearSlot; look.wear[at] = { id: it.wear, colors: it.wearColors ?? {} }; }   /* (a second ring: on the other hand) */
     }
     // A werewolf in wolf form (stats.flags.wolfForm): the fur body; hat, gloves, boots and cloak come off.
     if (look.body) look.body.wolf = false;   // the Forge's preview switch never sticks: the game decides

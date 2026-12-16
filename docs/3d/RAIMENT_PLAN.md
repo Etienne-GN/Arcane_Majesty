@@ -48,6 +48,14 @@ lord), aprons, rope belts, patched cloth. Each archetype = one set in the Sculpt
 ## Progress
 - 2026-12-16 R2 first pass: thickness (shells + rim + smoothing + dark arming layer), plate arms/legs, cops, cuffs,
   gold-edged layered pauldrons, curved tassets; sets plate / brigandine / chain / leather / padded in the Sculptor.
+- 2026-12-16 Everything worn is an item (the user: "all items have a 3d model, and when I equip them, they show up"):
+  `node apps/amo3d/tools/items_audit.mjs` checks both ways (every wearable item names a piece; every piece is an item;
+  every weapon kind is drawn) — 90 items, 0 gaps, 58 weapons. New: quiver slot (small/large/hunter's quiver on the back,
+  where the draw reaches), ring + second ring, wrist, plate vambraces / leg harness / paladin's harness, longcoat,
+  soldier's armour, linen trousers, belt, necklace, wizard's hat, crown, shoulder bag, eyepatch, earrings (shops stock
+  them). Fixed: the hero was only redressed on head/body changes. Eldrin keeps his own model under pieces laid on top;
+  a garment or covering hat puts the base body on, dressed by the wardrobe.
+  Note: only two accessory slots (belt, neck, rings, wrist, eyepatch, earrings share them).
 
 ## Open questions for the user
 - Reference sheets for armour, hair and beards (as for the bodies and weapons)? Or the look decided from WoW Classic's

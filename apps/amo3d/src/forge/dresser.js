@@ -15,14 +15,14 @@ export const SLOT_LABELS = {
     body: 'Body', face: 'Face', hair: 'Hair', facialHair: 'Facial hair',
     torso: 'Torso', legs: 'Legs', feet: 'Feet', arms: 'Arms', shoulders: 'Shoulders',
     waist: 'Waist', neck: 'Neck', headgear: 'Headgear', cape: 'Cape', back: 'Back',
-    accessory: 'Accessory', left: 'Left hand', right: 'Right hand',
+    accessory: 'Accessory', ring: 'Ring', ring2: 'Second ring', wrist: 'Wrist', quiver: 'Quiver', left: 'Left hand', right: 'Right hand',
 };
 export const RAIL_GROUPS = [
     ['Body', ['body', 'face', 'hair', 'facialHair']],
-    ['Worn', ['headgear', 'torso', 'legs', 'feet', 'arms', 'shoulders', 'waist', 'neck', 'cape', 'back', 'accessory']],
+    ['Worn', ['headgear', 'torso', 'legs', 'feet', 'arms', 'shoulders', 'waist', 'neck', 'cape', 'back', 'quiver', 'accessory', 'ring', 'wrist']],
     ['Hands', ['left', 'right']],
 ];
-const COLOR_LABELS = { primary: 'Main', collar: 'Collar', trim: 'Trim', vest: 'Vest', shirt: 'Shirt', leather: 'Leather', steel: 'Steel', dark: 'Dark', sleeve: 'Sleeve', accent: 'Accent' };
+const COLOR_LABELS = { primary: 'Main', collar: 'Collar', trim: 'Trim', vest: 'Vest', shirt: 'Shirt', leather: 'Leather', steel: 'Steel', dark: 'Dark', sleeve: 'Sleeve', accent: 'Accent', fur: 'Fur', mail: 'Mail', fletch: 'Fletching' };
 const HAND_TILE = { staff: '#6b4a2b', wand: '#6b4a2b', sword: '#c9d3e0', greatsword: '#c9d3e0', claymore: '#c9d3e0', dagger: '#c9d3e0', axe: '#8d99a6', mace: '#8d99a6', spear: '#8d99a6', halberd: '#8d99a6', bo: '#6b4a2b', bow: '#6b4a2b', crossbow: '#6b4a2b', shield: '#8f2630' };
 export const title = s => (s ? s[0].toUpperCase() + s.slice(1).replace(/_/g, ' ') : '');
 

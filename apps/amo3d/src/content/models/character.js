@@ -153,13 +153,18 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     // A model of its own (a look's v2 key: Eldrin, Seraphina…), else the base body of its sex and age with its clothes
     // translated (v2/wardrobe.js); the wolf form is the werewolf body type of its sex (2026-12-09). Its rigid pieces (hat,
     // shoulders, belt…) are built on the same joints below. Under a covering hat the head is bald: the hat covers it.
-    const OWN = typeof lookIn?.v2 === 'string' && Object.hasOwn(V2_MODELS, lookIn.v2) ? V2_MODELS[lookIn.v2] : null;   // (own keys only: a look from the network can't reach the prototype)
+    // (0.66) Worn items on a character with a model of its own (Eldrin): pieces laid on top (a hat that leaves the head
+    // showing, rings, amulet, belt, back, cape, quiver) go on that model; a garment or a covering hat puts the base body on
+    // instead, dressed by the wardrobe (his own coat then the longcoat in his colours), so whatever he wears shows.
+    const WEAR = lookIn?.wear ?? {}, worn = s => WEAR[s]?.id && WEAR[s].id !== 'none' && WEAR[s].id !== 'bare';
+    const OWN = typeof lookIn?.v2 === 'string' && Object.hasOwn(V2_MODELS, lookIn.v2) && !['torso', 'legs', 'feet', 'arms'].some(worn) && !covered ? V2_MODELS[lookIn.v2] : null;   // (own keys only: a look from the network can't reach the prototype)
     const F2 = /female/.test(bodyDef.preset);
     const base = { sex: F2 ? 'female' : 'male', skin: bodyDef.skin, hair: L.hair.color, bald: covered, outfit: wardrobeOutfit(L, F2) };
     const keepMats = new Set([M.gold, M.steel, M.wood, M.crystal, M.ear]);   // (the pieces' materials: shown beside the v2 body)
     const v2 = OWN ? OWN(ctx) : yield* buildBaseSteps(ctx, base);
     if (typeof v2?.update === 'function') hooks.push(v2.update);
-    if (!OWN) for (const slot of RIGID_SLOTS) {
+    for (const slot of RIGID_SLOTS) {
+        if (OWN && !worn(slot)) continue;   /* (its own clothes are its own: only what it wears on top) */
         const entry = L.parts[slot];
         if (!entry?.id || entry.id === 'none') continue;
         const def = partDef(slot, entry.id); if (!def) continue;
@@ -352,7 +357,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
             mount(mainMount, type, true);
             if (EDGED.has(type)) wg.rotation.y = edgeTurn(type);   // the edge leads the cut, not the flat
             if (m.rope) ropes.R = makeRope(m.rope);
-            if (type === 'bow') { let str = null; wg.traverse(o => { if (o.name === 'bowString') str = o; }); if (str) bowRig = makeBowRig(str, bare); quiverMesh = buildQuiver();
+            if (type === 'bow') { let str = null; wg.traverse(o => { if (o.name === 'bowString') str = o; }); if (str) bowRig = makeBowRig(str, bare); if ((L.parts.quiver?.id ?? 'none') === 'none') quiverMesh = buildQuiver();   /* (a quiver worn: that one) */
                 sheath.R = { holder: buildSling(), group: wg, home: wg.rotation.clone(), on: false, last: -99, onRot: new THREE.Euler(0, 0, 0) }; }
             if (type === 'sword' || type === 'dagger' || HEADED.has(type) || GREAT[type]) { sheath.R = { holder: buildScabbard('R', type), group: wg, home: wg.rotation.clone(), on: false, last: -99, onRot: type === 'battleaxe' ? new THREE.Euler(0, 0, 0) : null }; }   /* (the battle axe's head flat against the back) */
         }
