@@ -1,8 +1,8 @@
 # Arcane Majesty 3D — the game manual
 
-_Generated from the game data by `apps/amo3d/tools/gen_manual.mjs` (packages/rules) on 2026-11-26. Regenerate after changing the data; don't hand-edit._
+_Generated from the game data by `apps/amo3d/tools/gen_manual.mjs` (packages/rules) on 2026-12-16. Regenerate after changing the data; don't hand-edit._
 
-**At a glance:** 72 spells in 9 elements · 9 skills · 6 masteries · 47 status effects · 303 items (56 weapons) · 43 cooking recipes · 27 potion recipes · 45 crafting recipes · 17 enchantments · 116 enemy/creature types + 1 boss · 40 quests · 12 campaign chapters · 43 maps · 5 playable characters · 31 dialogues
+**At a glance:** 76 spells in 9 elements · 10 skills · 6 masteries · 51 status effects · 402 items (57 weapons) · 52 cooking recipes · 27 potion recipes · 79 crafting recipes · 17 enchantments · 122 enemy/creature types + 1 boss · 44 quests · 12 campaign chapters · 43 maps · 5 playable characters · 31 dialogues
 
 ## Contents
 1. [Systems & controls](#systems--controls)
@@ -68,6 +68,7 @@ _The 3D game (apps/amo3d). Keys below; the same actions are on touch (left half:
 | Dungeons | Behind doors: the Deep Shaft under Iron Hollow, the Inferno Labyrinth's halls, the Keepers' Vaults under the Ruins, the Sanguine Vaults (open its seal with the sight). Rooms of creatures at the dungeon's level, chests, a boss who bars the way down. |
 | Campaign | Eldoria's Prophecy, chapters 1–12, for Eldrin: from the strata of Echoes of Stone to the vigil in his tower — the Summit, the Sanctuary and the Hermit, the Fire Gate, the Labyrinth's golems and the crucible, the Ruins, the Balrog, Vorgos's condition, the road home. |
 | Day & night, weather | One real minute is one game hour. Nights are dark; each land has its weather. |
+| What you wear (0.66) | Everything worn is an item and shows on you: the head, body, arms, legs, feet, shoulders, back, cape and quiver, and slots of their own for the neck, the waist, the wrists and two rings (other trinkets in the two accessory slots). Robes, gowns, jerkins, doublets, mail, quilted and riveted armour, hoods and hats; the tailor and the merchants sell them. Hair styles and beards are chosen in the Forge. |
 | Saving | Three save slots; everything is kept: the world, quests, the journal, the codex, what you have explored. |
 
 ## Combat
@@ -104,6 +105,7 @@ You can change them in the satchel, under **BUTTONS**: tap a button's line to sw
 | Dagger | one | Stab | very fast, very close | 260 | 26 px |
 | One-handed sword | one | Slash | balanced — good at everything | 480 | 30 px |
 | Two-handed sword | two | Sweep | slow, wide and heavy — for crowds and big hits | 750 | 34 px |
+| Battle axe | two | Cleave | the heaviest blows of all — slow, crushing, wide | 820 | 36 px |
 | Mace | one | Smash | slow blows that crack armour | 600 | 30 px |
 | Axe | one | Chop | strong chops that can hit two | 560 | 30 px |
 | Shield | off hand | Block | raise it to stop most of a hit from the front | 700 | — |
@@ -142,6 +144,7 @@ Nobody is great at everything. Each hero has a talent for each weapon and each k
 | Dagger | · | Trained | Trained | Gifted |
 | One-handed sword | · | Gifted | · | Gifted |
 | Two-handed sword | · | Gifted | · | Trained |
+| Battle axe | · | Trained | · | · |
 | Mace | · | Trained | · | · |
 | Axe | · | Trained | · | Trained |
 | Shield | · | Gifted | · | Trained |
@@ -162,10 +165,10 @@ A character you create picks a **class** the first time it enters the world. The
 
 | Class | What it is | Gifted (10) | Trained (6) |
 |---|---|---|---|
-| Warrior | Swords and shield — the front line. | One-handed sword, Two-handed sword, Shield | Dagger, Spear, Mace, Axe, Crossbow, Fists |
+| Warrior | Swords and shield — the front line. | One-handed sword, Two-handed sword, Shield | Dagger, Spear, Mace, Axe, Battle axe, Crossbow, Fists |
 | Ranger | Bow, crossbow and dagger — strike from afar. | Bow, Crossbow, Dagger | One-handed sword, Spear, Elemental magic |
 | Mage | Wand, staff and the elements. | Wand, Staff, Elemental magic | Light magic (arcane), Dark magic (shadow), Bo staff, Dagger |
-| Brawler | Fists and the bo staff — the monk. | Fists, Bo staff | Dagger, Two-handed sword, Mace, Axe |
+| Brawler | Fists and the bo staff — the monk. | Fists, Bo staff | Dagger, Two-handed sword, Mace, Axe, Battle axe |
 | Spellsword | Sword, shield and light magic — the holy knight. | One-handed sword, Shield, Light magic (arcane) | Mace, Wand, Elemental magic |
 | Shadowblade | Dagger, sword and dark magic — fast and cruel. | Dagger, One-handed sword, Dark magic (shadow) | Bow, Wand, Fists |
 | Seer | Wand and light magic — healer and guide. | Wand, Light magic (arcane) | Staff, Bo staff, Dagger, Elemental magic |
@@ -342,8 +345,8 @@ A **bow** shoots arrows and a **crossbow** shoots bolts. Each shot uses one. You
 |---|---|---|---|
 | (none) | 10 | 1 | — |
 | Small Quiver | 30 | 1 (30 each) | Merchant, 25 gold |
-| Large Quiver | 60 | 2 (30 each) | Craft (C): 2× Deer Hide + Tree Resin |
-| Hunter's Quiver | 90 | 3 (30 each) | Craft (C): 3× Deer Hide + Wolf Pelt + 2× Tree Resin |
+| Large Quiver | 60 | 2 (30 each) | Craft (C): 2× Leather + Tree Resin |
+| Hunter's Quiver | 90 | 3 (30 each) | Craft (C): 3× Leather + Fur + 2× Tree Resin |
 
 A **kind** is one sort of ammunition: basic arrows, poison arrows, bolts… Each part of the quiver holds one kind.
 
@@ -407,6 +410,7 @@ Combat formulas: melee damage 8 + 2 × Strength (weapon type modifiers apply); c
 | Aetheric Sight | active / subtle | 3 | level 4, intelligence 12, arcane mastery 3 | Slow enemies for 2/3/4s. Reveals detection ranges. [V] |
 | Shadow Step | passive / subtle | 3 | shadow mastery 3 | Shadow Veil lasts +1s/lv, costs 10% less MP/lv. |
 | Arcane Mastery | passive / subtle | 3 | arcane mastery 4 | +10% spell damage per level. |
+| Field Notes | passive / subtle | 1 | level 3, intelligence 8 | A scholar's habit: the Codex is written up as you go — no need to stop at a fire or a table. |
 
 ### Masteries (bought with Resonance Insights from quests: hidden 3, main 2, side 1)
 | Mastery | Cost | Effect |
@@ -466,7 +470,7 @@ Values given per tier (Novice / Apprentice / Adept). Learned at = the element ma
 | **Flame Lance** | 7 / 9 / 10 | targeted directional | 22 / 10 / 1.1 | 24 / 20 / 16 | 2000 / 1600 / 1200 | 180 / 200 / 225 | burning (50%, 8000ms) | tome, scroll | A narrow, concentrated lance of fire mana. |
 | **Fire Rain** | 8 / 10 / 10 | targeted aoe | 10 / 5 / 0.6 | 30 / 24 / 18 | 5500 / 4400 / 3500 | 160 / 180 / 200 (area 95 / 115 / 135) | burning (40%, 8000ms) | tome, chest | Fire mana, dispersed upward and allowed to fall. |
 
-### Arcane (15)
+### Arcane (19)
 | Spell | Learned at (element mastery) | Targeting | Damage (base, per-level, scaling) | Mana | Cooldown (ms) | Range | Status | Learn from | Lore |
 |---|---|---|---|---|---|---|---|---|---|
 | **Mana Dart** | 2 / 4 / 6 | targeted directional | 8 / 4 / 0.6 | 10 / 8 / 6 | 1100 / 900 / 700 | 160 / 180 / 200 | — | resonance | The first spell Eldrin ever truly understood. |
@@ -484,6 +488,10 @@ Values given per tier (Novice / Apprentice / Adept). Learned at = the element ma
 | **Triple Dart** | — | targeted directional | 5 / 3 / 0.4 | 18 / 15 / 12 | 1800 / 1500 / 1200 | 150 / 170 / 190 | — | scroll, chest, market | Firing three darts at once is not harder than firing one — it is a different understanding of intent. |
 | **Seeker Dart** | — | targeted directional | 10 / 5 / 0.7 | 14 / 11 / 8 | 1400 / 1100 / 850 | 200 / 230 / 260 | — | tome, npc | Conventional darts travel straight. |
 | **Cleanse** | — | self | — | 20 / 16 / 12 | 5000 / 4000 / 3000 | — | — | npc, tome, quest | Strips away attached mana structures from the self. |
+| **Blink-Step** | — | self | — | 8 / 8 / 8 | 0 / 0 / 0 | — | — | skill | A step taken through the Aether instead of across the ground: Eldrin is here, then a few strides ahead where he faced, with a breath of nothing in between that no blade can find. |
+| **Aetheric Tear** | — | self | — | 0 / 0 / 0 | 0 / 0 / 0 | — | — | innate | Eldrin tears the world open to a rift gate he has touched, and steps through the wound. |
+| **Aether Sight** | — | self | — | 18 / 18 / 18 | 0 / 0 / 0 | — | — | hermit | The second hand of the world, read on purpose: for a few seconds the edges go blue-violet, what hides is shown, illusions cast no shadow, and every creature near is slowed as if the moment had thickened round it. |
+| **Aether Drift** | — | self | — | 45 / 40 / 35 | 6000 / 5000 / 4000 | — | — | codex | Eldrin lets go of the weight of himself and becomes a drift of pale light, a wisp of smoke with a heartbeat in it. |
 
 ### Lightning (5)
 | Spell | Learned at (element mastery) | Targeting | Damage (base, per-level, scaling) | Mana | Cooldown (ms) | Range | Status | Learn from | Lore |
@@ -594,6 +602,9 @@ Values given per tier (Novice / Apprentice / Adept). Learned at = the element ma
 | Casting | 1.0s | speedMult: 0 |
 | Staggered | 0.4s | speedMult: 0, stunned: true |
 | Dazed | 2.0s | speedMult: 0, stunned: true |
+| Confused | 3.5s | speedMult: 0, stunned: true |
+| Paralysed | 3.0s | speedMult: 0, stunned: true |
+| Knocked out | 4.5s | speedMult: 0, stunned: true |
 | Crippled | 4.0s | speedMult: 0.5 |
 | Sundered | 8.0s | damageTakenMult: 1.3 |
 | Bleeding | 6.0s | dotDmg: 3, dotInterval: 1000 |
@@ -602,6 +613,7 @@ Values given per tier (Novice / Apprentice / Adept). Learned at = the element ma
 | Rampage | 6.0s | buff: true, statsMult: 1.4, swingMult: 0.8 |
 | Vanished | 3.0s | buff: true |
 | Rage | 8.0s | buff: true, statsMult: 1.25, damageTakenMult: 1.1 |
+| Rallied | 12.0s | buff: true, statsMult: 1.2, damageTakenMult: 0.85 |
 | Frenzy | 5.0s | buff: true, swingMult: 0.6 |
 | Deflect | 3.0s | buff: true |
 | Perfect Block | 2.0s | buff: true |
@@ -645,10 +657,19 @@ At a campfire (REST / **COOK** / BREW) or a cooking hearth. Recipes appear as th
 | Ice-Smoked Boar | Campfire | Boar Meat + Ice Crystal | Boar slow-smoked over crystalline ice vapour. Restores 50 HP and regenerates 30 HP. |
 | Boar & Mushroom Stew | Cooking Hearth 1 | Boar Meat + 2× Mushroom Spore + Bone Fragment | Boar simmered with rich mushrooms. Restores 50 HP and regenerates 40 HP over time. |
 | Grilled Trout | Campfire | River Trout | Trout on a stick over the fire. Restores 35 HP and regenerates 30 HP. |
+| Grilled Herring | Campfire | Silver Herring | Herring split and grilled over the coals. Restores 30 HP and regenerates 25 HP. |
+| Salt-Crusted Bream | Campfire | Sea Bream + Sea Salt | Bream baked whole under a crust of sea salt. Restores 55 HP and regenerates 45 HP. |
 | Salt-Baked Perch | Campfire | Lake Perch + Sea Salt | Perch baked in a crust of salt. Restores 45 HP and regenerates 40 HP. |
 | Smoked Eel | Campfire | Cave Eel + Forest Herb | Oily eel smoked over herbs. Restores 30 HP and 20 MP. |
 | Aether Carp Broth | Campfire | Aether Carp + Moonpetal | A clear broth that tastes faintly of lightning. Restores 60 MP and deepens water (+3) and arcane (+2) resonance. |
 | Tidewater Chowder | Cooking Hearth 1 | 3× Freshwater Mussel + Sea Salt + Forest Herb | Mussels, salt and herbs in a thick broth. Restores 40 HP, +10 max HP for 10 minutes, and deepens water resonance (+2). |
+| Baked Potato | Campfire | 2× Potato | Charred in the embers, soft inside. Restores 18 HP. |
+| Vegetable Stew | Campfire | Carrot + Potato + Cabbage + Well Water | A pot of garden stew. Restores 40 HP and regenerates 30 HP over time. |
+| Herb Omelette | Campfire | 2× Fresh Egg + Forest Herb | Eggs and herbs from the pan. Restores 25 HP and 15 MP. |
+| Honeyed Milk | Campfire | Fresh Milk + Honeyberry | Warm milk with honeyberries. Restores 25 MP. |
+| Farmhouse Breakfast | Campfire | 2× Fresh Egg + Potato + Fresh Milk | Eggs, potatoes and a cup of milk — a day's work in a meal. Restores 50 HP and regenerates 40 HP over time. |
+| Travel Provisions | Campfire | Fresh Egg + Carrot + Potato + 2× Wild Berries | A wrapped bundle of boiled eggs, carrots, potatoes and berries for the road. Restores 30 HP and regenerates 50 HP over time. |
+| Fisherman's Stew | Campfire | River Trout + Potato + Carrot | Trout simmered with potatoes and carrots. Restores 45 HP, 10 MP and regenerates 30 HP over time. |
 | Berry Compote | Campfire | 3× Wild Berries + Honeyberry | Stewed berries sweetened with honeyberry. Restores 25 HP and applies Swift for 20s. |
 | Honey-Glazed Boar | Campfire | Boar Meat + 2× Honeyberry | Boar roasted under a honeyberry glaze. Restores 55 HP and regenerates 40 HP. |
 | Bolete & Rabbit Skewer | Campfire | Rabbit Meat + 2× Bitter Bolete | Rabbit and bolete, charred together. Restores 35 HP and regenerates 20 HP. |
@@ -703,51 +724,85 @@ At the crafting bench (C).
 
 | Item | Tier | Category | Ingredients | Result |
 |---|---|---|---|---|
+| Smelt Iron | 1 | material | 2× Mineral Ore | A bar of iron smelted from ore at the forge — what a smith works into blades, buckles and plate. |
+| Smelt Silver | 2 | material | 2× Silver Ore | Bright silver poured into a bar. Jewellers set stones in it; smiths edge blades against the dark with it. |
+| Tan Leather | 1 | material | Deer Hide | A deer hide scraped, tanned and dried supple — for jerkins, boots, belts and quivers. |
+| Cure Fur | 1 | material | Wolf Pelt | A pelt tanned with its fur on, soft and warm — for cloaks, mantles and winter hoods. |
+| Weave Linen | 1 | material | 3× Reed Fibre | A bolt of plain linen woven from reed fibre — shirts, veils, robes and the lining of everything. |
+| Weave Silk | 2 | material | 2× Spider Silk | Spider silk woven into a cloth that drinks the light — gowns, sashes and a mage's robes. |
 | Bone Ring | 1 | accessory | Boar Tusk + 2× Rabbit's Foot | Carved from tusk and bone. Crude but effective. +1 STR, +1 AGI. |
 | Void Pendant | 3 | accessory | 4× Void Shard + Ancient Scroll | Crystallised corruption shaped into a focus. +3 INT. Deepens shadow resonance. |
-| Hunter's Cloak | 2 | armor | 2× Wolf Pelt + 2× Deer Hide | Stitched from wolf pelt and deer hide. Light but durable. +2 AGI, +1 STA. |
-| Corrupted Hide Armor | 3 | armor | 3× Deer Hide + 3× Void Shard | Void-tainted leather that hums with dark energy. +2 STR, +2 INT. |
-| Tusk Blade | 2 | weapon | 2× Boar Tusk + 2× Mineral Ore | A dagger ground from boar ivory and iron. Brutal at close range. +3 STR. |
-| Void Fang | 3 | weapon | Boar Tusk + 4× Void Shard + Wolf Pelt | A corrupted blade that pulses with shadow energy. +2 STR, +3 INT. |
-| Longsword | 1 | weapon | 3× Mineral Ore + Wood | A well-balanced longsword. Hits cost 2 MP, deal +35% arcane. +3 STR, +1 INT. |
-| Katana | 2 | weapon | 3× Mineral Ore + Silver Ore + Tree Resin | A razor-sharp katana. Swift strikes cost 2 MP, deal +40% arcane. +4 STR, +2 INT. |
+| Hunter's Cloak | 2 | armor | 2× Fur + 2× Leather | Stitched from wolf pelt and deer hide. Light but durable. +2 AGI, +1 STA. |
+| Corrupted Hide Armor | 3 | armor | 3× Leather + 3× Void Shard | Void-tainted leather that hums with dark energy. +2 STR, +2 INT. |
+| Tusk Blade | 2 | weapon | 2× Boar Tusk + Iron Ingot | A dagger ground from boar ivory and iron. Brutal at close range. +3 STR. |
+| Void Fang | 3 | weapon | Boar Tusk + 4× Void Shard + Fur | A corrupted blade that pulses with shadow energy. +2 STR, +3 INT. |
+| Longsword | 1 | weapon | 2× Iron Ingot + Wood | A well-balanced longsword. Hits cost 2 MP, deal +35% arcane. +3 STR, +1 INT. |
+| Katana | 2 | weapon | 2× Iron Ingot + Silver Ingot + Tree Resin | A razor-sharp katana. Swift strikes cost 2 MP, deal +40% arcane. +4 STR, +2 INT. |
 | Verdant Focus | 3 | weapon | 2× Heartwood + 3× Silverleaf + Aether-Shard | Living crystal infused with nature-energy. +6 INT, +2 AGI. [Resonant] |
 | Crystalline Rod | 3 | weapon | Heartwood + 3× Ice Crystal + 2× Glowcap | Aether-crystal rod that amplifies mana flow. +5 INT, +2 STA. [Arcane Surge] |
-| Resonant Edge | 3 | weapon | 3× Silver Ore + 2× Mineral Ore + Aether-Shard | Hums with resonant energy. Hits cost 2 MP, deal +35% arcane. +4 INT, +3 STR. [Resonant] |
-| Voidwhisper Dagger | 3 | weapon | 3× Void Shard + Silver Ore + 2× Venom Sac | Whispers of the void guide your strikes. Augmented double-hit costs 1 MP. +4 AGI, +3 INT. [Vampiric] |
-| Aether-Strung Bow | 3 | weapon | 2× Heartwood + 3× Reed Fibre + Aether-Shard | Bowstring of pure aether. Ranged strikes cost 3 MP, reach 150px. +4 INT, +3 AGI. [Resonant] |
+| Resonant Edge | 3 | weapon | 2× Silver Ingot + Iron Ingot + Aether-Shard | Hums with resonant energy. Hits cost 2 MP, deal +35% arcane. +4 INT, +3 STR. [Resonant] |
+| Voidwhisper Dagger | 3 | weapon | 3× Void Shard + Silver Ingot + 2× Venom Sac | Whispers of the void guide your strikes. Augmented double-hit costs 1 MP. +4 AGI, +3 INT. [Vampiric] |
+| Aether-Strung Bow | 3 | weapon | 2× Heartwood + Linen + Aether-Shard | Bowstring of pure aether. Ranged strikes cost 3 MP, reach 150px. +4 INT, +3 AGI. [Resonant] |
 | Spirit Bow | 3 | weapon | 2× Heartwood + 3× Spectral Dust + Tree Resin | Guided by ancestral spirits. Ranged strikes cost 3 MP, reach 150px. +3 INT, +4 AGI. [Swiftness] |
 | Void Channel | 4 | weapon | 2× Heartwood + 4× Void Shard + 2× Corrupted Essence + Heart Crystal | Channels void-energy into spells. +9 INT, +3 AGI. [Void-Touched] [Lore: 20% void pulse on hit] |
-| Arcane Sceptre | 4 | weapon | 3× Silver Ore + 3× Ember Stone + 2× Aether-Shard + Heart Crystal | Pure arcane authority. +8 INT, +3 STA. [Flame-Kissed] [Lore: 25% chain-lightning arc] |
-| Void Slicer | 4 | weapon | 3× Silver Ore + 4× Void Shard + 2× Corrupted Essence | A blade that cuts through reality. Hits cost 2 MP, +35% arcane. +7 INT, +5 STR. [Void-Touched] [Lore: 20% void stun] |
-| Arcane War Blade | 4 | weapon | 4× Silver Ore + 3× Ember Stone + 2× Aether-Shard | Battle-tested arcane fury. Hits cost 2 MP, +35% arcane. +6 INT, +6 STR. [Flame-Kissed] [Lore: 20% arcane burst hits 2 more] |
-| Midnight Reaver | 4 | weapon | 2× Silver Ore + 3× Venom Sac + Corrupted Essence + Heart Crystal | Cuts through shadow and flesh alike. Double-hit costs 1 MP. +7 AGI, +4 STR. [Vampiric] [Lore: 25% shadow clone second strike] |
-| Ecliptic Stiletto | 4 | weapon | 2× Silver Ore + 3× Void Shard + River Pearl + Aether-Shard | Eclipse-forged precision weapon. Double-hit costs 1 MP. +6 AGI, +5 INT. [Void-Touched] [Lore: 20% eclipse mark — next hit 2×] |
+| Arcane Sceptre | 4 | weapon | 2× Silver Ingot + 3× Ember Stone + 2× Aether-Shard + Heart Crystal | Pure arcane authority. +8 INT, +3 STA. [Flame-Kissed] [Lore: 25% chain-lightning arc] |
+| Void Slicer | 4 | weapon | 2× Silver Ingot + 4× Void Shard + 2× Corrupted Essence | A blade that cuts through reality. Hits cost 2 MP, +35% arcane. +7 INT, +5 STR. [Void-Touched] [Lore: 20% void stun] |
+| Arcane War Blade | 4 | weapon | 2× Silver Ingot + 3× Ember Stone + 2× Aether-Shard | Battle-tested arcane fury. Hits cost 2 MP, +35% arcane. +6 INT, +6 STR. [Flame-Kissed] [Lore: 20% arcane burst hits 2 more] |
+| Midnight Reaver | 4 | weapon | Silver Ingot + 3× Venom Sac + Corrupted Essence + Heart Crystal | Cuts through shadow and flesh alike. Double-hit costs 1 MP. +7 AGI, +4 STR. [Vampiric] [Lore: 25% shadow clone second strike] |
+| Ecliptic Stiletto | 4 | weapon | Silver Ingot + 3× Void Shard + River Pearl + Aether-Shard | Eclipse-forged precision weapon. Double-hit costs 1 MP. +6 AGI, +5 INT. [Void-Touched] [Lore: 20% eclipse mark — next hit 2×] |
 | Celestial Arc | 4 | weapon | 3× Heartwood + 3× Moonpetal + River Pearl + 2× Aether-Shard | Forged under a celestial alignment. Ranged strikes cost 3 MP. +6 INT, +6 AGI. [Arcane Surge] [Lore: 25% arrow bounce to second enemy] |
-| Tempest Bow | 4 | weapon | 3× Heartwood + 4× Reed Fibre + 3× Void Shard + Heart Crystal | Crackling with storm-energy. Ranged strikes cost 3 MP. +8 AGI, +3 STR. [Void-Touched] [Lore: 20% storm burst AoE on impact] |
-| Fisher's Hat | 1 | armor | 3× Reed Fibre | A wide hat woven from reeds. Keeps off sun and rain. +1 AGI, +1 STA. |
-| Bone Helm | 2 | armor | 4× Bone Fragment + Wolf Pelt | Bone plates lashed over a wolf-pelt cap. +2 STA, +1 STR. |
-| Frostweave Hood | 2 | armor | 3× Frostmoss + Deer Hide + 2× Reed Fibre | Hide lined with woven frostmoss. Clears the head. +2 INT, +1 STA. |
-| Violet Silk Robes | 2 | armor | 4× Reed Fibre + 2× Moonpetal + Spectral Dust | Conductive silk that enhances Aether flow. +2 INT, +2 STA. |
-| Tidecaller Robe | 3 | armor | 4× Reed Fibre + 2× Moonpetal + River Pearl + Deer Hide | Reed-woven robes stitched with moonpetal thread and a river pearl at the collar. +3 INT, +2 STA. |
-| Silver Ring | 2 | accessory | 2× Silver Ore + Mineral Ore | A plain band of worked silver. +2 INT, +1 AGI. |
-| Ember Amulet | 2 | accessory | 2× Ember Stone + Silver Ore | An ember stone set in silver, always warm against the chest. +2 STR, +1 INT. |
-| Resonance Amulet | 2 | accessory | Silver Ore + 2× Spectral Dust + Moonpetal | Hums faintly with Aether. +2 INT, +1 AGI. |
-| Heartwood Bracer | 3 | accessory | 2× Heartwood + 2× Tree Resin + Deer Hide | A bracer of resin-hardened heartwood. +2 STR, +2 AGI. |
-| Pearl Pendant | 3 | accessory | 2× River Pearl + 2× Silver Ore | Two river pearls on a silver chain. Water mages swear by it. +3 INT, +1 STA. |
-| Fishing Rod | 1 | tool | 2× Wood + 2× Reed Fibre | Required to fish at Fishing Spots. |
-| Sickle | 1 | tool | 2× Mineral Ore + Wood | Required to cut Reed Beds. |
-| Iron Axe | 1 | tool | 2× Mineral Ore + 2× Wood | Required to gather Wood nodes. |
-| Iron Pickaxe | 1 | tool | 3× Mineral Ore + Wood | Required to gather Mineral Ore nodes. |
-| Runic Satchel | 3 | tool | 3× Deer Hide + 4× Reed Fibre + 2× Spectral Dust | "Weightless" runes stitched into the lining. Upgrades Satchel to Tier III (35 slots). |
+| Tempest Bow | 4 | weapon | 3× Heartwood + 2× Linen + 3× Void Shard + Heart Crystal | Crackling with storm-energy. Ranged strikes cost 3 MP. +8 AGI, +3 STR. [Void-Touched] [Lore: 20% storm burst AoE on impact] |
+| Fisher's Hat | 1 | armor | Linen | A wide hat woven from reeds. Keeps off sun and rain. +1 AGI, +1 STA. |
+| Bone Helm | 2 | armor | 4× Bone Fragment + Fur | Bone plates lashed over a wolf-pelt cap. +2 STA, +1 STR. |
+| Frostweave Hood | 2 | armor | 3× Frostmoss + Leather + Linen | Hide lined with woven frostmoss. Clears the head. +2 INT, +1 STA. |
+| Violet Silk Robes | 2 | armor | 2× Linen + 2× Moonpetal + Spectral Dust | Conductive silk that enhances Aether flow. +2 INT, +2 STA. |
+| Tidecaller Robe | 3 | armor | 2× Linen + 2× Moonpetal + River Pearl + Leather | Reed-woven robes stitched with moonpetal thread and a river pearl at the collar. +3 INT, +2 STA. |
+| Silver Ring | 2 | accessory | Silver Ingot + Iron Ingot | A plain band of worked silver. +2 INT, +1 AGI. |
+| Ember Amulet | 2 | accessory | 2× Ember Stone + Silver Ingot | An ember stone set in silver, always warm against the chest. +2 STR, +1 INT. |
+| Resonance Amulet | 2 | accessory | Silver Ingot + 2× Spectral Dust + Moonpetal | Hums faintly with Aether. +2 INT, +1 AGI. |
+| Heartwood Bracer | 3 | accessory | 2× Heartwood + 2× Tree Resin + Leather | A bracer of resin-hardened heartwood. +2 STR, +2 AGI. |
+| Pearl Pendant | 3 | accessory | 2× River Pearl + Silver Ingot | Two river pearls on a silver chain. Water mages swear by it. +3 INT, +1 STA. |
+| Fishing Rod | 1 | tool | 2× Wood + Linen | Required to fish at Fishing Spots. |
+| Sickle | 1 | tool | Iron Ingot + Wood | Required to cut Reed Beds. |
+| Iron Axe | 1 | tool | Iron Ingot + 2× Wood | Required to gather Wood nodes. |
+| Iron Pickaxe | 1 | tool | 2× Iron Ingot + Wood | Required to gather Mineral Ore nodes. |
+| Steel Pickaxe | 2 | tool | 4× Iron Ingot + Ember Stone + Wood | A tempered steel head on an ash haft. Breaks silver seams and gem veins; finds more in every rock. |
+| Steel Axe | 2 | tool | 3× Iron Ingot + Ember Stone + Wood | A steel axe that holds its edge. More wood from every log, and the heartwood more often. |
+| Skinning Knife | 1 | tool | Iron Ingot + Leather | A short curved blade with a leather grip, for taking a hide whole. Cleaner cuts, fewer torn hides. |
+| Runic Satchel | 3 | tool | 3× Leather + 2× Linen + 2× Spectral Dust | "Weightless" runes stitched into the lining. Upgrades Satchel to Tier III (35 slots). |
 | Sticks ×4 | 1 | ammo | Wood | A straight, dry stick. Two make the shafts for ten arrows or ten bolts. Cut from Wood (1 Wood → 4 Sticks). |
 | Basic Arrows ×10 | 1 | ammo | 2× Stick + Feather | A plain arrow. Shot by a bow from your quiver. About a third come back after a kill. |
 | Bolts ×10 | 1 | ammo | 2× Stick + Mineral Ore | A short, heavy crossbow bolt. About a third come back after a kill. |
 | Broadhead Arrows ×10 | 2 | ammo | 10× Basic Arrow + Mineral Ore + Tree Resin | A wide iron head: +35% damage. About a third come back. |
 | Poison Arrows ×10 | 2 | ammo | 10× Basic Arrow + Venom Sac | Dipped in venom: the enemy it hits is Poisoned. The poison is spent — about a third come back as basic arrows. |
 | Explosive Arrows ×10 | 3 | ammo | 10× Basic Arrow + Ember Stone + Tree Resin | Bursts where it lands and hurts every enemy close by. Nothing comes back from an enemy it kills. |
-| Large Quiver | 2 | ammo | 2× Deer Hide + Tree Resin | Two kinds, 30 of each (60) — say basic and poison arrows. |
-| Hunter's Quiver | 3 | ammo | 3× Deer Hide + Wolf Pelt + 2× Tree Resin | Three kinds, 30 of each (90). |
+| Large Quiver | 2 | ammo | 2× Leather + Tree Resin | Two kinds, 30 of each (60) — say basic and poison arrows. |
+| Hunter's Quiver | 3 | ammo | 3× Leather + Fur + 2× Tree Resin | Three kinds, 30 of each (90). |
+| Rope Belt | 1 | accessory | Linen | A cord twice round the waist, knotted at the side. |
+| Belt and Pouches | 1 | accessory | 2× Leather + Linen | A belt hung with three pouches. Room for herbs, coins, a whetstone. |
+| Wool Scarf | 1 | accessory | Linen | Wound twice round the neck. |
+| Steel Gorget | 2 | accessory | 2× Iron Ingot | A steel collar over the throat and the top of the chest. |
+| Steel Tassets | 2 | accessory | 2× Iron Ingot + Leather | Plates hung from a sword belt over the thighs. |
+| Glowstone Amulet | 3 | accessory | Silver Ingot + Aether-Shard + 2× Glowcap | A pale blue stone set in gold that never quite stops glowing. |
+| Traveller’s Hood | 1 | armor | Linen + Leather | A wool hood that falls to the shoulders. |
+| Linen Shirt | 1 | armor | Linen | Plain bleached linen. |
+| Work Apron | 1 | armor | 2× Linen | Heavy canvas from the chest to the knee. It has seen ash, flour and worse. |
+| Smith’s Apron | 1 | armor | 3× Leather | Thick scarred leather. Sparks bounce off it. |
+| Wool Breeches | 1 | armor | Linen + Leather | Buckled under the knee over pale hose. |
+| Fur Cloak | 2 | armor | 2× Fur + Leather | Heavy wool with a thick fur collar. Made for the Summit road. |
+| Kettle Hat | 1 | armor | 2× Iron Ingot | A round steel cap with a wide brim. The watch of every town wears one. |
+| Bronze Helm | 2 | armor | 2× Iron Ingot + Ember Stone | A plain round helm of bronze with a nasal. |
+| Brigandine | 2 | armor | 2× Iron Ingot + 2× Leather + Linen | A coat of small plates riveted inside red cloth. Lighter than plate, nearly as stubborn. |
+| Steel Greaves | 2 | armor | 3× Iron Ingot + Leather | Cuisses, knee cops and greaves on dark trousers. |
+| Bronze Cuirass | 2 | armor | 3× Iron Ingot + 2× Ember Stone | An old-fashioned breastplate of bronze, polished warm. |
+| Blackened Cuirass | 3 | armor | 3× Iron Ingot + 2× Ember Stone + Corrupted Essence | A breastplate darkened in the forge against rust and moonlight. |
+| Blackened Greaves | 3 | armor | 3× Iron Ingot + Ember Stone + Corrupted Essence | Leg plates darkened to match a blackened cuirass. |
+| Silk Sash | 1 | accessory | Silk Cloth | A long sash, its tail hanging at the hip. |
+| Silk Gown | 2 | armor | 2× Silk Cloth + Ruby Dust | A fitted gown to the ground with a gold neckline. Court wear, not road wear. |
+| Linen Veil | 1 | armor | Linen + Bone Dust | A light veil on a thin gold band. |
+| Blackened Cuirass (shadow) | 3 | armor | 3× Iron Ingot + 2× Shadow Essence | A breastplate darkened in the forge against rust and moonlight. |
+| Blackened Gauntlets | 3 | armor | 2× Iron Ingot + Ember Stone + Corrupted Essence | Darkened steel to the elbow. |
+| Gilded Cuirass | 3 | armor | 3× Iron Ingot + 2× Silver Ingot + River Pearl | Steel chased with gold leaf. A captain’s, or someone who wants to be taken for one. |
 
 **Gear upgrades** at the forge (UPGRADE EQUIPPED), materials by item tier:
 
@@ -783,23 +838,23 @@ Some weapons come with an enchantment. At the forge (Crafting) any enchantment c
 
 ## Items
 
-### Weapons (56)
+### Weapons (57)
 **spell blade** (14)
 
 | Weapon | Tier | Rarity | Stats | Buy / sell | Description | Source |
 |---|---|---|---|---|---|---|
-| Longsword | 1 | common | +3 STR +1 INT | 90 / 30 | A well-balanced longsword. Hits cost 2 MP, deal +35% arcane. +3 STR, +1 INT. | crafting |
+| Longsword | 1 | common | +3 STR +1 INT | 90 / 70 | A well-balanced longsword. Hits cost 2 MP, deal +35% arcane. +3 STR, +1 INT. | crafting |
 | Iron Spell-Blade | 1 | common | +2 STR +1 INT | 70 / 24 | Iron blade with a mana crystal at the hilt. Hits cost 2 MP, deal +35% arcane. +2 STR, +1 INT. | shop, quest: Odyssey's Dawn |
 | Etched Shortsword | 1 | common | +1 STR +2 INT | 60 / 20 | Simple blade etched with arcane runes. Hits cost 2 MP, deal +35% arcane. +1 STR, +2 INT. | shop |
-| Tusk Blade | 2 | uncommon | +3 STR | 0 / 40 | A dagger ground from boar ivory and iron. Brutal at close range. +3 STR. | crafting |
-| Katana | 2 | uncommon | +4 STR +2 INT | 160 / 55 | A razor-sharp katana. Swift strikes cost 2 MP, deal +40% arcane. +4 STR, +2 INT. | crafting |
+| Tusk Blade | 2 | uncommon | +3 STR | 0 / 83 | A dagger ground from boar ivory and iron. Brutal at close range. +3 STR. | crafting |
+| Katana | 2 | uncommon | +4 STR +2 INT | 160 / 154 | A razor-sharp katana. Swift strikes cost 2 MP, deal +40% arcane. +4 STR, +2 INT. | crafting |
 | Spell-Blade | 2 | uncommon | +3 INT +2 STR | 180 / 60 | Arcane-forged short sword. Hits cost 2 MP, deal +35% arcane. +3 INT, +2 STR. | shop |
 | Arcane Saber | 2 | uncommon | +2 INT +3 STR | 165 / 55 | Longer blade for wider swings. Hits cost 2 MP, deal +35% arcane. +2 INT, +3 STR. | shop |
-| Void Fang | 3 | rare | +2 STR +3 INT | 0 / 80 | A corrupted blade that pulses with shadow energy. +2 STR, +3 INT. | crafting |
-| Resonant Edge | 3 | rare | +4 INT +3 STR | 370 / 123 | Hums with resonant energy. Hits cost 2 MP, deal +35% arcane. +4 INT, +3 STR. [Resonant] | crafting |
+| Void Fang | 3 | rare | +2 STR +3 INT | 0 / 178 | A corrupted blade that pulses with shadow energy. +2 STR, +3 INT. | crafting |
+| Resonant Edge | 3 | rare | +4 INT +3 STR | 370 / 224 | Hums with resonant energy. Hits cost 2 MP, deal +35% arcane. +4 INT, +3 STR. [Resonant] | crafting |
 | Mana-Etched Sword | 3 | rare | +5 INT +2 STR | 390 / 130 | Runes cover every inch. Hits cost 2 MP, deal +35% arcane. +5 INT, +2 STR. [Arcane Surge] | shadow_sprite 8% |
-| Void-Slicer | 4 | epic | +7 INT +5 STR | 780 / 260 | A blade that cuts through reality. Hits cost 2 MP, +35% arcane. +7 INT, +5 STR. [Void-Touched] [Lore: 20% void stun] | crafting |
-| Arcane War-Blade | 4 | epic | +6 INT +6 STR | 800 / 267 | Battle-tested arcane fury. Hits cost 2 MP, +35% arcane. +6 INT, +6 STR. [Flame-Kissed] [Lore: 20% arcane burst hits 2 more] | crafting |
+| Void-Slicer | 4 | epic | +7 INT +5 STR | 780 / 364 | A blade that cuts through reality. Hits cost 2 MP, +35% arcane. +7 INT, +5 STR. [Void-Touched] [Lore: 20% void stun] | crafting |
+| Arcane War-Blade | 4 | epic | +6 INT +6 STR | 800 / 290 | Battle-tested arcane fury. Hits cost 2 MP, +35% arcane. +6 INT, +6 STR. [Flame-Kissed] [Lore: 20% arcane burst hits 2 more] | crafting |
 | Blade of the Concord | 5 | legendary | +9 INT +7 STR | 0 / 999 | One of the original Concord weapons. Hits cost 2 MP, deal +35% arcane. +9 INT, +7 STR. [Blade strikes grant 2 MP if INT > 12] | — |
 | The Warlord's Cleaver | 5 | legendary | +12 STR +4 INT | 0 / 999 | A nameless warlord's legendary blade. Hits cost 2 MP, deal +35% arcane. +12 STR, +4 INT. [3× damage vs enemies below 30% HP] | — |
 
@@ -854,19 +909,25 @@ Some weapons come with an enchantment. At the forge (Crafting) any enchantment c
 |---|---|---|---|---|---|---|
 | Claymore | 2 | uncommon | +6 STR | 210 / 70 | A great two-handed sword. Slow, wide, heavy sweeps. Two hands. +6 STR. | shop |
 
+**battleaxe** (1)
+
+| Weapon | Tier | Rarity | Stats | Buy / sell | Description | Source |
+|---|---|---|---|---|---|---|
+| Battle Axe | 2 | uncommon | +7 STR | 230 / 76 | A double-bitted axe on a long haft. The heaviest blows of all: slow, crushing, wide. Two hands. +7 STR. | shop |
+
 **staff** (11)
 
 | Weapon | Tier | Rarity | Stats | Buy / sell | Description | Source |
 |---|---|---|---|---|---|---|
 | Novice Staff | 1 | common | +2 INT | 80 / 28 | Oak wood. Basic arcane focus. +2 INT. | shop |
 | Weathered Sage's Staff | 1 | common | +1 INT +1 STA | 65 / 22 | Worn smooth by years of use. +1 INT, +1 STA. | shop |
-| Scholar's Staff | 1 | common | +2 INT | 0 / 28 | Eldrin's own study focus — worn smooth by decades of quiet reading. +2 INT. | — |
+| Scholar's Staff | 1 | common | +2 INT | 0 / 28 | Eldrin's own study focus — worn smooth by years of quiet reading. +2 INT. | — |
 | Adept's Spire | 2 | uncommon | +4 INT +1 AGI | 200 / 70 | Crystal-tipped. Faster spell structuring. +4 INT, +1 AGI. | shop |
 | Mossy Branch Staff | 2 | uncommon | +3 INT +1 STA | 175 / 60 | A living branch from an ancient tree. +3 INT, +1 STA. | shop |
-| Verdant Focus | 3 | rare | +6 INT +2 AGI | 380 / 125 | Living crystal infused with nature-energy. +6 INT, +2 AGI. [Resonant] | chest, crafting |
-| Crystalline Rod | 3 | rare | +5 INT +2 STA | 360 / 120 | Aether-crystal rod that amplifies mana flow. +5 INT, +2 STA. [Arcane Surge] | crafting |
-| Void Channel | 4 | epic | +9 INT +3 AGI | 750 / 250 | Channels void-energy into spells. +9 INT, +3 AGI. [Void-Touched] [Lore: 20% void pulse on hit] | crafting |
-| Arcane Sceptre | 4 | epic | +8 INT +3 STA | 720 / 240 | Pure arcane authority. +8 INT, +3 STA. [Flame-Kissed] [Lore: 25% chain-lightning arc] | crafting |
+| Verdant Focus | 3 | rare | +6 INT +2 AGI | 380 / 147 | Living crystal infused with nature-energy. +6 INT, +2 AGI. [Resonant] | chest, crafting |
+| Crystalline Rod | 3 | rare | +5 INT +2 STA | 360 / 138 | Aether-crystal rod that amplifies mana flow. +5 INT, +2 STA. [Arcane Surge] | crafting |
+| Void Channel | 4 | epic | +9 INT +3 AGI | 750 / 327 | Channels void-energy into spells. +9 INT, +3 AGI. [Void-Touched] [Lore: 20% void pulse on hit] | crafting |
+| Arcane Sceptre | 4 | epic | +8 INT +3 STA | 720 / 339 | Pure arcane authority. +8 INT, +3 STA. [Flame-Kissed] [Lore: 25% chain-lightning arc] | crafting |
 | Staff of the First Concord | 5 | legendary | +12 INT +4 AGI | 0 / 999 | Forged at the founding of the Arcane Concord. +12 INT, +4 AGI. [+25% all spell damage] | — |
 | Heartwood Resonator | 5 | legendary | +10 INT +5 STA | 0 / 999 | Resonates with the forest's living heartbeat. +10 INT, +5 STA. [+50% mana regen] | — |
 
@@ -878,7 +939,7 @@ Some weapons come with an enchantment. At the forge (Crafting) any enchantment c
 | Shadow Shiv | 1 | common | +1 AGI +2 STR | 55 / 18 | Darkness-stained iron blade. Augmented double-hit costs 1 MP. +1 AGI, +2 STR. | shop |
 | Umbral Dagger | 2 | uncommon | +3 AGI +1 STR | 160 / 55 | Shadow-infused blade. Augmented double-hit costs 1 MP. +3 AGI, +1 STR. | shop |
 | Phantom Blade | 2 | uncommon | +2 AGI +2 INT | 155 / 52 | Slightly translucent — strikes like a ghost. Augmented double-hit costs 1 MP. +2 AGI, +2 INT. | shop |
-| Voidwhisper Dagger | 3 | rare | +4 AGI +3 INT | 390 / 130 | Whispers of the void guide your strikes. Augmented double-hit costs 1 MP. +4 AGI, +3 INT. [Vampiric] | crafting |
+| Voidwhisper Dagger | 3 | rare | +4 AGI +3 INT | 390 / 205 | Whispers of the void guide your strikes. Augmented double-hit costs 1 MP. +4 AGI, +3 INT. [Vampiric] | crafting |
 | Dusk Fang | 3 | rare | +5 AGI +2 STR | 370 / 123 | The last light before darkness. Augmented double-hit costs 1 MP. +5 AGI, +2 STR. [Swiftness] | void_stalker 10% |
 | Midnight Reaver | 4 | epic | +7 AGI +4 STR | 800 / 267 | Cuts through shadow and flesh alike. Double-hit costs 1 MP. +7 AGI, +4 STR. [Vampiric] [Lore: 25% shadow clone second strike] | chest, crafting |
 | Ecliptic Stiletto | 4 | epic | +6 AGI +5 INT | 820 / 273 | Eclipse-forged precision weapon. Double-hit costs 1 MP. +6 AGI, +5 INT. [Void-Touched] [Lore: 20% eclipse mark — next hit 2×] | crafting |
@@ -894,13 +955,13 @@ Some weapons come with an enchantment. At the forge (Crafting) any enchantment c
 | Resonance Bow | 2 | uncommon | +2 INT +2 AGI | 200 / 70 | Aether-thread strung bow. Ranged strikes cost 3 MP, reach 150px. +2 INT, +2 AGI. | shop |
 | Forest Longbow | 2 | uncommon | +3 AGI +1 STR | 185 / 62 | Carved from elder wood. Ranged strikes cost 3 MP, reach 150px. +3 AGI, +1 STR. | shop |
 | Aether-Strung Bow | 3 | rare | +4 INT +3 AGI | 380 / 127 | Bowstring of pure aether. Ranged strikes cost 3 MP, reach 150px. +4 INT, +3 AGI. [Resonant] | crafting |
-| Spirit Bow | 3 | rare | +3 INT +4 AGI | 375 / 125 | Guided by ancestral spirits. Ranged strikes cost 3 MP, reach 150px. +3 INT, +4 AGI. [Swiftness] | chest, crafting |
-| Celestial Arc | 4 | epic | +6 INT +6 AGI | 820 / 273 | Forged under a celestial alignment. Ranged strikes cost 3 MP. +6 INT, +6 AGI. [Arcane Surge] [Lore: 25% arrow bounce to second enemy] | crafting |
-| Tempest Bow | 4 | epic | +8 AGI +3 STR | 800 / 267 | Crackling with storm-energy. Ranged strikes cost 3 MP. +8 AGI, +3 STR. [Void-Touched] [Lore: 20% storm burst AoE on impact] | crafting |
+| Spirit Bow | 3 | rare | +3 INT +4 AGI | 375 / 157 | Guided by ancestral spirits. Ranged strikes cost 3 MP, reach 150px. +3 INT, +4 AGI. [Swiftness] | chest, crafting |
+| Celestial Arc | 4 | epic | +6 INT +6 AGI | 820 / 314 | Forged under a celestial alignment. Ranged strikes cost 3 MP. +6 INT, +6 AGI. [Arcane Surge] [Lore: 25% arrow bounce to second enemy] | crafting |
+| Tempest Bow | 4 | epic | +8 AGI +3 STR | 800 / 283 | Crackling with storm-energy. Ranged strikes cost 3 MP. +8 AGI, +3 STR. [Void-Touched] [Lore: 20% storm burst AoE on impact] | crafting |
 | The Eternal Draw | 5 | legendary | +10 AGI +6 INT | 0 / 999 | A bow that never misses. Ranged strikes cost 3 MP, reach 150px. +10 AGI, +6 INT. [Every 3rd consecutive shot deals 2× damage] | — |
 | The Void-Piercer | 5 | legendary | +8 INT +8 AGI | 0 / 999 | Arrows pierce through the first enemy struck. Range 220px. Ranged strikes cost 3 MP. +8 INT, +8 AGI. [Arrows pierce first enemy] | — |
 
-### Armor & accessories (27)
+### Armor & accessories (110)
 | Item | Slot | Tier | Stats | Description | Source |
 |---|---|---|---|---|---|
 | Gambeson | body | 1 | +1 STA | A quilted padded coat. Warm, and it turns a glancing blow. | — |
@@ -908,11 +969,80 @@ Some weapons come with an enchantment. At the forge (Crafting) any enchantment c
 | Chain Shirt | body | 2 | +2 STA | Riveted mail to mid-thigh. Heavy on the shoulders, hard to cut through. | — |
 | Knight’s Tabard | body | 2 | +2 STA +1 STR | Mail under a long blue tabard with a gold sigil, as the Thalorian guard wear it. | — |
 | Plate Cuirass | body | 3 | +3 STA +1 STR | A polished breastplate and backplate with tassets over a padded coat. | — |
-| Silk Gown | body | 2 | +2 INT | A fitted gown to the ground with a gold neckline. Court wear, not road wear. | — |
+| Silk Gown | body | 2 | +2 INT | A fitted gown to the ground with a gold neckline. Court wear, not road wear. | crafting |
 | Mail Coif | head | 2 | +1 STA | A hood of mail that frames the face and falls over the shoulders. | — |
 | Great Helm | head | 3 | +2 STA | A flat-topped barrel helm with a narrow eye slit and a gold cross. | — |
 | Feathered Cap | head | 1 | +1 AGI | A soft cap tilted to one side, with a long feather. | — |
 | Gold Circlet | head | 2 | +2 INT | A thin gold band with a pale gem that holds a little light. | — |
+| Leather Gloves | arms | 1 | +1 AGI | Short leather gloves with a cuff. | — |
+| Steel Gauntlets | arms | 2 | +1 STR +1 STA | Steel vambraces and articulated gauntlets over mail sleeves. | — |
+| Plate Arms | arms | 3 | +2 STR +2 STA | Rerebraces, elbow cops edged in gold and gauntlets — steel from the shoulder to the fingers. | — |
+| Plate Legs | legs | 3 | +3 STA +1 STR | Cuisses, knee cops and greaves, the whole leg in steel. | — |
+| Paladin's Harness | body | 4 | +4 STA +2 STR +1 INT | A gold-edged breastplate under a blue tabard with a golden sun, a mail skirt below. | — |
+| Leather Bracers | arms | 1 | +1 AGI | Leather bracers banded in brass. | — |
+| Wool Trousers | legs | 1 | +1 STA | Plain, warm, hard-wearing. | — |
+| Traveller’s Skirt | legs | 1 | +1 AGI | A long split skirt for walking and riding. | — |
+| Sandals | feet | 1 | +1 AGI | Leather soles and straps — for the warm south. | — |
+| Leather Boots | feet | 1 | +1 STA | Sturdy calf-high boots. | — |
+| Riding Boots | feet | 2 | +1 AGI +1 STA | Tall glossy boots to the knee with a turned-down cuff. | — |
+| Sabatons | feet | 3 | +2 STA | Steel foot armour in overlapping lames, greaves up the shin. | — |
+| Leather Pauldron | shoulders | 1 | +1 STA | A single hardened-leather pauldron on the right shoulder. | — |
+| Steel Pauldrons | shoulders | 2 | +2 STA | A pair of steel pauldrons trimmed in brass. | — |
+| Fur Mantle | shoulders | 1 | +1 STA | A thick fur collar clasped at the throat. The Graywatch nights are long. | — |
+| Travelling Cloak | back | 1 | +1 STA | A long wool cloak for the road. | — |
+| Pack | back | 1 | +1 STA | A canvas pack on two straps. | — |
+| Linen Vest | body | 1 | +1 INT | A buttoned waistcoat over a white shirt — a townsman’s Sunday best. | — |
+| Work Apron | body | 1 | +1 STA | Heavy canvas from the chest to the knee. It has seen ash, flour and worse. | crafting |
+| Smith’s Apron | body | 1 | +1 STA +1 STR | Thick scarred leather. Sparks bounce off it. | crafting |
+| Pale Vestment | body | 1 | +1 INT +1 STA | A long robe of undyed wool with a red stole, as the chaplains wear. | — |
+| Brigandine | body | 2 | +2 STA +1 AGI | A coat of small plates riveted inside red cloth. Lighter than plate, nearly as stubborn. | crafting |
+| Blackened Cuirass | body | 2 | +3 STA | A breastplate darkened in the forge against rust and moonlight. | cursed_knight 4%, crafting |
+| Bronze Cuirass | body | 2 | +2 STA | An old-fashioned breastplate of bronze, polished warm. | crafting |
+| Gilded Cuirass | body | 3 | +3 STA | Steel chased with gold leaf. A captain’s, or someone who wants to be taken for one. | arcane_sentinel 3%, crafting |
+| Wool Breeches | legs | 1 | +1 AGI | Buckled under the knee over pale hose. | scout 5%, crafting |
+| Plaid Kilt | legs | 1 | +1 AGI | A pleated wrap to the knee, the weave the herders of the Emerald Fields favour. | — |
+| Steel Greaves | legs | 2 | +2 STA | Cuisses, knee cops and greaves on dark trousers. | crafting |
+| Blackened Greaves | legs | 2 | +2 STA +1 AGI | Leg plates darkened to match a blackened cuirass. | cursed_knight 5%, crafting |
+| Kettle Hat | head | 1 | +1 STA | A round steel cap with a wide brim. The watch of every town wears one. | skeleton_archer 5%, crafting |
+| Bronze Helm | head | 2 | +2 STA | A plain round helm of bronze with a nasal. | arcane_sentinel 5%, crafting |
+| Linen Veil | head | 1 | +1 INT | A light veil on a thin gold band. | crafting |
+| Wide-Brimmed Hat | head | 1 | +1 AGI | Keeps the sun and the rain off a traveller. | — |
+| Traveller’s Hood | head | 1 | +1 STA | A wool hood that falls to the shoulders. | scout 6%, crafting |
+| Fur Cloak | back | 1 | +2 STA | Heavy wool with a thick fur collar. Made for the Summit road. | ice_revenant 6%, crafting |
+| Short Cape | back | 1 | +1 INT | A red half cape pinned at one shoulder. Dashing, not warm. | — |
+| Quilted Sleeves | arms | 1 | +1 STA | Padded sleeves laced to the shoulders of a coat. | — |
+| Blackened Gauntlets | arms | 2 | +2 STR | Darkened steel to the elbow. | cursed_knight 5%, crafting |
+| Linen Shirt | body | 1 | +1 STA | Plain bleached linen. | crafting |
+| Peasant Shirt | body | 1 | +1 STA | Rough homespun, laced at the throat. | — |
+| Scholar’s Robe | body | 1 | +2 INT | A long dark robe, ink on the cuffs. | dark_druid 5% |
+| Wool Tunic | body | 1 | +1 STA | A belted tunic to the thigh. | — |
+| Soft Shoes | feet | 1 | +1 AGI | Turnshoes of soft leather. | — |
+| Longcoat | body | 2 | +1 INT +1 STA | A long coat to the knee over a dark vest, its cuffs turned back. | — |
+| Soldier's Armour | body | 2 | +2 STA | A padded coat faced with steel plates on the chest. | — |
+| Linen Trousers | legs | 1 | +1 AGI | Loose linen to below the knee. | — |
+| Wizard's Hat | head | 2 | +2 INT | A tall pointed hat, its brim soft with age. | — |
+| Gold Crown | head | 4 | +2 INT +2 STA | A band of gold with five points. Heavy, and it means something. | — |
+| Shoulder Bag | back | 1 | +1 AGI | A leather bag on a strap across the chest. | — |
+| Mage's Robe | body | 2 | +3 INT | Deep blue to the ankle, a layered collar edged in gold, sleeves that fall wide from the elbow. | — |
+| Monk's Robe | body | 1 | +1 STA +1 AGI | Saffron cloth wrapped across the chest and tied with a red sash. | — |
+| Ranger's Jerkin | body | 2 | +2 AGI +1 STA | Green-dyed leather, laced at the front, split skirts for riding, a strap across the chest. | — |
+| Rogue's Vest | body | 2 | +3 AGI | Black leather with two straps crossed over it. Nothing on it shines. | — |
+| Noble's Doublet | body | 2 | +1 INT +1 STA +1 AGI | Wine-red velvet, slashed to show gold, buttoned to the throat, the sleeves puffed. | — |
+| Noble Gown | body | 2 | +2 INT +1 STA | Blue silk to the floor, a cream bodice laced in gold. | — |
+| Peasant Dress | body | 1 | +1 STA | Brown wool over a linen shirt, a laced bodice, a hem that has seen mud. | — |
+| Patched Tunic | body | 1 | +1 STA | A villager's tunic, mended more times than anyone has counted. | — |
+| Fur Harness | body | 2 | +3 STR | Leather straps crossed on an iron ring and a kilt of fur. Little else. | — |
+| Mercenary's Hauberk | body | 3 | +2 STR +3 STA | Mail to the knee under a scuffed leather surcoat. | — |
+| Forearm Wraps | arms | 1 | +1 AGI | Strips of linen wound from wrist to elbow. | — |
+| Wide Sleeves | arms | 1 | +1 INT | Sleeves that fall open from the elbow, edged in gold. | — |
+| Puffed Sleeves | arms | 1 | +1 STA | Full at the shoulder, slashed to show the gold beneath. | — |
+| Fur Boots | feet | 1 | +1 STA | Hide boots with the fur turned out at the top. | — |
+| Bone Pauldron | shoulders | 2 | +2 STR | A fur cap on one shoulder, a horned skull on top of it. | — |
+| Hooded Cloak | back | 1 | +1 AGI +1 STA | A long green cloak, the hood down, a bronze clasp at the throat. | — |
+| Alchemist's Goggles | head | 1 | +1 INT +1 AGI | Brass-rimmed lenses worn pushed up on the brow until something bubbles. | — |
+| Small Quiver | quiver | 1 |  | Holds 30 arrows or bolts of one kind. Out of a fight it refills from your satchel. | shop |
+| Large Quiver | quiver | 2 |  | Two kinds, 30 of each (60) — say basic and poison arrows. | crafting |
+| Hunter's Quiver | quiver | 3 |  | Three kinds, 30 of each (90). | crafting |
 | Hunter's Cloak | body | 2 | +2 AGI +1 STA | Stitched from wolf pelt and deer hide. Light but durable. +2 AGI, +1 STA. | crafting |
 | Corrupted Hide Armor | body | 3 | +2 STR +2 INT | Void-tainted leather that hums with dark energy. +2 STR, +2 INT. | crafting |
 | Scholar's Tunic | body | 1 | +1 STA | Standard scholarly attire. +1 STA. | shop |
@@ -922,16 +1052,30 @@ Some weapons come with an enchantment. At the forge (Crafting) any enchantment c
 | Bone Helm | head | 2 | +2 STA +1 STR | Bone plates lashed over a wolf-pelt cap. +2 STA, +1 STR. | crafting |
 | Frostweave Hood | head | 2 | +2 INT +1 STA | Hide lined with woven frostmoss. Clears the head. +2 INT, +1 STA. | crafting |
 | Tidecaller Robe | body | 3 | +3 INT +2 STA | Reed-woven robes stitched with moonpetal thread and a river pearl at the collar. +3 INT, +2 STA. | crafting |
-| Bone Ring | accessory | 1 | +1 STR +1 AGI | Carved from tusk and bone. Crude but effective. +1 STR, +1 AGI. | crafting |
-| Void Pendant | accessory | 3 | +3 INT | Crystallised corruption shaped into a focus. +3 INT. Deepens shadow resonance. | crafting |
-| Iron Ring | accessory | 1 | +1 STR | A plain iron ring. +1 STR. | shop |
-| Resonance Amulet | accessory | 2 | +2 INT +1 AGI | Hums faintly with Aether. +2 INT, +1 AGI. | corrupted_sentinel 100%, crafting |
-| Silver Ring | accessory | 2 | +2 INT +1 AGI | A plain band of worked silver. +2 INT, +1 AGI. | crafting |
-| Ember Amulet | accessory | 2 | +2 STR +1 INT | An ember stone set in silver, always warm against the chest. +2 STR, +1 INT. | crafting |
-| Heartwood Bracer | accessory | 3 | +2 STR +2 AGI | A bracer of resin-hardened heartwood. +2 STR, +2 AGI. | crafting |
-| Pearl Pendant | accessory | 3 | +3 INT +1 STA | Two river pearls on a silver chain. Water mages swear by it. +3 INT, +1 STA. | crafting |
+| Leather Belt | accessory (waist) | 1 | +1 STA | A broad belt with a brass buckle. | — |
+| Silver Necklace | accessory (neck) | 1 | +1 INT | A fine silver chain with a small pendant. | — |
+| Eyepatch | accessory (accessory) | 1 | +1 STR | Black leather over one eye. | — |
+| Gold Earrings | accessory (accessory) | 1 | +1 AGI | Two small hoops of gold. | — |
+| Woodsman's Hood | accessory (neck) | 1 | +1 AGI | A hood worn down on the shoulders, for when the rain comes. | — |
+| Prayer Beads | accessory (neck) | 1 | +1 INT +1 STA | Wooden beads worn smooth by counting. | — |
+| Alchemist's Belt | accessory (waist) | 1 | +2 INT | A belt of glass vials, every colour a different mistake waiting. | — |
+| Rope Belt | accessory (waist) | 1 | +1 AGI | A cord twice round the waist, knotted at the side. | skeleton_archer 6%, crafting |
+| Belt and Pouches | accessory (waist) | 1 | +1 AGI | A belt hung with three pouches. Room for herbs, coins, a whetstone. | scout 5%, crafting |
+| Steel Tassets | accessory (waist) | 2 | +1 STA | Plates hung from a sword belt over the thighs. | corrupted_sentinel 5%, crafting |
+| Silk Sash | accessory (waist) | 1 | +1 INT | A long sash, its tail hanging at the hip. | dark_druid 6%, crafting |
+| Wool Scarf | accessory (neck) | 1 | +1 STA | Wound twice round the neck. | crafting |
+| Steel Gorget | accessory (neck) | 2 | +1 STA | A steel collar over the throat and the top of the chest. | corrupted_sentinel 6%, crafting |
+| Glowstone Amulet | accessory (neck) | 2 | +2 INT | A pale blue stone set in gold that never quite stops glowing. | mirror_shade 3%, crafting |
+| Bone Ring | accessory (ring) | 1 | +1 STR +1 AGI | Carved from tusk and bone. Crude but effective. +1 STR, +1 AGI. | crafting |
+| Void Pendant | accessory (neck) | 3 | +3 INT | Crystallised corruption shaped into a focus. +3 INT. Deepens shadow resonance. | crafting |
+| Iron Ring | accessory (ring) | 1 | +1 STR | A plain iron ring. +1 STR. | shop |
+| Resonance Amulet | accessory (neck) | 2 | +2 INT +1 AGI | Hums faintly with Aether. +2 INT, +1 AGI. | corrupted_sentinel 100%, crafting |
+| Silver Ring | accessory (ring) | 2 | +2 INT +1 AGI | A plain band of worked silver. +2 INT, +1 AGI. | crafting |
+| Ember Amulet | accessory (neck) | 2 | +2 STR +1 INT | An ember stone set in silver, always warm against the chest. +2 STR, +1 INT. | crafting |
+| Heartwood Bracer | accessory (wrist) | 3 | +2 STR +2 AGI | A bracer of resin-hardened heartwood. +2 STR, +2 AGI. | crafting |
+| Pearl Pendant | accessory (neck) | 3 | +3 INT +1 STA | Two river pearls on a silver chain. Water mages swear by it. +3 INT, +1 STA. | crafting |
 
-### Other consumables, tools & key items (79)
+### Other consumables, tools & key items (81)
 | Item | Description | Buy / sell | Source |
 |---|---|---|---|
 | Eldrin's Journal | Years of notes on the erasure, and the coordinates the vision gave: where the Heartstone was hidden. | 0 / 0 | — |
@@ -941,6 +1085,8 @@ Some weapons come with an enchantment. At the forge (Crafting) any enchantment c
 | Eldritch Tome | Forbidden knowledge. Grants 150 XP, 1 skill point, and deep arcane resonance. | 150 / 50 | void_stalker 15%, chest |
 | Traveler's Tent | A compact tent. Full rest: restores HP and MP to max, clears exhaustion, grants 50 bonus XP. | 120 / 40 | shop |
 | Turkey Meat | Plump and savoury. Restores 12 HP. | 0 / 5 | turkey 80% |
+| Small Rock | A smooth stone that fits the hand. Thrown, it clatters where it lands — a foe that has not seen you goes to look. | 0 / 0 | — |
+| Back Scabbard | A leather scabbard worn across the back, the hilt over your right shoulder. While you carry it your sword rides there instead of at your belt (sell it or set it down to go back). | 30 / 10 | shop |
 | Expanded Haversack | Aether-Oak fiber reinforcement. Upgrades Satchel to Tier II (20 slots). | 120 / 40 | shop |
 | Void-Fold Relic | Folds micro-rifts into your pouch. Upgrades Satchel to Tier IV (60 slots). | 600 / 200 | — |
 | Legion Lore Fragment | A page from the frozen scout's journal, describing the Legion's movements before the cold took them. Grants 60 XP. | 0 / 15 | — |
@@ -1014,62 +1160,80 @@ Some weapons come with an enchantment. At the forge (Crafting) any enchantment c
 | Scroll: Riptide | Teaches the water spell Riptide (Novice). Practise water magic for its higher tiers. | 130 / 32 | — |
 | Scroll: Tide Step | Teaches the water spell Tide Step (Novice). Practise water magic for its higher tiers. | 190 / 47 | — |
 
-### Ingredients & materials (44)
+### Ingredients & materials (62)
 | Ingredient | Used in | Source |
 |---|---|---|
-| Boar Meat | 10 recipes | feral_boar 70%, boar 80%, grizzly_bear 70%, black_bear 65%, pig 90%, corrupted_boar 60% |
+| Boar Meat | 10 recipes | feral_boar 70%, boar 80%, crocodile 60%, grizzly_bear 70%, black_bear 65%, pig 90% (+1 more) |
 | Venison | 15 recipes | deer 85%, deer_doe 80%, dark_deer 85%, dark_deer_doe 80%, lion 50%, lioness 45% (+4 more) |
 | Rabbit Meat | 8 recipes | rabbit 90%, chicken 90%, arctic_fox 50% |
 | Mushroom Spore | 11 recipes | mushroom_shaman 60%, mushroom_walker 70%, amanita_walker 80%, blight_moth 30%, gathering: Mushroom Ring |
-| Forest Herb | 19 recipes | werewolf 30%, wolf 35%, scout 25%, treant 40%, blight_ent 40%, root_wraith 35% (+8 more) |
-| Ember Stone | 9 recipes | ember_imp 50%, lava_elemental 70%, ash_crawler 40%, forge_daemon 60%, cinder_hawk 30%, fire_lizard 25% (+2 more) |
-| Bone Fragment | 5 recipes | skeleton_archer 60%, grizzly_bear 40%, giant_rat 50%, polar_bear 45%, shark 60% |
+| Forest Herb | 20 recipes | werewolf 30%, wolf 35%, scout 25%, treant 40%, blight_ent 40%, root_wraith 35% (+10 more) |
+| Ember Stone | 16 recipes | ember_imp 50%, lava_elemental 70%, ash_crawler 40%, forge_daemon 60%, cinder_hawk 30%, fire_lizard 25% (+2 more) |
+| Bone Fragment | 5 recipes | skeleton_archer 60%, rat 20%, snake 20%, crocodile 40%, grizzly_bear 40%, giant_rat 50% (+2 more) |
 | Void Shard | 11 recipes | rift_walker 40%, soul_eater 40%, carrion_crow 30%, hollow_cat 35%, plague_heron 35%, rot_frog 30% (+10 more) |
 | Rabbit's Foot | 5 recipes | rabbit 25% |
 | Ice Crystal | 7 recipes | frost_bear 50%, ice_revenant 60%, blizzard_sprite 50%, wendigo 50%, glacier_crab 60%, corrupted_elk 30% (+1 more) |
-| River Trout | 2 recipes | gathering: Fishing Spot |
+| River Trout | 3 recipes | gathering: Fishing Spot |
+| Silver Herring | 1 recipes | — |
+| Sea Bream | 1 recipes | — |
+| Sea Salt | 5 recipes | shop |
 | Lake Perch | 2 recipes | gathering: Fishing Spot |
-| Sea Salt | 4 recipes | shop |
 | Cave Eel | 2 recipes | gathering: Fishing Spot |
 | Aether Carp | 2 recipes | gathering: Fishing Spot |
 | Moonpetal | 6 recipes | gathering: Herb Patch |
 | Freshwater Mussel | 2 recipes | gathering: Shallows |
-| Wild Berries | 3 recipes | gathering: Berry Bush |
-| Honeyberry | 3 recipes | gathering: Berry Bush |
+| Potato | 5 recipes | — |
+| Carrot | 3 recipes | — |
+| Cabbage | 1 recipes | — |
+| Well Water | 1 recipes | — |
+| Fresh Egg | 3 recipes | — |
+| Fresh Milk | 2 recipes | — |
+| Honeyberry | 4 recipes | gathering: Berry Bush |
+| Wild Berries | 4 recipes | gathering: Berry Bush |
 | Bitter Bolete | 1 recipes | gathering: Mushroom Ring |
-| Glowcap | 3 recipes | gathering: Mushroom Ring |
+| Glowcap | 4 recipes | gathering: Mushroom Ring |
 | Silverleaf | 3 recipes | gathering: Herb Patch |
 | Emberroot | 2 recipes | gathering: Herb Patch |
 | Frostmoss | 3 recipes | gathering: Herb Patch |
 | Spectral Dust | 10 recipes | grave_wraith 50%, cursed_knight 30%, ice_revenant 30%, blind_stalker 40% |
-| Corrupted Essence | 5 recipes | deep_horror 40%, void_spawn 50%, mirror_shade 40%, arcane_sentinel 50%, rift_walker 50%, soul_eater 60% |
+| Corrupted Essence | 8 recipes | deep_horror 40%, void_spawn 50%, mirror_shade 40%, arcane_sentinel 50%, rift_walker 50%, soul_eater 60% |
 | Empty Bottle | 27 recipes | shop |
 | Heart Crystal | 6 recipes | gathering: Crystal Outcrop, chest |
-| River Pearl | 5 recipes | gathering: Shallows |
-| Venom Sac | 7 recipes | giant_spider 40%, bog_lurker 40%, rot_toad 50%, plague_rat 15%, giant_rat 20%, amanita_walker 35% (+13 more) |
+| River Pearl | 6 recipes | gathering: Shallows |
+| Venom Sac | 7 recipes | giant_spider 40%, bog_lurker 40%, rot_toad 50%, plague_rat 15%, snake 50%, giant_rat 20% (+14 more) |
+| Mineral Ore | 3 recipes | corrupted_sentinel 60%, stone_golem 50%, runic_turret 40%, crystal_golem 60%, crag_fiend 40%, gathering: Ore Seam |
+| Silver Ore | 1 recipes | gathering: Ore Seam |
+| Deer Hide | 1 recipes | deer 50%, deer_doe 45%, dark_deer 55%, dark_deer_doe 45%, cow 50%, llama 70% (+5 more) |
+| Wolf Pelt | 1 recipes | werewolf 50%, grizzly_bear 50%, black_bear 40%, lion 60%, lioness 50%, polar_bear 65% (+2 more) |
+| Reed Fibre | 1 recipes | gathering: Shallows, gathering: Reed Bed |
+| Spider Silk | 1 recipes | spider_queen 70% |
 | Boar Tusk | 3 recipes | feral_boar 25%, boar 30%, corrupted_boar 20% |
 | Ancient Scroll | 1 recipes | shadow_sprite 15%, dark_druid 20%, cursed_knight 10%, runic_turret 15%, forge_daemon 10%, wendigo 10% (+5 more) |
-| Wolf Pelt | 4 recipes | werewolf 50%, grizzly_bear 50%, black_bear 40%, lion 60%, lioness 50%, polar_bear 65% (+2 more) |
-| Deer Hide | 8 recipes | deer 50%, deer_doe 45%, dark_deer 55%, dark_deer_doe 45%, cow 50%, llama 70% (+5 more) |
-| Mineral Ore | 10 recipes | corrupted_sentinel 60%, stone_golem 50%, runic_turret 40%, crystal_golem 60%, crag_fiend 40%, gathering: Ore Seam |
-| Wood | 6 recipes | gathering: Deadwood |
-| Silver Ore | 12 recipes | gathering: Ore Seam |
+| Fur | 5 recipes | crafting |
+| Leather | 17 recipes | crafting |
+| Iron Ingot | 23 recipes | crafting |
+| Wood | 8 recipes | gathering: Deadwood |
+| Silver Ingot | 14 recipes | crafting |
 | Tree Resin | 7 recipes | gathering: Deadwood |
 | Heartwood | 8 recipes | blight_ent 25%, gathering: Deadwood |
-| Aether-Shard | 7 recipes | gathering: Crystal Outcrop |
-| Reed Fibre | 8 recipes | gathering: Shallows, gathering: Reed Bed |
+| Aether-Shard | 8 recipes | gathering: Crystal Outcrop |
+| Linen | 17 recipes | crafting |
 | Stick | 2 recipes | gathering: Deadwood, crafting |
 | Feather | 1 recipes | cinder_hawk 60%, crow 60%, carrion_crow 60%, turkey 60%, chicken 60%, heron 60% (+4 more) |
 | Basic Arrow | 3 recipes | shop, crafting |
+| Silk Cloth | 2 recipes | crafting |
+| Ruby Dust | 1 recipes | spider_red 15% |
+| Bone Dust | 1 recipes | spider_white 20% |
+| Shadow Essence | 1 recipes | spider_dark 25% |
 
 ## Shops
-Merchant catalogue (46 entries). Each item has one price, in gold (mundane goods) or glint (arcane goods).
+Merchant catalogue (48 entries). Each item has one price, in gold (glint, the old arcane coin, was merged into gold in 0.63).
 
 | Item | Price | Currency |
 |---|---|---|
 | Empty Bottle | 4 | gold |
-| Health Potion | 18 | glint |
-| Mana Potion | 20 | glint |
+| Health Potion | 18 | gold |
+| Mana Potion | 20 | gold |
 | Forest Herb | 7 | gold |
 | Iron Axe | 32 | gold |
 | Iron Pickaxe | 36 | gold |
@@ -1082,15 +1246,15 @@ Merchant catalogue (46 entries). Each item has one price, in gold (mundane goods
 | Iron Ring | 30 | gold |
 | Expanded Haversack | 90 | gold |
 | Traveler's Tent | 85 | gold |
-| Novice Staff | 80 | glint |
-| Weathered Sage's Staff | 65 | glint |
-| Iron Spell-Blade | 70 | glint |
-| Etched Shortsword | 44 | glint |
-| Crude Dagger | 38 | glint |
-| Shadow Shiv | 55 | glint |
+| Novice Staff | 80 | gold |
+| Weathered Sage's Staff | 65 | gold |
+| Iron Spell-Blade | 70 | gold |
+| Etched Shortsword | 44 | gold |
+| Crude Dagger | 38 | gold |
+| Shadow Shiv | 55 | gold |
 | Carved Shortbow | 58 | gold |
 | Hunter's Shortbow | 52 | gold |
-| Willow Wand | 60 | glint |
+| Willow Wand | 60 | gold |
 | Ash Bo Staff | 55 | gold |
 | Hunting Spear | 70 | gold |
 | Iron Mace | 75 | gold |
@@ -1101,24 +1265,30 @@ Merchant catalogue (46 entries). Each item has one price, in gold (mundane goods
 | Bolt ×10 | 12 | gold |
 | Feather ×5 | 4 | gold |
 | Small Quiver | 25 | gold |
-| Adept's Spire | 200 | glint |
-| Mossy Branch Staff | 175 | glint |
+| Back Scabbard | 30 | gold |
+| Adept's Spire | 200 | gold |
+| Mossy Branch Staff | 175 | gold |
 | Claymore | 210 | gold |
-| Spell-Blade | 180 | glint |
-| Arcane Saber | 165 | glint |
-| Umbral Dagger | 160 | glint |
-| Phantom Blade | 155 | glint |
+| Battle Axe | 230 | gold |
+| Spell-Blade | 180 | gold |
+| Arcane Saber | 165 | gold |
+| Umbral Dagger | 160 | gold |
+| Phantom Blade | 155 | gold |
 | Resonance Bow | 200 | gold |
 | Forest Longbow | 140 | gold |
-| Recipe: Hearty Stew | 90 | glint |
-| Recipe: Moonpetal Elixir | 120 | glint |
-| Recipe: Angler's Platter | 140 | glint |
+| Recipe: Hearty Stew | 90 | gold |
+| Recipe: Moonpetal Elixir | 120 | gold |
+| Recipe: Angler's Platter | 140 | gold |
 
 ## Gathering & world objects
 Walk up to a node and press **E**. Some need a tool in the satchel. Each harvest rolls the node's pool (rare extras roll on top); a harvested node regrows after a few minutes, and every node is full again when the map loads.
 
 | Node | Tool | Default pool | Rolls | Regrows |
 |---|---|---|---|---|
+| Silver Seam | Steel Pickaxe | silver_seam | 1 | 7 min |
+| Gem Vein | Steel Pickaxe | gem_vein | 1 | 8 min |
+| Loose Stones | — | loose_stones | 1 | 2 min |
+| Spider Web | — | spider_webs | 1 | 5 min |
 | Deadwood | Iron Axe | deadwood | 1 | 4 min |
 | Ore Seam | Iron Pickaxe | ore_seam | 1 | 5 min |
 | Herb Patch | — | forest_herbs | 2 | 2.5 min |
@@ -1127,12 +1297,18 @@ Walk up to a node and press **E**. Some need a tool in the satchel. Each harvest
 | Reed Bed | Sickle | reeds | 1 | 3 min |
 | Fishing Spot | Fishing Rod | river_fish | 1 | 2 min |
 | Shallows | — | shallows | 1 | 3.3 min |
+| Vegetable Bed | — | garden | 2 | 4 min |
+| Hens' Nests | — | eggs | 1 | 5 min |
+| Milk the Cow | — | milk | 1 | 8 min |
+| Well | — | well_water | 1 | 0.3 min |
+| Chopping Block | — | firewood | 1 | 1.5 min |
 | Crystal Outcrop | Iron Pickaxe | ice_crystals | 1 | 6 min |
 
 ### Yield pools
 | Pool | Gives | Placed on |
 |---|---|---|
 | deadwood | Wood 1–2 (100%), Tree Resin 1 (bonus 20%), Heartwood 1 (bonus 8%), Stick 2–4 (bonus 30%) | Prologue Forest ×3, Northern Dense Forest ×1, The Thalorian Wilds ×6, The Grand Tour (Test) ×4 |
+| loose_stones | Small Rock 2–4 (100%) | — |
 | ore_seam | Mineral Ore 1–2 (100%), Silver Ore 1 (bonus 25%) | Prologue Forest ×3, The Thalorian Wilds ×4, The Grand Tour (Test) ×7 |
 | forest_herbs | Forest Herb 1–2 (67%), Silverleaf 1 (25%), Moonpetal 1 (8%) | Prologue Forest ×4, Northern Dense Forest ×1, The Thalorian Wilds ×2, The Grand Tour (Test) ×6 |
 | meadow_herbs | Silverleaf 1–2 (45%), Forest Herb 1–2 (36%), Moonpetal 1 (18%) | Prologue Forest ×1, Northern Dense Forest ×1, The Thalorian Wilds ×2, The Grand Tour (Test) ×2 |
@@ -1144,6 +1320,15 @@ Walk up to a node and press **E**. Some need a tool in the satchel. Each harvest
 | reeds | Reed Fibre 2–3 (100%) | The Grand Tour (Test) ×7 |
 | river_fish | River Trout 1 (80%), Lake Perch 1 (20%) | The Grand Tour (Test) ×3 |
 | lake_fish | Lake Perch 1 (70%), River Trout 1 (20%), Aether Carp 1 (10%) | The Grand Tour (Test) ×7 |
+| garden | Carrot 1–3 (36%), Potato 1–3 (36%), Cabbage 1 (27%), Forest Herb 1 (bonus 25%) | — |
+| eggs | Fresh Egg 2–4 (100%), Feather 1–2 (bonus 30%) | — |
+| milk | Fresh Milk 1–2 (100%) | — |
+| well_water | Well Water 1 (100%) | — |
+| firewood | Wood 2–3 (100%), Stick 1–3 (bonus 50%) | — |
+| silver_seam | Silver Ore 1–2 (67%), Mineral Ore 1 (33%) | — |
+| gem_vein | Ruby Dust 1–2 (67%), Mineral Ore 1 (33%), Heart Crystal 1 (bonus 8%), Aether-Shard 1 (bonus 4%) | — |
+| spider_webs | Spider Silk 1–2 (100%) | — |
+| sea_fish | Silver Herring 1 (70%), Sea Bream 1 (30%), River Pearl 1 (bonus 3%) | — |
 | cave_pool | Cave Eel 1 (88%), Aether Carp 1 (13%) | The Grand Tour (Test) ×2 |
 | shallows | Freshwater Mussel 1–3 (70%), Reed Fibre 1–2 (20%), River Pearl 1 (10%) | The Grand Tour (Test) ×4 |
 | ice_crystals | Ice Crystal 1–2 (100%), Heart Crystal 1 (bonus 10%) | Summit of Despair ×2, The Grand Tour (Test) ×3 |
@@ -1153,7 +1338,7 @@ Walk up to a node and press **E**. Some need a tool in the satchel. Each harvest
 Prologue world objects: 3 campfires, 3 chests, 3 rift-gates, 3 readable signs, 3 pillar gates, 3 cracked boulders, 0 NPC ().
 
 ## Enemies & creatures
-### Hostile (81)
+### Hostile (83)
 | Creature | Family | HP | Damage | Speed | XP | Loot |
 |---|---|---|---|---|---|---|
 | werewolf | — | 120 | 14 | 120 | 70 | Wolf Pelt 50%, Forest Herb 30% |
@@ -1161,18 +1346,18 @@ Prologue world objects: 3 campfires, 3 chests, 3 rift-gates, 3 readable signs, 3
 | wolf | — | 28 | 8 | 95 | 20 | Forest Herb 35%, Health Potion 20% |
 | shadow sprite | Void-touched | 22 | 13 | 72 | 25 | Mana Potion 35%, Ancient Scroll 15%, Mana-Etched Sword 8% |
 | void stalker | Void-touched | 55 | 18 | 48 | 38 | Mana Potion 45%, Eldritch Tome 15%, Dusk Fang 10% |
-| scout | — | 32 | 9 | 56 | 22 | Health Potion 35%, Forest Herb 25% |
+| scout | — | 32 | 9 | 56 | 22 | Health Potion 35%, Forest Herb 25%, Traveller’s Hood 6%, Wool Breeches 5%, Belt and Pouches 5% |
 | treant | Plant / fungus | 65 | 16 | 30 | 42 | Health Potion 50%, Forest Herb 40% |
 | giant spider | — | 45 | 11 | 55 | 28 | Venom Sac 40%, Health Potion 25% |
-| dark druid | — | 38 | 14 | 48 | 32 | Ancient Scroll 20%, Mana Potion 35% |
+| dark druid | — | 38 | 14 | 48 | 32 | Ancient Scroll 20%, Mana Potion 35%, Scholar’s Robe 5%, Silk Sash 6% |
 | feral boar | — | 30 | 16 | 115 | 24 | Boar Meat 70%, Boar Tusk 25% |
-| skeleton archer | Undead | 30 | 10 | 45 | 28 | Bone Fragment 60%, Health Potion 20% |
+| skeleton archer | Undead | 30 | 10 | 45 | 28 | Bone Fragment 60%, Health Potion 20%, Kettle Hat 5%, Rope Belt 6% |
 | blight ent | Plant / fungus | 80 | 18 | 26 | 46 | Heartwood 25%, Forest Herb 40% |
 | root wraith | Plant / fungus | 22 | 7 | 105 | 20 | Forest Herb 35% |
-| corrupted sentinel | Construct | 240 | 17 | 22 | 140 | Resonance Amulet 100%, Mineral Ore 60% |
+| corrupted sentinel | Construct | 240 | 17 | 22 | 140 | Resonance Amulet 100%, Mineral Ore 60%, Steel Gorget 6%, Steel Tassets 5% |
 | stone golem | Construct | 120 | 22 | 28 | 55 | Mineral Ore 50%, Health Potion 30% |
 | grave wraith | Undead | 35 | 18 | 90 | 38 | Spectral Dust 50%, Mana Potion 30% |
-| cursed knight | Undead | 80 | 20 | 50 | 48 | Health Potion 40%, Spectral Dust 30%, Ancient Scroll 10% |
+| cursed knight | Undead | 80 | 20 | 50 | 48 | Health Potion 40%, Spectral Dust 30%, Ancient Scroll 10%, Blackened Cuirass 4%, Blackened Greaves 5%, Blackened Gauntlets 5% |
 | runic turret | Construct | 50 | 12 | 0 | 35 | Mineral Ore 40%, Ancient Scroll 15% |
 | bog lurker | Aquatic | 55 | 15 | 60 | 35 | Venom Sac 40%, Health Potion 20% |
 | rot toad | Aquatic | 40 | 10 | 45 | 28 | Venom Sac 50% |
@@ -1185,7 +1370,7 @@ Prologue world objects: 3 campfires, 3 chests, 3 rift-gates, 3 readable signs, 3
 | forge daemon | Fire-born | 100 | 25 | 45 | 60 | Ember Stone 60%, Health Potion 40%, Ancient Scroll 10% |
 | cinder hawk | Fire-born | 22 | 14 | 130 | 28 | Feather 60%, Ember Stone 30% |
 | frost bear | Frost-born | 100 | 22 | 70 | 55 | Ice Crystal 50%, Health Potion 40% |
-| ice revenant | Frost-born | 45 | 16 | 65 | 38 | Ice Crystal 60%, Spectral Dust 30% |
+| ice revenant | Frost-born | 45 | 16 | 65 | 38 | Ice Crystal 60%, Spectral Dust 30%, Fur Cloak 6% |
 | blizzard sprite | Frost-born | 30 | 12 | 58 | 32 | Ice Crystal 50%, Mana Potion 30% |
 | wendigo | Frost-born | 75 | 28 | 80 | 58 | Ice Crystal 50%, Health Potion 40%, Ancient Scroll 10% |
 | glacier crab | Frost-born | 85 | 18 | 38 | 45 | Ice Crystal 60%, Health Potion 30% |
@@ -1195,10 +1380,12 @@ Prologue world objects: 3 campfires, 3 chests, 3 rift-gates, 3 readable signs, 3
 | deep horror | — | 70 | 22 | 50 | 50 | Corrupted Essence 40%, Mana Potion 30% |
 | mushroom shaman | Plant / fungus | 45 | 12 | 38 | 38 | Mushroom Spore 60%, Health Potion 30% |
 | void spawn | Void-touched | 55 | 20 | 85 | 45 | Corrupted Essence 50%, Mana Potion 30% |
-| mirror shade | Void-touched | 40 | 16 | 70 | 40 | Corrupted Essence 40%, Ancient Scroll 15% |
-| arcane sentinel | Construct | 90 | 24 | 0 | 60 | Corrupted Essence 50%, Mana Potion 40%, Ancient Scroll 20% |
+| mirror shade | Void-touched | 40 | 16 | 70 | 40 | Corrupted Essence 40%, Ancient Scroll 15%, Glowstone Amulet 3% |
+| arcane sentinel | Construct | 90 | 24 | 0 | 60 | Corrupted Essence 50%, Mana Potion 40%, Ancient Scroll 20%, Gilded Cuirass 3%, Bronze Helm 5% |
 | rift walker | Void-touched | 75 | 22 | 65 | 58 | Corrupted Essence 50%, Void Shard 40%, Ancient Scroll 15% |
 | soul eater | Void-touched | 60 | 18 | 78 | 52 | Corrupted Essence 60%, Void Shard 40% |
+| snake | — | 18 | 9 | 70 | 12 | Venom Sac 50%, Bone Fragment 20% |
+| crocodile | — | 85 | 22 | 75 | 45 | Boar Meat 60%, Bone Fragment 40% |
 | grizzly bear | — | 70 | 20 | 80 | 40 | Boar Meat 70%, Wolf Pelt 50%, Bone Fragment 40% |
 | black bear | — | 55 | 16 | 90 | 32 | Boar Meat 65%, Wolf Pelt 40% |
 | giant rat | — | 18 | 7 | 88 | 12 | Bone Fragment 50%, Venom Sac 20% |
@@ -1209,7 +1396,7 @@ Prologue world objects: 3 campfires, 3 chests, 3 rift-gates, 3 readable signs, 3
 | mushroom walker | Plant / fungus | 22 | 6 | 45 | 14 | Mushroom Spore 70%, Forest Herb 30% |
 | amanita walker | Plant / fungus | 28 | 9 | 42 | 18 | Mushroom Spore 80%, Venom Sac 35% |
 | polar bear | Frost-born | 80 | 24 | 75 | 45 | Wolf Pelt 65%, Bone Fragment 45% |
-| shark | Aquatic | 90 | 28 | 110 | 55 | Venison 50%, Bone Fragment 60% |
+| shark | Aquatic | 90 | 16 | 110 | 55 | Venison 50%, Bone Fragment 60% |
 | bird eagle | — | 18 | 8 | 130 | 12 | Deer Hide 25% |
 | plague heron | — | 20 | 7 | 90 | 10 | Feather 60%, Void Shard 35% |
 | rot frog | Aquatic | 28 | 9 | 65 | 12 | Venom Sac 40%, Void Shard 30% |
@@ -1224,27 +1411,31 @@ Prologue world objects: 3 campfires, 3 chests, 3 rift-gates, 3 readable signs, 3
 | corrupted rabbit | — | 12 | 5 | 110 | 8 | Void Shard 35% |
 | spider green | — | 18 | 6 | 95 | 10 | Venom Sac 35% |
 | spider brown | — | 18 | 6 | 90 | 10 | Venom Sac 35% |
-| spider red | — | 22 | 8 | 100 | 14 | Venom Sac 45%, ruby_dust 15% |
+| spider red | — | 22 | 8 | 100 | 14 | Venom Sac 45%, Ruby Dust 15% |
 | spider blue | — | 20 | 7 | 105 | 12 | Venom Sac 40% |
 | spider gray | — | 20 | 7 | 92 | 12 | Venom Sac 35% |
 | spider yellow | — | 16 | 5 | 110 | 8 | Venom Sac 25% |
 | spider orange | — | 18 | 6 | 95 | 10 | Venom Sac 35% |
 | spider pink | — | 16 | 5 | 108 | 8 | Venom Sac 25% |
-| spider white | — | 24 | 9 | 88 | 16 | Venom Sac 50%, bone_dust 20% |
-| spider dark | — | 28 | 11 | 100 | 20 | Venom Sac 60%, shadow_essence 25% |
-| spider queen | — | 55 | 15 | 85 | 45 | Venom Sac 90%, spider_silk 70%, Void Shard 30% |
+| spider white | — | 24 | 9 | 88 | 16 | Venom Sac 50%, Bone Dust 20% |
+| spider dark | — | 28 | 11 | 100 | 20 | Venom Sac 60%, Shadow Essence 25% |
+| spider queen | — | 55 | 15 | 85 | 45 | Venom Sac 90%, Spider Silk 70%, Void Shard 30% |
 | gloom beak | — | 20 | 10 | 135 | 22 | Mana Potion 15% |
 | frost shade | Frost-born | 26 | 14 | 70 | 28 | Mana Potion 30% |
 | crag fiend | — | 70 | 20 | 40 | 45 | Mineral Ore 40% |
 | resonance wisp | — | 12 | 1 | 30 | 5 | — |
 
-### Passive animals (35) — flee, hunted for meat and hides
+### Passive animals (39) — flee, hunted for meat and hides
 | Creature | Family | HP | Damage | Speed | XP | Loot |
 |---|---|---|---|---|---|---|
 | boar | — | 20 | 0 | 105 | 0 | Boar Meat 80%, Boar Tusk 30% |
 | deer | — | 14 | 0 | 120 | 0 | Venison 85%, Deer Hide 50% |
 | deer doe | — | 12 | 0 | 125 | 0 | Venison 80%, Deer Hide 45% |
 | forest fox | — | 10 | 0 | 135 | 0 | Forest Herb 30% |
+| squirrel | — | 6 | 0 | 150 | 0 | Forest Herb 20% |
+| chipmunk | — | 4 | 0 | 150 | 0 | Forest Herb 20% |
+| rat | — | 5 | 0 | 130 | 0 | Bone Fragment 20% |
+| dog | — | 30 | 0 | 140 | 0 | — |
 | rabbit | — | 6 | 0 | 130 | 0 | Rabbit Meat 90%, Rabbit's Foot 25% |
 | crow | — | 8 | 0 | 140 | 0 | Feather 60% |
 | stray cat | — | 10 | 0 | 120 | 0 | — |
@@ -1316,11 +1507,15 @@ Caster creatures shape spells in the open: a coloured ring fills around them whi
 ## Quests
 | Quest | Type | Given by | Requires | Steps | Reward |
 |---|---|---|---|---|---|
-| The Hunter's Larder | side | — | — | Cook Roasted Boar → Cook Roasted Venison → Cook Roasted Rabbit | 70 XP, 50 Glint, Roasted Boar, Hearty Stew, Recipe: Grand Feast |
-| Whisperer of Doubt | main | — | — | Force Malphas to retreat | 400 XP, 200 Glint |
-| Odyssey's Dawn | main | — | — | Survive the void-stalkers on the road (0/3) → Attune to the Rift-Gate node on the East Road → Meet the traveler at the shepherd's lean-to | 250 XP, 60 Glint, Iron Spell-Blade |
+| The Hunter's Larder | side | — | — | Cook Roasted Boar → Cook Roasted Venison → Cook Roasted Rabbit | 70 XP, 50 Gold, Roasted Boar, Hearty Stew, Recipe: Grand Feast |
+| Whisperer of Doubt | main | — | — | Force Malphas to retreat | 400 XP, 200 Gold |
+| Odyssey's Dawn | main | — | — | Survive the void-stalkers on the road (0/3) → Attune to the Rift-Gate node on the East Road → Meet the traveler at the shepherd's lean-to | 250 XP, 60 Gold, Iron Spell-Blade |
 | Trader's Rumor | side | the Trader | — | Read the waystone on the East Road → Return to the Trader | 100 XP, 30 Gold |
 | The Scholar's Saddlebags | side | the Innkeeper | — | Recover your journal pages → Return to the Innkeeper | 120 XP, 45 Gold, Health Potion, Mana Potion |
+| Iron for the Smithy | side | the Smith | — | Bring four Iron Ingots → Return to the Smith | 90 XP, 45 Gold |
+| A New Harness | side | the Trader | — | Bring three Leather → Bring two Linen → Return to the Trader | 110 XP, 55 Gold |
+| A Ring for a Promise | side | the Merchant | — | Bring a Silver Ring → Return to the Merchant | 160 XP, 130 Gold |
+| Supper for the Inn | side | the Innkeeper | — | Bring three Roasted Venison → Bring two Grilled Herring → Return to the Innkeeper | 90 XP, 50 Gold, Travel Provisions |
 | Read the Erasure | main | — | — | Examine the strata cores on your desk (the study, top of the tower) → Read the letter from Silverrun | 30 XP |
 | Dreamweaver's Call (placeholder) | main | — | — | Speak with the placeholder | 10 XP |
 | Sylvan Sanctuary (placeholder) | main | — | — | Speak with the placeholder | 10 XP |

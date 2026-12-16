@@ -67,7 +67,7 @@ const recipeNeeds = r => r.ingredients ?? [].concat(r.input ?? []).map(id => ({ 
 const items = Object.values(ITEMS);
 const byType = {
     weapons: items.filter(i => i.slot === 'weapon'),
-    armor: items.filter(i => ['body', 'head'].includes(i.slot)),
+    armor: items.filter(i => ['body', 'head', 'arms', 'legs', 'feet', 'shoulders', 'back', 'quiver'].includes(i.slot)),   /* (0.66 Raiment: everything worn) */
     accessories: items.filter(i => i.slot === 'accessory'),
 };
 const recipeOutputs = new Set([...COOKING_RECIPES, ...POTION_RECIPES, ...CRAFTING_RECIPES].map(r => r.output));
@@ -119,6 +119,7 @@ table(['System', 'How it works'], [
     ['Dungeons', 'Behind doors: the Deep Shaft under Iron Hollow, the Inferno Labyrinth\'s halls, the Keepers\' Vaults under the Ruins, the Sanguine Vaults (open its seal with the sight). Rooms of creatures at the dungeon\'s level, chests, a boss who bars the way down.'],
     ['Campaign', "Eldoria's Prophecy, chapters 1–12, for Eldrin: from the strata of Echoes of Stone to the vigil in his tower — the Summit, the Sanctuary and the Hermit, the Fire Gate, the Labyrinth's golems and the crucible, the Ruins, the Balrog, Vorgos's condition, the road home."],
     ['Day & night, weather', 'One real minute is one game hour. Nights are dark; each land has its weather.'],
+    ['What you wear (0.66)', 'Everything worn is an item and shows on you: the head, body, arms, legs, feet, shoulders, back, cape and quiver, and slots of their own for the neck, the waist, the wrists and two rings (other trinkets in the two accessory slots). Robes, gowns, jerkins, doublets, mail, quilted and riveted armour, hoods and hats; the tailor and the merchants sell them. Hair styles and beards are chosen in the Forge.'],
     ['Saving', 'Three save slots; everything is kept: the world, quests, the journal, the codex, what you have explored.'],
 ]);
 
@@ -394,7 +395,7 @@ for (const t of wTypes) {
 }
 P(`### Armor & accessories (${byType.armor.length + byType.accessories.length})`);
 table(['Item', 'Slot', 'Tier', 'Stats', 'Description', 'Source'], [...byType.armor, ...byType.accessories].map(i => [
-    i.name, i.slot, i.tier ?? '', statText(i.stats), i.description, srcText(i.id)]));
+    i.name, i.slot === 'accessory' && i.wearSlot ? `accessory (${i.wearSlot})` : i.slot, i.tier ?? '', statText(i.stats), i.description, srcText(i.id)]));
 const consumables = items.filter(i => !i.slot && !recipeOutputs.has(i.id) && !ingredientIds.has(i.id));
 P(`### Other consumables, tools & key items (${consumables.length})`);
 table(['Item', 'Description', 'Buy / sell', 'Source'], consumables.map(i => [i.name, i.description, `${i.buyPrice ?? 0} / ${i.sellPrice ?? 0}`, srcText(i.id)]));

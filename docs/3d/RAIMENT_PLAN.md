@@ -92,6 +92,9 @@ lord), aprons, rope belts, patched cloth. Each archetype = one set in the Sculpt
   woman), Beards. Perf --q low, Thaloria + five towns: 0 flagged (Thaloria 211k tris, 290 calls).
   Body types fat/skinny/elder-fat/kid layers are still empty (your sculpting to come): they fit by the same measure.
 
+- 2026-12-16 P7: released — RELEASES.md row closed, the manual's systems and wearables updated, tagged amo3d-v0.66.0
+  (CI builds the APK). The phone test is yours.
+
 ## Execution plan (2026-12-16, to run without stopping once approved)
 **Rule:** once approved, every step below runs in order, committed and pushed after each, with no stop to report or ask
 "what next". Stop only for a real blocker: something only the user can decide or give (listed under each step), a check
