@@ -11,6 +11,7 @@ import { V2_MODELS } from './v2/index.js';
 import { buildBaseSteps, LAYERS } from './v2/base.js';
 import { wardrobeOutfit, RIGID_SLOTS } from './v2/wardrobe.js';
 import { shapeInPlace } from './v2/props.js';
+import { createCloth, createChain } from './cloth.js';
 
 // The pieces a character is dressed in (2026-12-02, SCULPTOR_EVERYTHING_PLAN step 5): each hair style, beard, the elven ears
 // and every Forge part is shaped in the Sculptor in a layer of its own (hair_<style>, beard_<style>, ears_elven,
@@ -141,7 +142,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     body.scale.set(W, H, W);
 
     // ---- the body ----
-    const hooks = [];
+    const hooks = [], clothSpecs = [];
     const ctx = {
         look: bodyDef.wolf ? { ...L, body: { ...L.body, shape: /female/.test(bodyDef.preset) ? 'female_werewolf' : 'male_werewolf' } } : L,   /* (the wolf form: the werewolf body type — 2026-12-09) */ preset: P, mats: M, mat, mesh, darker, root, body, hips, spine, head, arms, legs,
         torsoPrimary: L.parts.torso?.colors?.primary ?? '#a3141f',
@@ -149,6 +150,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         makePanel: coatPanel,
         ripple,
         onUpdate: fn => hooks.push(fn),
+        cloth: spec => clothSpecs.push(spec),   /* (a cape: hung as cloth, cloth.js — made once the body is known, below) */
     };
     // A model of its own (a look's v2 key: Eldrin, Seraphina…), else the base body of its sex and age with its clothes
     // translated (v2/wardrobe.js); the wolf form is the werewolf body type of its sex (2026-12-09). Its rigid pieces (hat,
@@ -203,6 +205,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     }
     bakeRig(root);
     root.traverse(o => { if (o.isMesh && !o.userData.v2) o.visible = keepMats.has(o.material); });   // (only the body and its pieces show)
+    let cloths = null;   /* (made at the first frame: the capsules and pins below are declared later in this function) */
 
     // main / off: { type, accent } (amo weapon type + the item's colour), false for an empty main
     // hand, or null for an empty off hand. Shields can go in either hand.
@@ -246,6 +249,50 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     // (the user's bow sheet, 2026-12-13) the bow: its string drawn back to the hand with an arrow nocked (03), loosed (04);
     // a quiver of arrows on the back (02, drawn over the left shoulder); the bow slung across the back out of a fight (08)
     let bowRig = null, quiverMesh = null;
+    // (2026-12-16, the user: capes "flat and going through the bodies … they should act like the whip") the body as
+    // capsules for the cloth to lie on: each joint's own points measured once (the v2 body, its garments' shells with it),
+    // a torso section a rounded box (two capsules side by side), a limb one capsule down its bone
+    function bodyCapsules() {
+        const m = v2?.mesh, out = [];
+        if (!m?.skeleton) {   /* (no measured body: a plain figure's) */
+            for (const [bone, y0, y1, r, ox] of [[spine, 0.05, 0.5, 0.11, 0.07], [hips, -0.15, 0.1, 0.12, 0.06]]) for (const s of [-1, 1]) out.push({ bone, a: new THREE.Vector3(s * ox, y0, 0), b: new THREE.Vector3(s * ox, y1, 0), r });
+            for (const L of [legs.L, legs.R]) { out.push({ bone: L.thigh, a: new THREE.Vector3(), b: new THREE.Vector3(0, -0.42, 0), r: 0.085 }); out.push({ bone: L.shin, a: new THREE.Vector3(), b: new THREE.Vector3(0, -0.4, 0), r: 0.06 }); }
+            return out;
+        }
+        const g = m.geometry, P = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, B = [...m.skeleton.bones];
+        m.updateMatrixWorld(true); root.updateMatrixWorld(true);
+        const pts = B.map(() => []), v = new THREE.Vector3();
+        for (let i = 0; i < P.count; i++) { let bi = -1, bw = 0; for (let q = 0; q < 4; q++) { const w = sw.getComponent(i, q); if (w > bw) { bw = w; bi = si.getComponent(i, q); } } if (bw < 0.5 || !pts[bi]) continue; pts[bi].push(B[bi].worldToLocal(m.localToWorld(v.fromBufferAttribute(P, i).clone()))); }
+        const box = (bi, y0, y1) => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, n = 0; for (const q of pts[bi]) if (q.y >= y0 && q.y <= y1) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); z0 = Math.min(z0, q.z); z1 = Math.max(z1, q.z); n++; } return n > 4 ? { xc: (x0 + x1) / 2, zc: (z0 + z1) / 2, hw: (x1 - x0) / 2, hd: (z1 - z0) / 2 } : null; };
+        const span = bi => { let y0 = 1e9, y1 = -1e9; for (const q of pts[bi]) { y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); } return [y0, y1]; };
+        const section = (bi, y0, y1, k = 1) => { const b = box(bi, y0, y1); if (!b) return; const r = b.hd * k + 0.012, ox = Math.max(0, b.hw - r); for (const s of [-1, 1]) out.push({ bone: B[bi], a: new THREE.Vector3(b.xc + s * ox, y0, b.zc), b: new THREE.Vector3(b.xc + s * ox, y1, b.zc), r }); };
+        { const [y0, y1] = span(1), h = (y1 - y0); for (let i = 0; i < 3; i++) section(1, y0 + h * i / 3, y0 + h * (i + 1) / 3 * 0.92); }   /* (the torso in three: the waist, the chest, the shoulders — not the neck) */
+        { const [y0, y1] = span(0), h = y1 - y0; section(0, y0 + h * 0.35, y1); }   /* (the hips and the seat) */
+        { const sk = []; root.traverse(o => { if (o.isSkinnedMesh && o.userData.garment === 'skirt') sk.push(o); });   /* (a skirt, a robe's or a mail hem: a mesh of its own — sections of it on the hips, as it hangs at rest) */
+          for (const o of sk) { const G = o.geometry.attributes.position, hp = []; o.updateMatrixWorld(true); for (let i = 0; i < G.count; i++) hp.push(hips.worldToLocal(o.localToWorld(v.fromBufferAttribute(G, i).clone()))); let y0 = 1e9, y1 = -1e9; for (const q of hp) { y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
+              const bi = pts.length; pts.push(hp); B[bi] = hips; const h = y1 - y0; for (let i = 0; i < 3; i++) section(bi, y0 + h * i / 3, y0 + h * (i + 1) / 3, 1.02); } }
+        for (const bi of [7, 8, 9, 10, 3, 5]) {   /* (thighs, shins, upper arms: one capsule down the bone, the points' mean distance from it) */
+            if (!pts[bi]?.length) continue; const [y0, y1] = span(bi); let s = 0, n = 0; for (const q of pts[bi]) { s += Math.hypot(q.x, q.z); n++; }
+            out.push({ bone: B[bi], a: new THREE.Vector3(0, Math.min(-0.02, y1), 0), b: new THREE.Vector3(0, y0 + 0.04, 0), r: s / n * 1.08 + 0.01 });
+        }
+        return out;
+    }
+    let CAPS = null, clothT = 0; const capsW = [];
+    const _rootInv = new THREE.Matrix4(), _toRoot = new THREE.Matrix4();   /* (set once a frame before the cloth: the matrices already current — no world updates, no inverses per point) */
+    let capsT = -1;
+    const capsNow = () => { if (capsT === clothT) return capsW; capsT = clothT; CAPS ??= bodyCapsules(); while (capsW.length < CAPS.length) capsW.push({ a: new THREE.Vector3(), b: new THREE.Vector3(), r: 0 }); CAPS.forEach((c, i) => { const w = capsW[i]; _toRoot.multiplyMatrices(_rootInv, c.bone.matrixWorld); w.a.copy(c.a).applyMatrix4(_toRoot); w.b.copy(c.b).applyMatrix4(_toRoot); w.r = c.r; }); return capsW; };
+    // the cape's top row: across the shoulders, on the back of the upper torso (as measured), a little out from it
+    function makeCloth(spec) {
+        let pin = null;
+        const pinsLocal = () => {
+            const top = CAPS ?? (CAPS = bodyCapsules()), sp = top.filter(c => c.bone === spine), hi = sp.length ? sp.reduce((a, c) => Math.max(a, c.b.y), -1e9) : 0.5;
+            const up = sp.filter(c => c.b.y >= hi - 1e-6), r = up[0]?.r ?? 0.11, zc = up[0]?.a.z ?? 0, ox = up.length ? Math.abs(up[0].a.x) : 0.07, hw = (ox + r) * (spec.width ?? 0.85);
+            return Array.from({ length: spec.cols }, (_, c) => { const x = (c / (spec.cols - 1) * 2 - 1) * hw, e = Math.max(0, Math.abs(x) - ox); return new THREE.Vector3(x, hi + (spec.dy ?? -0.02), zc - Math.sqrt(Math.max(0, r * r - e * e)) - (spec.off ?? 0.02)); });
+        };
+        const sim = createCloth(root, { ...spec, pins(out) { pin ??= pinsLocal(); _toRoot.multiplyMatrices(_rootInv, spine.matrixWorld); for (let i = 0; i < out.length; i++) out[i].copy(pin[i]).applyMatrix4(_toRoot); } }, capsNow);
+        sim.mesh.userData.v2 = sim.mesh.userData.keep = true;
+        return sim;
+    }
     // (2026-12-13, the user's whip and flail sheets) a rope hung from a weapon: a whip's lash, a flail's chain and ball —
     // points in the character's own space falling under gravity, lying on the ground, held to their length; a whip's
     // blow throws the lash out straight ahead (05: the crack)
@@ -1048,6 +1095,8 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
             && (!move || atkMove || GRIP_MOVES.has(move.id));
         if (two) gripWith(arms.L, mainMount, (TWO_HANDED.has(mainType) ? GRIP_GAP[mainType] : null) ?? atkNow?.two ?? GRIP_GAP[mainType] ?? 0.12);   /* (a two-handed weapon keeps its own hands' spacing: a battle axe's are wide on the haft) */
         if (drawWish) solveDraw();
+        cloths ??= [...clothSpecs.map(makeCloth), ...(v2?.chains ?? []).map(c => { const ch = createChain(root, c.bones, c.tip, { thick: c.thick, ref: spine }); return { step: (dt, o) => ch.step(dt, capsNow(), o, _rootInv) }; })];   /* (the long hair's chain: cloth.js createChain) */
+        if (cloths.length) { root.updateMatrixWorld(true); _rootInv.copy(root.matrixWorld).invert(); clothT++; for (const c of cloths) c.step(dt, { amp, run, air }); }
         if (ropes.R || ropes.L) {
             root.updateMatrixWorld(true);
             for (const h of ['R', 'L']) {

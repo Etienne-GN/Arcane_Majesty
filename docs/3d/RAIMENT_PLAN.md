@@ -95,6 +95,15 @@ lord), aprons, rope belts, patched cloth. Each archetype = one set in the Sculpt
 - 2026-12-16 P7: released — RELEASES.md row closed, the manual's systems and wearables updated, tagged amo3d-v0.66.0
   (CI builds the APK). The phone test is yours.
 
+- 2026-12-16 after the release (the user: capes "flat and going through the bodies … same with some long hairs … they
+  should act like the whip"): capes are cloth (models/cloth.js createCloth) — a grid of points pinned across the back of
+  the shoulders, falling and held to their lengths as the whip's lash, pushed out of the body's capsules (measured once
+  from the body and its garments: three torso sections, the hips, any skirt or mail hem, the legs, the upper arms);
+  running lifts it out behind. Long hair: its fall hangs on a chain of joints from the nape (createChain), swung the same
+  way and kept off the back — the sculpted points and the layer untouched. Cost: Thaloria's tick 2.1 ms at --q low.
+  Also: the garments' decor rays through the grid caster (a paladin 157 → 27 ms to build) and the Workshop's start no
+  longer waits 3–4 s for an absent PC.
+
 ## Execution plan (2026-12-16, to run without stopping once approved)
 **Rule:** once approved, every step below runs in order, committed and pushed after each, with no stop to report or ask
 "what next". Stop only for a real blocker: something only the user can decide or give (listed under each step), a check

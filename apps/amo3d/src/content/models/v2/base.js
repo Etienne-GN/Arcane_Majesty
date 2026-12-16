@@ -677,7 +677,7 @@ function* genBaseSteps(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530',
     { const G = RACES[ctx.look?.body?.race]?.glow; if (G) for (const m of [].concat(mesh.material)) { m.emissive = new THREE.Color(G.color); m.emissiveIntensity = G.k * 1.4; } }   // (an Aurorian's light, a Nythorian's shade) mesh.name = F ? 'base_female' : 'base_male';
     // (2026-12-02, TODO §2: the v2 hair and beard set) the long hair, the braids and the beards are pieces of their own —
     // each shaped in its layer (hair_v2_<style>, beard_v2_<style>), merged into the body in the game like the garments
-    const hairPieces = [], STYLE = ctx.look?.hair?.style ?? 'short', BEARD = ctx.look?.facialHair?.style ?? 'none', BEARD_C = ctx.look?.facialHair?.color ?? HAIR;
+    const hairChains = [], hairPieces = [], STYLE = ctx.look?.hair?.style ?? 'short', BEARD = ctx.look?.facialHair?.style ?? 'none', BEARD_C = ctx.look?.facialHair?.color ?? HAIR;
     mesh.userData.hairColor = BALD ? null : new THREE.Color(HAIR);   // (the point editor tells the hair's points by it: Show › Hair)
     // ---- the eyes and brows (2026-11-23: "real small eyes with a pupil, not just dots"): flat faceted pieces laid on the face —
     // an almond white, the iris (the look's eye colour), a black pupil, a tiny highlight, a dark upper lash line; brows of the
@@ -865,13 +865,26 @@ function* genBaseSteps(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530',
     // long hair (a fall down the back, locks over the shoulders) and braids (two plaits over the shoulders), on the head and
     // then the spine — pieces of their own (hair_v2_<style>)
     if (!BALD && (STYLE === 'long' || STYLE === 'braids')) {
-        const bones2 = [head, spine], Hy = y => y * hk * (y > 0.1 ? HV : 1);
+        const Hy = y => y * hk * (y > 0.1 ? HV : 1);
         const Wt = y => (y > 0.12 ? [[head, 1]] : y > 0.0 ? [[head, 0.5], [spine, 0.5]] : [[spine, 1]]);
+        // (2026-12-16, the user: long hair "going through the bodies … should act like the whip") the fall down the back hangs
+        // on a chain of joints from the nape, swung by cloth.js and kept off the back and shoulders (character.js); the
+        // points are the same (their keys and the layer's edits unchanged), only what moves them
+        const LV = [0.12, 0.02, -0.1, -0.22, -0.36], chain = [];
+        if (STYLE === 'long' && !WOLF) { let par = head; for (let k = 0; k < LV.length - 1; k++) { const b = new THREE.Group(); b.name = `hair_chain_${k}`; if (k === 0) b.position.set(0, Hy(LV[0]), -0.01 * hk); else b.position.set(0, Hy(LV[k]) - Hy(LV[k - 1]), 0); par.add(b); chain.push(b); par = b; } }
+        const Wc = y => {   /* (the back's fall: the head above the nape, then shared between the two joints it lies between) */
+            if (!chain.length) return Wt(y);
+            if (y >= LV[0]) return [[head, 1]];
+            for (let k = 0; k < chain.length - 1; k++) if (y >= LV[k + 1]) { const t = (LV[k] - y) / (LV[k] - LV[k + 1]); return [[chain[k], 1 - t], [chain[k + 1], t]].filter(([, w]) => w > 1e-3); }
+            return [[chain.at(-1), 1]];
+        };
+        if (chain.length) hairChains.push({ bones: chain, tip: new THREE.Vector3(0, Hy(LV.at(-1)) - Hy(LV.at(-2)), 0), thick: 0.15 * hk });
+        const bones2 = [head, spine, ...chain];
         const gen = ({ edits = null, dry = false, topo = null } = {}) => {
             const hs = createSkin(root, bones2, { edits, dry, topo }); hs.section('hair');
             if (STYLE === 'long') {
                 const R = [[0.27, 0.112, 0.12], [0.2, 0.122, 0.132], [0.12, 0.126, 0.137], [0.04, 0.13, 0.142], [-0.06, 0.142, 0.16], [-0.16, 0.148, 0.166], [-0.26, 0.14, 0.158], [-0.32, 0.11, 0.135]];
-                hs.loft(R.map(([y, rx, rz]) => ({ c: hs.at(head, 0, Hy(y), -0.01 * hk), rx: rx * hk, rz: rz * hk, w: Wt(y), col: HAIR })), { seg: 12, from: Math.PI * 0.55, to: Math.PI * 1.45, mat: 'double' });
+                hs.loft(R.map(([y, rx, rz]) => ({ c: hs.at(head, 0, Hy(y), -0.01 * hk), rx: rx * hk, rz: rz * hk, w: Wc(y), col: HAIR })), { seg: 12, from: Math.PI * 0.55, to: Math.PI * 1.45, mat: 'double' });
                 for (const s2 of [-1, 1]) hs.tube([[0.2, 0.1, 0.035], [0.1, 0.116, 0.045], [0.0, 0.122, 0.055], [-0.1, 0.126, 0.065], [-0.18, 0.12, 0.07]].map(([y, x, z], i) => ({ c: hs.at(head, s2 * x * hk, Hy(y), z * hk), r: (0.03 - i * 0.004) * hk, rz: 0.018 * hk, w: Wt(y), col: HAIR })), { seg: 6, mat: 'double' });
             } else {
                 for (const s2 of [-1, 1]) hs.tube([[0.16, 0.095, -0.05], [0.06, 0.115, -0.02], [-0.04, 0.125, 0.02], [-0.12, 0.125, 0.06], [-0.2, 0.12, 0.08], [-0.28, 0.115, 0.09], [-0.33, 0.11, 0.09]].map(([y, x, z], i) => ({ c: hs.at(head, s2 * x * hk, Hy(y), z * hk), r: (i % 2 ? 0.02 : 0.026) * hk * (i === 6 ? 0.4 : 1), w: Wt(y), col: HAIR })), { seg: 6, mat: 'double' });
@@ -952,5 +965,5 @@ function* genBaseSteps(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530',
         extraOut?.update?.(a);
         tail.forEach((g, i) => { if (i) { g.rotation.x = g.userData.base + run * 0.12 + Math.sin(t * 2.1 + i * 0.7) * 0.04 * (1 + amp); g.rotation.z = Math.sin(t * 1.6 + i) * 0.03; } });
     }
-    return { mesh, update, weapon: () => null, pieces: hairPieces, grip: gripOf(ctx, sex) };
+    return { mesh, update, weapon: () => null, pieces: hairPieces, chains: hairChains, grip: gripOf(ctx, sex) };
 }
