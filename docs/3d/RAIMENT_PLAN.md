@@ -67,6 +67,10 @@ lord), aprons, rope belts, patched cloth. Each archetype = one set in the Sculpt
   hanging cloth (skirts, bell/puff sleeves) has fixed widths — to follow the bases' hips and arms (the user is still
   sculpting the bases).
 
+- 2026-12-16 P3 done: chain shirt with rows of ring scallops (decor, not painted bands), the coif's mail collar over
+  the shoulders; leather jerkin's stitched yoke and panels; gambeson's diamond quilting; brigandine's gold rivets in rows
+  and plate seams, a gold hem.
+
 ## Execution plan (2026-12-16, to run without stopping once approved)
 **Rule:** once approved, every step below runs in order, committed and pushed after each, with no stop to report or ask
 "what next". Stop only for a real blocker: something only the user can decide or give (listed under each step), a check

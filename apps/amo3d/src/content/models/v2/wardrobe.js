@@ -22,19 +22,19 @@ const TORSO = {
     armour: c => ({ chest: (y, th) => (Math.abs(th) < 1.4 && y > 1.2 ? c.steel ?? '#9aa0a8' : c.primary), belt: c.trim, skirt: { len: 0.4, open: 0.02, col: c.primary } }),
     linen: c => ({ chest: () => c.primary }),
     peasant_shirt: c => ({ chest: (y, th) => (Math.abs(th) < 0.08 && y > 1.25 ? c.collar : c.primary), skirt: { len: 0.34, open: 0, col: c.primary } }),
-    gambeson: c => ({ chest: y => ((y * 1000 | 0) % 70 < 9 ? c.trim : c.primary), skirt: { len: 0.42, open: 0, col: c.primary } }),
-    chain_shirt: c => ({ chest: y => ((y * 1000 | 0) % 35 < 7 ? darker(c.primary, 0.6) : c.primary), skirt: { len: 0.36, open: 0, col: c.primary } }),
+    gambeson: c => ({ chest: () => c.primary, belt: c.collar, skirt: { len: 0.42, open: 0, col: c.primary }, decor: quilting(c) }),   /* (P3: diamond quilting stitched over it) */
+    chain_shirt: c => ({ chest: () => c.primary, belt: c.trim, skirt: { len: 0.36, open: 0, col: c.primary }, decor: mailRows(c) }),   /* (0.66 P3: rows of rings, not painted bands) */
     plate_cuirass: c => ({   // (0.66) a ridge down the breastplate, its edge at the neck, the belly's lames (the faulds) below
         chest: (y, th) => { const a = Math.abs(th > Math.PI ? th - 2 * Math.PI : th), v = 1.2 + Math.min(a, 1.2) * 0.12; return y > 1.55 && a < 1.3 ? c.trim ?? c.steel : y > v ? (a < 0.05 ? darker(c.steel, 0.78) : c.steel) : y < 1.17 && (y * 1000 | 0) % 45 < 7 ? c.trim ?? darker(c.steel, 0.62) : darker(c.steel, 0.93); },
         belt: c.trim, skirt: { len: 0.4, open: 0, col: c.mail ?? '#727982' }, decor: plateDecor(c) }),   /* (the mail skirt under it: the user's knight) */
     paladin_plate: c => ({ ...TORSO.plate_cuirass(c), decor: (o) => { plateDecor(c)(o); tabardDecor(c)(o); }, tabard: c }),   // (the paladin: plate under a tabard with a sun)
-    leather_jerkin: c => ({ chest: (y, th) => (Math.abs(th) < 0.06 && y > 1.15 ? c.collar : c.primary), skirt: { len: 0.3, open: 0.04, col: c.primary }, decor: baldric(c) }),   /* (0.66: a strap across it, the user's ranger and hunter) */
+    leather_jerkin: c => ({ chest: (y, th) => (Math.abs(th) < 0.06 && y > 1.15 ? c.collar : c.primary), skirt: { len: 0.3, open: 0.04, col: c.primary }, decor: both(seams(c), baldric(c)) }),   /* (0.66: a strap across it, the user's ranger and hunter) */
     tabard: c => ({ chest: (y, th) => (Math.abs(th) < 0.75 || Math.abs(th) > Math.PI - 0.75 ? c.primary : c.steel), skirt: { len: 0.55, open: 0.02, col: c.primary } }),
     gown: c => ({ chest: (y, th) => (y > 1.5 && Math.abs(th) < 0.9 ? c.trim : c.primary), belt: c.trim, skirt: { len: 1.0, open: 0, col: c.primary } }),
     vest: c => ({ chest: (y, th) => (Math.abs(th) < 0.05 && y > 1.15 && ((y * 1000 | 0) % 75 < 14) ? c.trim : y > 1.5 && Math.abs(th) < 0.5 ? c.shirt : c.primary) }),
     apron: c => ({ chest: (y, th) => (Math.abs(th) < 0.62 && y < 1.5 ? c.primary : c.shirt), belt: c.trim, skirt: { len: 0.5, open: 0, col: c.primary } }),
     vestment: c => ({ chest: (y, th) => (Math.abs(Math.abs(th) - 0.3) < 0.1 ? c.stole : c.primary), skirt: { len: 0.95, open: 0, col: c.primary, trim: c.trim } }),
-    brigandine: c => ({ chest: (y, th) => (((y * 1000 | 0) % 80 < 10) && ((Math.abs(th) * 100 | 0) % 40 < 8) ? c.trim : c.primary), belt: c.trim, skirt: { len: 0.26, open: 0, col: c.primary } }),
+    brigandine: c => ({ chest: () => c.primary, belt: c.trim, skirt: { len: 0.26, open: 0, col: c.primary, trim: c.trim }, decor: rivets(c) }),   /* (P3: the plates' rivets in rows, gold) */
     // (0.66 P1, the user's character variations) — a chest returning null leaves the skin bare
     mage_robe: c => ({ chest: (y, th) => (Math.abs(th) < 0.2 ? c.collar : c.primary), belt: c.trim, skirt: { len: 0.95, open: 0.05, col: c.primary, trim: c.trim }, decor: mageCollar(c), sleeves: 'bell' }),   // the sorceress, the wizard: a layered collar, wide sleeves
     monk_robe: c => ({ chest: () => c.primary, belt: c.sash ?? c.trim, skirt: { len: 0.78, open: 0.03, col: c.primary }, decor: wrapFront(c) }),   // wrapped across the chest, a sash
@@ -71,6 +71,42 @@ const baldric = c => ({ lay, poly }) => {
     const B = (x, y) => lay(x, y, lift + 0.004);
     poly([B(-0.035, 1.36), B(-0.005, 1.36), B(-0.005, 1.395), B(-0.035, 1.395)], c.trim ?? '#b89a5a');
     poly([B(-0.028, 1.367), B(-0.012, 1.367), B(-0.012, 1.388), B(-0.028, 1.388)], strapC);
+};
+// (P3) mail: rows of scallops (the rings' lower edges), offset row to row, front and back
+const mailRows = c => ({ lay, poly }) => {
+    const col = darker(c.primary, 0.55), lift = 0.011;
+    for (const back of [false, true]) for (let r = 0, y = 1.1; y < 1.56; y += 0.028, r++) {
+        const pts = []; for (let x = -0.17 + (r % 2) * 0.011; x <= 0.171; x += 0.022) pts.push([x, y], [x + 0.011, y - 0.009]);
+        strip(lay, poly, pts, 0.0045, col, lift, back);
+    }
+};
+// padded: stitched lines crossing in diamonds
+const quilting = c => ({ lay, poly }) => {
+    const col = darker(c.primary, 0.66), lift = 0.015;
+    for (const back of [false, true]) for (let k = -0.42; k <= 0.42; k += 0.07) {
+        for (const s of [1, -1]) {   /* (each line clipped to the body: 1.1–1.54) */
+            const y0 = 1.12 + k + s * 0.17, y1 = 1.12 + k - s * 0.17, clip = y => Math.min(1.54, Math.max(1.1, y)), xa = -0.17 + (clip(y0) - y0) / (y1 - y0) * 0.34, xb = -0.17 + (clip(y1) - y0) / (y1 - y0) * 0.34;
+            if (xb - xa > 0.02) strip(lay, poly, [[xa, clip(y0)], [xb, clip(y1)]], 0.004, col, lift, back);
+        }
+    }
+};
+// leather: stitched seams — a yoke across the chest and two panels down, front and back
+const seams = c => ({ lay, poly }) => {
+    const col = c.stitch ?? darker(c.primary, 0.55), lift = 0.008;
+    for (const back of [false, true]) {
+        strip(lay, poly, [[-0.17, 1.45], [-0.08, 1.47], [0.08, 1.47], [0.17, 1.45]], 0.006, col, lift, back);
+        for (const x of [-0.09, 0.09]) strip(lay, poly, [[x, 1.46], [x * 1.1, 1.1]], 0.006, col, lift, back);
+    }
+};
+// brigandine: rows of gold rivets over the cloth-faced plates, and the plates' seams
+const rivets = c => ({ lay, poly }) => {
+    const col = c.trim ?? '#d4a84a', seam = darker(c.primary, 0.6), r = 0.0075;
+    for (const back of [false, true]) {
+        for (let y = 1.13; y < 1.54; y += 0.055) {
+            strip(lay, poly, [[-0.17, y - 0.022], [0.17, y - 0.022]], 0.004, seam, 0.018, back);
+            for (let x = -0.15; x <= 0.151; x += 0.05) { const q = Array.from({ length: 6 }, (_, i) => { const a = i / 6 * Math.PI * 2; return lay(x + Math.cos(a) * r, y + Math.sin(a) * r, 0.021, back); }); poly(back ? q.reverse() : q, col); }
+        }
+    }
 };
 // (P1) a layered collar: two bands down from the shoulders to a point at the breast, gold-edged, front and back
 const mageCollar = c => ({ lay, poly }) => {

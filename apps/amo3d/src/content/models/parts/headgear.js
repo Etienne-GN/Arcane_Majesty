@@ -80,6 +80,11 @@ export const HEADGEAR = [
             ctx.add(ctx.head, new THREE.SphereGeometry(0.155, 12, 4, 0, Math.PI * 2, 0, Math.PI * 0.3), mail, 0, 0.13, -0.005);   // (0.66: the crown closed; the face open below the brow)
             ctx.add(ctx.head, new THREE.SphereGeometry(0.155, 12, 5, Math.PI * 0.72, Math.PI * 1.56, Math.PI * 0.3, Math.PI * 0.32), mail, 0, 0.13, -0.005);
             ctx.add(ctx.head, new THREE.CylinderGeometry(0.15, 0.2, 0.12, 12, 1, true), mail, 0, -0.01, -0.01);
+            // (0.66 P3) the coif's collar: a mantle of mail from the throat over the tops of the shoulders, its rows of rings showing
+            const dark = ctx.mat(ctx.darker(ctx.colors.primary, 0.55), { side: THREE.DoubleSide, metalness: 0.6, roughness: 0.6 });
+            const m = ctx.add(ctx.spine, new THREE.CylinderGeometry(0.1, 0.215, 0.15, 16, 1, true), mail, 0, 0.54, -0.005); m.scale.z = 0.86;
+            for (const [r, y] of [[0.13, 0.585], [0.165, 0.54], [0.198, 0.5]]) { const t = ctx.add(ctx.spine, new THREE.TorusGeometry(r, 0.0045, 3, 20).rotateX(Math.PI / 2), dark, 0, y, -0.005); t.scale.z = 0.86; }
+            const e = ctx.add(ctx.spine, new THREE.TorusGeometry(0.215, 0.008, 4, 20).rotateX(Math.PI / 2), mail, 0, 0.466, -0.005); e.scale.z = 0.86;
         },
     },
     {
