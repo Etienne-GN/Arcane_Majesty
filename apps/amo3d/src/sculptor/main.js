@@ -246,16 +246,17 @@ for (const [id, c] of Object.entries(CAST)) SUBJECTS[id] = { name: c.name, vers:
 // piece together, then edit each in its own garment layer
 {
     const SETS = {
-        plate: ['Plate', { torso: 'plate_cuirass', arms: 'plate_arms', legs: 'plate_legs', feet: 'sabatons', shoulders: 'steel_pauldrons', waist: 'tassets' }],
+        plate: ['Plate (knight)', { torso: 'plate_cuirass', arms: 'plate_arms', legs: 'plate_legs', feet: 'sabatons', shoulders: 'steel_pauldrons', waist: 'tassets' }],
+        paladin: ['Paladin', { torso: 'paladin_plate', arms: 'plate_arms', legs: 'plate_legs', feet: 'sabatons', shoulders: 'steel_pauldrons', waist: 'belt' }],
         brigandine: ['Brigandine', { torso: 'brigandine', arms: 'gauntlets', legs: 'trousers', feet: 'riding_boots', shoulders: 'steel_pauldrons', waist: 'belt' }],
-        chain: ['Chain mail', { torso: 'chain_shirt', arms: 'gloves', legs: 'trousers', feet: 'riding_boots', headgear: 'coif', waist: 'belt' }],
-        leather: ['Leather', { torso: 'leather_jerkin', arms: 'bracers', legs: 'trousers', feet: 'boots', shoulders: 'pauldron', waist: 'pouches' }],
+        chain: ['Chain mail', { torso: 'chain_shirt', arms: ['gloves', { sleeve: '#8a9099' }], legs: 'trousers', feet: 'riding_boots', headgear: 'coif', waist: 'belt' }],
+        leather: ['Leather', { torso: 'leather_jerkin', arms: ['bracers', { sleeve: '#4e3e2e' }], legs: 'trousers', feet: 'boots', shoulders: 'pauldron', waist: 'pouches' }],
         padded: ['Padded', { torso: 'gambeson', arms: 'sleeves', legs: 'trousers', feet: 'boots', waist: 'belt' }],
     };
     const NONE = Object.fromEntries([...Object.keys(PART_CATALOG), 'right', 'left'].map(k => [k, { id: 'none' }]));
     for (const [k, [name, parts]] of Object.entries(SETS)) for (const [sex, preset] of [['male', 'adult_male'], ['female', 'adult_female']])
         SUBJECTS[`armour_${k}_${sex}`] = { name: `Armour · ${name} (${sex})`, vers: ['new'], look: () => ({ body: { preset, race: 'human', skin: '#e2b590' }, hair: { style: 'short', color: '#4a3020' }, facialHair: { style: 'none' },
-            parts: { ...NONE, ...Object.fromEntries(Object.entries(parts).map(([slot, id]) => [slot, { id }])) } }) };
+            parts: { ...NONE, ...Object.fromEntries(Object.entries(parts).map(([slot, v]) => [slot, Array.isArray(v) ? { id: v[0], colors: v[1] } : { id: v }])) } }) };   /* (a piece in its own colours: [id, colors]) */
 }
 // The villagers, Thaloria's residents and the story's people (2026-12-09, the user: "I want them all editable"): each the
 // base, its body type and its own character layer (content/people/<id>.json: look.sculpt.points, body.shape…)

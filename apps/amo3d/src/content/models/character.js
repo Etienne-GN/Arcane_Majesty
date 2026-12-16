@@ -61,6 +61,19 @@ function v2Shoulder(mesh) {
     mesh.parent.updateMatrixWorld(true); const q = spine.worldToLocal(mesh.parent.localToWorld(best.clone()));
     return { x: q.x, y: q.y, up };
 }
+// the skull of a v2 body, in the head joint's frame (0.66 Raiment: the headgear fitted to it): the top, the width, the depth
+// and the middle of the cranium (above the brows — not the nose or the jaw)
+function v2Skull(mesh, head) {
+    const g = mesh.geometry, p = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, hb = mesh.skeleton.bones.indexOf(head);
+    if (hb < 0) return null;
+    mesh.updateMatrixWorld(true); head.updateMatrixWorld(true);
+    const v = new THREE.Vector3(), pts = [];
+    for (let i = 0; i < p.count; i++) { let w = 0; for (let q = 0; q < 4; q++) if (si.getComponent(i, q) === hb) w += sw.getComponent(i, q); if (w < 0.6) continue; pts.push(head.worldToLocal(mesh.localToWorld(v.fromBufferAttribute(p, i).clone()))); }
+    if (pts.length < 20) return null;
+    const top = Math.max(...pts.map(q => q.y)), up = pts.filter(q => q.y > top - 0.09);
+    const box = new THREE.Box3().setFromPoints(up);
+    return { top, w: box.max.x - box.min.x, z: (box.max.z + box.min.z) / 2 };
+}
 // a throw (a stone, a flask…): the hand back behind the head, the other arm pointing; the shoulder whips round, a step in
 const THROW_KEYS = [
     [0, { ux: -0.2, uz: -0.15, fx: -0.3, bx: -0.2, bz: -0.15, bf: -0.3, sy: 0, sx: 0, st: 0 }],
@@ -155,6 +168,10 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         let res = null;
         const made = newMeshes(root, () => { res = def.build({ ...ctx, colors, slot, entry, mat: (c, o) => { const m = ctx.mat(c, o); keepMats.add(m); return m; } }); });
         pieces.push({ key: `piece_${slot}_${entry.id}`, meshes: made });
+        if (slot === 'headgear' && v2?.mesh) {   // (0.66) made for the old skull (top 0.26 above the joint, 0.22 wide, centred): moved and scaled onto this head's
+            const sk = v2Skull(v2.mesh, head);
+            if (sk) { const k = sk.w / 0.22; for (const o of made) if (o.parent === head) { o.position.set(o.position.x * k, sk.top + (o.position.y - 0.26) * k, sk.z + o.position.z * k); o.scale.multiplyScalar(k); } }
+        }
         if (res?.update) hooks.push(res.update);
         if (slot === 'shoulders' && v2?.mesh) {   // (2026-11-26: seated on this body's own shoulders — the classic spot is a fixed 0.25 m out, 0.52 up)
             const sh = v2Shoulder(v2.mesh);

@@ -7,7 +7,8 @@ export const HEADGEAR = [
         colors: { primary: '#241c4a' },
         build(ctx) {
             const m = ctx.mat(ctx.colors.primary, { side: THREE.DoubleSide });
-            ctx.add(ctx.head, new THREE.SphereGeometry(0.165, 12, 8, Math.PI * 0.78, Math.PI * 1.44, 0, Math.PI * 0.66), m, 0, 0.13, -0.01);
+            ctx.add(ctx.head, new THREE.SphereGeometry(0.165, 12, 4, 0, Math.PI * 2, 0, Math.PI * 0.3), m, 0, 0.13, -0.01);   // (0.66: the crown closed; the face open below the brow)
+            ctx.add(ctx.head, new THREE.SphereGeometry(0.165, 12, 5, Math.PI * 0.78, Math.PI * 1.44, Math.PI * 0.3, Math.PI * 0.36), m, 0, 0.13, -0.01);
             const tip = ctx.add(ctx.head, new THREE.ConeGeometry(0.08, 0.18, 6), m, 0, 0.2, -0.14);
             tip.rotation.x = -1.1;
         },
@@ -76,7 +77,8 @@ export const HEADGEAR = [
         colors: { primary: '#8a8e96' },
         build(ctx) {   // a hood of mail framing the face, falling over the shoulders
             const mail = ctx.mat(ctx.colors.primary, { side: THREE.DoubleSide, metalness: 0.7, roughness: 0.55 });
-            ctx.add(ctx.head, new THREE.SphereGeometry(0.155, 12, 8, Math.PI * 0.72, Math.PI * 1.56, 0, Math.PI * 0.62), mail, 0, 0.13, -0.005);
+            ctx.add(ctx.head, new THREE.SphereGeometry(0.155, 12, 4, 0, Math.PI * 2, 0, Math.PI * 0.3), mail, 0, 0.13, -0.005);   // (0.66: the crown closed; the face open below the brow)
+            ctx.add(ctx.head, new THREE.SphereGeometry(0.155, 12, 5, Math.PI * 0.72, Math.PI * 1.56, Math.PI * 0.3, Math.PI * 0.32), mail, 0, 0.13, -0.005);
             ctx.add(ctx.head, new THREE.CylinderGeometry(0.15, 0.2, 0.12, 12, 1, true), mail, 0, -0.01, -0.01);
         },
     },
