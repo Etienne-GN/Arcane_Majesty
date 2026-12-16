@@ -36,6 +36,19 @@ with layers, a priest's vestments, boots and shoes with shape (cuffs, laces), gl
 Every piece checked on every body type (shots per body), the Forge and the Sculptor listing them all, the NPCs and the
 cast dressed with the new pieces, the Library's Wearables.
 
+## The user's sheet (2026-12-16): "Arcane Majesty 3D — Character variations"
+"Models that I like a lot … the kind of things I want in this game." 20 archetypes, the target for Raiment's looks:
+women — knight, sorceress, ranger, rogue, noble, cleric, blacksmith, peasant, barbarian, alchemist; men — paladin, wizard,
+hunter, thief, lord, barbarian, blacksmith, villager, monk, mercenary. What they share: steel plate edged in **gold**,
+layered pauldrons, mail showing under plate (the knight's skirt, the mercenary's hauberk), leather belts, straps and
+pouches everywhere, hoods and cowls, wide-sleeved robes with gold trim, tabards with a sun or a lily, fur trims (barbarian,
+lord), aprons, rope belts, patched cloth. Each archetype = one set in the Sculptor (armour_* / outfit_*), built from pieces.
+(The image itself: to be saved as docs/3d/characters/character_variations.jpg.)
+
+## Progress
+- 2026-12-16 R2 first pass: thickness (shells + rim + smoothing + dark arming layer), plate arms/legs, cops, cuffs,
+  gold-edged layered pauldrons, curved tassets; sets plate / brigandine / chain / leather / padded in the Sculptor.
+
 ## Open questions for the user
 - Reference sheets for armour, hair and beards (as for the bodies and weapons)? Or the look decided from WoW Classic's
   quality bar, shown in shots first.
