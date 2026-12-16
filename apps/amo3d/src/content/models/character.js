@@ -5,12 +5,10 @@ import * as THREE from 'three';
 import { bakeRig } from '../../engine/batch.js';
 import { buildWeapon } from './weapons.js';
 import { ATTACKS, attackFor, attackDir, TWO_HANDED, lungePose, SPEAR_GAP } from './strikes.js';
-import { buildHair, buildFacialHair } from './parts/hair.js';
 import { DEFAULT_LOOK, normalizeLook, BODY_PRESETS, RACES, handSpec } from './look.js';
-import { PART_CATALOG, partDef, COVERING_HEADGEAR } from './parts/index.js';
-import { settings } from '../../engine/settings.js';
+import { partDef, COVERING_HEADGEAR } from './parts/index.js';
 import { V2_MODELS } from './v2/index.js';
-import { buildBase, buildBaseSteps, LAYERS } from './v2/base.js';
+import { buildBaseSteps, LAYERS } from './v2/base.js';
 import { wardrobeOutfit, RIGID_SLOTS } from './v2/wardrobe.js';
 import { shapeInPlace } from './v2/props.js';
 
@@ -24,15 +22,6 @@ const newMeshes = (holder, fn) => { const was = new Set(); holder.traverse(o => 
 
 const mat = (color, opts = {}) =>
     new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.85, ...opts });
-
-// A joint whose mesh hangs down -y from the pivot.
-function limb(len, rTop, rBot, material, seg = 7) {
-    const joint = new THREE.Group();
-    const geo = new THREE.CylinderGeometry(rTop, rBot, len, seg);
-    geo.translate(0, -len / 2, 0);
-    joint.add(new THREE.Mesh(geo, material));
-    return joint;
-}
 
 const mesh = (geo, material, x = 0, y = 0, z = 0) => {
     const m = new THREE.Mesh(geo, material);
@@ -106,103 +95,26 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     const elvenEars = [];
     const pieces = [];   // { key: its layer, meshes } — shaped (or captured) just before the rig is baked
 
-    // Local forward is +z; the character's left is +x.
+    // The joints the body hangs on (2026-12-16, 0.66: the classic body and its pieces are gone — the v2 body is the only one,
+    // skinned to these). Local forward is +z; the character's left is +x.
     const root = new THREE.Group();
     root.userData.dynamic = true;   // a character moves: never merged into the scenery (the open world's static batching)
     const body = new THREE.Group();
     root.add(body);
-
-    const hips = new THREE.Group();
-    hips.position.y = 0.95;
-    body.add(hips);
-    const legEntry = L.parts.legs;
-    let hipMat = M.skin;
-    if (legEntry?.id && legEntry.id !== 'none') {
-        const legDef = partDef('legs', legEntry.id);
-        if (legDef) {
-            const legColors = { ...(legDef.colors ?? {}), ...(legEntry.colors ?? {}) };
-            if (legColors.primary) {
-                hipMat = mat(legColors.primary, { roughness: 0.9 });
-            }
-        }
-    }
-    const hipMesh = mesh(new THREE.CylinderGeometry(0.17, 0.16, 0.18, 8), hipMat);
-    hips.add(hipMesh);
-
-    // Bare legs. Feet are added by the feet slot.
+    const joint = (parent, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
+    const hips = joint(body, 0, 0.95, 0);
     const legs = {};
-    for (const [side, x] of [['L', 0.1], ['R', -0.1]]) {
-        const thigh = limb(0.45, 0.085, 0.07, M.skin);
-        thigh.position.set(x, -0.02, 0);
-        const shin = limb(0.45, 0.07, 0.055, M.skin);
-        shin.position.y = -0.45;
-        thigh.add(shin);
-        hips.add(thigh);
-        legs[side] = { thigh, shin };
-    }
-
-    // ---- torso ----
-    const spine = new THREE.Group();
-    spine.position.y = 0.06;
-    hips.add(spine);
-    const chestGeo = new THREE.CylinderGeometry(0.21, 0.175, 0.56, 10);
-    chestGeo.translate(0, 0.28, 0);
-    chestGeo.scale(1, 1, 0.74);
-    spine.add(new THREE.Mesh(chestGeo, M.skin));
-
-    // ---- head ----
-    const head = new THREE.Group();
-    head.position.y = 0.6;
-    spine.add(head);
-    head.add(mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.08, 7), M.skin, 0, 0.02, 0));      // neck
-    const skull = mesh(new THREE.SphereGeometry(0.12, 12, 10), M.skin, 0, 0.13, 0);
-    skull.scale.set(0.92, 1.08, 1);
-    head.add(skull);
-    if (!bodyDef.wolf) pieces.push({ key: `beard_${L.facialHair.style}`, meshes: newMeshes(head, () => buildFacialHair(L.facialHair.style, head, M.stubble)) });
-    head.add(mesh(new THREE.BoxGeometry(0.022, 0.05, 0.03), M.skin, 0, 0.12, 0.118));            // nose
-    for (const s of [1, -1]) {
-        head.add(mesh(new THREE.SphereGeometry(0.016, 6, 5), M.eye, s * 0.042, 0.15, 0.103));
-        const brow = mesh(new THREE.BoxGeometry(0.045, 0.011, 0.012), M.brow, s * 0.043, 0.178, 0.108);
-        brow.rotation.z = s * -0.18;
-        head.add(brow);
-        if (bodyDef.wolf) {   // the wolf form: tall pointed wolf ears on top of the head
-            const ear = mesh(new THREE.ConeGeometry(0.04, 0.12, 4), M.skin, s * 0.07, 0.27, -0.03); ear.rotation.z = s * -0.25; head.add(ear);
-        } else if ((RACES[bodyDef.race] ?? RACES.human).ears === 'elven') {   // long pointed ears, swept back and up
-            const ear = mesh(new THREE.ConeGeometry(0.026, 0.13, 5), M.ear, s * 0.118, 0.15, -0.02);
-            ear.rotation.set(-0.5, 0, s * -1.05); head.add(ear); elvenEars.push([ear, s]);
-        } else head.add(mesh(new THREE.SphereGeometry(0.025, 5, 4), M.skin, s * 0.112, 0.13, -0.005));   // ears
-    }
-    if (RACES[bodyDef.race]?.veins) {   // the Fallen: Void-cracks glowing under the skin of the face
-        const vein = new THREE.MeshBasicMaterial({ color: RACES[bodyDef.race].veins, toneMapped: false });
-        for (const [x, y, r] of [[0.06, 0.1, 0.5], [-0.07, 0.08, -0.6], [0.03, 0.2, -0.3], [-0.04, 0.03, 0.4]]) { const v = mesh(new THREE.BoxGeometry(0.006, 0.05, 0.004), vein, x, y, 0.106); v.rotation.z = r; head.add(v); }
-    }
-    if (bodyDef.wolf) {   // the wolf form: a long muzzle and black nose, fangs, a mane down the neck, claws, a tail
-        const dark = mat(darker((RACES[bodyDef.race] ?? RACES.werewolf).fur ?? '#6a5e54', 0.6));
-        head.add(mesh(new THREE.BoxGeometry(0.1, 0.08, 0.17), M.skin, 0, 0.08, 0.17));
-        head.add(mesh(new THREE.BoxGeometry(0.04, 0.035, 0.04), mat('#111111'), 0, 0.115, 0.255));
-        head.add(mesh(new THREE.BoxGeometry(0.085, 0.03, 0.14), dark, 0, 0.035, 0.16));
-        for (const s of [1, -1]) { const f = mesh(new THREE.ConeGeometry(0.008, 0.035, 3), mat('#f0e8d8'), s * 0.03, 0.03, 0.235); f.rotation.x = Math.PI; head.add(f); }
-        const mane = mesh(new THREE.SphereGeometry(0.17, 8, 6), dark, 0, 0.02, -0.06); mane.scale.set(1.15, 0.9, 1.1); head.add(mane);
-        const tail = mesh(new THREE.ConeGeometry(0.07, 0.55, 6), M.skin, 0, -0.05, -0.2); tail.rotation.x = -2.3; hips.add(tail);
-    }
+    for (const [side, x] of [['L', 0.1], ['R', -0.1]]) { const thigh = joint(hips, x, -0.02, 0); legs[side] = { thigh, shin: joint(thigh, 0, -0.45, 0) }; }
+    const spine = joint(hips, 0, 0.06, 0);
+    const head = joint(spine, 0, 0.6, 0);
     const covered = COVERING_HEADGEAR.has(L.parts.headgear?.id);
-    if (!bodyDef.wolf) { const st = covered ? 'short' : L.hair.style; pieces.push({ key: `hair_${st}`, meshes: newMeshes(head, () => buildHair(st, head, M.hair)) }); }
-    if (elvenEars.length) pieces.push({ key: 'ears_elven', meshes: elvenEars.map(([ear]) => ear) });
-
-    // ---- arms: bare skin; sleeves/bracers are parts ----
-    const arms = {};
-    for (const [side, x] of [['L', 0.25], ['R', -0.25]]) {
-        const upper = limb(0.31, 0.068, 0.058, M.skin);
-        upper.position.set(x, 0.5, 0);
-        const fore = limb(0.29, 0.058, 0.05, M.skin);
-        fore.position.y = -0.31;
-        upper.add(fore);
-        upper.add(mesh(new THREE.SphereGeometry(0.08, 8, 6), M.skin, 0, 0, 0));
-        fore.add(mesh(new THREE.SphereGeometry(0.048, 7, 5), M.skin, 0, -0.32, 0));
-        if (bodyDef.wolf) for (const c of [-0.025, 0, 0.025]) { const k = mesh(new THREE.ConeGeometry(0.008, 0.06, 3), mat('#f0e8d8'), c, -0.38, 0.03); k.rotation.x = Math.PI * 0.9; fore.add(k); }   // claws
-        spine.add(upper);
-        arms[side] = { upper, fore };
+    if (!bodyDef.wolf && (RACES[bodyDef.race] ?? RACES.human).ears === 'elven') for (const s of [1, -1]) {   // long pointed ears, swept back and up, from the v2 head's own ear
+        const ear = mesh(new THREE.ConeGeometry(0.026, 0.13, 5), M.ear, s * 0.088, 0.135, -0.03);
+        ear.rotation.set(-0.5, 0, s * -1.05); head.add(ear); elvenEars.push(ear);
     }
+    if (elvenEars.length) pieces.push({ key: 'ears_elven', meshes: elvenEars });
+    const arms = {};
+    for (const [side, x] of [['L', 0.25], ['R', -0.25]]) { const upper = joint(spine, x, 0.5, 0); arms[side] = { upper, fore: joint(upper, 0, -0.31, 0) }; }
 
     // Body presets: proportions, not just a uniform scale.
     const H = bodyDef.height * P.height, W = bodyDef.width * P.width;
@@ -212,11 +124,10 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         legs[side].thigh.position.x = (side === 'L' ? 1 : -1) * 0.1 * P.hips;
         legs[side].thigh.scale.y = P.limb;
     }
-    hipMesh.scale.x = P.hips;
     head.scale.setScalar(P.head);
     body.scale.set(W, H, W);
 
-    // ---- parts ----
+    // ---- the body ----
     const hooks = [];
     const ctx = {
         look: bodyDef.wolf ? { ...L, body: { ...L.body, shape: /female/.test(bodyDef.preset) ? 'female_werewolf' : 'male_werewolf' } } : L,   /* (the wolf form: the werewolf body type — 2026-12-09) */ preset: P, mats: M, mat, mesh, darker, root, body, hips, spine, head, arms, legs,
@@ -226,27 +137,16 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         ripple,
         onUpdate: fn => hooks.push(fn),
     };
-    // Character models v2 (Options › Display › Character models: New): a hand-shaped continuous model for this character
-    // Any other look (the NPCs, the Forge's characters) is built on the base body of its sex and age, its clothes translated
-    // (v2/wardrobe.js); its rigid pieces (hat, shoulders, belt…) stay the classic parts on the same joints — kept visible
-    // below by their materials. The wolf form too: the werewolf body type of its sex (2026-12-09; the classic wolf stays for
-    // Character models: Classic).
-    const OWN = settings.charModels === 'new' && typeof lookIn?.v2 === 'string' && Object.hasOwn(V2_MODELS, lookIn.v2) ? V2_MODELS[lookIn.v2] : null;   // (own keys only: a look from the network can't reach the prototype)
+    // A model of its own (a look's v2 key: Eldrin, Seraphina…), else the base body of its sex and age with its clothes
+    // translated (v2/wardrobe.js); the wolf form is the werewolf body type of its sex (2026-12-09). Its rigid pieces (hat,
+    // shoulders, belt…) are built on the same joints below. Under a covering hat the head is bald: the hat covers it.
+    const OWN = typeof lookIn?.v2 === 'string' && Object.hasOwn(V2_MODELS, lookIn.v2) ? V2_MODELS[lookIn.v2] : null;   // (own keys only: a look from the network can't reach the prototype)
     const F2 = /female/.test(bodyDef.preset);
-    // the hair: the v2 hair for short and tousled; the classic styles (long, ponytail, braids, and the cap under a covering
-    // hat) on a bald v2 head, as their meshes were built above on the same head joint; the classic beards likewise
-    const ownHair = ['short', 'tousled', 'long', 'ponytail', 'braids', 'bun', 'topknot'].includes(L.hair.style) && !covered;   // (2026-12-02: the v2 hair set — every style drawn by the new head)
-    const V2S = !OWN && settings.charModels === 'new' ? (c => buildBaseSteps(c, { sex: F2 ? 'female' : 'male', skin: bodyDef.skin, hair: L.hair.color, bald: !ownHair, outfit: wardrobeOutfit(L, F2) })) : null;   /* (in steps) */
-    const V2 = OWN ?? (V2S ? (c => buildBase(c, { sex: F2 ? 'female' : 'male', skin: bodyDef.skin, hair: L.hair.color, bald: !ownHair, outfit: wardrobeOutfit(L, F2) })) : null);
-    let v2 = null;
-    const keepMats = new Set([M.gold, M.steel, M.wood, M.crystal]);   // (the rigid classic parts worn on a v2 body: their materials stay visible)
-    if (V2 && !OWN) {
-        if (F2 || !['stubble', 'beard', 'moustache', 'goatee', 'muttonchops', 'chinstrap'].includes(L.facialHair.style)) keepMats.add(M.stubble);   // (the v2 beards are the new face's own: the classic ones stay hidden)
-        if (!ownHair && L.hair.style !== 'bald') keepMats.add(M.hair);
-        if (elvenEars.length) { keepMats.add(M.ear); for (const [ear, s] of elvenEars) ear.position.set(s * 0.088, 0.135, -0.03); }   // (the elven points, from the v2 head's own ear)
-    }
-    if (V2) { root.traverse(o => { if (o.isMesh) o.visible = false; }); v2 = V2S ? yield* V2S(ctx) : V2(ctx); if (typeof v2?.update === 'function') hooks.push(v2.update); }
-    if (V2 && !OWN) for (const slot of RIGID_SLOTS) {
+    const base = { sex: F2 ? 'female' : 'male', skin: bodyDef.skin, hair: L.hair.color, bald: covered, outfit: wardrobeOutfit(L, F2) };
+    const keepMats = new Set([M.gold, M.steel, M.wood, M.crystal, M.ear]);   // (the pieces' materials: shown beside the v2 body)
+    const v2 = OWN ? OWN(ctx) : yield* buildBaseSteps(ctx, base);
+    if (typeof v2?.update === 'function') hooks.push(v2.update);
+    if (!OWN) for (const slot of RIGID_SLOTS) {
         const entry = L.parts[slot];
         if (!entry?.id || entry.id === 'none') continue;
         const def = partDef(slot, entry.id); if (!def) continue;
@@ -264,16 +164,6 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
             }
         }
     }
-    for (const slot of V2 ? [] : Object.keys(PART_CATALOG)) {
-        const entry = L.parts[slot];
-        if (!entry?.id || entry.id === 'none') continue;
-        const def = partDef(slot, entry.id);
-        if (!def) continue;   // unknown slot content from an old look: skip it
-        const colors = { ...(def.colors ?? {}), ...(entry.colors ?? {}) };
-        let res = null;
-        pieces.push({ key: `piece_${slot}_${entry.id}`, meshes: newMeshes(root, () => { res = def.build({ ...ctx, colors, slot, entry }); }) });
-        if (res?.update) hooks.push(res.update);
-    }
 
     // ---- weapon mounts: each hand has a grip and a forearm mount ----
     const mainMount = new THREE.Group();
@@ -290,7 +180,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         pc.meshes.forEach((o, i) => { if (kept[i]) keepMats.add(o.material); });
     }
     bakeRig(root);
-    if (V2) root.traverse(o => { if (o.isMesh && !o.userData.v2) o.visible = keepMats.has(o.material); });   // (the classic body, merged by bakeRig, stays hidden)
+    root.traverse(o => { if (o.isMesh && !o.userData.v2) o.visible = keepMats.has(o.material); });   // (only the body and its pieces show)
 
     // main / off: { type, accent } (amo weapon type + the item's colour), false for an empty main
     // hand, or null for an empty off hand. Shields can go in either hand.

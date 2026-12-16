@@ -32,7 +32,7 @@ description: Build and refine Arcane Majesty's 3D models in apps/amo3d — the v
 | Shape layers (one JSON per layer: common, male, female, boy, girl, old_man, old_woman, wolf, horse, cow…) | `models/v2/layers/*.json`; alternates `layers/alt/<layer>/`; history `layers/history/` (gitignored) |
 | Creatures (buildLayered, buildWolfV2, buildHorseV2, buildAnimalV2, slab, paintPatches) | `models/v2/creatures.js` |
 | Cast v2 models (eldrin, seraphina = Queen POC, seraphina_rebel) | `models/v2/{eldrin,seraphina,seraphina_rebel}.js`, registry `models/v2/index.js` |
-| Every other look on v2 (Forge clothes translated, rigid parts kept) | `models/v2/wardrobe.js`, `models/character.js` |
+| Every other look on v2 (Forge clothes translated, rigid parts kept; `models/parts/` = the clothes' ids, names, colours — torso/legs/feet/arms are data only since 0.66) | `models/v2/wardrobe.js`, `models/character.js` |
 | Basic outfits for sculpting ("Dress") | `models/v2/dress.js` |
 | The Sculptor (stage, subjects, CREATURES map) / its editor (toolbars, layers, versions, pen) | `src/sculptor/main.js`, `src/sculptor/pointEditor.js` |
 | Layer / alternates / undo APIs (dev server) | `apps/amo3d/vite.config.js` (`/api/v2layer`, `/api/v2alts`, `/api/v2undo`) |
@@ -41,8 +41,8 @@ description: Build and refine Arcane Majesty's 3D models in apps/amo3d — the v
 
 ## Recipes
 **A new creature kind** (wolf/horse/animals are the patterns): keep the kind's joints (the groups its AI animates) as
-bones; write `buildXV2(d)` in creatures.js with `buildLayered(root, kind, gen)`; in the actor's builder, when
-`settings.charModels === 'new'`, remove the classic meshes (keep any mesh used as a bone, hidden) and call it; add
+bones; write `buildXV2(d)` in creatures.js with `buildLayered(root, kind, gen)`; call it from the actor's builder (no
+Classic option since 0.66: the v2 body is the only one — the joints are plain groups, no placeholder meshes); add
 `layers/<kind>.json` (`{}`) — the layer API takes any layer that has a file; add the kind to `CREATURES` in
 sculptor/main.js and a label in `LAYER_LABEL` (pointEditor.js); its sheet → `REF`/`REF_IMG` in pointEditor.js.
 **A character variant** (Seraphina Rebel): its own `models/v2/<id>.js` built on `buildBase(ctx, { sex, skin, hair,
@@ -92,4 +92,4 @@ already turned away from their `centre`.
    For a human body, then `python3 apps/amo3d/tools/models/compare.py <subject> [male|female]` — the sheet's front, side
    and back beside the model's (tools/.out/models/compare_<subject>.png): compare like for like.
 3. Sculptor changes: headless at phone size `HL_W=412 HL_H=900 HL_TOUCH=1` (tools/headless.mjs), every control reachable.
-4. A creature in the game: `?play=1&q=low` with `charModels: 'new'` — no errors; perf (calls, triangles) noted.
+4. A creature in the game: `?play=1&q=low` — no errors; perf (calls, triangles) noted.

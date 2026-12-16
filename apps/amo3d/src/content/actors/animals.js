@@ -6,7 +6,6 @@ import * as THREE from 'three';
 import { createEnemyCore, PX, CORPSE_S } from './enemyCore.js';
 import { flat } from '../../engine/lib.js';
 import { sfx } from '../../engine/sfx.js';
-import { settings } from '../../engine/settings.js';
 import { buildAnimalV2 } from '../models/v2/creatures.js';
 
 export const NAMES = { rabbit: 'Rabbit', forest_fox: 'Fox', crow: 'Crow', feral_boar: 'Feral Boar', black_bear: 'Black Bear', grizzly_bear: 'Grizzly Bear',
@@ -93,7 +92,6 @@ const FIGHTERS = new Set(['feral_boar', 'black_bear', 'grizzly_bear', 'snake', '
 // shaped in the Sculptor): the classic pieces go (a bird's wings stay as joints, unseen)
 export function build(kind, { layer = kind } = {}) {   // (layer: a Library clone's own)
     const d = buildClassic(kind);
-    if (settings.charModels !== 'new') return d;
     const joints = new Set([d.parts.wingL, d.parts.wingR].filter(Boolean)), old = [];
     d.root.traverse(o => { if (o.isMesh) old.push(o); });
     for (const o of old) { if (joints.has(o)) o.visible = false; else { o.parent.remove(o); o.geometry.dispose(); } }

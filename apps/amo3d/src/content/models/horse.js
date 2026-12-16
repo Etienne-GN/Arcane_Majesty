@@ -2,7 +2,6 @@
 // { root, update(dt, speed) } — the rider sits at root's y + SADDLE_Y.
 import * as THREE from 'three';
 import { flat } from '../../engine/lib.js';
-import { settings } from '../../engine/settings.js';
 import { buildHorseV2 } from './v2/creatures.js';
 import { HORSE_GAITS, stride, legAt, footOf } from './gaits.js';
 
@@ -45,7 +44,7 @@ export function buildHorse({ coat = 0x6a4a32, mane = 0x2a1e16, layer = 'horse' }
     });
     // Character models: New (2026-11-26) — the v2 horse over the same joints (models/v2/creatures.js, after the user's sheet;
     // shaped in the Sculptor): the classic boxes go
-    if (settings.charModels === 'new') {
+    {
         const old = []; root.traverse(o => { if (o.isMesh) old.push(o); });
         for (const o of old) { o.parent.remove(o); o.geometry.dispose(); }
         buildHorseV2({ root, body, neck, head, tail, legs }, { layer });

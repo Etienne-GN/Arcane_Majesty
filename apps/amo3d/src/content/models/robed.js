@@ -5,7 +5,6 @@
 // Returns { root, armL, armR, eyes, hood, robeMat } — the arms are groups at the shoulders (the beast code lifts them).
 import * as THREE from 'three';
 import { flat } from '../../engine/lib.js';
-import { settings } from '../../engine/settings.js';
 import { humanRig } from '../actors/humanRig.js';
 import { buildBase } from './v2/base.js';
 import { wardrobeOutfit } from './v2/wardrobe.js';
@@ -34,7 +33,7 @@ function robedV2({ robe, trim, skin, eyeColor, height, crown, mask }) {
 
 export function buildRobed({ robe = 0x2a2420, trim = 0x8a7a5a, skin = 0xc8b8a0, eyeColor = 0xffd060, height = 1.85,
     tattered = false, crown = null, mask = null } = {}) {
-    if (settings.charModels === 'new' && !robe?.isMaterial && !tattered) return robedV2({ robe, trim, skin, eyeColor, height, crown, mask });
+    if (!robe?.isMaterial && !tattered) return robedV2({ robe, trim, skin, eyeColor, height, crown, mask });
     const R = robe.isMaterial ? robe : flat(robe), T = flat(trim), S = flat(skin), shadow = new THREE.MeshBasicMaterial({ color: 0x050407 });
     const root = new THREE.Group(), k = height / 1.85;
     const add = (geo, m, x = 0, y = 0, z = 0, p = root) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; p.add(o); return o; };

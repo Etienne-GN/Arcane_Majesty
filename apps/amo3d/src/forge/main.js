@@ -3,7 +3,6 @@
 // for the selected slot, role archetypes, body presets, preview poses and save/export controls.
 import * as THREE from 'three';
 import { createCharacter } from '../content/models/character.js';
-import { settings, setSetting } from '../engine/settings.js';
 import { BODY_PRESETS, DEFAULT_LOOK, HAND_ITEM, handSpec, normalizeLook } from '../content/models/look.js';
 import { partDef } from '../content/models/parts/index.js';
 import { talents as talentRules } from '@rules';
@@ -220,10 +219,4 @@ window.__forge = {
 };
 
 // Back to the game (the title's Workshop opens this page).
-// the model the preview is built on: Classic, or New (v2: the shaped bodies, the clothes translated — v2/wardrobe.js);
-// the same setting as Options › Display › Character models
-{ const b = document.createElement('button'); const label = () => { b.textContent = `Model: ${settings.charModels === 'new' ? 'New' : 'Classic'}`; };
-    b.style.cssText = 'position:absolute;left:96px;top:10px;z-index:5;padding:5px 10px;font:14px Georgia,serif;color:#f3e2b0;background:#120a06d8;border:1px solid #f3d88b66;border-radius:4px;cursor:pointer';
-    b.onclick = () => { setSetting('charModels', settings.charModels === 'new' ? 'classic' : 'new'); label(); rebuild(); }; label();
-    (document.getElementById('stage') ?? document.body).append(b); }
 { const a = document.createElement('a'); a.href = 'index.html'; a.textContent = '← Game'; a.style.cssText = 'position:absolute;left:10px;top:10px;z-index:5;padding:5px 10px;font:14px Georgia,serif;color:#f3e2b0;background:#120a06d8;border:1px solid #f3d88b66;border-radius:4px;text-decoration:none'; (document.getElementById('stage') ?? document.body).append(a); }   // inside the model view: clear of the rail on any layout

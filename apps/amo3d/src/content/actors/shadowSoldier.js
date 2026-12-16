@@ -257,7 +257,7 @@ export function* buildSoldierSteps() {
     // body (models/v2/base.js, shaped in the Sculptor's Male layer) in the shadow material, over the same joints; the
     // bare limbs, hips and neck go, the armour stays on top (helm a little larger over the v2 head), the sword, the shield,
     // the tabard strips and the red eyes as they were
-    if (settings.charModels === 'new') {
+    {
         const bare = [];
         for (const j of [hips, head, legs.L.thigh, legs.L.shin, legs.R.thigh, legs.R.shin, arms.L.upper, arms.L.fore, arms.R.upper, arms.R.fore])
             for (const c of j.children) if (c.isMesh && c.material === M.body && c.geometry.type === 'CylinderGeometry') bare.push(c);

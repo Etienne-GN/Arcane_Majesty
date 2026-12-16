@@ -6,7 +6,6 @@ import * as THREE from 'three';
 import { createEnemyCore, PX, CORPSE_S } from './enemyCore.js';
 import { flat } from '../../engine/lib.js';
 import { bakeRig } from '../../engine/batch.js';
-import { settings } from '../../engine/settings.js';
 import { buildWolfV2 } from '../models/v2/creatures.js';
 import { WOLF_GAITS, stride, legAt, footOf } from '../models/gaits.js';
 
@@ -64,7 +63,7 @@ export function buildWolf(tint, { layer = 'wolf' } = {}) {   // (layer: a Librar
     }
     // Character models: New (2026-11-26, LAYERS_PLAN step 6) — the v2 wolf over the same joints (models/v2/creatures.js,
     // shaped in the Sculptor); the classic pieces go, the eyes stay, set on the new head
-    if (settings.charModels === 'new') {
+    {
         const keep = new Set(eyes.map(([e]) => e));
         const old = []; root.traverse(o => { if (o.isMesh && !keep.has(o)) old.push(o); });
         for (const o of old) { o.parent.remove(o); o.geometry.dispose(); }

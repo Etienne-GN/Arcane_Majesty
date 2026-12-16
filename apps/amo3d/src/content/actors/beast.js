@@ -18,7 +18,6 @@ import { body3, NAMES3, PLATE3, BOLTS } from './bodies3.js';
 import { body4, NAMES4, PLATE4 } from './bodies4.js';
 import { buildHound } from '../models/hound.js';
 import { buildRobed } from '../models/robed.js';
-import { settings } from '../../engine/settings.js';
 import { humanV2, walkLegs } from './humanRig.js';
 import { beastClone, RECOLORS } from '../clones.js';
 import { applyPalette } from '../palette.js';
@@ -38,7 +37,7 @@ function bodyOf(type, layer = null) {   // (layer: a Library clone's own, where 
     const b4 = body4(type); if (b4) return b4;   // the water's creatures (bodies4.js, 2026-12-06)
     const root = new THREE.Group(), parts = {};
     const add = (geo, m, x = 0, y = 0, z = 0, parent = root) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; };
-    if (type === 'grave_wraith' && settings.charModels === 'new') {   // (2026-12-05, TODO §5: the human-shaped first) the v2 man as a
+    if (type === 'grave_wraith') {   // (2026-12-05, TODO §5: the human-shaped first) the v2 man as a
         // pale ghost of the old vigil: a deep hood over a dark face with two cold lights, a ragged robe trailing into mist, hands reaching
         const M = new THREE.MeshStandardMaterial({ color: 0xd8e0f0, emissive: 0x8a9ac8, emissiveIntensity: 0.5, transparent: true, opacity: 0.55, flatShading: true, depthWrite: false, side: THREE.DoubleSide });
         parts.mat = M;
@@ -50,12 +49,7 @@ function bodyOf(type, layer = null) {   // (layer: a Library clone's own, where 
         add(new THREE.CylinderGeometry(0.22, 0.5, 1.0, 10, 1, true).translate(0, -0.5, 0), M, 0, 0, 0, R.hips);
         for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2, len = 0.3 + (k % 3) * 0.15, rag = add(new THREE.PlaneGeometry(0.22, len).translate(0, -len / 2, 0), M, Math.sin(a) * 0.46, -0.95, Math.cos(a) * 0.46, R.hips); rag.rotation.y = a; rag.rotation.x = 0.12; }
         parts.eyes = add(new THREE.BoxGeometry(0.1, 0.02, 0.02), new THREE.MeshBasicMaterial({ color: 0xbfe0ff, toneMapped: false, transparent: true }), 0, 0.155, 0.112, R.head);
-    } else if (type === 'grave_wraith') {   // a pale hooded ghost of the old vigil, its ragged robe trailing into mist
-        const M = new THREE.MeshStandardMaterial({ color: 0xd8e0f0, emissive: 0x8a9ac8, emissiveIntensity: 0.5, transparent: true, opacity: 0.55, flatShading: true, depthWrite: false });
-        parts.mat = M;
-        const f = buildRobed({ robe: M, trim: 0xa8b4d0, skin: 0xd8e0f0, eyeColor: 0xbfe0ff, tattered: true, height: 1.9 });
-        root.add(f.root); f.armL.rotation.x = -0.5; f.armR.rotation.x = -0.4; parts.eyes = f.eyes;
-    } else if (type === 'cursed_knight' && settings.charModels === 'new') {   // (2026-11-27, TODO §5: on v2) the v2 man in plate
+    } else if (type === 'cursed_knight') {   // (2026-11-27, TODO §5: on v2) the v2 man in plate
         // — the body coloured as steel, rust at the hips (the shorts), a helm with a cold slit, pauldrons, a belt, the
         // notched sword in the right hand; the legs walk (humanRig.js)
         const steel = flat(0x5a5650), rust = flat(0x6a4a34), dark = flat(0x1a1818);
@@ -72,20 +66,6 @@ function bodyOf(type, layer = null) {   // (layer: a Library clone's own, where 
         const blade = add(new THREE.BoxGeometry(0.06, 1.0, 0.12), flat(0x8a8a86), 0, -0.6, 0.3, R.arms.L.fore); blade.rotation.x = 1.2;   // the notched sword
         add(new THREE.BoxGeometry(0.22, 0.04, 0.05), dark, 0, -0.32, 0.03, R.arms.L.fore);   // its guard
         parts.armL = R.arms.L.upper; parts.armR = R.arms.R.upper; parts.walk = R;
-    } else if (type === 'cursed_knight') {   // a knight of the vigil who never lay down: rusted plate, a broken helm, a notched sword
-        const steel = flat(0x5a5650), rust = flat(0x6a4a34), dark = flat(0x1a1818);
-        add(new THREE.BoxGeometry(0.62, 0.75, 0.38), steel, 0, 1.35, 0);
-        add(new THREE.BoxGeometry(0.66, 0.2, 0.42), rust, 0, 1.0, 0);
-        add(new THREE.CylinderGeometry(0.17, 0.19, 0.34, 8), steel, 0, 1.95, 0);
-        add(new THREE.BoxGeometry(0.22, 0.03, 0.02), dark, 0, 1.96, 0.19);   // the visor slit
-        for (const s of [1, -1]) {
-            const arm = new THREE.Group(); arm.position.set(s * 0.4, 1.65, 0); root.add(arm);
-            add(new THREE.BoxGeometry(0.18, 0.65, 0.18), steel, 0, -0.32, 0, arm);
-            if (s > 0) { const blade = add(new THREE.BoxGeometry(0.06, 1.0, 0.12), flat(0x8a8a86), 0, -0.95, 0.25, arm); blade.rotation.x = 1.2; }
-            parts[s > 0 ? 'armL' : 'armR'] = arm;
-            add(new THREE.BoxGeometry(0.2, 0.9, 0.22), rust, s * 0.16, 0.45, 0);
-        }
-        parts.eyes = add(new THREE.BoxGeometry(0.18, 0.025, 0.02), new THREE.MeshBasicMaterial({ color: 0x8ac8ff, toneMapped: false }), 0, 1.96, 0.2);
     } else if (type === 'lava_elemental') {   // a Magma-Eater: a hunched crawler of black crust over molten rock, a wide glowing maw
         const crust = flat(0x1e1a1a), glow = new THREE.MeshStandardMaterial({ color: 0xff6a20, emissive: 0xff4a10, emissiveIntensity: 1.6, flatShading: true });
         const b = add(new THREE.DodecahedronGeometry(0.7, 0), crust, 0, 1.0, 0); b.scale.set(1.2, 0.8, 1.1);
@@ -130,7 +110,7 @@ function bodyOf(type, layer = null) {   // (layer: a Library clone's own, where 
             parts[s > 0 ? 'wingL' : 'wingR'] = pivot;
         }
         parts.eyes = add(new THREE.BoxGeometry(0.1, 0.025, 0.02), new THREE.MeshBasicMaterial({ color: 0xff3a2a, toneMapped: false }), 0, 0.06, 0.18);
-    } else if ((type === 'void_stalker' || type === 'blind_stalker') && settings.charModels === 'new') {   // (2026-11-27, TODO §5: on v2)
+    } else if (type === 'void_stalker' || type === 'blind_stalker') {   // (2026-11-27, TODO §5: on v2)
         // the stalkers on the v2 wolf (its skeleton and body, shaped in the Sculptor's Wolf layer), a quarter bigger: the Void-Stalker
         // near-black with glowing violet spines and eyes; the Blind Stalker pale and eyeless, a bony ridge, its maw glowing
         const blind = type === 'blind_stalker', w = buildWolf(blind ? 0xb8b0a4 : 0x1e1828, { layer: layer ?? 'jackal' }); w.root.scale.setScalar(1.25); root.add(w.root);
@@ -145,9 +125,6 @@ function bodyOf(type, layer = null) {   // (layer: a Library clone's own, where 
             const S = new THREE.MeshStandardMaterial({ color: 0x6a2aaa, emissive: 0x6a2aaa, emissiveIntensity: 0.9, flatShading: true });
             for (let i = 0; i < 6; i++) { const sp = add(new THREE.ConeGeometry(0.035, 0.24 - Math.abs(i - 2) * 0.025, 4), S, 0, 0.22, 0.34 - i * 0.12, w.body); sp.rotation.x = -0.55; }
         }
-    } else if (type === 'blind_stalker') {   // a pale eyeless hound that hunts by sound: a long blind skull, a knuckled spine, a glowing maw
-        const h = buildHound({ coat: 0xb8b0a4, belly: 0x9a9286, dark: 0x5a524a, mawColor: 0xd8ff8a, eyeless: true, knuckles: true, scale: 1.05 });
-        root.add(h.root); Object.assign(parts, { legs: h.legs, lowers: h.lowers, jaw: h.jaw, tail: h.tail, eyes: h.eyes });
     } else if (type === 'deep_horror') {   // a mass of grey flesh and tentacles from below the deepest workings, one great eye
         const M = flat(0x8a7484), dark = flat(0x5a4858), eye = new THREE.MeshBasicMaterial({ color: 0xffe060, toneMapped: false });
         const b = add(new THREE.IcosahedronGeometry(0.9, 1), M, 0, 1.2, 0); b.scale.set(1.1, 0.9, 1);
@@ -172,7 +149,7 @@ function bodyOf(type, layer = null) {   // (layer: a Library clone's own, where 
         }
         add(new THREE.ConeGeometry(0.16, 0.45, 4).rotateX(-Math.PI / 2), M, 0, 0, -0.55);
         parts.eyes = add(new THREE.BoxGeometry(0.18, 0.03, 0.02), new THREE.MeshBasicMaterial({ color: 0xffd040, toneMapped: false }), 0, 0.17, 0.56);
-        if (settings.charModels === 'new') {   // (2026-12-02, after the user's hawk sheet) the v2 bird on the same wing pivots: a great dark eagle, a gold beak
+        {   // (2026-12-02, after the user's hawk sheet) the v2 bird on the same wing pivots: a great dark eagle, a gold beak
             const old = []; root.traverse(o => { if (o.isMesh && o !== parts.eyes) old.push(o); }); for (const o of old) o.removeFromParent();
             buildBirdV2(root, parts.wingL, parts.wingR, { k: 1.7, back: '#2a3446', belly: '#4a5466', wingTop: '#1c2230', wingUnder: '#3a4456', tail: '#2a3446', tailBand: '#141a24', beak: '#c8a03a', layer: layer ?? 'gloom_beak' });
             parts.eyes.position.set(0, 0.12, 0.56); parts.eyes.scale.set(0.8, 1, 1);
@@ -192,9 +169,6 @@ function bodyOf(type, layer = null) {   // (layer: a Library clone's own, where 
         for (const sx of [1, -1]) for (let k = 0; k < 3; k++) { const c = add(new THREE.ConeGeometry(0.035, 0.22 + k * 0.06, 4), M, sx * (0.17 + k * 0.05), 0.55 + k * 0.03, -0.03 - k * 0.02, R.spine); c.rotation.z = -sx * (0.5 + k * 0.25); }   // shards on the shoulders
         for (const sd of ['L', 'R']) for (let k = -1; k <= 1; k++) { const cl = add(new THREE.ConeGeometry(0.014, 0.2, 4).rotateX(Math.PI).translate(0, -0.1, 0), M, k * 0.025, -0.4, 0.02, R.arms[sd].fore); cl.rotation.x = 0.25; }   // the claws (tips away)
         parts.eyes = add(new THREE.BoxGeometry(0.11, 0.022, 0.02), new THREE.MeshBasicMaterial({ color: 0x9ae8ff, toneMapped: false, transparent: true }), 0, 0.155, 0.11, R.head);
-    } else if (type === 'void_stalker') {   // a lean shadow-hound with glowing violet spines and eyes
-        const h = buildHound({ coat: 0x1e1828, belly: 0x2a2236, dark: 0x0e0a14, eyeColor: 0xc86aff, mawColor: 0x9a4aff, spines: 0x6a2aaa, scale: 1.1 });
-        root.add(h.root); Object.assign(parts, { legs: h.legs, lowers: h.lowers, jaw: h.jaw, tail: h.tail, eyes: h.eyes });
     } else if (type === 'blight_ent') {   // an ancient tree fused with rot: grey-brown trunk, sick canopy, branch arms
         const bark = flat(0x5a4a3a), rot = flat(0x4a5a2a), spot = new THREE.MeshStandardMaterial({ color: 0x8a4aaa, emissive: 0x5a2a7a, emissiveIntensity: 0.6, flatShading: true });
         add(new THREE.CylinderGeometry(0.42, 0.62, 2.2, 7), bark, 0, 1.1, 0);

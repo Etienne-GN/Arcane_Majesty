@@ -9,7 +9,6 @@
 // parts.eyes glow brighter on the wind-up (beast.js).
 import * as THREE from 'three';
 import { buildRobed } from '../models/robed.js';
-import { settings } from '../../engine/settings.js';
 import { build as buildAnimal } from './animals.js';
 import { humanV2 } from './humanRig.js';
 import { buildSpiderV2, buildBirdV2 } from '../models/v2/creatures.js';
@@ -67,13 +66,13 @@ export function body2(type, layer = null) {
         legRing(8, 0.5 * k, 0.55 * k, 0.6 * k, fur);
         parts.eyes = add(new THREE.BoxGeometry(0.2 * k, 0.06 * k, 0.03), glow(0xff2a2a), 0, 0.6 * k, 0.45 * k);
         parts.kind = 'legs';
-        if (settings.charModels === 'new') {   // (2026-12-02, after the user's sheet) the v2 spider over the same leg joints: the classic shapes go, the eyes (and the queen's spines) stay
+        {   // (2026-12-02, after the user's sheet) the v2 spider over the same leg joints: the classic shapes go, the eyes (and the queen's spines) stay
             const keep = new Set([parts.eyes]); if (q) root.children.forEach(o => { if (o.geometry?.type === 'ConeGeometry' && o.position.y > 1.2) keep.add(o); });
             const old = []; root.traverse(o => { if (o.isMesh && !keep.has(o)) old.push(o); }); for (const o of old) { o.removeFromParent(); o.geometry?.dispose(); }   /* (the classic meshes, replaced: freed) */
             buildSpiderV2(root, parts.legs, { k, queen: q, colors: sp, layer: layer ?? (q ? 'spider_queen' : 'giant_spider') });   // (the small ones share the giant spider's shape layer)
             parts.eyes.position.set(0, 0.6 * k, 0.43 * k); parts.eyes.scale.set(0.45, 0.6, 1);   // (a small cluster on the cephalothorax's brow)
         }
-    } else if (type === 'frost_bear' && settings.charModels === 'new') {   // (2026-11-27, TODO §5: on v2) the v2 bear, great and white
+    } else if (type === 'frost_bear') {   // (2026-11-27, TODO §5: on v2) the v2 bear, great and white
         // (animals.js kind 'frost_bear': its own Sculptor layer), icicles along its back, cold eyes; it walks and crouches to lunge
         const d = buildAnimal('frost_bear', { layer: layer ?? 'frost_bear' }); root.add(d.root);
         const ice = flat(0x9ad0f0, { transparent: true, opacity: 0.85, emissive: 0x3a6a8a, emissiveIntensity: 0.4 });
@@ -81,20 +80,7 @@ export function body2(type, layer = null) {
         const hs = 1.36 * 0.34, em = glow(0x8ad8ff);   // (on the v2 head's eyes: animals' K.h × 0.34)
         for (const s of [1, -1]) { const e = add(new THREE.BoxGeometry(0.04, 0.045, 0.085), em, s * hs * 0.62, hs * 0.22, hs * 0.44, d.parts.head); e.rotation.y = s * 0.5; if (s > 0) parts.eyes = e; }
         parts.legs = d.parts.legs.map(l => l.g); parts.kind = 'legs';
-    } else if (type === 'frost_bear') {   // a great white bear rimed with ice, icicles along its back
-        const fur = flat(0xe8eef4), ice = flat(0x9ad0f0, { transparent: true, opacity: 0.85, emissive: 0x3a6a8a, emissiveIntensity: 0.4 });
-        const b = add(new THREE.SphereGeometry(0.7, 9, 7), fur, 0, 1.05, 0); b.scale.set(0.9, 0.85, 1.35);
-        add(new THREE.SphereGeometry(0.36, 8, 6), fur, 0, 1.25, 0.95);
-        add(new THREE.BoxGeometry(0.22, 0.18, 0.3), fur, 0, 1.15, 1.25);
-        add(new THREE.BoxGeometry(0.08, 0.06, 0.05), flat(0x1a1a1a), 0, 1.2, 1.41);
-        for (const s of [1, -1]) add(new THREE.SphereGeometry(0.1, 6, 5), fur, s * 0.24, 1.55, 0.9);
-        for (let i = 0; i < 6; i++) add(new THREE.ConeGeometry(0.07, 0.4, 4), ice, (i % 2 ? 0.12 : -0.12), 1.7, 0.5 - i * 0.22);
-        arms(1.05, 0.38, 0.95, 0.17, fur, (arm, s, len) => add(new THREE.SphereGeometry(0.2, 6, 5), fur, 0, -len, 0.08, arm));
-        parts.armL.position.z = parts.armR.position.z = 0.55;
-        for (const s of [1, -1]) add(new THREE.CylinderGeometry(0.15, 0.17, 0.85, 6), fur, s * 0.32, 0.42, -0.5);
-        parts.eyes = add(new THREE.BoxGeometry(0.26, 0.04, 0.02), glow(0x8ad8ff), 0, 1.33, 1.25);
-        parts.kind = 'brute';
-    } else if (type === 'ice_revenant' && settings.charModels === 'new') {   // (2026-12-05, TODO §5) the v2 man in blue ice under a hood,
+    } else if (type === 'ice_revenant') {   // (2026-12-05, TODO §5) the v2 man in blue ice under a hood,
         // a crown of icicles, a shard of ice for a blade; drifting
         const M = new THREE.MeshStandardMaterial({ color: 0xb8e4ff, emissive: 0x4a8ac8, emissiveIntensity: 0.6, transparent: true, opacity: 0.7, flatShading: true, depthWrite: false, side: THREE.DoubleSide });
         parts.mat = M;
@@ -106,14 +92,6 @@ export function body2(type, layer = null) {
         const sh = add(new THREE.OctahedronGeometry(0.1, 0), M, 0, -0.62, 0.12, R.arms.L.fore); sh.scale.set(0.45, 3.8, 0.45);   // the shard blade
         R.arms.L.upper.rotation.x = -0.4;
         parts.eyes = add(new THREE.BoxGeometry(0.1, 0.02, 0.02), glow(0xe0f6ff), 0, 0.155, 0.11, R.head);
-        parts.kind = 'drift';
-    } else if (type === 'ice_revenant') {   // the frozen dead: a hooded figure of blue ice and frost-mist, a crown of icicles, a shard for a blade
-        const M = new THREE.MeshStandardMaterial({ color: 0xb8e4ff, emissive: 0x4a8ac8, emissiveIntensity: 0.6, transparent: true, opacity: 0.7, flatShading: true, depthWrite: false });
-        parts.mat = M;
-        const f = buildRobed({ robe: M, trim: 0xe0f4ff, skin: 0xd0ecff, eyeColor: 0xe0f6ff, crown: M, height: 1.9 });
-        root.add(f.root); parts.eyes = f.eyes;
-        const sh = add(new THREE.OctahedronGeometry(0.12, 0), M, 0, -0.95, 0.08, f.armL); sh.scale.set(0.45, 3.6, 0.45);   // the shard blade in its hand
-        f.armL.rotation.x = -0.35;
         parts.kind = 'drift';
     } else if (type === 'glacier_crab') {   // a crab the size of a cart, a shell of blue ice, two great claws
         const shell = flat(0x8ab8d8, { emissive: 0x1a4a6a, emissiveIntensity: 0.3 }), leg = flat(0x5a7a94);
@@ -128,7 +106,7 @@ export function body2(type, layer = null) {
         }
         parts.eyes = add(new THREE.BoxGeometry(0.3, 0.05, 0.03), glow(0xd0f0ff), 0, 1.0, 0.6);
         parts.kind = 'legs';
-    } else if (type === 'wendigo' && settings.charModels === 'new') {   // (2026-11-27, TODO §5: on v2) the v2 man stretched too tall, grey skin,
+    } else if (type === 'wendigo') {   // (2026-11-27, TODO §5: on v2) the v2 man stretched too tall, grey skin,
         // the forearms long, bone ribs over the chest, antlers, claws, cold eyes (humanRig.js; the Male layer)
         const skin = flat(0x8a8a82), bone = flat(0xe8e0cc), dark = flat(0x2a2624);
         const R = humanV2({ scale: 1.32, skin: '#8a8a82', cloth: '#4a4640', tune: r => { for (const s of ['L', 'R']) r.arms[s].fore.position.y = -0.36; } }); root.add(R.root);
@@ -137,16 +115,6 @@ export function body2(type, layer = null) {
         for (const sd of ['L', 'R']) for (let i = -1; i <= 1; i++) add(new THREE.ConeGeometry(0.015, 0.16, 4), bone, i * 0.025, -0.47, 0.02, R.arms[sd].fore).rotation.x = Math.PI;   // claws
         parts.eyes = add(new THREE.BoxGeometry(0.1, 0.02, 0.02), glow(0xaaf0ff), 0, 0.154, 0.108, R.head);   // (on the v2 head's eye line)
         parts.armL = R.arms.L.upper; parts.armR = R.arms.R.upper; parts.walk = R; parts.kind = 'brute';
-    } else if (type === 'wendigo') {   // gaunt and too tall, grey skin over bone, an antlered skull, long clawed arms
-        const skin = flat(0x8a8a82), bone = flat(0xe8e0cc), dark = flat(0x2a2624);
-        add(new THREE.CylinderGeometry(0.22, 0.16, 1.1, 6), skin, 0, 1.7, 0);
-        for (let i = 0; i < 4; i++) add(new THREE.TorusGeometry(0.2, 0.02, 3, 8, Math.PI), bone, 0, 1.5 + i * 0.15, 0.08).rotation.y = Math.PI / 2;   // ribs
-        add(new THREE.SphereGeometry(0.2, 7, 5), bone, 0, 2.45, 0.08).scale.set(0.8, 1, 1.2);
-        for (const s of [1, -1]) { const a = add(new THREE.CylinderGeometry(0.02, 0.035, 0.7, 4), dark, s * 0.25, 2.8, 0); a.rotation.z = -s * 0.6; const b2 = add(new THREE.CylinderGeometry(0.015, 0.02, 0.35, 4), dark, s * 0.42, 3.0, 0.1); b2.rotation.z = s * 0.3; }
-        arms(2.1, 0.3, 1.5, 0.06, skin, (arm, s, len) => { for (let i = -1; i <= 1; i++) add(new THREE.ConeGeometry(0.02, 0.25, 4), bone, i * 0.04, -len - 0.1, 0.03, arm).rotation.x = Math.PI; });
-        for (const s of [1, -1]) add(new THREE.CylinderGeometry(0.07, 0.05, 1.2, 5), skin, s * 0.14, 0.6, 0);
-        parts.eyes = add(new THREE.BoxGeometry(0.16, 0.035, 0.02), glow(0xaaf0ff), 0, 2.47, 0.25);
-        parts.kind = 'brute';
     } else if (type === 'ash_crawler') {   // a low, many-legged thing of cooling ash, embers glowing in its joints
         const ash = flat(0x3a3430), ember = new THREE.MeshStandardMaterial({ color: 0xff7a2a, emissive: 0xff4a10, emissiveIntensity: 1.4, flatShading: true });
         for (let i = 0; i < 4; i++) add(new THREE.DodecahedronGeometry(0.22 - i * 0.02, 0), ash, 0, 0.35, 0.45 - i * 0.3);
@@ -166,13 +134,13 @@ export function body2(type, layer = null) {
         }
         parts.eyes = add(new THREE.BoxGeometry(0.1, 0.02, 0.02), glow(0xffe060), 0, 0.05, 0.22);
         parts.kind = 'flyer';
-        if (settings.charModels === 'new') {   // (2026-12-02, after the user's hawk sheet) the v2 hawk on the same wing pivots, its feathers smouldering
+        {   // (2026-12-02, after the user's hawk sheet) the v2 hawk on the same wing pivots, its feathers smouldering
             const old = []; root.traverse(o => { if (o.isMesh && o !== parts.eyes) old.push(o); }); for (const o of old) { o.removeFromParent(); o.geometry?.dispose(); }
             const out = buildBirdV2(root, parts.wingL, parts.wingR, { k: 1, back: '#5a2a1a', belly: '#c8784a', wingTop: '#4a2216', wingUnder: '#a8582a', tail: '#d0602a', tailBand: '#3a1810', beak: '#e0b040', layer: layer ?? 'cinder_hawk' });
             for (const m of [].concat(out?.mesh?.material ?? [])) { m.emissive = new THREE.Color(0xff5a1a); m.emissiveIntensity = 0.35; }
             parts.eyes.position.set(0, 0.07, 0.33); parts.eyes.scale.set(0.9, 1, 1);
         }
-    } else if (type === 'forge_daemon' && settings.charModels === 'new') {   // (2026-11-27, TODO §5: on v2) the v2 man, broad, in iron-black hide:
+    } else if (type === 'forge_daemon') {   // (2026-11-27, TODO §5: on v2) the v2 man, broad, in iron-black hide:
         // a furnace glowing in his chest, horns, an iron hammer-fist, burning eyes (humanRig.js; the Male layer)
         const iron = flat(0x4a4448, { metalness: 0.5 }), fire = new THREE.MeshStandardMaterial({ color: 0xff8a2a, emissive: 0xff5a10, emissiveIntensity: 1.8, flatShading: true });
         const R = humanV2({ scale: 1.18, skin: '#2a1e1a', cloth: '#1a1210' }); root.add(R.root);
@@ -182,31 +150,11 @@ export function body2(type, layer = null) {
         add(new THREE.BoxGeometry(0.22, 0.18, 0.18), iron, 0, -0.33, 0, R.arms.L.fore);   // the hammer-fist
         parts.eyes = add(new THREE.BoxGeometry(0.1, 0.022, 0.02), glow(0xffc040), 0, 0.154, 0.108, R.head);
         parts.armL = R.arms.L.upper; parts.armR = R.arms.R.upper; parts.walk = R; parts.kind = 'brute';
-    } else if (type === 'forge_daemon') {   // a squat horned daemon of the forges: iron-black hide, a furnace in its chest, a hammer-fist
-        const hide = flat(0x2a1e1a), iron = flat(0x4a4448, { metalness: 0.5 }), fire = new THREE.MeshStandardMaterial({ color: 0xff8a2a, emissive: 0xff5a10, emissiveIntensity: 1.8, flatShading: true });
-        const t = add(new THREE.BoxGeometry(1.0, 0.95, 0.7), hide, 0, 1.4, 0); t.rotation.x = 0.1;
-        add(new THREE.BoxGeometry(0.4, 0.3, 0.05), fire, 0, 1.45, 0.37);   // the furnace grate
-        for (let i = 0; i < 3; i++) add(new THREE.BoxGeometry(0.42, 0.03, 0.06), iron, 0, 1.35 + i * 0.1, 0.39);
-        add(new THREE.BoxGeometry(0.42, 0.38, 0.4), hide, 0, 2.05, 0.15);
-        for (const s of [1, -1]) { const h = add(new THREE.ConeGeometry(0.07, 0.45, 5), flat(0xd8c8a8), s * 0.24, 2.35, 0.1); h.rotation.z = -s * 0.6; }
-        arms(1.75, 0.65, 0.9, 0.17, hide, (arm, s, len) => add(s > 0 ? new THREE.BoxGeometry(0.4, 0.3, 0.3) : new THREE.DodecahedronGeometry(0.2, 0), iron, 0, -len, 0, arm));
-        for (const s of [1, -1]) add(new THREE.CylinderGeometry(0.2, 0.24, 0.9, 6), hide, s * 0.3, 0.45, 0);
-        parts.eyes = add(new THREE.BoxGeometry(0.28, 0.05, 0.02), glow(0xffc040), 0, 2.1, 0.36);
-        parts.kind = 'brute';
-    } else if (type === 'plague_rat' && settings.charModels === 'new') {   // (2026-11-27, TODO §5: on v2) a v2 rat body (its own layer), mangy green, sick glowing eyes
+    } else if (type === 'plague_rat') {   // (2026-11-27, TODO §5: on v2) a v2 rat body (its own layer), mangy green, sick glowing eyes
         const d = buildAnimal('plague_rat', { layer: layer ?? 'plague_rat' }); root.add(d.root);
         const hs = 0.4 * 0.34, em = glow(0x9aff5a);
         for (const s of [1, -1]) { const e = add(new THREE.BoxGeometry(0.025, 0.025, 0.04), em, s * hs * 0.62, hs * 0.22, hs * 0.44, d.parts.head); e.rotation.y = s * 0.5; if (s > 0) parts.eyes = e; }
         parts.legs = d.parts.legs.map(l => l.g); parts.kind = 'legs';
-    } else if (type === 'plague_rat') {   // a rat too large, mangy, green with sickness, a naked tail
-        const fur = flat(0x5a5a3e), skin = flat(0xc89a8a);
-        const b = add(new THREE.SphereGeometry(0.2, 7, 5), fur, 0, 0.22, 0); b.scale.set(0.9, 0.8, 1.6);
-        add(new THREE.ConeGeometry(0.11, 0.28, 6), fur, 0, 0.24, 0.38).rotation.x = Math.PI / 2;
-        for (const s of [1, -1]) add(new THREE.SphereGeometry(0.06, 5, 4), skin, s * 0.08, 0.36, 0.28);
-        const tail = add(new THREE.CylinderGeometry(0.01, 0.025, 0.6, 4), skin, 0, 0.18, -0.55); tail.rotation.x = Math.PI / 2 - 0.3;
-        legRing(4, 0.14, 0.26, 0.18, fur);
-        parts.eyes = add(new THREE.BoxGeometry(0.1, 0.02, 0.02), glow(0x9aff5a), 0, 0.3, 0.42);
-        parts.kind = 'legs';
     } else if (type === 'rot_toad') {   // a bloated toad of the bogs, warty and swollen, sacs of rot on its back
         const skin = flat(0x4a5a2a), sac = flat(0x8a9a3a, { emissive: 0x3a4a0a, emissiveIntensity: 0.4 });
         const b = add(new THREE.SphereGeometry(0.45, 9, 7), skin, 0, 0.4, 0); b.scale.set(1.2, 0.75, 1.1);

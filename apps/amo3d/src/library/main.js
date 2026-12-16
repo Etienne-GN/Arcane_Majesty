@@ -31,7 +31,6 @@ import { shapedProp } from '../content/models/v2/props.js';
 import { buildCraftStation } from '../content/craftStations.js';
 import { GARMENT_KINDS } from '../content/models/v2/wardrobe.js';
 const propUrl = layer => `sculptor.html?a=${layer}:new&b=base_male:new&edit=0`;   // (LIBRARY_PLAN phase 3: world objects and weapons in the Sculptor)
-import { settings, setSetting } from '../engine/settings.js';
 
 const ET = worldMap.ENEMY_TYPES, LORE = BS.BESTIARY_LORE ?? {};
 const title = s => String(s).replace(/(^|_)([a-z])/g, (m, a, b) => `${a ? ' ' : ''}${b.toUpperCase()}`);
@@ -205,11 +204,6 @@ function renderSide() {
         side.append(el('div', { className: 'meta' }, 'Show it'));
         const chips = el('div', { className: 'chips' });
         for (const [k, label] of [['idle', 'Idle'], ['walk', 'Notice you'], ['attack', 'Attack']]) { const c = el('span', { className: `chip${mode === k ? ' on' : ''}` }, label); c.onclick = () => { mode = k; show(current); }; chips.append(c); }
-        side.append(chips);
-    }
-    if (e.cls[0] === 'People' || e.cls[1].startsWith('Wearables') || e.cls[0] === 'Creatures') {   // the models the game draws (Options › Character models)
-        const chips = el('div', { className: 'chips' });
-        for (const [k, label] of [['classic', 'Classic models'], ['new', 'New models']]) { const c = el('span', { className: `chip${(settings.charModels ?? 'classic') === k ? ' on' : ''}` }, label); c.onclick = () => { setSetting('charModels', k); show(current); }; chips.append(c); }
         side.append(chips);
     }
     // the notes

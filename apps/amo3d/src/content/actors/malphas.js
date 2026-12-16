@@ -9,7 +9,6 @@
 import * as THREE from 'three';
 import { createEnemyCore, PX } from './enemyCore.js';
 import { flat } from '../../engine/lib.js';
-import { settings } from '../../engine/settings.js';
 import { humanV2 } from './humanRig.js';
 
 const DEF = { name: 'Malphas', health: 350, damage: 20, speed: 42, sightRange: 260, attackRange: 52, xpReward: 280, lootTable: [] };
@@ -43,27 +42,7 @@ function bodyV2(illusion) {
     root.traverse(o => { if (o.isMesh) o.castShadow = cast; });   // (an illusion casts no shadow: Aether Sight)
     return { root, parts };
 }
-function body(illusion) {
-    if (settings.charModels === 'new') return bodyV2(illusion);
-    const root = new THREE.Group(), parts = {};
-    const cast = !illusion;   // Aether Sight: an illusion casts no shadow
-    const add = (geo, m, x = 0, y = 0, z = 0, parent = root) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = cast; parent.add(o); return o; };
-    const robe = flat(0x1a1c26), rag = flat(0x262a38, { side: THREE.DoubleSide }), mask = flat(0xdfe6ee), ice = new THREE.MeshStandardMaterial({ color: 0xcfeaff, emissive: 0x5aa8e8, emissiveIntensity: 0.9, flatShading: true });
-    add(new THREE.ConeGeometry(0.75, 2.3, 9, 1, true).translate(0, 1.15, 0), rag);
-    add(new THREE.CylinderGeometry(0.28, 0.42, 1.0, 8), robe, 0, 2.0, 0);
-    parts.hood = add(new THREE.ConeGeometry(0.36, 0.7, 8), robe, 0, 2.75, -0.02);
-    add(new THREE.SphereGeometry(0.22, 8, 6), mask, 0, 2.55, 0.1).scale.set(0.9, 1.15, 0.6);
-    parts.eyes = add(new THREE.BoxGeometry(0.24, 0.04, 0.03), new THREE.MeshBasicMaterial({ color: 0x9ae8ff, toneMapped: false }), 0, 2.6, 0.24);
-    for (let k = 0; k < 5; k++) { const a = (k / 4 - 0.5) * 1.6, c = add(new THREE.ConeGeometry(0.05, 0.5 + (k % 2) * 0.25, 4), ice, Math.sin(a) * 0.26, 3.0, Math.cos(a) * 0.05 - 0.05); c.rotation.z = -a * 0.6; }
-    // The winter he carries: a long ice instrument held across the body.
-    parts.arm = new THREE.Group(); parts.arm.position.set(0.3, 2.1, 0.2); root.add(parts.arm);
-    add(new THREE.CylinderGeometry(0.05, 0.08, 0.9, 5).rotateZ(1.2), robe, 0.25, -0.1, 0, parts.arm);
-    parts.staff = add(new THREE.CylinderGeometry(0.035, 0.05, 2.4, 5), ice, 0.5, -0.2, 0.15, parts.arm);
-    parts.staff.rotation.x = 0.35;
-    for (let k = 0; k < 6; k++) { const r = add(new THREE.PlaneGeometry(0.22, 0.9), rag, Math.cos(k) * 0.6, 0.35, Math.sin(k) * 0.6); r.rotation.y = k; parts['rag' + k] = r; }
-    if (!illusion) { parts.light = new THREE.PointLight(0x8fd0ff, 6, 10, 1.6); parts.light.position.y = 2.4; root.add(parts.light); }
-    return { root, parts };
-}
+function body(illusion) { return bodyV2(illusion); }
 
 export function createMalphas({ scene, map, at, rng = Math.random }) {
     const home = new THREE.Vector3(at.x, at.y, at.z);

@@ -1,14 +1,13 @@
 // The Sculptor (the Character Lab until 2026-11-26; the Forge makes characters, the Sculptor shapes the models they are
 // built on: docs/3d/characters/LAYERS_PLAN.md) (2026-11-22): two character models side by side, turning on a plain grey stage (like the reference
 // sheet, docs/3d/characters/reference_v2.jpg), in A-pose / idle / walk / run / strike. Dev server only (not in any build).
-// Pick each side at the top: ?a=<who>:<new|classic>&b=… (who: base_male, base_female or a cast id). Old links still work:
-// ?who=base (the two base bodies), ?who=seraphina (classic beside v2). The base bodies can be reshaped in the point editor,
+// Pick each side at the top: ?a=<who>:new&b=… (who: base_male, base_female or a cast id). Old links still work:
+// ?who=base (the two base bodies), ?who=seraphina (her beside the male base). The base bodies can be reshaped in the point editor,
 // with the other side shown beside it from the same angle (the compare) and the reference sheet, each on or off.
 import * as THREE from 'three';
 import { createCharacter, setPieceCapture } from '../content/models/character.js';
 import { PART_CATALOG, partDef } from '../content/models/parts/index.js';
 const partDefLabel = (slot, id) => partDef(slot, id)?.label ?? null;
-import { HAIR_STYLES, FACIAL_STYLES } from '../content/models/parts/hair.js';
 import { RIGID_SLOTS, GARMENT_KINDS } from '../content/models/v2/wardrobe.js';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -16,7 +15,6 @@ import { createPointEditor } from './pointEditor.js';
 import { createDressTab, lookDiff } from './dressTab.js';
 import { BODY_TYPES as BODY_TYPE_LIST } from '../content/models/v2/bodyTypes.js';
 import { normalizeLook, DEFAULT_LOOK } from '../content/models/look.js';
-import { settings } from '../engine/settings.js';
 import { V2_MODELS } from '../content/models/v2/index.js';
 import { DRESSES } from '../content/models/v2/dress.js';
 import seraphina from '../content/cast/seraphina.json';
@@ -52,7 +50,7 @@ const DRESS = Object.hasOwn(DRESSES, Q.get('dress') ?? '') ? Q.get('dress') : nu
 const dressSet = {};   // (a side's dress changed live: the compare, 2026-12-09)
 const dressOf = i => { const v = Object.hasOwn(dressSet, i) ? dressSet[i] ?? '' : Q.get(`dress${i}`) ?? Q.get('dress') ?? ''; return Object.hasOwn(DRESSES, v) ? v : null; };   // ?dress=commoner|traveller|robe|dress: the base bodies in a basic outfit (dress.js)
 const baseLook = (preset, v2) => ({ v2, body: { preset, race: 'human', skin: '#e2b590' }, hair: { style: HAIRLESS ? 'bald' : 'short' }, parts: { right: { id: 'none' }, left: { id: 'none' } }, ...(DRESS ? { sculpt: { dress: DRESS } } : {}) });
-// what can stand on either side: the base bodies (v2 only: no clothes, empty hands) and the cast (classic, and v2 when it has one)
+// what can stand on either side: the base bodies (v2 only: no clothes, empty hands) and the cast (its own model when it has one, else the base body dressed)
 // a body type (2026-12-09, the user's terms): the base, plus its own layer of differences on top (look.body.shape = id) — the
 // base's changes reach it; kids and elders shown at their game size (the child / elder proportions)
 const bodyVariant = (id, name, sex, preset, baseV2) => ({ name, look: () => { const lk = baseLook(preset, baseV2); lk.body.shape = id; return lk; }, sex, vers: ['new'], cloneAs: { base: baseV2, cls: ['People', 'Bodies'], body: { preset, v2: baseV2, sex } } });
@@ -125,17 +123,16 @@ for (const c of LIBRARY) {
 // The pieces a character wears (2026-12-02, SCULPTOR_EVERYTHING_PLAN step 5, the user: "ears, hairs, beards, cloths,
 // everything"): each built on a plain character (the male base, nothing else on), its meshes taken as they stand on him
 // (character.js setPieceCapture) and wrapped — shaped in its own layer, which the game replays onto that piece wherever it
-// is worn. The rigid gear (headgear, shoulders, belt, neck, cape, back, accessory) as on the new bodies; the garments
-// (torso, legs, feet, arms) as the classic models wear them.
+// is worn: the rigid gear (headgear, shoulders, belt, neck, cape, back, accessory). The garments are below.
 {
     const plain = extra => ({ body: { preset: 'adult_male', race: 'human', skin: '#e2b590' }, hair: { style: 'bald' }, facialHair: { style: 'none' }, parts: { ...Object.fromEntries(Object.keys(PART_CATALOG).map(k => [k, { id: 'none' }])), right: { id: 'none' }, left: { id: 'none' } }, ...extra });
-    const piece = (layer, name, look, mode) => {
+    const piece = (layer, name, look) => {
         const buildWith = async L => {
             const { buildPropLayered, wrapForSculptor } = await import('../content/models/v2/props.js');
             const make = () => {
-                let got = null; const was = settings.charModels; settings.charModels = mode;
+                let got = null;
                 setPieceCapture((k, root, meshes) => { if (k !== layer || got) return; got = wrapForSculptor(root, meshes); got.traverse(o => { if (o.isMesh) o.geometry = o.geometry.clone(); }); });
-                try { createCharacter(look()); } finally { setPieceCapture(null); settings.charModels = was; }
+                try { createCharacter(look()); } finally { setPieceCapture(null); }
                 return got ?? new THREE.Group();
             };
             return buildPropLayered(L, make);
@@ -143,16 +140,14 @@ for (const c of LIBRARY) {
         SUBJECTS[layer] = { name, sex: layer, layer, buildWith, cloneAs: { base: layer, cls: CLS_OF(layer) }, vers: ['new'], creature: { name, build: () => buildWith(layer) } };
     };
     const tc = s2 => s2.replace(/(^|_)([a-z])/g, (m, a2, b) => `${a2 ? ' ' : ''}${b.toUpperCase()}`);
-    for (const st of HAIR_STYLES) if (st !== 'bald') piece(`hair_${st}`, `Hair · ${tc(st)} (classic)`, () => plain({ hair: { style: st, color: '#4a3020' } }), 'classic');   // (the new heads draw their own hair: these are the classic models')
-    for (const st of FACIAL_STYLES) if (st !== 'none') piece(`beard_${st}`, `Beard · ${tc(st)} (classic)`, () => plain({ facialHair: { style: st, color: '#4a3020' } }), 'classic');
     // the v2 hair and beard set (2026-12-02): pieces of the new head, each in its layer — worn on the male base
-    const v2piece = (layer, name, extra) => { SUBJECTS[layer] = { name, sex: layer, layer, vers: ['new'], creature: { name, build: async () => { const was = settings.charModels; settings.charModels = 'new'; try { return { root: createCharacter(plain(extra)).root }; } finally { settings.charModels = was; } } } }; };
+    const v2piece = (layer, name, extra) => { SUBJECTS[layer] = { name, sex: layer, layer, vers: ['new'], creature: { name, build: async () => { return { root: createCharacter(plain(extra)).root }; } } }; };
     for (const st of ['long', 'braids']) v2piece(`hair_v2_${st}`, `Hair · ${tc(st)}`, { hair: { style: st, color: '#4a3020' } });
     for (const st of ['stubble', 'beard', 'moustache', 'goatee']) v2piece(`beard_v2_${st}`, `Beard · ${tc(st)}`, { hair: { style: 'short', color: '#4a3020' }, facialHair: { style: st, color: '#4a3020' } });
-    piece('ears_elven', 'Ears · Elven', () => plain({ body: { preset: 'adult_male', race: 'aurorian', skin: '#f4e6d8' } }), 'new');
-    for (const [slot, list] of Object.entries(PART_CATALOG)) for (const d of list ?? []) {
+    piece('ears_elven', 'Ears · Elven', () => plain({ body: { preset: 'adult_male', race: 'aurorian', skin: '#f4e6d8' } }));
+    for (const slot of RIGID_SLOTS) for (const d of PART_CATALOG[slot] ?? []) {
         if (!d?.id || d.id === 'none') continue;
-        piece(`piece_${slot}_${d.id}`, `${tc(slot)} · ${d.label ?? tc(d.id)}`, () => { const lk = plain(); lk.parts[slot] = { id: d.id }; return lk; }, RIGID_SLOTS.includes(slot) ? 'new' : 'classic');
+        piece(`piece_${slot}_${d.id}`, `${tc(slot)} · ${d.label ?? tc(d.id)}`, () => { const lk = plain(); lk.parts[slot] = { id: d.id }; return lk; });
     }
 }
 // The garments on the new bodies (2026-12-02, the user: "edit all the clothes and garments individually"): each worn alone
@@ -163,7 +158,7 @@ for (const c of LIBRARY) {
     // (a garment cloned: a new garment of its own — a Library entry { garment: { slot, base } } and its layer
     // garment_<slot>_<clone id>; a torso garment's skirt shape goes with it)
     const cloneOfG = (slot, id, layer) => (/^garment_skirt_/.test(layer) ? null : { base: `garment:${slot}:${id}`, cls: ['Equipment', 'Garments'], garment: { slot, base: partDef(slot, id)?.cloneOf ?? id }, layerPrefix: `garment_${slot}_`, skirtFrom: slot === 'torso' && GARMENT_KINDS.skirted.includes(partDef(slot, id)?.cloneOf ?? id) ? `garment_skirt_${id}` : null });
-    const garment = (layer, name, slot, id) => { SUBJECTS[layer] = { name, sex: layer, layer, vers: ['new'], cloneAs: cloneOfG(slot, id, layer), creature: { name, build: async () => { const was = settings.charModels; settings.charModels = 'new'; try { const c = createCharacter(plainG(slot, id)); return { root: c.root }; } finally { settings.charModels = was; } } } }; };
+    const garment = (layer, name, slot, id) => { SUBJECTS[layer] = { name, sex: layer, layer, vers: ['new'], cloneAs: cloneOfG(slot, id, layer), creature: { name, build: async () => { const c = createCharacter(plainG(slot, id)); return { root: c.root }; } } }; };
     const tc = s2 => s2.replace(/(^|_)([a-z])/g, (m, a2, b) => `${a2 ? ' ' : ''}${b.toUpperCase()}`), label = (slot, id) => partDefLabel(slot, id) ?? tc(id);
     for (const id of GARMENT_KINDS.torso) garment(`garment_torso_${id}`, `Garment · ${label('torso', id)}`, 'torso', id);
     for (const id of GARMENT_KINDS.skirted) garment(`garment_skirt_${id}`, `Garment · ${label('torso', id)} — skirt`, 'torso', id);
@@ -241,26 +236,25 @@ for (const c of LIBRARY) {
     SUBJECTS[c.id] = { name: `${c.name} (clone)`, ...(S.sex ? { sex: c.id } : {}), layer: c.id, buildWith: S.buildWith, cloneAs: S.cloneAs, cloneSrc: c.sculpt, vers: ['new'], creature: { name: c.name, build: () => S.buildWith(c.id) } };
 }
 // Nychtoros' rags (2026-12-02): his robe, cowl, sleeves and shreds, a piece of their own in the layer 'nychtoros'
-if (CAST.nychtoros) SUBJECTS.nychtoros_rags = { name: 'Nychtoros · rags', sex: 'nychtoros', layer: 'nychtoros', vers: ['new'], creature: { name: 'Nychtoros · rags', build: async () => { const was = settings.charModels; settings.charModels = 'new'; try { return { root: createCharacter(JSON.parse(JSON.stringify(CAST.nychtoros.look))).root }; } finally { settings.charModels = was; } } } };
+if (CAST.nychtoros) SUBJECTS.nychtoros_rags = { name: 'Nychtoros · rags', sex: 'nychtoros', layer: 'nychtoros', vers: ['new'], creature: { name: 'Nychtoros · rags', build: async () => { return { root: createCharacter(JSON.parse(JSON.stringify(CAST.nychtoros.look))).root }; } } };
 SUBJECTS.shadow_soldier = { name: 'Shadow soldier', sex: 'male', creature: { name: 'Shadow soldier', build: () => import('../content/actors/shadowSoldier.js').then(m => m.buildSoldier()), anim: animShadow }, vers: ['new'] };
 // ?lineup=1: the six bodies side by side (man, woman, boy, girl, old man, old woman), A-pose, to judge them together
 const LINEUP = Q.get('lineup') === '1' ? ['base_male', 'base_female', 'male_kid', 'female_kid', 'male_elder', 'female_elder'] : null;
-for (const [id, c] of Object.entries(CAST)) SUBJECTS[id] = { name: c.name, vers: Object.hasOwn(V2_MODELS, c.look.v2 ?? '') || !c.look.v2 ? ['classic', 'new'] : ['classic'],   /* (no model of its own: the new body, dressed by the wardrobe) */
+for (const [id, c] of Object.entries(CAST)) SUBJECTS[id] = { name: c.name, vers: ['new'],   /* (no model of its own: the new body, dressed by the wardrobe) */
     look: () => { const lk = JSON.parse(JSON.stringify(c.look)); if (id === 'seraphina') lk.parts.right = { id: 'spear' }; return lk; } };   // (the Queen of Carnage's glaive; the Rebel holds her daggers)
 // The villagers, Thaloria's residents and the story's people (2026-12-09, the user: "I want them all editable"): each the
 // base, its body type and its own character layer (content/people/<id>.json: look.sculpt.points, body.shape…)
 for (const p of npcCast()) SUBJECTS[`person_${p.id}`] = { name: `${p.name} (${p.group})`, person: p.id, base: p.base ?? null, vers: ['new'], look: () => JSON.parse(JSON.stringify(p.look)) };
-const VER = { new: '', classic: 'classic' };   // (2026-11-27, the user: no 'v2' in the models' names — only the classic ones say so)
-const verTag = v => (VER[v] ? ` — ${VER[v]}` : '');
+const verTag = () => '';   // (2026-11-27, the user: no 'v2' in the models' names; the classic ones gone in 0.66)
 const parseSlot = v => { const [id, ver] = (v ?? '').split(':'); const S = SUBJECTS[id]; return S ? { id, ver: S.vers.includes(ver) ? ver : S.vers.at(-1) } : null; };
 const legacy = Q.get('who'), slots = [parseSlot(Q.get('a')), parseSlot(Q.get('b'))];
 if (!slots[0] || !slots[1]) {
-    const L = legacy && legacy !== 'base' && SUBJECTS[legacy] ? [`${legacy}:classic`, `${legacy}:new`] : ['base_male:new', 'base_female:new'];
+    const L = legacy && legacy !== 'base' && SUBJECTS[legacy] ? [`${legacy}:new`, 'base_male:new'] : ['base_male:new', 'base_female:new'];
     slots.forEach((sl, i) => { if (!sl) slots[i] = parseSlot(L[i]); });
 }
-const make = (mode, lk) => { settings.charModels = mode; const c = createCharacter(lk); scene.add(c.root); return c; };
+const make = (mode, lk) => { const c = createCharacter(lk); scene.add(c.root); return c; };
 // a creature on stage: its built body, still (the editor shows its rest shape; the stage turns it)
-const makeCreature = async S => { settings.charModels = 'new'; const d = await S.creature.build(); scene.add(d.root);
+const makeCreature = async S => { const d = await S.creature.build(); scene.add(d.root);
     // (2026-12-09, the user: "the items displayed are sinking in the floor") an object built round its middle — a sword by
     // its grip, a barrel by its centre — stands on the floor on the stage (lifted by its lowest point); the editor keeps it where it is built
     const an = S.creature.anim ? await S.creature.anim(d) : null;   /* (0.64: its animations, as the game plays them — ready first: the Balrog has risen) */

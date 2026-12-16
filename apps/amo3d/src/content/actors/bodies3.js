@@ -9,7 +9,6 @@
 //   runic_turret — a warded pillar that looses bolts; void_crawler — a scuttling thing of the Void
 //   mushroom_walker · amanita_walker — mushrooms on legs
 import * as THREE from 'three';
-import { settings } from '../../engine/settings.js';
 import { humanV2 } from './humanRig.js';
 
 const flat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: 0.8, ...o });
@@ -31,12 +30,8 @@ export function body3(type) {
     if (!NAMES3[type]) return null;
     const root = new THREE.Group(), parts = {};
     const add = (geo, m, x = 0, y = 0, z = 0, parent = root) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; };
-    const v2 = settings.charModels === 'new';
-    // a man's rig with a v2 body (classic models: the same rig dressed in boxes), arms ready to strike
-    const man = ({ scale = 1, skin, cloth, tune = null }) => {
-        if (v2) { const R = humanV2({ scale, skin, cloth, tune }); root.add(R.root); return R; }
-        const R = humanV2Classic(scale, skin, cloth); root.add(R.root); return R;
-    };
+    // a man's rig with a v2 body, arms ready to strike
+    const man = ({ scale = 1, skin, cloth, tune = null }) => { const R = humanV2({ scale, skin, cloth, tune }); root.add(R.root); return R; };
 
     if (type === 'skeleton_archer') {   // bones of the old wars, a ragged hood, a bow of black yew; two pale lights in the skull
         const bone = '#d8d0b8', R = man({ scale: 1.0, skin: bone, cloth: '#3a3430' });
@@ -225,32 +220,3 @@ function hoodOn(add, head, color) {
 
 // the arms beast.js raises and brings down; the v2 legs walk (parts.walk)
 function brute(parts, R) { parts.armL = R.arms.L.upper; parts.armR = R.arms.R.upper; parts.walk = R; parts.kind = 'brute'; }
-
-// Classic models (Options › Character models: Classic): the same rig dressed in boxes and cylinders, coloured as the v2 one
-function humanV2Classic(scale, skin, cloth) {
-    const rig = { root: new THREE.Group() };
-    const body = new THREE.Group(); body.scale.setScalar(scale); rig.root.add(body);
-    const S = flat(new THREE.Color(skin)), C = flat(new THREE.Color(cloth));
-    const hips = new THREE.Group(); hips.position.y = 0.97; body.add(hips);
-    const legs = {};
-    for (const [side, x] of [['L', 0.11], ['R', -0.11]]) {
-        const thigh = new THREE.Group(); thigh.position.set(x, -0.03, 0); hips.add(thigh);
-        thigh.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, 0.46, 6).translate(0, -0.23, 0), C), { castShadow: true }));
-        const shin = new THREE.Group(); shin.position.y = -0.46; thigh.add(shin);
-        shin.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.48, 6).translate(0, -0.24, 0), S), { castShadow: true }));
-        legs[side] = { thigh, shin };
-    }
-    const spine = new THREE.Group(); spine.position.y = 0.07; hips.add(spine);
-    spine.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.14, 0.55, 8).translate(0, 0.28, 0), C), { castShadow: true }));
-    const head = new THREE.Group(); head.position.y = 0.62; spine.add(head);
-    head.add(Object.assign(new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6).translate(0, 0.14, 0), S), { castShadow: true }));
-    const arms = {};
-    for (const [side, x] of [['L', 0.22], ['R', -0.22]]) {
-        const upper = new THREE.Group(); upper.position.set(x, 0.5, 0); spine.add(upper);
-        upper.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.045, 0.31, 6).translate(0, -0.15, 0), S), { castShadow: true }));
-        const fore = new THREE.Group(); fore.position.y = -0.31; upper.add(fore);
-        fore.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.035, 0.3, 6).translate(0, -0.15, 0), S), { castShadow: true }));
-        arms[side] = { upper, fore };
-    }
-    return Object.assign(rig, { body, hips, spine, head, arms, legs });
-}
