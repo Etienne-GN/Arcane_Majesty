@@ -19,7 +19,10 @@ window.__realFetch = window.fetch.bind(window);
 await loadStore();
 globalThis.__wsOverlay = overlay;
 installApi();
-try { const r = await sync({ quick: true }); if (r.failed.length) console.warn('workshop sync:', r.failed); } catch { /* offline: the phone's own files */ }
+// (2026-12-16, the user: "kind of slow to load… feels weird") the quick sync waited up to 3–4 s for an absent PC before the
+// Sculptor loaded: now it gets 1.2 s, then goes on in the background (what it brings is offered as a reload)
+const quick = sync({ quick: true }).then(r => { if (r.failed.length) console.warn('workshop sync:', r.failed); return r; }).catch(() => null);   /* (offline: the phone's own files) */
+const early = await Promise.race([quick, new Promise(res => setTimeout(() => res('late'), 1200))]);
 
 const ui = syncUi({ onReload: () => location.reload() });
 onStoreChange(() => ui.refresh());
@@ -31,5 +34,6 @@ await import('../sculptor/main.js');
 /* the Sync button sits in the Sculptor's header, before its menu */
 { const top = document.getElementById('top'), b = document.getElementById('wsBtn'); if (top && b && top.lastElementChild) top.insertBefore(b, top.lastElementChild); }
 note.remove();
+if (early === 'late') quick.then(r => { if (r?.received) ui.received(r.received); });
 // updates from GitHub (the workshop-v… releases, built by .github/workflows/workshop-apk.yml): offered once the Sculptor is up
 if (Capacitor.isNativePlatform()) checkForUpdate().then(u => { if (u) { ui.offer(u, () => openDownload(u)); openDownload(u); } });

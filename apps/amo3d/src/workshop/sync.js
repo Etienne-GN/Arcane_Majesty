@@ -95,5 +95,6 @@ export function syncUi({ onReload }) {
     };
     refresh();
     const offer = (u, go) => { const b = $('#wsUpd'); b.textContent = `Update to ${u.version}`; b.style.display = ''; b.onclick = go; };
-    return { refresh, offer, close: () => { const was = panel.classList.contains('on'); panel.classList.remove('on'); return was; } };
+    const received = n => { msg.textContent = `${n} file${n > 1 ? 's' : ''} came from the PC after the models were loaded.\nReload the models to see them (save your work first).`; $('#wsReload').style.display = ''; panel.classList.add('on'); };
+    return { refresh, offer, received, close: () => { const was = panel.classList.contains('on'); panel.classList.remove('on'); return was; } };
 }

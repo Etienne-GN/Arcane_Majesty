@@ -19,6 +19,34 @@ globalThis.__wsOverlay?.('layers', LAYERS);   /* (the Workshop app: the phone's 
 // (2026-11-27, the user: "make the Sculptor reload less often — live"): a layer saved in the Sculptor is put here at once,
 // and the bodies built after take it — no page reload (the dev server leaves the layer files out of its reloads)
 export const layerListeners = new Set();
+// (2026-12-10) parallel rays cast fast: a mesh's triangles (non-indexed positions) bucketed once per direction in a grid across
+// it, each ray testing only the cells its path crosses — ~40× fewer tests than THREE.Raycaster (the face's features, the
+// garments' decor)
+function makeCaster(arr) {
+    const nT = arr.length / 9, caches = [];   /* (2026-12-16: one grid per direction kept — the decor casts front and back in turn, and rebuilt the grid at every turn) */
+    const build = d => {
+        const u = Math.abs(d.x) < 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0); u.addScaledVector(d, -u.dot(d)).normalize(); const w = new THREE.Vector3().crossVectors(d, u);
+        const pu = new Float32Array(nT * 3), pw = new Float32Array(nT * 3); let u0 = Infinity, u1 = -Infinity, w0 = Infinity, w1 = -Infinity;
+        for (let i = 0; i < nT * 3; i++) { const x = arr[i * 3], y = arr[i * 3 + 1], z = arr[i * 3 + 2]; pu[i] = x * u.x + y * u.y + z * u.z; pw[i] = x * w.x + y * w.y + z * w.z; u0 = Math.min(u0, pu[i]); u1 = Math.max(u1, pu[i]); w0 = Math.min(w0, pw[i]); w1 = Math.max(w1, pw[i]); }
+        const N = 48, su = N / Math.max(1e-6, u1 - u0), sw = N / Math.max(1e-6, w1 - w0), cells = Array.from({ length: N * N }, () => []), cl = (v2) => Math.max(0, Math.min(N - 1, Math.floor(v2)));
+        for (let t = 0; t < nT; t++) { const a0 = t * 3; const iu0 = cl((Math.min(pu[a0], pu[a0 + 1], pu[a0 + 2]) - u0) * su - 0.01), iu1 = cl((Math.max(pu[a0], pu[a0 + 1], pu[a0 + 2]) - u0) * su + 0.01), iw0 = cl((Math.min(pw[a0], pw[a0 + 1], pw[a0 + 2]) - w0) * sw - 0.01), iw1 = cl((Math.max(pw[a0], pw[a0 + 1], pw[a0 + 2]) - w0) * sw + 0.01); for (let j = iw0; j <= iw1; j++) for (let i = iu0; i <= iu1; i++) cells[j * N + i].push(t); }
+        let c0 = Infinity, c1 = -Infinity; for (let i = 0; i < nT * 3; i++) { const dc = arr[i * 3] * d.x + arr[i * 3 + 1] * d.y + arr[i * 3 + 2] * d.z; c0 = Math.min(c0, dc); c1 = Math.max(c1, dc); }
+        return { d: d.clone(), u, w, u0, w0, su, sw, N, cells, L: c1 - c0, dc: c0, seen: new Uint32Array(nT), stamp: 0 };
+    };
+    const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), ray = new THREE.Ray(), hp = new THREE.Vector3();
+    return (o, d) => {
+        let cache = caches.find(c => c.d.dot(d) > 0.95); if (!cache) { cache = build(d); caches.push(cache); if (caches.length > 4) caches.shift(); }
+        // (the rays are near-parallel, not exactly: the cells the ray's path crosses over the head's depth, not just its own)
+        const g = cache, L = g.L + Math.abs(o.dot(g.d) - g.dc), e = new THREE.Vector3().copy(o).addScaledVector(d, L);
+        const ou0 = o.dot(g.u), ow0 = o.dot(g.w), ou1 = e.dot(g.u), ow1 = e.dot(g.w);
+        const i0 = Math.max(0, Math.floor((Math.min(ou0, ou1) - g.u0) * g.su)), i1 = Math.min(g.N - 1, Math.floor((Math.max(ou0, ou1) - g.u0) * g.su)), j0 = Math.max(0, Math.floor((Math.min(ow0, ow1) - g.w0) * g.sw)), j1 = Math.min(g.N - 1, Math.floor((Math.max(ow0, ow1) - g.w0) * g.sw));
+        if (i0 > i1 || j0 > j1) return null;
+        ray.set(o, d); let best = Infinity, point = null; g.stamp++;
+        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const t of g.cells[j * g.N + i]) { if (g.seen[t] === g.stamp) continue; g.seen[t] = g.stamp; const k = t * 9; A.fromArray(arr, k); B.fromArray(arr, k + 3); C.fromArray(arr, k + 6); if (ray.intersectTriangle(A, B, C, false, hp)) { const dd = hp.distanceTo(o); if (dd < best) { best = dd; point = hp.clone(); } } }
+        return point ? { point } : null;
+    };
+}
+
 export function applyLayer(name, data) { LAYERS[name] = data; EDIT_CACHE.clear(); for (const f of layerListeners) f(name); }
 
 const sym = (th, amp, wd) => [{ th, amp, wd }, { th: -th, amp, wd }];
@@ -667,30 +695,7 @@ function* genBaseSteps(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530',
         // (2026-12-10) the face's rays are all parallel (along the head's forward axis): its triangles bucketed once in a grid
         // across that axis, each ray tests only its own cell — the nearest hit as the raycaster gives it, ~40× fewer tests
         // (a third of a villager's build went to these rays)
-        const fastCast = (() => {
-            const arr = pg.attributes.position.array, nT = arr.length / 9; let cache = null;
-            const build = d => {
-                const u = Math.abs(d.x) < 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0); u.addScaledVector(d, -u.dot(d)).normalize(); const w = new THREE.Vector3().crossVectors(d, u);
-                const pu = new Float32Array(nT * 3), pw = new Float32Array(nT * 3); let u0 = Infinity, u1 = -Infinity, w0 = Infinity, w1 = -Infinity;
-                for (let i = 0; i < nT * 3; i++) { const x = arr[i * 3], y = arr[i * 3 + 1], z = arr[i * 3 + 2]; pu[i] = x * u.x + y * u.y + z * u.z; pw[i] = x * w.x + y * w.y + z * w.z; u0 = Math.min(u0, pu[i]); u1 = Math.max(u1, pu[i]); w0 = Math.min(w0, pw[i]); w1 = Math.max(w1, pw[i]); }
-                const N = 48, su = N / Math.max(1e-6, u1 - u0), sw = N / Math.max(1e-6, w1 - w0), cells = Array.from({ length: N * N }, () => []), cl = (v2) => Math.max(0, Math.min(N - 1, Math.floor(v2)));
-                for (let t = 0; t < nT; t++) { const a0 = t * 3; const iu0 = cl((Math.min(pu[a0], pu[a0 + 1], pu[a0 + 2]) - u0) * su - 0.01), iu1 = cl((Math.max(pu[a0], pu[a0 + 1], pu[a0 + 2]) - u0) * su + 0.01), iw0 = cl((Math.min(pw[a0], pw[a0 + 1], pw[a0 + 2]) - w0) * sw - 0.01), iw1 = cl((Math.max(pw[a0], pw[a0 + 1], pw[a0 + 2]) - w0) * sw + 0.01); for (let j = iw0; j <= iw1; j++) for (let i = iu0; i <= iu1; i++) cells[j * N + i].push(t); }
-                let c0 = Infinity, c1 = -Infinity; for (let i = 0; i < nT * 3; i++) { const dc = arr[i * 3] * d.x + arr[i * 3 + 1] * d.y + arr[i * 3 + 2] * d.z; c0 = Math.min(c0, dc); c1 = Math.max(c1, dc); }
-                return { d: d.clone(), u, w, u0, w0, su, sw, N, cells, L: c1 - c0, dc: c0, seen: new Uint32Array(nT), stamp: 0 };
-            };
-            const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), ray = new THREE.Ray(), hp = new THREE.Vector3();
-            return (o, d) => {
-                if (!cache || cache.d.dot(d) < 0.95) cache = build(d);
-                // (the rays are near-parallel, not exactly: the cells the ray's path crosses over the head's depth, not just its own)
-                const g = cache, L = g.L + Math.abs(o.dot(g.d) - g.dc), e = new THREE.Vector3().copy(o).addScaledVector(d, L);
-                const ou0 = o.dot(g.u), ow0 = o.dot(g.w), ou1 = e.dot(g.u), ow1 = e.dot(g.w);
-                const i0 = Math.max(0, Math.floor((Math.min(ou0, ou1) - g.u0) * g.su)), i1 = Math.min(g.N - 1, Math.floor((Math.max(ou0, ou1) - g.u0) * g.su)), j0 = Math.max(0, Math.floor((Math.min(ow0, ow1) - g.w0) * g.sw)), j1 = Math.min(g.N - 1, Math.floor((Math.max(ow0, ow1) - g.w0) * g.sw));
-                if (i0 > i1 || j0 > j1) return null;
-                ray.set(o, d); let best = Infinity, point = null; g.stamp++;
-                for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const t of g.cells[j * g.N + i]) { if (g.seen[t] === g.stamp) continue; g.seen[t] = g.stamp; const k = t * 9; A.fromArray(arr, k); B.fromArray(arr, k + 3); C.fromArray(arr, k + 6); if (ray.intersectTriangle(A, B, C, false, hp)) { const dd = hp.distanceTo(o); if (dd < best) { best = dd; point = hp.clone(); } } }
-                return point ? { point } : null;
-            };
-        })();
+        const fastCast = makeCaster(pg.attributes.position.array);
         const fs = createSkin(root, [head]), centre = V(head, 0, 0.17 * hk, 0), dir = new THREE.Vector3();
         const P = (x, y, lift) => {   // (x, y) head-local, before the head's scale; lift: how far off the surface
             const a = V(head, x * hk, y * hk, 0.3 * hk), b = V(head, x * hk, y * hk, 0);
@@ -766,11 +771,12 @@ function* genBaseSteps(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530',
         // a garment's finish too fine for the torso's ring colours (2026-12-06: studs, embroidery): small pieces laid on the
         // body's front and back where the rays meet it, as the face's features are
         if (outfit?.decor) {
-            const tp = new THREE.Mesh(mesh.geometry, probe.material), ds = createSkin(root, [hips, spine, head]), tc = V(body, 0, 1.3, 0), dv = new THREE.Vector3();
+            const ds = createSkin(root, [hips, spine, head]), tc = V(body, 0, 1.3, 0), dv = new THREE.Vector3();
+            const bodyCast = mesh.geometry.index ? (() => { const tp = new THREE.Mesh(mesh.geometry, probe.material); return (o, d) => { rc.set(o, d); return rc.intersectObject(tp, false)[0] ?? null; }; })() : makeCaster(mesh.geometry.attributes.position.array);   /* (2026-12-16: the decor's hundreds of rays — mail rows, quilting, rivets — were most of a dressed character's build: the Workshop felt slow) */
             const lay = (x, y, lift, back = false) => {
                 const a = V(body, x, y, back ? -0.5 : 0.5), b = V(body, x, y, 0);
-                dv.copy(b).sub(a).normalize(); rc.set(a, dv);
-                const hit = rc.intersectObject(tp, false)[0];
+                dv.copy(b).sub(a).normalize();
+                const hit = bodyCast(a, dv);
                 return { p: hit ? hit.point.clone().addScaledVector(dv, -(lift + CLOTH_OFF)) : b, w: torsoW(y) };   /* (over the garment's shell) */
             };
             outfit.decor({ lay, poly: (pts, col) => ds.poly(pts, col, tc), F });
