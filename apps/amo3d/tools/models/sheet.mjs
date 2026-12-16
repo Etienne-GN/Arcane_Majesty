@@ -9,16 +9,16 @@ const out = `${app}/tools/.out/models`;
 mkdirSync(out, { recursive: true });
 const [name, ...subjects] = process.argv.slice(2);
 if (!subjects.length) { console.log('usage: node tools/models/sheet.mjs <name> <subject> [subject…]'); process.exit(1); }
-const frame = (yaw, pitch, k) => `(() => { const m = __lab_models[0]; if (!m) return 'none'; m.root.position.set(0, 0, 0); __lab.setYaw(${yaw});
+const frame = (yaw, pitch, k, head = false) => `(() => { const m = __lab_models[0]; if (!m) return 'none'; m.root.position.set(0, 0, 0); __lab.setYaw(${yaw});
   m.root.updateMatrixWorld(true); const b = new __THREE.Box3(); m.root.traverse(o => { let v = o.visible, q = o; while (v && (q = q.parent)) v = q.visible; if (o.isMesh && v && !o.isSprite) b.expandByObject(o); }); if (b.isEmpty()) b.setFromObject(m.root); const c = b.getCenter(new __THREE.Vector3()), s = b.getSize(new __THREE.Vector3()), big = Math.max(s.x, s.y, s.z);
-  const d = big * ${k}, p = ${pitch}; __lab.cam([c.x, c.y + Math.sin(p) * d, c.z + Math.cos(p) * d], [c.x, c.y, c.z]); return 1; })()`;
+  if (${head}) { c.y = b.max.y - 0.14; } const d = ${head} ? 0.62 : big * ${k}, p = ${pitch}; __lab.cam([c.x, c.y + Math.sin(p) * d, c.z + Math.cos(p) * d], [c.x, c.y, c.z]); return 1; })()`;
 // SHEET_VIEWS=fqb (front, three-quarter, back, side: f q b s; default qs); SHEET_SIZE=WxH of a cell (default 320x240)
-const VIEWS = { f: [0, 0.12, 1.9], q: [0.7, 0.2, 1.9], b: [Math.PI, 0.12, 1.9], s: [Math.PI / 2, 0.06, 1.9] }, want = [...(process.env.SHEET_VIEWS ?? 'qs')].filter(v => VIEWS[v]);
+const VIEWS = { f: [0, 0.12, 1.9], q: [0.7, 0.2, 1.9], b: [Math.PI, 0.12, 1.9], s: [Math.PI / 2, 0.06, 1.9], h: [0.1, 0.1, 0, true], j: [0.9, 0.15, 0, true], k: [Math.PI + 0.3, 0.15, 0, true] }   /* (h j k: the head close, front / three-quarter / back) */, want = [...(process.env.SHEET_VIEWS ?? 'qs')].filter(v => VIEWS[v]);
 const steps = [];
 for (const sub of subjects) {
     steps.push(['nav', `http://localhost:5190/sculptor.html?a=${sub}:new&b=base_male:new`], ['wait', 3500],
         ['eval', `(() => { __lab.solo(0); __lab.setMode('idle'); for (const id of ['top', 'bar', 'labels', 'scLib', 'scPrev', 'scMenu', 'lnkGame', 'lnkForge']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; } return 1; })()`]);
-    for (const [v, [yaw, pitch, k]] of want.map(v => [v, VIEWS[v]])) steps.push(['eval', frame(yaw, pitch, k)], ['wait', 400], ['shot', `sh_${sub}_${v}`]);
+    for (const [v, [yaw, pitch, k, hd]] of want.map(v => [v, VIEWS[v]])) steps.push(['eval', frame(yaw, pitch, k, !!hd)], ['wait', 400], ['shot', `sh_${sub}_${v}`]);
 }
 const r = spawnSync('node', ['tools/headless.mjs', out, JSON.stringify(steps)], { cwd: app, encoding: 'utf8', maxBuffer: 64 << 20, env: { ...process.env, HL_W: process.env.SHEET_VIEWS ? '480' : '640', HL_H: process.env.SHEET_VIEWS ? '640' : '480', HL_MAX_MS: String(60000 + subjects.length * 12000) } });
 process.stdout.write((r.stdout ?? '').split('\n').filter(l => /^\[error\]/.test(l) || /ERR|Error/.test(l)).slice(0, 30).join('\n') + '\n');

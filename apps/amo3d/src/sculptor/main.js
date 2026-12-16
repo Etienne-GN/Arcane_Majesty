@@ -143,7 +143,9 @@ for (const c of LIBRARY) {
     const tc = s2 => s2.replace(/(^|_)([a-z])/g, (m, a2, b) => `${a2 ? ' ' : ''}${b.toUpperCase()}`);
     // the v2 hair and beard set (2026-12-02): pieces of the new head, each in its layer — worn on the male base
     const v2piece = (layer, name, extra) => { SUBJECTS[layer] = { name, sex: layer, layer, vers: ['new'], creature: { name, build: async () => { return { root: createCharacter(plain(extra)).root }; } } }; };
-    for (const st of ['long', 'braids']) v2piece(`hair_v2_${st}`, `Hair · ${tc(st)}`, { hair: { style: st, color: '#4a3020' } });
+    for (const st of ['long', 'braids', 'wavy', 'warrior_braids', 'undercut', 'top_tail', 'curly', 'crown_braid', 'mohawk']) v2piece(`hair_v2_${st}`, `Hair · ${tc(st)}`, { hair: { style: st, color: '#4a3020' } });
+    for (const st of ['short', 'curly', 'wavy', 'warrior_braids', 'crown_braid', 'undercut', 'mohawk', 'top_tail']) SUBJECTS[`hairf_${st}`] = { name: `Hair · ${tc(st)} (woman)`, vers: ['new'], look: () => plain({ body: { preset: 'adult_female', race: 'human', skin: '#e2b590' }, hair: { style: st, color: '#6a3a1a' } }) };   /* (0.66 P4: each style on her too) */
+    SUBJECTS.hair_hooded = { name: 'Hair · Fringe under a hood', vers: ['new'], look: () => plain({ hair: { style: 'short', color: '#4a3020' }, parts: { ...plain({}).parts, headgear: { id: 'hood', colors: { primary: '#3a4a2a' } } } }) };
     for (const st of ['stubble', 'beard', 'moustache', 'goatee']) v2piece(`beard_v2_${st}`, `Beard · ${tc(st)}`, { hair: { style: 'short', color: '#4a3020' }, facialHair: { style: st, color: '#4a3020' } });
     piece('ears_elven', 'Ears · Elven', () => plain({ body: { preset: 'adult_male', race: 'aurorian', skin: '#f4e6d8' } }));
     for (const slot of RIGID_SLOTS.filter(s2 => s2 !== 'ring2')) for (const d of PART_CATALOG[slot] ?? []) {   /* (the second ring: the same rings) */

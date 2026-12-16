@@ -71,6 +71,12 @@ lord), aprons, rope belts, patched cloth. Each archetype = one set in the Sculpt
   the shoulders; leather jerkin's stitched yoke and panels; gambeson's diamond quilting; brigandine's gold rivets in rows
   and plate seams, a gold hem.
 
+- 2026-12-16 P4 done: hair curly, wavy, warrior_braids, crown_braid, undercut, mohawk, top_tail (each a piece of its own:
+  the cap's sculpted points untouched; rigid ones merged to one mesh; wavy/braids/undercut editable as hair_v2_<style>);
+  a fringe under a hood or veil; the 'bald' style is bald at last (the wardrobe's bald: false hid it). Measured: the bald
+  skull's top is y 0.299 in the cap's frame (Yc = y·hk). The user laughed at the first pass ("you are NOT a coiffeur") —
+  a hair reference sheet would raise it; Sculptor subjects Hair · <style> (and (woman)), Hair · Fringe under a hood.
+
 ## Execution plan (2026-12-16, to run without stopping once approved)
 **Rule:** once approved, every step below runs in order, committed and pushed after each, with no stop to report or ask
 "what next". Stop only for a real blocker: something only the user can decide or give (listed under each step), a check

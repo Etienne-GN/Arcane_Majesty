@@ -6,6 +6,7 @@
 // ears. Underwear (dark shorts; a top for the female) is coloured into the mesh. Hair is part of it too.
 // buildBase(ctx, { sex }) → { mesh, update }.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createSkin, blend, profile, ringPts, pointKey, applyPaint, stackPaint, applyFacing, stackFacing } from './skin.js';
 import { buildLayered } from './creatures.js';
 import { RACES } from '../look.js';
@@ -233,7 +234,7 @@ function* genBaseSteps(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530',
     // male_werewolf / female_werewolf — the base's torso and arms (its edits reach them), a head, legs and tail of their own
     const WOLF = /_werewolf$/.test(shapeOf(ctx) ?? '');
     if (WOLF) skin = ctx.look?.body?.fur ?? RACES.werewolf?.fur ?? '#6a5e54';
-    const BALD = WOLF || (bald ?? ctx.look?.hair?.style === 'bald');   // (bald: true under a covering hat — the wardrobe)
+    const BALD = WOLF || !!bald || ['bald', 'mohawk', 'undercut', 'top_tail'].includes(ctx.look?.hair?.style);   /* (0.66: the 'bald' style was never bald — the wardrobe passed bald: false, which ?? kept) */   // (0.66 P4: the shaved styles carry their hair as pieces)   // (bald: true under a covering hat — the wardrobe)
     //   // no hair (2026-11-23: hair will be interchangeable; the hairless reference sheet)
     const bones = [hips, spine, head, arms.L.upper, arms.L.fore, arms.R.upper, arms.R.fore, legs.L.thigh, legs.L.shin, legs.R.thigh, legs.R.shin];
     const HV = 0.82 * (v3 ? 1.23 : 1);   // (v3: ×1.23 — with hk ×1.08, the head a third taller, as the sheet's)   // the head's height (2026-11-23: it was ~25% too long for its width against the reference; the female's the same since — "almost the same head as the male")
@@ -594,7 +595,7 @@ function* genBaseSteps(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530',
     // ---- the ponytail (2026-12-07, the user: "edit the ponytail on the model — tied to the hair, not a separate thing"): part
     // of the body's own mesh, its points shaped in the layers as the hair's are; its own section, made before the hair's so
     // no saved hair point changes key (the Sculptor counts it as the hair) ----
-    const TAIL = !BALD && ((ctx.look?.hair?.style ?? 'short') === 'ponytail' || (F && !['long', 'braids', 'bun', 'topknot'].includes(ctx.look?.hair?.style ?? 'short')));
+    const TAIL = !BALD && ((ctx.look?.hair?.style ?? 'short') === 'ponytail' || (F && !['long', 'braids', 'bun', 'topknot', 'curly', 'wavy', 'crown_braid', 'warrior_braids'].includes(ctx.look?.hair?.style ?? 'short')));
     if (TAIL) {
         sk.section('ponytail');
         // one cohesive ponytail (a tube along a curve): up and back from the tie, arcing over, hanging down behind the shoulders
@@ -851,6 +852,72 @@ function* genBaseSteps(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530',
         };
         const out = buildLayered(root, `hair_v2_${STYLE}`, gen, `hair_v2_${STYLE}`);
         if (out?.mesh) { out.mesh.userData.garment = 'hair'; hairPieces.push(out.mesh); }
+    }
+    // (0.66 Raiment P4) more hair: each a piece of its own over the cap (or on the shaved head), so the cap's sculpted
+    // points never move. Rigid pieces are merged into one mesh each (one draw), the flowing ones are skins (layers hair_v2_<style>).
+    const HSTYLE = ctx.look?.hair?.style ?? 'short', Hy2 = y => y * hk * (y > 0.1 ? HV : 1);
+    const hairMat = () => new THREE.MeshStandardMaterial({ color: HAIR, flatShading: true, roughness: 0.75 });
+    const rigidHair = (geos, parent = head) => { if (!geos.length) return; const m = new THREE.Mesh(mergeGeometries(geos.map(g => (g.index ? g.toNonIndexed() : g))), hairMat()); m.castShadow = true; m.userData.keep = m.userData.v2 = true; parent.add(m); return m; };
+    const placed = (geo, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => geo.scale(sx, sy, sz).rotateX(rx).rotateY(ry).rotateZ(rz).translate(x, y, z);
+    const Yc = y => y * hk;   /* (the cap's rings: y × hk, no HV) */
+    const shell = (az, el, k = 1, y0 = Yc(0.2)) => [Math.sin(az) * Math.cos(el) * 0.122 * hk * k, y0 + Math.sin(el) * 0.13 * hk * k, -0.006 + Math.cos(az) * Math.cos(el) * 0.128 * hk * k];   /* (a point on the cap's outside) */
+    if (!WOLF && HSTYLE === 'curly' && !BALD) {   // tight curls all over the crown and down the back, the face clear
+        const g = []; let n = 0;
+        for (let el = 0.05; el < 1.45; el += 0.2) for (let az = 0; az < Math.PI * 2; az += 0.42 / Math.max(0.35, Math.cos(el))) {
+            if (Math.cos(az) > 0.25 && Math.sin(el) < 0.72) continue;   /* (the brow and the face) */
+            const [x, y, z] = shell(az, el, 1.0, Hy2(0.2)), r = (0.024 + ((n++ * 7) % 5) * 0.003) * hk;
+            g.push(placed(new THREE.IcosahedronGeometry(r, 0), x, y, z, n, n * 0.7, 0));
+        }
+        for (let az = Math.PI * 0.55; az < Math.PI * 1.46; az += 0.3) { const [x, , z] = shell(az, 0, 1.0); g.push(placed(new THREE.IcosahedronGeometry(0.024 * hk, 0), x, Hy2(0.13), z)); }   /* (the nape) */
+        rigidHair(g);
+    }
+    if (!WOLF && HSTYLE === 'crown_braid' && !BALD) {   // a plait wound round the head like a crown, above the brow
+        const g = []; for (let i = 0; i < 34; i++) { const a = i / 34 * Math.PI * 2, [x, y, z] = shell(a, 0.42, 1.03); g.push(placed(new THREE.DodecahedronGeometry(0.019 * hk, 0), x, y + (i % 2 ? 0.005 : -0.005) * hk, z, 0, a, i % 2 ? 0.6 : -0.6, 1.5, 0.7, 0.8)); }
+        rigidHair(g);
+    }
+    if (!WOLF && HSTYLE === 'mohawk') {   // a crest from the brow to the nape, highest over the crown, the sides shaved
+        const sh = new THREE.Shape(); const pts = [[0.07, 0.29], [0.02, 0.36], [-0.04, 0.39], [-0.1, 0.37], [-0.15, 0.3], [-0.16, 0.2], [-0.13, 0.14], [-0.1, 0.22], [-0.06, 0.29], [0.0, 0.31], [0.06, 0.27]];
+        sh.moveTo(pts[0][0], pts[0][1]); for (const [a, b] of pts.slice(1)) sh.lineTo(a, b); sh.closePath();
+        const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.024, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.006, bevelSegments: 1 });
+        geo.translate(0, 0, -0.012).scale(1, 0.92, 0.6).rotateY(-Math.PI / 2).scale(hk, hk, hk);   /* (its profile drawn front to back: z forward) */
+        rigidHair([geo]);
+    }
+    if (!WOLF && HSTYLE === 'undercut') {   // a cap of hair on top only, swept back; the sides shaved
+        const gen = ({ edits = null, dry = false, topo = null } = {}) => {
+            const hs = createSkin(root, [head], { edits, dry, topo }); hs.section('hair');
+            const R = [[0.316, 0.03, 0.055, 0.04], [0.303, 0.082, 0.1, 0.09], [0.275, 0.106, 0.116, 0.116], [0.238, 0.113, 0.116, 0.124], [0.2, 0.112, 0.11, 0.12]];   /* (measured 2026-12-16: the bald skull's top is 0.299 here) */   /* (the cap's own rings, its top part, a touch fuller: the hair on top, the sides shaved) */
+            hs.loft(R.map(([y, w, df, db]) => ({ c: hs.at(head, 0, Yc(y), 0), shape: profile(w * hk, df * hk, db * hk), w: [[head, 1]], col: HAIR, dy: th => { const c = Math.cos(th); return c > 0 ? Math.pow(c, 0.8) * Math.max(0, 0.262 - y) * hk : 0; } })), { seg: 12, mat: 'double', capStart: true });   /* (the hairline high in front, as the cap's) */
+            return dry ? { points: hs.build().points, bones: [head] } : { mesh: hs.build() };
+        };
+        const out = buildLayered(root, `hair_v2_${HSTYLE}`, gen, `hair_v2_${HSTYLE}`); if (out?.mesh) { out.mesh.userData.garment = 'hair'; hairPieces.push(out.mesh); }
+    }
+    if (!WOLF && HSTYLE === 'top_tail') {   // a shaved head: the knot on the crown and a tail hanging from it down the back
+        {
+            const g = [placed(new THREE.DodecahedronGeometry(0.034 * hk, 0), 0, Yc(0.315), -0.03 * hk, 0, 0, 0, 1, 1.1, 1)];
+            g.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 0.315, -0.03], [0, 0.3, -0.09], [0, 0.24, -0.135], [0, 0.14, -0.15], [0, 0.03, -0.14], [0, -0.06, -0.125]].map(([x, y, z]) => new THREE.Vector3(x, Yc(y), z * hk))), 10, 0.019 * hk, 6));   /* (one tail, falling from the knot down the back) */
+            rigidHair(g);
+        }
+    }
+    if (!WOLF && (HSTYLE === 'wavy' || HSTYLE === 'warrior_braids') && !BALD) {   // hair to the shoulders in waves; or the braids of a warrior
+        const bones2 = [head, spine], Wt = y => (y > 0.12 ? [[head, 1]] : y > 0.0 ? [[head, 0.5], [spine, 0.5]] : [[spine, 1]]);
+        const gen = ({ edits = null, dry = false, topo = null } = {}) => {
+            const hs = createSkin(root, bones2, { edits, dry, topo }); hs.section('hair');
+            if (HSTYLE === 'wavy') {
+                const R = [[0.27, 0.116, 0.124], [0.2, 0.128, 0.136], [0.13, 0.136, 0.144], [0.06, 0.146, 0.15], [-0.01, 0.15, 0.152], [-0.05, 0.13, 0.13]];
+                hs.loft(R.map(([y, rx, rz], i) => ({ c: hs.at(head, 0, Hy2(y), -0.01 * hk), shape: profile(rx * hk, rz * hk, rz * hk, [{ th: Math.PI * 0.7, amp: (i % 2 ? 0.012 : -0.01) * hk, wd: 0.3 }, { th: Math.PI * 1.3, amp: (i % 2 ? -0.01 : 0.012) * hk, wd: 0.3 }, { th: Math.PI, amp: (i % 2 ? 0.01 : -0.008) * hk, wd: 0.3 }]), w: Wt(y), col: HAIR })), { seg: 14, from: Math.PI * 0.42, to: Math.PI * 1.58, mat: 'double' });
+            } else {
+                const braid = (x0, z0, len, lean) => hs.tube(Array.from({ length: 7 }, (_, i) => { const y = 0.2 - i * len / 6; return { c: hs.at(head, x0 * hk + lean * i * 0.006, Hy2(y), (z0 + i * 0.012) * hk), r: (i % 2 ? 0.017 : 0.022) * hk * (i === 6 ? 0.5 : 1), w: Wt(y), col: HAIR }; }), { seg: 5, mat: 'double' });
+                for (const sd of [-1, 1]) { braid(sd * 0.125, 0.04, 0.36, sd); braid(sd * 0.11, -0.07, 0.3, sd); }
+                braid(0, -0.13, 0.42, 0);
+            }
+            return dry ? { points: hs.build().points, bones: bones2 } : { mesh: hs.build() };
+        };
+        const out = buildLayered(root, `hair_v2_${HSTYLE}`, gen, `hair_v2_${HSTYLE}`); if (out?.mesh) { out.mesh.userData.garment = 'hair'; hairPieces.push(out.mesh); }
+    }
+    // under a hood or a veil, the hair's fringe shows over the brow (the head is bald under it: the hood covers the rest)
+    if (!WOLF && bald && ['hood', 'veil'].includes(ctx.look?.parts?.headgear?.id) && !['bald', 'mohawk', 'undercut', 'top_tail'].includes(HSTYLE)) {
+        const g = []; for (let k = -2; k <= 2; k++) { const az = k * 0.24, [x, y, z] = shell(az, 0.5, 1.0); g.push(placed(new THREE.ConeGeometry(0.016 * hk, 0.04 * hk, 4), x, y - 0.012 * hk, z + 0.006 * hk, Math.PI + 0.3, az, k * 0.12, 1, 1, 0.4)); }
+        rigidHair(g);
     }
     function update(a) {
         const { t, run = 0, amp = 0 } = a;
