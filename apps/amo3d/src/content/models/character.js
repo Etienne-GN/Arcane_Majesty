@@ -185,7 +185,8 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         const before = new Set(spine.children), headBefore = new Set(head.children);
         let res = null;
         const sides = /_l$/.test(slot) ? ['L'] : /_r$/.test(slot) ? ['R'] : null;   /* (0.66: a piece on one side; null: the part's own) */
-        const made = newMeshes(root, () => { res = def.build({ ...ctx, colors, slot, entry, sides, mat: (c, o) => { const m = ctx.mat(c, o); keepMats.add(m); return m; } }); });
+        const memo = new Map();
+        const made = newMeshes(root, () => { res = def.build({ ...ctx, colors, slot, entry, sides, mat: (c, o) => { const k = `${c}|${JSON.stringify(o ?? {})}`; let m = memo.get(k); if (!m) { m = ctx.mat(c, o); memo.set(k, m); keepMats.add(m); } return m; } }); });   /* (one material per colour within a piece: its meshes merge — bakeRig) */
         pieces.push({ key: `piece_${slot}_${entry.id}`, meshes: made });
         if (slot === 'headgear' && v2?.mesh) {   // (0.66) made for the old skull (top 0.26 above the joint, 0.22 wide, centred): moved and scaled onto this head's
             const sk = v2Skull(v2.mesh, head);

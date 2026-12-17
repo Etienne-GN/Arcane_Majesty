@@ -157,8 +157,8 @@ export function bakeRig(root) {
     for (const joint of joints) {
         const buckets = new Map();
         for (const c of joint.children) {
-            if (!c.isMesh || !c.visible || c.isInstancedMesh || c.children.length || c.userData.keep || Array.isArray(c.material)) continue;
-            const key = `${c.material.uuid}|${c.castShadow}|${c.receiveShadow}`;
+            if (!c.isMesh || !c.visible || c.isInstancedMesh || c.children.length || (c.userData.keep && !c.userData.bake) || Array.isArray(c.material)) continue;   /* (bake: a static piece kept only for its mark — merged, the mark kept) */
+            const key = `${c.material.uuid}|${c.castShadow}|${c.receiveShadow}|${!!c.userData.bake}`;
             if (!buckets.has(key)) buckets.set(key, []);
             buckets.get(key).push(c);
         }
@@ -175,6 +175,7 @@ export function bakeRig(root) {
             const mesh = new THREE.Mesh(mergeGeometries(geos, false), list[0].material);
             mesh.castShadow = list[0].castShadow;
             mesh.receiveShadow = list[0].receiveShadow;
+            if (list[0].userData.bake) mesh.userData.v2 = mesh.userData.keep = true;
             for (const c of list) joint.remove(c);
             joint.add(mesh);
             after += 1;

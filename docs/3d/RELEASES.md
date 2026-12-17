@@ -32,7 +32,8 @@ Every minor release gets one word, Arcane Majesty in tone, chosen with the user;
 - **0.64 — Motions** · **0.65 — Combos**
 - **0.66 — Raiment** (clothes, hair and garments; named 2026-12-16)
   — and the **Armoury** (2026-12-17, the user: it goes with the clothing): clothing under armour, five families × five
-  models in every armour slot, rarity up to Unique, rolled stats, proficiency; released as 0.66.x (docs/3d/ITEMS_PLAN.md).
+  models in every armour slot, rarity up to Unique, rolled stats, proficiency; released as 0.66.x (docs/3d/ITEMS_PLAN.md) — tagged amo3d-v0.66.2 on 2026-12-17
+  (armour, clothing, weapons, Uniques, jewellery, cloaks, trainers, glow).
 
 ## The release protocol (2026-12-10)
 

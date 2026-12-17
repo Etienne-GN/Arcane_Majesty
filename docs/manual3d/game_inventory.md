@@ -1,6 +1,6 @@
 # Arcane Majesty 3D — the game manual
 
-_Generated from the game data by `apps/amo3d/tools/gen_manual.mjs` (packages/rules) on 2026-12-16. Regenerate after changing the data; don't hand-edit._
+_Generated from the game data by `apps/amo3d/tools/gen_manual.mjs` (packages/rules) on 2026-12-17. Regenerate after changing the data; don't hand-edit._
 
 **At a glance:** 76 spells in 9 elements · 10 skills · 6 masteries · 51 status effects · 402 items (57 weapons) · 52 cooking recipes · 27 potion recipes · 79 crafting recipes · 17 enchantments · 122 enemy/creature types + 1 boss · 44 quests · 12 campaign chapters · 43 maps · 5 playable characters · 31 dialogues
 
@@ -165,14 +165,14 @@ A character you create picks a **class** the first time it enters the world. The
 
 | Class | What it is | Gifted (10) | Trained (6) |
 |---|---|---|---|
-| Warrior | Swords and shield — the front line. | One-handed sword, Two-handed sword, Shield | Dagger, Spear, Mace, Axe, Battle axe, Crossbow, Fists |
-| Ranger | Bow, crossbow and dagger — strike from afar. | Bow, Crossbow, Dagger | One-handed sword, Spear, Elemental magic |
-| Mage | Wand, staff and the elements. | Wand, Staff, Elemental magic | Light magic (arcane), Dark magic (shadow), Bo staff, Dagger |
-| Brawler | Fists and the bo staff — the monk. | Fists, Bo staff | Dagger, Two-handed sword, Mace, Axe, Battle axe |
-| Spellsword | Sword, shield and light magic — the holy knight. | One-handed sword, Shield, Light magic (arcane) | Mace, Wand, Elemental magic |
-| Shadowblade | Dagger, sword and dark magic — fast and cruel. | Dagger, One-handed sword, Dark magic (shadow) | Bow, Wand, Fists |
-| Seer | Wand and light magic — healer and guide. | Wand, Light magic (arcane) | Staff, Bo staff, Dagger, Elemental magic |
-| Druid | Bo staff, staff and the elements — the hermit. | Bo staff, Staff, Elemental magic | Spear, Bow, Light magic (arcane) |
+| Warrior | Swords and shield — the front line. | heavy_plate, light_plate, mail, One-handed sword, Two-handed sword, Shield | leather, Dagger, Spear, Mace, Axe, Battle axe, Crossbow, Fists |
+| Ranger | Bow, crossbow and dagger — strike from afar. | leather, Bow, Crossbow, Dagger | mail, cloth, One-handed sword, Spear, Elemental magic |
+| Mage | Wand, staff and the elements. | cloth, Wand, Staff, Elemental magic | leather, Light magic (arcane), Dark magic (shadow), Bo staff, Dagger |
+| Brawler | Fists and the bo staff — the monk. | leather, cloth, Fists, Bo staff | Dagger, Two-handed sword, Mace, Axe, Battle axe |
+| Spellsword | Sword, shield and light magic — the holy knight. | heavy_plate, mail, One-handed sword, Shield, Light magic (arcane) | light_plate, cloth, Mace, Wand, Elemental magic |
+| Shadowblade | Dagger, sword and dark magic — fast and cruel. | leather, Dagger, One-handed sword, Dark magic (shadow) | cloth, mail, Bow, Wand, Fists |
+| Seer | Wand and light magic — healer and guide. | cloth, Wand, Light magic (arcane) | leather, Staff, Bo staff, Dagger, Elemental magic |
+| Druid | Bo staff, staff and the elements — the hermit. | leather, cloth, Bo staff, Staff, Elemental magic | Spear, Bow, Light magic (arcane) |
 
 
 ### Fighting styles
@@ -855,8 +855,8 @@ Some weapons come with an enchantment. At the forge (Crafting) any enchantment c
 | Mana-Etched Sword | 3 | rare | +5 INT +2 STR | 390 / 130 | Runes cover every inch. Hits cost 2 MP, deal +35% arcane. +5 INT, +2 STR. [Arcane Surge] | shadow_sprite 8% |
 | Void-Slicer | 4 | epic | +7 INT +5 STR | 780 / 364 | A blade that cuts through reality. Hits cost 2 MP, +35% arcane. +7 INT, +5 STR. [Void-Touched] [Lore: 20% void stun] | crafting |
 | Arcane War-Blade | 4 | epic | +6 INT +6 STR | 800 / 290 | Battle-tested arcane fury. Hits cost 2 MP, +35% arcane. +6 INT, +6 STR. [Flame-Kissed] [Lore: 20% arcane burst hits 2 more] | crafting |
-| Blade of the Concord | 5 | legendary | +9 INT +7 STR | 0 / 999 | One of the original Concord weapons. Hits cost 2 MP, deal +35% arcane. +9 INT, +7 STR. [Blade strikes grant 2 MP if INT > 12] | — |
-| The Warlord's Cleaver | 5 | legendary | +12 STR +4 INT | 0 / 999 | A nameless warlord's legendary blade. Hits cost 2 MP, deal +35% arcane. +12 STR, +4 INT. [3× damage vs enemies below 30% HP] | — |
+| Blade of the Concord | 5 | unique | +9 INT +7 STR | 0 / 999 | One of the original Concord weapons. Hits cost 2 MP, deal +35% arcane. +9 INT, +7 STR. [Blade strikes grant 2 MP if INT > 12] | — |
+| The Warlord's Cleaver | 5 | unique | +12 STR +4 INT | 0 / 999 | A nameless warlord's legendary blade. Hits cost 2 MP, deal +35% arcane. +12 STR, +4 INT. [3× damage vs enemies below 30% HP] | — |
 
 **wand** (2)
 
@@ -928,8 +928,8 @@ Some weapons come with an enchantment. At the forge (Crafting) any enchantment c
 | Crystalline Rod | 3 | rare | +5 INT +2 STA | 360 / 138 | Aether-crystal rod that amplifies mana flow. +5 INT, +2 STA. [Arcane Surge] | crafting |
 | Void Channel | 4 | epic | +9 INT +3 AGI | 750 / 327 | Channels void-energy into spells. +9 INT, +3 AGI. [Void-Touched] [Lore: 20% void pulse on hit] | crafting |
 | Arcane Sceptre | 4 | epic | +8 INT +3 STA | 720 / 339 | Pure arcane authority. +8 INT, +3 STA. [Flame-Kissed] [Lore: 25% chain-lightning arc] | crafting |
-| Staff of the First Concord | 5 | legendary | +12 INT +4 AGI | 0 / 999 | Forged at the founding of the Arcane Concord. +12 INT, +4 AGI. [+25% all spell damage] | — |
-| Heartwood Resonator | 5 | legendary | +10 INT +5 STA | 0 / 999 | Resonates with the forest's living heartbeat. +10 INT, +5 STA. [+50% mana regen] | — |
+| Staff of the First Concord | 5 | unique | +12 INT +4 AGI | 0 / 999 | Forged at the founding of the Arcane Concord. +12 INT, +4 AGI. [+25% all spell damage] | — |
+| Heartwood Resonator | 5 | unique | +10 INT +5 STA | 0 / 999 | Resonates with the forest's living heartbeat. +10 INT, +5 STA. [+50% mana regen] | — |
 
 **umbral dagger** (10)
 
@@ -943,8 +943,8 @@ Some weapons come with an enchantment. At the forge (Crafting) any enchantment c
 | Dusk Fang | 3 | rare | +5 AGI +2 STR | 370 / 123 | The last light before darkness. Augmented double-hit costs 1 MP. +5 AGI, +2 STR. [Swiftness] | void_stalker 10% |
 | Midnight Reaver | 4 | epic | +7 AGI +4 STR | 800 / 267 | Cuts through shadow and flesh alike. Double-hit costs 1 MP. +7 AGI, +4 STR. [Vampiric] [Lore: 25% shadow clone second strike] | chest, crafting |
 | Ecliptic Stiletto | 4 | epic | +6 AGI +5 INT | 820 / 273 | Eclipse-forged precision weapon. Double-hit costs 1 MP. +6 AGI, +5 INT. [Void-Touched] [Lore: 20% eclipse mark — next hit 2×] | crafting |
-| The Dusk-Fang | 5 | legendary | +9 AGI +5 INT | 0 / 999 | Fang of the Order of the Grey Hour. Augmented double-hit costs 1 MP. +9 AGI, +5 INT. [Enemies killed in Shadow Veil drop +50% Glint] | — |
-| Dagger of the Void | 5 | legendary | +10 AGI +6 STR | 0 / 999 | Born from pure void energy. Double-hit is always augmented — no mana cost. +10 AGI, +6 STR. | — |
+| The Dusk-Fang | 5 | unique | +9 AGI +5 INT | 0 / 999 | Fang of the Order of the Grey Hour. Augmented double-hit costs 1 MP. +9 AGI, +5 INT. [Enemies killed in Shadow Veil drop +50% Glint] | — |
+| Dagger of the Void | 5 | unique | +10 AGI +6 STR | 0 / 999 | Born from pure void energy. Double-hit is always augmented — no mana cost. +10 AGI, +6 STR. | — |
 
 **resonance bow** (10)
 
@@ -958,10 +958,10 @@ Some weapons come with an enchantment. At the forge (Crafting) any enchantment c
 | Spirit Bow | 3 | rare | +3 INT +4 AGI | 375 / 157 | Guided by ancestral spirits. Ranged strikes cost 3 MP, reach 150px. +3 INT, +4 AGI. [Swiftness] | chest, crafting |
 | Celestial Arc | 4 | epic | +6 INT +6 AGI | 820 / 314 | Forged under a celestial alignment. Ranged strikes cost 3 MP. +6 INT, +6 AGI. [Arcane Surge] [Lore: 25% arrow bounce to second enemy] | crafting |
 | Tempest Bow | 4 | epic | +8 AGI +3 STR | 800 / 283 | Crackling with storm-energy. Ranged strikes cost 3 MP. +8 AGI, +3 STR. [Void-Touched] [Lore: 20% storm burst AoE on impact] | crafting |
-| The Eternal Draw | 5 | legendary | +10 AGI +6 INT | 0 / 999 | A bow that never misses. Ranged strikes cost 3 MP, reach 150px. +10 AGI, +6 INT. [Every 3rd consecutive shot deals 2× damage] | — |
-| The Void-Piercer | 5 | legendary | +8 INT +8 AGI | 0 / 999 | Arrows pierce through the first enemy struck. Range 220px. Ranged strikes cost 3 MP. +8 INT, +8 AGI. [Arrows pierce first enemy] | — |
+| The Eternal Draw | 5 | unique | +10 AGI +6 INT | 0 / 999 | A bow that never misses. Ranged strikes cost 3 MP, reach 150px. +10 AGI, +6 INT. [Every 3rd consecutive shot deals 2× damage] | — |
+| The Void-Piercer | 5 | unique | +8 INT +8 AGI | 0 / 999 | Arrows pierce through the first enemy struck. Range 220px. Ranged strikes cost 3 MP. +8 INT, +8 AGI. [Arrows pierce first enemy] | — |
 
-### Armor & accessories (110)
+### Armor & accessories (92)
 | Item | Slot | Tier | Stats | Description | Source |
 |---|---|---|---|---|---|
 | Gambeson | body | 1 | +1 STA | A quilted padded coat. Warm, and it turns a glancing blow. | — |
@@ -969,7 +969,6 @@ Some weapons come with an enchantment. At the forge (Crafting) any enchantment c
 | Chain Shirt | body | 2 | +2 STA | Riveted mail to mid-thigh. Heavy on the shoulders, hard to cut through. | — |
 | Knight’s Tabard | body | 2 | +2 STA +1 STR | Mail under a long blue tabard with a gold sigil, as the Thalorian guard wear it. | — |
 | Plate Cuirass | body | 3 | +3 STA +1 STR | A polished breastplate and backplate with tassets over a padded coat. | — |
-| Silk Gown | body | 2 | +2 INT | A fitted gown to the ground with a gold neckline. Court wear, not road wear. | crafting |
 | Mail Coif | head | 2 | +1 STA | A hood of mail that frames the face and falls over the shoulders. | — |
 | Great Helm | head | 3 | +2 STA | A flat-topped barrel helm with a narrow eye slit and a gold cross. | — |
 | Feathered Cap | head | 1 | +1 AGI | A soft cap tilted to one side, with a long feather. | — |
@@ -980,8 +979,6 @@ Some weapons come with an enchantment. At the forge (Crafting) any enchantment c
 | Plate Legs | legs | 3 | +3 STA +1 STR | Cuisses, knee cops and greaves, the whole leg in steel. | — |
 | Paladin's Harness | body | 4 | +4 STA +2 STR +1 INT | A gold-edged breastplate under a blue tabard with a golden sun, a mail skirt below. | — |
 | Leather Bracers | arms | 1 | +1 AGI | Leather bracers banded in brass. | — |
-| Wool Trousers | legs | 1 | +1 STA | Plain, warm, hard-wearing. | — |
-| Traveller’s Skirt | legs | 1 | +1 AGI | A long split skirt for walking and riding. | — |
 | Sandals | feet | 1 | +1 AGI | Leather soles and straps — for the warm south. | — |
 | Leather Boots | feet | 1 | +1 STA | Sturdy calf-high boots. | — |
 | Riding Boots | feet | 2 | +1 AGI +1 STA | Tall glossy boots to the knee with a turned-down cuff. | — |
@@ -991,16 +988,11 @@ Some weapons come with an enchantment. At the forge (Crafting) any enchantment c
 | Fur Mantle | shoulders | 1 | +1 STA | A thick fur collar clasped at the throat. The Graywatch nights are long. | — |
 | Travelling Cloak | back | 1 | +1 STA | A long wool cloak for the road. | — |
 | Pack | back | 1 | +1 STA | A canvas pack on two straps. | — |
-| Linen Vest | body | 1 | +1 INT | A buttoned waistcoat over a white shirt — a townsman’s Sunday best. | — |
-| Work Apron | body | 1 | +1 STA | Heavy canvas from the chest to the knee. It has seen ash, flour and worse. | crafting |
-| Smith’s Apron | body | 1 | +1 STA +1 STR | Thick scarred leather. Sparks bounce off it. | crafting |
 | Pale Vestment | body | 1 | +1 INT +1 STA | A long robe of undyed wool with a red stole, as the chaplains wear. | — |
 | Brigandine | body | 2 | +2 STA +1 AGI | A coat of small plates riveted inside red cloth. Lighter than plate, nearly as stubborn. | crafting |
 | Blackened Cuirass | body | 2 | +3 STA | A breastplate darkened in the forge against rust and moonlight. | cursed_knight 4%, crafting |
 | Bronze Cuirass | body | 2 | +2 STA | An old-fashioned breastplate of bronze, polished warm. | crafting |
 | Gilded Cuirass | body | 3 | +3 STA | Steel chased with gold leaf. A captain’s, or someone who wants to be taken for one. | arcane_sentinel 3%, crafting |
-| Wool Breeches | legs | 1 | +1 AGI | Buckled under the knee over pale hose. | scout 5%, crafting |
-| Plaid Kilt | legs | 1 | +1 AGI | A pleated wrap to the knee, the weave the herders of the Emerald Fields favour. | — |
 | Steel Greaves | legs | 2 | +2 STA | Cuisses, knee cops and greaves on dark trousers. | crafting |
 | Blackened Greaves | legs | 2 | +2 STA +1 AGI | Leg plates darkened to match a blackened cuirass. | cursed_knight 5%, crafting |
 | Kettle Hat | head | 1 | +1 STA | A round steel cap with a wide brim. The watch of every town wears one. | skeleton_archer 5%, crafting |
@@ -1012,25 +1004,16 @@ Some weapons come with an enchantment. At the forge (Crafting) any enchantment c
 | Short Cape | back | 1 | +1 INT | A red half cape pinned at one shoulder. Dashing, not warm. | — |
 | Quilted Sleeves | arms | 1 | +1 STA | Padded sleeves laced to the shoulders of a coat. | — |
 | Blackened Gauntlets | arms | 2 | +2 STR | Darkened steel to the elbow. | cursed_knight 5%, crafting |
-| Linen Shirt | body | 1 | +1 STA | Plain bleached linen. | crafting |
-| Peasant Shirt | body | 1 | +1 STA | Rough homespun, laced at the throat. | — |
 | Scholar’s Robe | body | 1 | +2 INT | A long dark robe, ink on the cuffs. | dark_druid 5% |
-| Wool Tunic | body | 1 | +1 STA | A belted tunic to the thigh. | — |
 | Soft Shoes | feet | 1 | +1 AGI | Turnshoes of soft leather. | — |
 | Longcoat | body | 2 | +1 INT +1 STA | A long coat to the knee over a dark vest, its cuffs turned back. | — |
 | Soldier's Armour | body | 2 | +2 STA | A padded coat faced with steel plates on the chest. | — |
-| Linen Trousers | legs | 1 | +1 AGI | Loose linen to below the knee. | — |
 | Wizard's Hat | head | 2 | +2 INT | A tall pointed hat, its brim soft with age. | — |
 | Gold Crown | head | 4 | +2 INT +2 STA | A band of gold with five points. Heavy, and it means something. | — |
 | Shoulder Bag | back | 1 | +1 AGI | A leather bag on a strap across the chest. | — |
 | Mage's Robe | body | 2 | +3 INT | Deep blue to the ankle, a layered collar edged in gold, sleeves that fall wide from the elbow. | — |
-| Monk's Robe | body | 1 | +1 STA +1 AGI | Saffron cloth wrapped across the chest and tied with a red sash. | — |
 | Ranger's Jerkin | body | 2 | +2 AGI +1 STA | Green-dyed leather, laced at the front, split skirts for riding, a strap across the chest. | — |
 | Rogue's Vest | body | 2 | +3 AGI | Black leather with two straps crossed over it. Nothing on it shines. | — |
-| Noble's Doublet | body | 2 | +1 INT +1 STA +1 AGI | Wine-red velvet, slashed to show gold, buttoned to the throat, the sleeves puffed. | — |
-| Noble Gown | body | 2 | +2 INT +1 STA | Blue silk to the floor, a cream bodice laced in gold. | — |
-| Peasant Dress | body | 1 | +1 STA | Brown wool over a linen shirt, a laced bodice, a hem that has seen mud. | — |
-| Patched Tunic | body | 1 | +1 STA | A villager's tunic, mended more times than anyone has counted. | — |
 | Fur Harness | body | 2 | +3 STR | Leather straps crossed on an iron ring and a kilt of fur. Little else. | — |
 | Mercenary's Hauberk | body | 3 | +2 STR +3 STA | Mail to the knee under a scuffed leather surcoat. | — |
 | Forearm Wraps | arms | 1 | +1 AGI | Strips of linen wound from wrist to elbow. | — |
@@ -1045,7 +1028,6 @@ Some weapons come with an enchantment. At the forge (Crafting) any enchantment c
 | Hunter's Quiver | quiver | 3 |  | Three kinds, 30 of each (90). | crafting |
 | Hunter's Cloak | body | 2 | +2 AGI +1 STA | Stitched from wolf pelt and deer hide. Light but durable. +2 AGI, +1 STA. | crafting |
 | Corrupted Hide Armor | body | 3 | +2 STR +2 INT | Void-tainted leather that hums with dark energy. +2 STR, +2 INT. | crafting |
-| Scholar's Tunic | body | 1 | +1 STA | Standard scholarly attire. +1 STA. | shop |
 | Violet Silk Robes | body | 2 | +2 INT +2 STA | Conductive silk that enhances Aether flow. +2 INT, +2 STA. | crafting |
 | Scholar's Cowl | head | 1 | +1 INT | A simple hood. +1 INT. | shop |
 | Fisher's Hat | head | 1 | +1 AGI +1 STA | A wide hat woven from reeds. Keeps off sun and rain. +1 AGI, +1 STA. | crafting |
@@ -1074,6 +1056,151 @@ Some weapons come with an enchantment. At the forge (Crafting) any enchantment c
 | Ember Amulet | accessory (neck) | 2 | +2 STR +1 INT | An ember stone set in silver, always warm against the chest. +2 STR, +1 INT. | crafting |
 | Heartwood Bracer | accessory (wrist) | 3 | +2 STR +2 AGI | A bracer of resin-hardened heartwood. +2 STR, +2 AGI. | crafting |
 | Pearl Pendant | accessory (neck) | 3 | +3 INT +1 STA | Two river pearls on a silver chain. Water mages swear by it. +3 INT, +1 STA. | crafting |
+
+### The Armoury (0.66)
+Clothing (a shirt and trousers) is worn under the armour. Armour comes in five families, each with five models in every slot; a model in a tier (its material) is a base. Common, Uncommon and Rare pieces roll their stats (one, two or three lines, named by a suffix that fits them); Epic, Legendary and Unique pieces are written by hand and carry an effect. Anyone can wear anything: a family you are untrained in has drawbacks, smaller as your proficiency grows (by wearing it, or with a trainer). The left and right shoulder, arm and wrist are slots of their own.
+
+**Rarities**
+
+| Rarity | Colour | Stat budget | Armour | Stats |
+|---|---|---|---|---|
+| Common | #a49a86 | ×1 | ×1 | rolled |
+| Uncommon | #6ab84a | ×1.25 | ×1.1 | rolled |
+| Rare | #4a9ae8 | ×1.5 | ×1.2 | rolled |
+| Epic | #b06ae8 | ×1.8 | ×1.35 | fixed, with an effect |
+| Legendary | #f0a830 | ×2.1 | ×1.5 | fixed, with an effect |
+| Unique | #ffd860 | ×2.4 | ×1.6 | fixed, with an effect |
+
+**Families**
+
+| Family | Armour weight | Tiers (1 → 5) | Leans to | Drawbacks untrained (a full set) |
+|---|---|---|---|---|
+| Cloth | 1 | Homespun · Woven · Silken · Spellwoven · Starweave | intelligence, manaRegen, stamina | none |
+| Leather | 2 | Worn · Tanned · Hardened · Reinforced · Shadowhide | agility, speed, crit, stamina | cast +5% |
+| Mail | 3 | Rusted · Iron · Steel · Riveted · Mithral-linked | stamina, strength, armour, vigor | cast +10%, vigor +10% |
+| Light plate | 4 | Bronze · Iron · Steel · Tempered · Dawnsteel | strength, stamina, armour, agility | speed −5%, cast +15%, vigor +20% |
+| Heavy plate | 5 | Iron · Steel · Blackened · Tempered · Dawnsteel | stamina, strength, armour | speed −10%, cast +25%, mana −25%, vigor +35%, noisy |
+
+Proficiency per family runs 1–10: each level takes 10% off the drawbacks and adds 2% armour. Trainers: the Sergeant in Thaloria (leather to 4, mail and both plates to 6) and the Priest (cloth to 6).
+
+**Models (5 per family per slot)**
+
+| Family | Head | Shoulders | Chest | Arms | Legs | Feet |
+|---|---|---|---|---|---|---|
+| Cloth | Hood, Wizard Hat, Circlet, Veil, Cowl and Mask | Fur Mantle, Embroidered Stole, Mantle, Shoulder Cape, Padded Shoulder | Robe, Hooded Robe, Vestment, Gambeson, Longcoat | Arm Wrap, Wide Sleeve, Puffed Sleeve, Glove, Embroidered Cuff | Padded Leggings, Leg Wraps, Quilted Chausses, Sash Skirt, Embroidered Gaiters | Shoes, Sandals, Slippers, Wrapped Shoes, Felt Boots |
+| Leather | Cap, Feathered Cap, Wide-Brim Hat, Fur Hat, Ranger’s Hood | Pauldron, Bone Pauldron, Layered Pauldron, Studded Pauldron, Fur-Trimmed Pauldron | Jerkin, Sleeved Jerkin, Hooded Jerkin, Studded Coat, Harness | Glove, Bracer, Fingerless Glove, Archer’s Bracer, Studded Gauntlet | Leggings, Chaps, Studded Leggings, Laced Guards, Fur Leggings | Boots, Riding Boots, Fur Boots, Laced High Boots, Cuffed Boots |
+| Mail | Coif, Kettle Hat, Nasal Helm, Spangenhelm, Coif and Circlet | Mail Mantle, Mail Spaulder, Mail Collar, Scale Spaulder, Rimmed Spaulder | Chain Shirt, Hauberk, Mail and Tabard, Hooded Mail, Scale Shirt | Mail Mitten, Mail Sleeve, Mail Glove, Scale Bracer, Mail-Backed Gauntlet | Mail Chausses, Mail Skirt, Mail over Padding, Scale Skirt, Mail with Knee Cops | Mail-Shod Boots, Mail Sabatons, Mail and Leather Boots, Scale Boots, Mail Gaiters |
+| Light plate | Helm, Sallet, Barbute, Morion, Open Bascinet | Pauldron, Lamellar Spaulder, Round Pauldron, Ridged Pauldron, Layered Lames | Brigandine, Breastplate, Lamellar, Plated Jerkin, Half-Plate | Gauntlet, Lamellar Vambrace, Splinted Vambrace, Hourglass Gauntlet, Couter and Vambrace | Greaves, Tassets and Greaves, Splinted Greaves, Lamellar Skirt, Knee-Cop Greaves | Plated Boots, Splinted Boots, Lamellar Boots, Greave-Boots, Steel-Toed Boots |
+| Heavy plate | Great Helm, Visored Bascinet, Armet, Horned Helm, Crowned Helm | Great Pauldron, Spiked Pauldron, Fluted Pauldron, Engraved Pauldron, Winged Pauldron | Cuirass, Plate and Tabard, Fluted Plate, Spiked Plate, Engraved Plate | Arm Harness, Fluted Arm Harness, Spiked Arm Harness, Engraved Arm Harness, Fingered Arm Harness | Legharness, Fluted Legharness, Spiked Legharness, Engraved Legharness, Tasseted Legharness | Sabatons, Fluted Sabatons, Spiked Sabatons, Engraved Sabatons, Pointed Sabatons |
+
+**Clothing**
+
+| Slot | Models | Tiers |
+|---|---|---|
+| Shirt | Shirt, Smock, Tunic, Patched Tunic, Doublet, Vest, Dress, Gown, Court Gown, Habit | Rough · Linen · Fine · Silk · Courtly |
+| Trousers | Trousers, Linen Trousers, Breeches, Kilt, Skirt | Rough · Linen · Fine · Silk · Courtly |
+
+**Suffixes** (a rolled piece is named by its biggest line, or the pair)
+
+| Suffix | Stats |
+|---|---|
+| of the Bear | armour + stamina |
+| of the Wolf | strength + agility |
+| of the Raven | intelligence + agility |
+| of the Badger | strength + stamina |
+| of the Lynx | agility + crit |
+| of the Bull | strength |
+| of the Fox | agility |
+| of the Owl | intelligence |
+| of the Boar | stamina |
+| of the Tortoise | armour |
+| of the Hare | speed |
+| of the Stag | vigor |
+| of the Eagle | crit |
+| of the Serpent | manaRegen |
+
+**Named pieces** (30: per family 4 Epic, 2 Legendary)
+
+| Name | Family | Slot | Rarity | Effect |
+|---|---|---|---|---|
+| Circlet of Quiet Stars | Cloth | Head | epic | Spells come 5% quicker. |
+| Robe of the Seer’s Library | Cloth | Chest | epic | Mana returns 8% faster. |
+| Sleeves of the Ember Script | Cloth | Arms | epic | +2% critical strikes. |
+| Slippers of the Silent Hall | Cloth | Feet | epic | You move 4% faster. |
+| Vestment of the First Concord | Cloth | Chest | legendary | Spells come 8% quicker; mana returns 10% faster. |
+| Stole of Auroria’s Dawn | Cloth | Shoulders | legendary | Mana returns 12% faster. |
+| Hood of the Whisper-Wood | Leather | Head | epic | +2% critical strikes. |
+| Duskmeet Brigand’s Coat | Leather | Chest | epic | You move 3% faster. |
+| Bracer of the Steady Draw | Leather | Arms | epic | +3% critical strikes. |
+| Silverrun Riding Chaps | Leather | Legs | epic | Running and blows cost 6% less Vigor. |
+| Shadowhide of the Shadow-Vale | Leather | Chest | legendary | +4% critical strikes; you move 4% faster. |
+| Boots of the Long Road | Leather | Feet | legendary | You move 6% faster; running costs 8% less Vigor. |
+| Coif of the Graywatch Captain | Mail | Head | epic | +4% armour. |
+| Hauberk of the Crossroads Watch | Mail | Chest | epic | +5% armour. |
+| Port Silver Collar | Mail | Shoulders | epic | Running and blows cost 5% less Vigor. |
+| Iron Hollow Chausses | Mail | Legs | epic | +4% armour. |
+| Scale of the Obsidian Gate | Mail | Chest | legendary | +8% armour; blows cost 5% less Vigor. |
+| Mithral-Linked Grips | Mail | Arms | legendary | +3% critical strikes; +3% armour. |
+| Sallet of the Summit | Light plate | Head | epic | +4% armour. |
+| Thalorian Guard Brigandine | Light plate | Chest | epic | You move 3% faster. |
+| Tassets of the Citadel | Light plate | Legs | epic | Blows cost 5% less Vigor. |
+| Scarlands Greave-Boots | Light plate | Feet | epic | You move 4% faster. |
+| Dawnsteel Half-Plate of the Rift | Light plate | Chest | legendary | +7% armour; you move 3% faster. |
+| Pauldron of the Heartlands | Light plate | Shoulders | legendary | +5% armour; +2% critical strikes. |
+| Visored Helm of New Ravenspire | Heavy plate | Head | epic | +4% armour. |
+| Engraved Harness of the Sanguine Vaults | Heavy plate | Arms | epic | +2% critical strikes. |
+| Fluted Legharness of the Sunken Temple | Heavy plate | Legs | epic | Blows cost 5% less Vigor. |
+| Spiked Sabatons of the Black Well | Heavy plate | Feet | epic | +3% armour. |
+| Dawnsteel Plate of the Crystal Sanctum | Heavy plate | Chest | legendary | +10% armour. |
+| Crowned Helm of Eldoria | Heavy plate | Head | legendary | +5% armour; blows cost 5% less Vigor. |
+
+**Weapons**: 13 types, 3 models each, in 5 tiers (metal or wood); a Rare roll also brings an enchantment.
+
+| Type | Models |
+|---|---|
+| wand | Wand, Rod, Branch Wand |
+| staff | Staff, Crook Staff, Orb Staff |
+| bo | Bo, Iron-Shod Bo, Ringed Staff |
+| spear | Spear, Winged Spear, Glaive |
+| dagger | Dagger, Curved Dagger, Stiletto |
+| sword | Arming Sword, Broadsword, Runed Blade |
+| greatsword | Greatsword, Claymore, Flamberge |
+| battleaxe | Battle Axe, Double-Bitted Axe, Bearded Greataxe |
+| mace | Spiked Mace, Flanged Mace, Morning Star |
+| axe | War Axe, Hatchet, Throwing Axe |
+| shield | Heater Shield, Round Shield, Kite Shield |
+| bow | Recurve Bow, Longbow, Hunting Bow |
+| crossbow | Crossbow, Arbalest, Hunting Crossbow |
+
+**Unique weapons** (their own model and effect)
+
+| Name | Effect |
+|---|---|
+| Staff of the First Concord | Spells come 10% quicker; mana returns 15% faster. |
+| Heartwood Resonator | Mana returns 20% faster; +15 Vigor. |
+| Blade of the Concord | +5% critical strikes; spells come 5% quicker. |
+| The Warlord's Cleaver | +6% critical strikes — and every swing costs 5% more Vigor. |
+| The Dusk-Fang | You move 5% faster; +4% critical strikes. |
+| Dagger of the Void | +8% critical strikes. |
+| The Eternal Draw | Draws cost 10% less Vigor; +4% critical strikes. |
+| The Void-Piercer | +6% critical strikes; you move 3% faster. |
+
+**Legendary weapons**
+
+| Name | Type | Effect |
+|---|---|---|
+| Staff of the Astral Archives | staff | Spells come 6% quicker. |
+| Rod of the Celestial Gardens | wand | Mana returns 10% faster. |
+| Oath of Thaloria | sword | +4% critical strikes. |
+| Greatblade of the Summit | greatsword | +5% critical strikes. |
+| Greataxe of Iron Hollow | battleaxe | Swings cost 6% less Vigor. |
+| Fang of the Underworld | dagger | +5% critical strikes. |
+| Longbow of the Whisper-Wood | bow | You move 4% faster. |
+| Spear of the Silver Coast | spear | Thrusts cost 5% less Vigor. |
+
+**Jewellery and cloaks**: rings (Band, Signet, Gem Ring) and neck pieces (Pendant, Torc, Chain) in five metals, any stat may roll, the stone takes the colour of the biggest line; cloaks (Cloak, Short Cape, Hooded Cloak, Fur Cloak) in each family's colours, leaning to its stats, with no drawback.
+
+**Where they come from**: armourers sell the metal bases, tailors the cloth and leather ones, the clothing and the cloaks, the merchant weapons and jewels (tiers 1–2). A slain creature drops a rolled piece of its level's tier 5% of the time (an elite 35%), a weapon 2% (15%), a jewel or a cloak 1.5% (12%); an elite of level 30+ rarely a named Epic, of level 40+ a Legendary. Epic pieces shimmer on you; Legendary and Unique ones glow.
 
 ### Other consumables, tools & key items (81)
 | Item | Description | Buy / sell | Source |
@@ -1227,7 +1354,7 @@ Some weapons come with an enchantment. At the forge (Crafting) any enchantment c
 | Shadow Essence | 1 recipes | spider_dark 25% |
 
 ## Shops
-Merchant catalogue (48 entries). Each item has one price, in gold (glint, the old arcane coin, was merged into gold in 0.63).
+Merchant catalogue (112 entries). Each item has one price, in gold (glint, the old arcane coin, was merged into gold in 0.63).
 
 | Item | Price | Currency |
 |---|---|---|
@@ -1279,6 +1406,70 @@ Merchant catalogue (48 entries). Each item has one price, in gold (glint, the ol
 | Recipe: Hearty Stew | 90 | gold |
 | Recipe: Moonpetal Elixir | 120 | gold |
 | Recipe: Angler's Platter | 140 | gold |
+| Ash Wand | 51 | gold |
+| Yew Wand | 129 | gold |
+| Ash Rod | 51 | gold |
+| Yew Rod | 129 | gold |
+| Ash Staff | 51 | gold |
+| Yew Staff | 129 | gold |
+| Ash Crook Staff | 51 | gold |
+| Yew Crook Staff | 129 | gold |
+| Ash Bo | 51 | gold |
+| Yew Bo | 129 | gold |
+| Ash Iron-Shod Bo | 51 | gold |
+| Yew Iron-Shod Bo | 129 | gold |
+| Rusted Spear | 51 | gold |
+| Iron Spear | 129 | gold |
+| Rusted Winged Spear | 51 | gold |
+| Iron Winged Spear | 129 | gold |
+| Rusted Dagger | 51 | gold |
+| Iron Dagger | 129 | gold |
+| Rusted Curved Dagger | 51 | gold |
+| Iron Curved Dagger | 129 | gold |
+| Rusted Arming Sword | 51 | gold |
+| Iron Arming Sword | 129 | gold |
+| Rusted Broadsword | 51 | gold |
+| Iron Broadsword | 129 | gold |
+| Rusted Greatsword | 51 | gold |
+| Iron Greatsword | 129 | gold |
+| Rusted Claymore | 51 | gold |
+| Iron Claymore | 129 | gold |
+| Rusted Battle Axe | 51 | gold |
+| Iron Battle Axe | 129 | gold |
+| Rusted Double-Bitted Axe | 51 | gold |
+| Iron Double-Bitted Axe | 129 | gold |
+| Rusted Spiked Mace | 51 | gold |
+| Iron Spiked Mace | 129 | gold |
+| Rusted Flanged Mace | 51 | gold |
+| Iron Flanged Mace | 129 | gold |
+| Rusted War Axe | 51 | gold |
+| Iron War Axe | 129 | gold |
+| Rusted Hatchet | 51 | gold |
+| Iron Hatchet | 129 | gold |
+| Rusted Heater Shield | 51 | gold |
+| Iron Heater Shield | 129 | gold |
+| Rusted Round Shield | 51 | gold |
+| Iron Round Shield | 129 | gold |
+| Ash Recurve Bow | 51 | gold |
+| Yew Recurve Bow | 129 | gold |
+| Ash Longbow | 51 | gold |
+| Yew Longbow | 129 | gold |
+| Ash Crossbow | 51 | gold |
+| Yew Crossbow | 129 | gold |
+| Ash Arbalest | 51 | gold |
+| Yew Arbalest | 129 | gold |
+| Copper Band | 32 | gold |
+| Silver Band | 81 | gold |
+| Copper Signet | 32 | gold |
+| Silver Signet | 81 | gold |
+| Copper Gem Ring | 32 | gold |
+| Silver Gem Ring | 81 | gold |
+| Copper Pendant | 44 | gold |
+| Silver Pendant | 113 | gold |
+| Copper Torc | 44 | gold |
+| Silver Torc | 113 | gold |
+| Copper Chain | 44 | gold |
+| Silver Chain | 113 | gold |
 
 ## Gathering & world objects
 Walk up to a node and press **E**. Some need a tool in the satchel. Each harvest rolls the node's pool (rare extras roll on top); a harvested node regrows after a few minutes, and every node is full again when the map loads.

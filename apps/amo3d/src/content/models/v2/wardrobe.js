@@ -234,7 +234,7 @@ const tabardDecor = c => ({ lay, poly }) => {
 function hoodExtra(col, mail = false) {
     return ({ spine, root }) => {
         const m = new THREE.MeshStandardMaterial({ color: col, flatShading: true, roughness: mail ? 0.5 : 0.95, metalness: mail ? 0.35 : 0, side: THREE.DoubleSide });
-        const add = (geo, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; o.userData.v2 = o.userData.keep = true; spine.add(o); return o; };
+        const add = (geo, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; o.userData.v2 = o.userData.keep = o.userData.bake = true; spine.add(o); return o; };
         const cowl = add(new THREE.TorusGeometry(0.115, 0.04, 6, 14).rotateX(Math.PI / 2), 0, 0.555, -0.012); cowl.scale.set(1.15, 1, 1.05);
         const hood = add(new THREE.SphereGeometry(0.13, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), 0, 0.5, -0.16); hood.rotation.x = -2.2; hood.scale.set(1, 0.75, 0.55);
         if (!mail) { const tip = add(new THREE.ConeGeometry(0.06, 0.16, 6), 0, 0.36, -0.2); tip.rotation.x = Math.PI - 0.15; }
@@ -247,7 +247,7 @@ function spikeExtra(c) {
         for (const back of [false, true]) for (const [x, y] of [[-0.11, 1.44], [-0.04, 1.47], [0.04, 1.47], [0.11, 1.44], [-0.08, 1.3], [0, 1.31], [0.08, 1.3]]) {
             const z = back ? -0.185 : 0.265 - (1.47 - y) * 0.25, o = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.075, 6).translate(0, 0.03, 0), m);   /* (out past the plate's thickness) */
             o.position.copy(spine.worldToLocal(root.localToWorld(V(body, x, y, z)))); o.rotation.x = back ? -Math.PI / 2 : Math.PI / 2;
-            o.castShadow = true; o.userData.v2 = o.userData.keep = true; spine.add(o);
+            o.castShadow = true; o.userData.v2 = o.userData.keep = o.userData.bake = true; spine.add(o);
         }
     };
 }
@@ -456,7 +456,7 @@ function legDeco(d) {
     return ctx => {
         const { legs } = ctx;
         const flat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: 0.5, metalness: 0.35, side: THREE.DoubleSide, ...o });
-        const add = (parent, geo, mat, x, y, z, rot = [0, 0, 0]) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.set(...rot); o.castShadow = o.receiveShadow = true; o.userData.v2 = o.userData.keep = true; parent.add(o); return o; };
+        const add = (parent, geo, mat, x, y, z, rot = [0, 0, 0]) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.set(...rot); o.castShadow = o.receiveShadow = true; o.userData.v2 = o.userData.keep = o.userData.bake = true; parent.add(o); return o; };
         const o = d.off ?? 0.004, RT = y => 0.108 + y * 0.06 + o, RS = y => 0.08 + y * 0.07 + o;   /* (the base's own widths, out past a plate's stand-off) */   /* (thigh, shin radius out to the plate) */
         const m = flat(d.col), g = flat(d.trim), dark = flat('#2a1e16', { metalness: 0, roughness: 0.9 });
         const ring = (j, y, r, tube, mat, sc = 1) => add(j, new THREE.TorusGeometry(r, tube, 3, 16), mat, 0, y, 0, [Math.PI / 2, 0, 0]).scale.set(1, sc, 1);
@@ -489,7 +489,7 @@ function armDeco(sides) {
     return ctx => {
         const { arms } = ctx, kf = bodyFit(ctx).fore;
         const flat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: 0.5, metalness: 0.35, side: THREE.DoubleSide, ...o });
-        const add = (parent, geo, mat, x, y, z, rot = [0, 0, 0]) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.set(...rot); o.castShadow = o.receiveShadow = true; o.userData.v2 = o.userData.keep = true; parent.add(o); return o; };
+        const add = (parent, geo, mat, x, y, z, rot = [0, 0, 0]) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.set(...rot); o.castShadow = o.receiveShadow = true; o.userData.v2 = o.userData.keep = o.userData.bake = true; parent.add(o); return o; };
         const R = y => (0.05 + (y + 0.2) * 0.06) * kf + 0.012;   /* (the forearm's radius out to its plate, thinning to the wrist at -0.4) */
         const ring = (fore, y, tube, mat) => add(fore, new THREE.TorusGeometry(R(y) + 0.002, tube, 3, 14), mat, 0, y, 0, [Math.PI / 2, 0, 0]);
         for (const [sd, sx] of [['L', 1], ['R', -1]]) {
@@ -510,7 +510,7 @@ function armourExtra({ elbows, knees, cuffs, col, trim = '#c9a24a' }) {
     return ({ arms, legs }) => {
         const flat = c => new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: 0.45, metalness: 0.3, side: THREE.DoubleSide });
         const m = flat(col), g = flat(trim);
-        const add = (parent, geo, mat, x, y, z, sc = [1, 1, 1], rot = [0, 0, 0]) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.scale.set(...sc); o.rotation.set(...rot); o.castShadow = o.receiveShadow = true; o.userData.v2 = o.userData.keep = true; parent.add(o); return o; };   /* (keep: not merged away by bakeRig, which would drop the mark) */
+        const add = (parent, geo, mat, x, y, z, sc = [1, 1, 1], rot = [0, 0, 0]) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.scale.set(...sc); o.rotation.set(...rot); o.castShadow = o.receiveShadow = true; o.userData.v2 = o.userData.keep = o.userData.bake = true; parent.add(o); return o; };   /* (keep: not merged away by bakeRig, which would drop the mark) */
         // a cop: a dome over the joint with a gold rim, and a fan on the outer side
         const cop = (parent, sx, z, r, dir) => {
             add(parent, new THREE.SphereGeometry(r, 8, 5, 0, Math.PI * 2, 0, Math.PI * 0.55), m, 0, 0, z, [1, 1.1, 0.8], [dir * Math.PI / 2, 0, 0]);
@@ -533,7 +533,7 @@ function limbExtra({ bell: bells, puff: puffs, fur, trim, bootTop }) {
     return ctx => {
         const { arms, legs } = ctx, fit = bodyFit(ctx), kf = fit.fore, ku = fit.upper;
         const flat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: 0.9, side: THREE.DoubleSide, ...o });
-        const add = (parent, geo, mat, x, y, z, rot = [0, 0, 0], sc = [1, 1, 1]) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.set(...rot); o.scale.set(...sc); o.castShadow = o.receiveShadow = true; o.userData.v2 = o.userData.keep = true; parent.add(o); return o; };
+        const add = (parent, geo, mat, x, y, z, rot = [0, 0, 0], sc = [1, 1, 1]) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.set(...rot); o.scale.set(...sc); o.castShadow = o.receiveShadow = true; o.userData.v2 = o.userData.keep = o.userData.bake = true; parent.add(o); return o; };
         for (const [sd, sx] of [['L', 1], ['R', -1]]) {
             const bell = bells?.[sd], puff = puffs?.[sd];   /* (0.66: each arm its own) */
             if (bell) {   // from just below the elbow to past the wrist, wide and open, edged

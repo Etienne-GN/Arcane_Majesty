@@ -396,6 +396,48 @@ for (const t of wTypes) {
 P(`### Armor & accessories (${byType.armor.length + byType.accessories.length})`);
 table(['Item', 'Slot', 'Tier', 'Stats', 'Description', 'Source'], [...byType.armor, ...byType.accessories].map(i => [
     i.name, i.slot === 'accessory' && i.wearSlot ? `accessory (${i.wearSlot})` : i.slot, i.tier ?? '', statText(i.stats), i.description, srcText(i.id)]));
+// (0.66 Armoury) the made items: families, models, rarities, rolls, named pieces, weapons, jewellery, proficiency
+{
+    const A = await import(SRC + 'data/armoury.js');
+    P('### The Armoury (0.66)');
+    P('Clothing (a shirt and trousers) is worn under the armour. Armour comes in five families, each with five models in every slot; a model in a tier (its material) is a base. Common, Uncommon and Rare pieces roll their stats (one, two or three lines, named by a suffix that fits them); Epic, Legendary and Unique pieces are written by hand and carry an effect. Anyone can wear anything: a family you are untrained in has drawbacks, smaller as your proficiency grows (by wearing it, or with a trainer). The left and right shoulder, arm and wrist are slots of their own.');
+    P();
+    P('**Rarities**');
+    P();
+    table(['Rarity', 'Colour', 'Stat budget', 'Armour', 'Stats'], A.RARITY_ORDER.map(r => [r[0].toUpperCase() + r.slice(1), A.RARITY_COLOR[r], `×${A.RARITY_BUDGET[r]}`, `×${A.RARITY_ARMOUR[r]}`, A.ROLLED[r[0]] === r ? 'rolled' : 'fixed, with an effect']));
+    P('**Families**');
+    P();
+    const drawText = d => Object.entries(d).map(([k, v]) => k === 'noise' ? 'noisy' : `${k} ${k === 'speed' || k === 'mana' ? '−' : '+'}${Math.round(v * 100)}%`).join(', ') || 'none';
+    table(['Family', 'Armour weight', 'Tiers (1 → 5)', 'Leans to', 'Drawbacks untrained (a full set)'], A.FAMILY_IDS.map(f => { const F = A.FAMILIES[f]; return [F.name, F.armour, F.tiers.join(' · '), F.lean.join(', '), drawText(F.draw)]; }));
+    P(`Proficiency per family runs 1–10: each level takes ${Math.round(A.PROF.DRAW_OFF * 100)}% off the drawbacks and adds ${Math.round(A.PROF.ARMOUR_ON * 100)}% armour. Trainers: the Sergeant in Thaloria (leather to 4, mail and both plates to 6) and the Priest (cloth to 6).`);
+    P();
+    P('**Models (5 per family per slot)**');
+    P();
+    table(['Family', ...A.ARMOUR_SLOTS.map(s => A.SLOT_LABEL[s])], A.FAMILY_IDS.map(f => [A.FAMILIES[f].name, ...A.ARMOUR_SLOTS.map(s => A.MODELS[f][s].map(m => m.name).join(', '))]));
+    P('**Clothing**');
+    P();
+    table(['Slot', 'Models', 'Tiers'], Object.entries(A.CLOTHING).map(([s, ms]) => [A.SLOT_LABEL[s], ms.map(m => m.name).join(', '), A.CLOTH_TIERS.join(' · ')]));
+    P('**Suffixes** (a rolled piece is named by its biggest line, or the pair)');
+    P();
+    table(['Suffix', 'Stats'], A.SUFFIXES.map(x => [x.name, x.stats.join(' + ')]));
+    P(`**Named pieces** (${Object.keys(A.NAMED).length}: per family 4 Epic, 2 Legendary)`);
+    P();
+    table(['Name', 'Family', 'Slot', 'Rarity', 'Effect'], Object.keys(A.NAMED).map(k => ITEMS[A.namedId(k)]).map(d => [d.name, A.FAMILIES[d.family].name, A.SLOT_LABEL[d.slot] ?? d.slot, d.rarity, d.effect]));
+    P(`**Weapons**: ${Object.keys(A.WEAPON_MODELS).length} types, 3 models each, in 5 tiers (metal or wood); a Rare roll also brings an enchantment.`);
+    P();
+    table(['Type', 'Models'], Object.entries(A.WEAPON_MODELS).map(([t, ms]) => [t, ms.map(m => m[1]).join(', ')]));
+    P('**Unique weapons** (their own model and effect)');
+    P();
+    table(['Name', 'Effect'], Object.keys(A.UNIQUE_WEAPONS).map(id => [ITEMS[id]?.name ?? id, A.UNIQUE_WEAPONS[id].effect]));
+    P('**Legendary weapons**');
+    P();
+    table(['Name', 'Type', 'Effect'], Object.keys(A.NAMED_WEAPONS).map(k => ITEMS[A.namedId(k)]).map(d => [d.name, d.weaponType, d.effect]));
+    P(`**Jewellery and cloaks**: rings (${A.JEWELS.ring.map(m => m[1]).join(', ')}) and neck pieces (${A.JEWELS.neck.map(m => m[1]).join(', ')}) in five metals, any stat may roll, the stone takes the colour of the biggest line; cloaks (${A.CLOAKS.map(m => m[1]).join(', ')}) in each family's colours, leaning to its stats, with no drawback.`);
+    P();
+    const D = A.ARMOUR_DROP;
+    P(`**Where they come from**: armourers sell the metal bases, tailors the cloth and leather ones, the clothing and the cloaks, the merchant weapons and jewels (tiers 1–2). A slain creature drops a rolled piece of its level's tier ${pct(D.CHANCE)} of the time (an elite ${pct(D.ELITE)}), a weapon ${pct(D.WEAPON)} (${pct(D.WEAPON_ELITE)}), a jewel or a cloak ${D.JEWEL * 100}% (${pct(D.JEWEL_ELITE)}); an elite of level ${D.EPIC_AT}+ rarely a named Epic, of level ${D.LEGENDARY_AT}+ a Legendary. Epic pieces shimmer on you; Legendary and Unique ones glow.`);
+    P();
+}
 const consumables = items.filter(i => !i.slot && !recipeOutputs.has(i.id) && !ingredientIds.has(i.id));
 P(`### Other consumables, tools & key items (${consumables.length})`);
 table(['Item', 'Description', 'Buy / sell', 'Source'], consumables.map(i => [i.name, i.description, `${i.buyPrice ?? 0} / ${i.sellPrice ?? 0}`, srcText(i.id)]));
