@@ -152,6 +152,8 @@ const loadPrefs = () => { try { return JSON.parse(localStorage.getItem(PREFS_KEY
 const savePrefs = p => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch { /* storage blocked */ } };
 
 export function createPointEditor({ refAlias = {}, hairless = false, THREE, scene, camera, renderer, getBody, bodies = [], alts = {}, viewRect = null, onEnter, onExit, dresses = [], dressOf = () => null, subjects = [], slotOf = () => '', bodyTypes = [], onDress = null, onCompare = null }) {
+    let mirrorFull = [];   /* (the twins found; mirrorOf is them, or none with the Mirror switch off) */
+    const applyMirror = () => { mirrorOf = prefs.mirror === false ? mirrorFull.map(() => -1) : mirrorFull; };
     let loaded = null, bodyMesh = null, on = false, sex = 'male', who = bodies[0]?.id, layer = null, T = null, geo = null, mesh = null, wire = null, dots = null, sel = -1, hover = -1, mirrorOf = [], drag = null;
     let region = 'head', yaw = 0, pitch = 0.05, dist = 0.55, target = new THREE.Vector3(0, 1.66, 0);
     const orbitQ = new THREE.Quaternion(), orbitE = new THREE.Euler(), orbitV = new THREE.Vector3(), wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -408,6 +410,9 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     toggle('paintbox', 'Paint box', () => prefs.paintBox ?? true, v => { prefs.paintBox = v; keep(); layout(); }, 'The paint box (colour, brush, eraser, eyedropper) floating at the bottom left with the Paint tool — off: in the panel');
     toggle('pad', 'Pad', () => prefs.padOn, v => { prefs.padOn = v; keep(); layout(); }, 'The navigation pad (turn, move, zoom with buttons)');
     toggle('polish', 'Polish', () => polish, v => setPolish(v), 'The model as in the game: no points, no wireframe');
+    /* (2026-12-17, the user: "adding a point does not add the mirror point … it should be optional, on weapons I'll need no
+       mirror point sometimes") on: moves, added points, fused points and turned lines go to both sides; off: this side only */
+    toggle('mirror', 'Mirror', () => prefs.mirror !== false, v => { prefs.mirror = v; keep(); applyMirror(); placeDots(); }, 'Edit both sides at once (moves, new points, fusing, turning lines) — off: one side only');
     /* the hands' grips and a weapon held (2026-12-13, the user: "work on the hands … see how it holds a sword, the points
        where items attach, and preview holding a dagger"): a marker on each grip (gold: the right hand, violet: the left; its
        stick the way the blade goes), seen through the fingers; Hold puts a weapon in the right hand as the game does */
@@ -1062,10 +1067,11 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     function takeView(s) {
         try { const v = JSON.parse(sessionStorage.getItem('sculptor.view') ?? 'null'); sessionStorage.removeItem('sculptor.view'); return v && v.who === s && Date.now() - v.t < 600000 ? v : null; } catch { return null; }
     }
+    let framed = null;   /* (the body whose view was set here: only its view is kept across a reload) */
     let refKey = null;   // subject id for reference selection (body variants have their own ref sheets)
     function load(s, keepView = false) {   // (keepView: a live rebuild — the view, the region and the layer stay as they were)
         who = s; B = getBody(s); T = B.table;
-        { const go0 = B.go; B.go = ch => { stashView(); go0(ch); }; }   /* (every reload keeps the view and the settings: restored below) */ bodyMesh = B.mesh; sex = bodyMesh.userData.editSex ?? 'male'; refKey = B.refKey ?? sex; sel = -1; hover = -1; undo.length = 0; redo.length = 0; paintEdits = {};
+        { const go0 = B.go; B.go = ch => { if (framed === s) stashView(); go0(ch); }; }   /* (2026-12-17: not before it was framed — a weapon opened straight to its work version came back framed on nothing) */   /* (every reload keeps the view and the settings: restored below) */ bodyMesh = B.mesh; sex = bodyMesh.userData.editSex ?? 'male'; refKey = B.refKey ?? sex; sel = -1; hover = -1; undo.length = 0; redo.length = 0; paintEdits = {};
         bodySel.value = String(s); showDress();
         const Ls = stackOf(); if (!Ls.includes(layer)) layer = Ls.at(-1); showLayers(); showSize(); showFace();   // (by default the body's own: its age layer, else its sex)
         if (toWork()) return;   /* (on its way to the work version: the page reloads with it) */
@@ -1109,6 +1115,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
                 if (best >= 0) { mirrorOf[i] = best; mirrorOf[best] = i; }
             });
         }
+        mirrorFull = mirrorOf; applyMirror();
         const st = keepView ? null : takeView(s);
         if (st?.region) region = st.region;
         if (keepView) { buildDots(); drawRef(true); } else setRegion(region);
@@ -1117,6 +1124,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
             hairOn = st.hairOn; eyesOn = st.eyesOn; mouthOn = st.mouthOn; cmpMode = st.cmpMode ?? (st.cmpOn ? 'beside' : 'off'); toggles.cmp?.(); Object.assign(showPart, st.showPart ?? {});
             if (st.n === T.keys.length) { if (st.sel >= 0 && st.sel < T.keys.length) sel = st.sel; for (const i of st.group ?? []) if (i < T.keys.length) groupSel.add(i); }
         }
+        framed = s;
         applyHair(); show(); drawPaint(); if (st?.polish) setPolish(true); if (st) { showDress(); placeDots(); describe(); }   // (the hair and the hidden parts as they were set)
     }
     let dotIds = [];
@@ -1214,8 +1222,18 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         const pm = bodyMesh.userData.points, t = k => pm.get(T.keys[k])?.t, m = k => (mirrorOf[k] === -2 ? k : mirrorOf[k]), g = Date.now();
         if (!t(i) || !t(j)) return;
         const ops = [[kind, t(i), t(j), g]], mi = m(i), mj = m(j);
-        if (mi >= 0 && mj >= 0 && !(new Set([mi, mj]).size === 2 && [mi, mj].every(x => x === i || x === j)) && t(mi) && t(mj)) ops.push([kind, t(mi), t(mj), g]);
-        info.textContent = kind === 'remove' && prefs.tool === 'fuse' ? `Fusing ${ops.length === 2 ? 'two points and their mirrors' : 'two points'} — saving…` : kind === 'flip' ? `Turning the line${ops.length === 2 ? ' (and its mirror, where it is the same line)' : ''} — saving…` : `${kind === 'add' ? 'Adding' : 'Removing'} ${ops.length === 2 ? 'a point and its mirror' : 'a point'} — saving…`;
+        if (mi >= 0 && mj >= 0 && !(new Set([mi, mj]).size === 2 && [mi, mj].every(x => x === i || x === j)) && t(mi) && t(mj)) {
+            /* (2026-12-17, the user's left foot: the mirror side's line ran the other way — the lofts split their quads alike on
+               both sides, so a twin line may not exist and the mirrored op did nothing) no twin line: for a turn, the mirror already
+               looks like the result (nothing to do); for a new or fused point, the twin line is turned first, then the op made */
+            const nb = neighbours(mi);
+            if (nb.includes(mj)) ops.push([kind, t(mi), t(mj), g]);
+            else if (kind !== 'flip') {
+                const both = neighbours(mj).filter(x => nb.includes(x)), pair = both.length === 2 && neighbours(both[0]).includes(both[1]) ? both : null;
+                if (pair && t(pair[0]) && t(pair[1])) ops.push(['flip', t(pair[0]), t(pair[1]), g], [kind, t(mi), t(mj), g]);
+            }
+        }
+        info.textContent = kind === 'remove' && prefs.tool === 'fuse' ? `Fusing ${ops.length > 1 ? 'two points and their mirrors' : 'two points'} — saving…` : kind === 'flip' ? `Turning the line${ops.length > 1 ? ' (and its mirror, where it is the same line)' : ''} — saving…` : `${kind === 'add' ? 'Adding' : 'Removing'} ${ops.length > 1 ? 'a point and its mirror' : 'a point'} — saving…`;
         saveTo(B?.alt?.layer === layer ? B.alt.name : null, ops);
     }
     // turning a face round (2026-12-14, the user: "a triangle renders on the wrong face, can I fix it myself"): the face under
@@ -1488,7 +1506,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     }
 
     function show() { on = true; group.visible = true; setTool(prefs.tool); showLive(); labelPad(); for (const f of Object.values(toggles)) f(); hairBtn.classList.toggle('on', hairOn); sheetBtn.classList.toggle('on', refMode === 'sheet'); layout(); onEnter?.(); describe(); }
-    function exit() { camera.up.set(0, 1, 0); on = false; lens = null; if (camera.view?.enabled) camera.clearViewOffset(); group.visible = false; layout(); onExit?.(); }
+    function exit() { framed = null; camera.up.set(0, 1, 0); on = false; lens = null; if (camera.view?.enabled) camera.clearViewOffset(); group.visible = false; layout(); onExit?.(); }
     return {
         enter: (s, l, keepView = false) => { if (l) layer = l; load(s ?? who, keepView); }, exit, get on() { return on; }, get showCompare() { return cmpMode === 'beside'; }, get ghostCompare() { return cmpMode === 'over'; }, setCompare, group,
         frame() {
