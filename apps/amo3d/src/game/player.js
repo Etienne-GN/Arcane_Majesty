@@ -655,12 +655,20 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         const swimNow = !p.mounted && !!m.swimming?.(p.pos.x, p.pos.z);
         if (!swimNow) p.diving = null;
         if (swimNow && act.hop) { p.diving = p.diving ? null : { t: 0, depth: 0 }; act.hop = false; }
+        /* (0.68 H5) breath: 15 s, +2 s a Swimming level (practice: time spent under, up to +30 s), +60 s on a
+           Water-Breathing potion (stats.waterBreath, seconds left); the dive goes down to the floor, 14 m at most */
+        if (stats.waterBreath > 0) stats.waterBreath = Math.max(0, stats.waterBreath - dt);
+        const flags = (stats.flags ??= {}), swimLv = Math.min(15, Math.floor(Math.sqrt((flags.swimT ?? 0) / 20)));
+        const breathMax = 15 + swimLv * 2 + (stats.waterBreath > 0 ? 60 : 0);
         if (p.diving) {
             p.diving.t += dt;
-            const floor = m.heightAt(p.pos.x, p.pos.z) + 0.6, want = Math.max(floor - p.pos.y, -3.2);
-            p.diving.depth += (want - p.diving.depth) * Math.min(1, dt * 2);
-            if (p.diving.t > 15 && Math.floor(p.diving.t) !== Math.floor(p.diving.t - dt)) { stats.health = Math.max(0, stats.health - 6); hud?.message?.('Out of breath — surface! (Space)'); }
+            const floor = m.heightAt(p.pos.x, p.pos.z) + 0.6, want = Math.max(floor - p.pos.y, -14);
+            p.diving.depth += (want - p.diving.depth) * Math.min(1, dt * 1.5);
+            flags.swimT = (flags.swimT ?? 0) + dt;
+            const lv2 = Math.min(15, Math.floor(Math.sqrt(flags.swimT / 20))); if (lv2 > swimLv) hud?.message?.(`Swimming ${lv2} — you hold your breath longer (${15 + lv2 * 2} s)`);
+            if (p.diving.t > breathMax && Math.floor(p.diving.t) !== Math.floor(p.diving.t - dt)) { stats.health = Math.max(0, stats.health - 6); hud?.message?.('Out of breath — surface! (Space)'); }
         }
+        p.breath = p.diving ? { left: Math.max(0, breathMax - p.diving.t), max: breathMax } : null;
         if (act.hop && !p.hop && !wagon && (horse ? !horse.cart : spendHop(stats))) {   /* (0.68 H2: the horse jumps, not you — no Vigor) */
             const hd = moving ? dir.clone() : new THREE.Vector3(Math.sin(p.facing), 0, Math.cos(p.facing));
             // In a fight (something hunting you within 7 m), a hop with the stick held is a dodge roll: low, a little

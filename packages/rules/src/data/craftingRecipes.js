@@ -9,6 +9,8 @@ export const CRAFTING_RECIPES = [
     { id: 'smelt_silver',  output: 'silver_ingot', category: 'material', label: 'Smelt Silver',    tier: 2, trade: 'smithing',       ingredients: [{ id: 'silver_ore', qty: 2 }] },
     { id: 'tan_leather',   output: 'leather',      category: 'material', label: 'Tan Leather',     tier: 1, trade: 'leatherworking', ingredients: [{ id: 'deer_hide', qty: 1 }] },
     { id: 'tan_fur',       output: 'fur',          category: 'material', label: 'Cure Fur',        tier: 1, trade: 'leatherworking', ingredients: [{ id: 'wolf_pelt', qty: 1 }] },
+    { id: 'smelt_sea_iron', output: 'iron_ingot',  category: 'material', label: 'Smelt Sea-Iron',  tier: 1, trade: 'smithing',       makes: 2, ingredients: [{ id: 'sea_iron_ore', qty: 3 }] },   // (0.68 H5: richer than the hills' ore)
+    { id: 'tan_eel_skin',  output: 'leather',      category: 'material', label: 'Tan Eel Skin',    tier: 1, trade: 'leatherworking', ingredients: [{ id: 'eel_skin', qty: 2 }] },
     { id: 'weave_linen',   output: 'linen',        category: 'material', label: 'Weave Linen',     tier: 1, trade: 'tailoring',      ingredients: [{ id: 'reed_fibre', qty: 3 }] },
     { id: 'weave_silk',    output: 'silk_cloth',   category: 'material', label: 'Weave Silk',      tier: 2, trade: 'tailoring',      ingredients: [{ id: 'spider_silk', qty: 2 }] },
 
@@ -110,6 +112,7 @@ export const CRAFTING_RECIPES = [
 
     // ── Accessories ──────────────────────────────────────────────────────────
     { id: 'silver_ring', output: 'silver_ring', category: 'accessory', label: 'Silver Ring', tier: 2, ingredients: [{ id: 'silver_ingot', qty: 1 }, { id: 'iron_ingot', qty: 1 }] },
+    { id: 'black_pearl_ring', output: 'black_pearl_ring', category: 'accessory', label: 'Black Pearl Ring', tier: 2, ingredients: [{ id: 'silver_ingot', qty: 1 }, { id: 'black_pearl', qty: 1 }] },   // (0.68 H5)
     { id: 'ember_amulet', output: 'ember_amulet', category: 'accessory', label: 'Ember Amulet', tier: 2, ingredients: [{ id: 'ember_stone', qty: 2 }, { id: 'silver_ingot', qty: 1 }] },
     { id: 'resonance_amulet', output: 'resonance_amulet', category: 'accessory', label: 'Resonance Amulet', tier: 2, ingredients: [{ id: 'silver_ingot', qty: 1 }, { id: 'spectral_dust', qty: 2 }, { id: 'moonpetal', qty: 1 }] },
     { id: 'heartwood_bracer', output: 'heartwood_bracer', category: 'accessory', label: 'Heartwood Bracer', tier: 3, ingredients: [{ id: 'heartwood', qty: 2 }, { id: 'resin', qty: 2 }, { id: 'leather', qty: 1 }] },

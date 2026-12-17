@@ -2378,6 +2378,63 @@ const ITEM_TABLE = {
         description: 'A small, perfect pearl found in a mussel shell. Holds water magic well.',
         color: 0xeeeeff, icon: 'itm_glowing_dust', stackable: true, buyPrice: 0, sellPrice: 45, onUse: () => false,
     },
+    // ── Under water (0.68 Mounts, H5): the sea floor, the lake bed and the wrecks ──
+    seaweed: {
+        id: 'seaweed', name: 'Seaweed',
+        description: 'A dripping handful of kelp from the sea floor. Chewy; restores 2 HP. Alchemists steep it for breath.',
+        color: 0x3a6a3a, icon: 'itm_herb', stackable: true, buyPrice: 0, sellPrice: 2,
+        onUse: (stats) => { stats.health = Math.min(stats.health + 2, stats.maxHealth); return true; },
+    },
+    sea_shell: {
+        id: 'sea_shell', name: 'Sea Shell',
+        description: 'A ribbed shell, pink inside. Jewellers and children like them.',
+        color: 0xf0d8c8, icon: 'itm_glowing_dust', stackable: true, buyPrice: 0, sellPrice: 3, onUse: () => false,
+    },
+    black_pearl: {
+        id: 'black_pearl', name: 'Black Pearl',
+        description: 'A dark pearl with a green sheen, from a deep oyster. Rare and dear.',
+        color: 0x2a3a3a, icon: 'itm_glowing_dust', stackable: true, buyPrice: 0, sellPrice: 90, onUse: () => false,
+    },
+    sea_iron_ore: {
+        id: 'sea_iron_ore', name: 'Sea-Iron Ore',
+        description: 'Rust-red ore from a seam under the water, washed clean by the tide. Smelts richer than the hills\' ore.',
+        color: 0x8a5a4a, icon: 'itm_glowing_dust', stackable: true, buyPrice: 0, sellPrice: 6, onUse: () => false,
+    },
+    eel_meat: {
+        id: 'eel_meat', name: 'Eel Meat',
+        description: 'A length of raw eel. Cook it first.',
+        color: 0x6a6a5a, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 4, onUse: () => false,
+    },
+    eel_skin: {
+        id: 'eel_skin', name: 'Eel Skin',
+        description: 'Tough, slick skin. Tanned, it makes a fine supple leather.',
+        color: 0x4a4a3a, icon: 'itm_glowing_dust', stackable: true, buyPrice: 0, sellPrice: 8, onUse: () => false,
+    },
+    pike_scale: {
+        id: 'pike_scale', name: 'Great Pike Scale',
+        description: 'A scale as wide as a palm from the great pike of the lake. Armourers pay well for them.',
+        color: 0xa8b0a0, icon: 'itm_glowing_dust', stackable: true, buyPrice: 0, sellPrice: 30, onUse: () => false,
+    },
+    grilled_eel: {
+        id: 'grilled_eel', name: 'Grilled Eel',
+        description: 'Rich and smoky. Restores 26 HP and regenerates 3 HP/s for 8s.',
+        color: 0x8a6a4a, icon: 'itm_meat', stackable: true, buyPrice: 0, sellPrice: 9,
+        onUse: (stats) => { stats.health = Math.min(stats.health + 26, stats.maxHealth); stats._foodRegen = (stats._foodRegen ?? 0) + 24; return true; },
+    },
+    water_breathing_potion: {
+        id: 'water_breathing_potion', name: 'Water-Breathing Potion',
+        description: 'Seaweed steeped with crushed shell. For five minutes you hold your breath a full minute longer under water.',
+        color: 0x4aa8a0, icon: 'itm_mana_potion', stackable: true, buyPrice: 0, sellPrice: 24,
+        onUse: (stats) => { stats.waterBreath = 300; return true; },
+    },
+    black_pearl_ring: {
+        id: 'black_pearl_ring', name: 'Black Pearl Ring',
+        description: 'A silver band set with a black pearl. +3 INT, +1 STA.',
+        color: 0x2a3a3a, icon: 'itm_ring_02', stackable: false, slot: 'accessory', tier: 2, rarity: 'rare',
+        wear: 'ring', wearSlot: 'ring', wearColors: { primary: '#ccccdd' },
+        stats: { intelligence: 3, stamina: 1 }, buyPrice: 0, sellPrice: 160,
+        onUse: (stats) => stats.equipItem('black_pearl_ring'),
+    },
     sea_salt: {
         id: 'sea_salt', name: 'Sea Salt',
         description: 'Coarse salt carried inland by traders. Seasons and preserves.',
@@ -2675,6 +2732,7 @@ export const ITEMS = new Proxy(ITEM_TABLE, {
 export const POTION_RECIPES = [
     // ── Basic restoratives ────────────────────────────────────────────────────
     { output: 'health_potion',         label: 'Health Potion',         ingredients: [{ id: 'forest_herb',    qty: 2 }, { id: 'empty_bottle', qty: 1 }] },
+    { output: 'water_breathing_potion', label: 'Water-Breathing Potion', ingredients: [{ id: 'seaweed', qty: 3 }, { id: 'sea_shell', qty: 1 }, { id: 'empty_bottle', qty: 1 }] },   // (0.68 H5)
     { output: 'greater_health_potion', label: 'Greater Health Potion', ingredients: [{ id: 'forest_herb',    qty: 4 }, { id: 'empty_bottle', qty: 1 }] },
     { output: 'mana_potion',           label: 'Mana Potion',           ingredients: [{ id: 'mushroom_spore', qty: 2 }, { id: 'empty_bottle', qty: 1 }] },
     { output: 'greater_mana_potion',   label: 'Greater Mana Potion',   ingredients: [{ id: 'mushroom_spore', qty: 4 }, { id: 'empty_bottle', qty: 1 }] },
@@ -2714,6 +2772,7 @@ export const COOKING_RECIPES = [
     { input: 'boar_meat',   output: 'roasted_boar',          label: 'Roasted Boar'         },
     { input: 'deer_meat',   output: 'roasted_venison',       label: 'Roasted Venison'      },
     { input: 'rabbit_meat', output: 'roasted_rabbit',        label: 'Roasted Rabbit'       },
+    { input: 'eel_meat',    output: 'grilled_eel',           label: 'Grilled Eel'          },   // (0.68 H5)
     // ── Veggie & herb dishes ──────────────────────────────────────────────────
     { input: 'mushroom_spore', output: 'mushroom_soup',      label: 'Mushroom Soup',       ingredients: [{ id: 'mushroom_spore', qty: 2 }] },
     { input: 'forest_herb',    output: 'herb_tea',           label: 'Herb Tea',            ingredients: [{ id: 'forest_herb',    qty: 3 }] },

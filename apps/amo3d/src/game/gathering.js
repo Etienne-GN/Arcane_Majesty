@@ -76,6 +76,18 @@ function buildNode(type, rng) {
         case 'fishing':   // rings spreading on the water where fish rise (animated below)
             for (let i = 0; i < 3; i++) { const r = add(new THREE.RingGeometry(0.3, 0.36, 18).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xd8f0ff, transparent: true, opacity: 0.5, depthWrite: false }), 0, 0.03, 0); r.userData.ripple = i / 3; r.castShadow = false; }
             break;
+        case 'seaweed':   /* (0.68 H5) kelp: tall ribbons swaying up from the floor */
+            for (let i = 0; i < 9; i++) { const h = 1.4 + rng() * 1.8, r = add(new THREE.BoxGeometry(0.12, h, 0.02), nm(i % 3 ? 0x2f5a32 : 0x4a7a3a), (rng() - 0.5) * 1.2, h / 2, (rng() - 0.5) * 1.2); r.rotation.set((rng() - 0.5) * 0.4, rng() * 3, (rng() - 0.5) * 0.4); r.userData.sway = rng() * 6; }
+            break;
+        case 'oysters': case 'mussels': {   /* (0.68 H5) a rock crusted with shells */
+            add(new THREE.DodecahedronGeometry(0.5, 0), nm(0x5a5a52), 0, 0.2, 0).scale.set(1.4, 0.6, 1.1);
+            for (let i = 0; i < 12; i++) { const a = rng() * 6.28, r = 0.2 + rng() * 0.5; const o = add(new THREE.SphereGeometry(0.09, 6, 3), nm(type === 'oysters' ? 0xa8a090 : 0x26262e), Math.cos(a) * r, 0.42 - r * 0.3, Math.sin(a) * r); o.scale.set(1.5, 0.45, 1); o.rotation.y = a; }
+            break;
+        }
+        case 'sea_iron':   /* (0.68 H5) a rock seamed with rust-red ore */
+            add(new THREE.DodecahedronGeometry(0.6, 0), nm(0x4a4640), 0, 0.3, 0).scale.set(1.2, 0.8, 1);
+            for (let i = 0; i < 7; i++) add(new THREE.OctahedronGeometry(0.09), nm(0x9a4a32), (rng() - 0.5) * 1.0, 0.3 + rng() * 0.3, (rng() - 0.5) * 0.8);
+            break;
         case 'reeds':
             for (let i = 0; i < 14; i++) { const r = add(new THREE.ConeGeometry(0.025, 1.2 + rng() * 0.5, 3), nm(0x9aab5c), (rng() - 0.5) * 0.7, 0.6, (rng() - 0.5) * 0.7); r.rotation.set((rng() - 0.5) * 0.3, 0, (rng() - 0.5) * 0.3); }
             break;
@@ -214,7 +226,7 @@ export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd
             mesh.position.set(spot.x, spot.type === 'shallows' ? Math.max(y, wl) : spot.type === 'fishing' ? wl : y, spot.z);
             mesh.rotation.y = rng() * 6.28;
             if (fresh) scene.add(mesh); else waiting.push([mesh, spot]);
-            const node = { def: { type: spot.type, ...(spot.yields ? { yields: spot.yields } : {}) }, mesh, pos: mesh.position, readyAt: 0 };
+            const node = { def: { type: spot.type, ...(spot.yields ? { yields: spot.yields } : {}) }, mesh, pos: mesh.position, readyAt: 0, dive: !!NODE_TYPES[spot.type]?.dive };
             nodes.push(node); bySpot.set(spot, node);
         }
     }
@@ -285,6 +297,7 @@ export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd
             n.mesh.visible = d < SHOW_M;   // (2026-11-25: every node of the open world was drawn, ~1,000 draw calls of reeds and herbs km away)
             if (!n.mesh.visible) continue;
             const ready = now >= n.readyAt;
+            if (n.dive) { if (n.mesh.children[0]?.userData.sway !== undefined) for (const c of n.mesh.children) c.rotation.z = Math.sin(now / 900 + c.userData.sway) * 0.18; if (!player.diving) continue; }   /* (under water: kelp sways; reached only diving) */
             const k = ready ? 1 : 0.35;   // harvested nodes thin out until they regrow
             n.mesh.scale.y += (k - n.mesh.scale.y) * 0.1;
             if (n.mesh.children[0]?.userData.ripple !== undefined) for (const c of n.mesh.children) { const k = ((now / 2200 + c.userData.ripple) % 1); c.scale.setScalar(0.6 + k * 2.2); c.material.opacity = ready ? 0.55 * (1 - k) : 0; }

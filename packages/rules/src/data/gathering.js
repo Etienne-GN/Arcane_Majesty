@@ -13,6 +13,15 @@
 // on map load).
 
 export const NODE_TYPES = {
+    // (0.68 Mounts H5) under water: reached only diving (dive: true)
+    seaweed:  { label: 'Kelp',            texture: 'seaweed',         tool: null,           yields: 'kelp',             rolls: 1, regrowMs: 150000, tint: 0x3a6a3a, prompt: '#5a9a6a', dive: true,
+                text: 'Kelp swaying on the sea floor.' },
+    oysters:  { label: 'Oyster Bed',      texture: 'oysters',         tool: null,           yields: 'sea_oysters',      rolls: 1, regrowMs: 300000, tint: 0xb8b0a0, prompt: '#c8c0b0', dive: true,
+                text: 'Rough grey oysters crowded on a rock. Some hold pearls.' },
+    mussels:  { label: 'Mussel Bed',      texture: 'oysters',         tool: null,           yields: 'lake_mussels',     rolls: 1, regrowMs: 260000, tint: 0x3a3a4a, prompt: '#8a8aa0', dive: true,
+                text: 'Black mussels on the lake bed. A pearl, sometimes.' },
+    sea_iron: { label: 'Sunken Ore Seam', texture: 'mineral_node',    tool: 'iron_pickaxe', yields: 'sea_iron_seam',    rolls: 1, regrowMs: 360000, tint: 0x8a5a4a, prompt: '#aa7a6a', dive: true,
+                text: 'Rust-red ore in a rock under the water. An Iron Pickaxe could break it, if your breath lasts.' },
     // (Harvest: steady sources for the silversmith, the jeweller and the weaver)
     silver:   { label: 'Silver Seam',     texture: 'mineral_node',    tool: 'steel_pickaxe', yields: 'silver_seam',      rolls: 1, regrowMs: 420000, tint: 0xccccdd, prompt: '#aab0c0',
                 text: 'Bright threads of silver in dark rock. Iron only scratches it: it takes a Steel Pickaxe.' },
@@ -78,6 +87,10 @@ export const YIELD_TABLES = {
     silver_seam:      [{ id: 'silver_ore', w: 6, min: 1, max: 2 }, { id: 'mineral_ore', w: 3, min: 1, max: 1 }],
     gem_vein:         [{ id: 'ruby_dust', w: 6, min: 1, max: 2 }, { id: 'mineral_ore', w: 3, min: 1, max: 1 }, { id: 'heart_crystal', chance: 0.08, min: 1, max: 1 }, { id: 'aether_shard', chance: 0.04, min: 1, max: 1 }],
     spider_webs:      [{ id: 'spider_silk', w: 1, min: 1, max: 2 }],
+    kelp:             [{ id: 'seaweed', w: 1, min: 1, max: 3 }, { id: 'sea_shell', chance: 0.3, min: 1, max: 1 }],
+    sea_oysters:      [{ id: 'sea_shell', w: 1, min: 1, max: 2 }, { id: 'river_pearl', chance: 0.14, min: 1, max: 1 }, { id: 'black_pearl', chance: 0.04, min: 1, max: 1 }],
+    lake_mussels:     [{ id: 'freshwater_mussel', w: 1, min: 1, max: 3 }, { id: 'river_pearl', chance: 0.16, min: 1, max: 1 }],
+    sea_iron_seam:    [{ id: 'sea_iron_ore', w: 1, min: 1, max: 2 }],
     sea_fish:         [{ id: 'silver_herring', w: 7, min: 1, max: 1 }, { id: 'sea_bream', w: 3, min: 1, max: 1 }, { id: 'river_pearl', chance: 0.03, min: 1, max: 1 }],
     cave_pool:        [{ id: 'cave_eel', w: 7, min: 1, max: 1 }, { id: 'aether_carp', w: 1, min: 1, max: 1 }],
     shallows:         [{ id: 'freshwater_mussel', w: 7, min: 1, max: 3 }, { id: 'reed_fibre', w: 2, min: 1, max: 2 }, { id: 'river_pearl', w: 1, min: 1, max: 1 }],

@@ -61,6 +61,7 @@ import { createCampfire, STATION_PROMPT } from './game/campfire.js';
 import { createStables } from './game/stables.js';
 import { createCart } from './game/cart.js';
 import { createRoadfolk } from './game/roadfolk.js';
+import { createUnderwater } from './game/underwater.js';
 import { horses as HORSES } from '@rules';
 import { createBountyBoard } from './game/bounty.js';
 import { createBook } from './game/book.js';
@@ -478,7 +479,7 @@ function callHorse(at) {   // (a stable brings your horse round to its paddock)
     if (player.state.mounted && !player.state.mounted.kind) { player.state.mounted = null; }
     stats.flags.horse = { x: at.x, z: at.z }; if (horse.model && world.id === 'eldoria') horse.model.root.position.set(at.x, world.current.heightAt(at.x, at.z), at.z); save();
 }
-let stables = null, cart = null, roadfolk = null;
+let stables = null, cart = null, roadfolk = null, underwater = null;
 // A rowboat on Lake Aethera (Phase 13, boats): G at its side to row (water only — G again at a shore to step off).
 const boat = { id: 'boat', model: null, station: null, scene: null, title: 'A rowboat', saddle: 1.35, speed: 1.9 / 0.42, y: -2.05,
     find: m => { const st = m.stamps?.find(s2 => s2.id === 'lake_aethera'); if (!st) return null; for (let a = 0; a < 6.28; a += 0.2) for (let r = 10; r < 120; r += 3) { const x = st.ox + Math.cos(a) * r, z = st.oz + Math.sin(a) * r, h = m.heightAt(x, z); if (h < -2.6 && h > -4) return { x, z }; } return null; } };
@@ -536,7 +537,7 @@ function toggleMount(on) {
 }
 /* (0.68 H2) the whistle: G with nothing to use, standing still, the horse far — it runs to you; from farther than ~200 m it
    comes in from out of sight behind you */
-function whistleOk() { const p = player.state, at = stats.flags.horse; return !!(horse.model && at && world.id === 'eldoria' && !p.mounted && !p.drift && !horse.coming && (p.stillT ?? 0) > 1.2 && Math.hypot(at.x - p.pos.x, at.z - p.pos.z) > 25); }
+function whistleOk() { const p = player.state, at = stats.flags.horse; return !!(horse.model && at && world.id === 'eldoria' && !p.mounted && !p.drift && !p.diving && !world.current.swimming?.(p.pos.x, p.pos.z) && !horse.coming && (p.stillT ?? 0) > 1.2 && Math.hypot(at.x - p.pos.x, at.z - p.pos.z) > 25); }
 function whistle() {
     const p = player.state, at = stats.flags.horse, m = world.current;
     if (Math.hypot(at.x - p.pos.x, at.z - p.pos.z) > 200) for (const a of [0, 0.6, -0.6, 1.2, -1.2, 3.14]) { const f = p.facing + Math.PI + a, x = p.pos.x + Math.sin(f) * 45, z = p.pos.z + Math.cos(f) * 45; if (!m.swimming?.(x, z)) { at.x = x; at.z = z; break; } }
@@ -562,11 +563,17 @@ function updateHorse(dt) {
     cart?.update(world.current, dt, world.id === 'eldoria');
     horse.model.update(dt, p.mounted && !p.mounted.kind ? p.speed : run);
     roadfolk?.update(world.current, p.pos, dt, world.id === 'eldoria');
+    underwater?.update(world.current, dt, world.id === 'eldoria');
     for (const v of VESSELS) { if (!v.model) continue; placeBoat(v); const mine = p.mounted?.id === v.id; if (mine) { v.model.root.position.set(p.pos.x, vesselY(v, world.current, p.pos.x, p.pos.z), p.pos.z); v.model.root.rotation.y = p.facing; } v.model.update(dt, mine ? p.speed : 0); }
 }
 let uwShown = false; const uw = document.createElement('div');
 uw.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at 50% 40%, #2c8a9855, #0a3a44cc);opacity:0;transition:opacity .4s';
 document.body.append(uw);
+/* (0.68 H5) deeper is darker; and your breath, a thin bar while you dive */
+const uwDark = document.createElement('div'); uwDark.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:4;background:#02161c;opacity:0';
+const breathBar = document.createElement('div'); breathBar.style.cssText = 'position:fixed;left:50%;top:12%;width:160px;height:7px;margin-left:-80px;border-radius:4px;background:#0008;border:1px solid #9fd8e888;pointer-events:none;z-index:6;display:none';
+const breathFill = document.createElement('div'); breathFill.style.cssText = 'height:100%;border-radius:3px;background:#9fe0f0;width:100%'; breathBar.append(breathFill);
+document.body.append(uwDark, breathBar);
 let fpShown = false;   // the camera's first-person view, last applied to the hero's body
 let travel = null;
 const questHooks = {};
@@ -716,6 +723,7 @@ const dialogue = createDialogue({
 });
 stables = createStables({ stats, hud, dialogue, save: () => save(), buildHorse: o => horse.build?.(o) ?? null, isEldrin: () => !CUSTOM, moreChoices: (at, id, hasHorse) => [...(hasHorse ? cart?.stableChoices(at) ?? [] : []), ...(roadfolk?.carterChoices({ id, gate: at }, stables.gates()) ?? [])], onHorseChanged: () => { setHorseLook(); if (horse.station) horse.station.title = stables.active()?.name ?? 'Your horse'; }, callHere: callHorse });
 roadfolk = createRoadfolk({ stats, hud, dialogue, player, save: () => save(), buildHorse: o => horse.build?.(o) ?? null, saddleY: () => horse.saddle, townName: id => stables.townName(id) });   /* (0.68 H4) */
+underwater = createUnderwater({ stats, hud, player, hurtPlayer: (d, from) => player.hurt(d, from), onSpots: () => gathering.setMap(world.current), sfx });   /* (0.68 H5) */
 cart = createCart({ stats, hud, dialogue, chests, save: () => save(), horseRoot: () => horse.model?.root ?? null, horseName: () => stables.active()?.name ?? 'your horse', isMounted: () => !!player.state.mounted,
     onHitch: (on, at) => { if (on && at) { stats.flags.horse = { x: at.x, z: at.z }; horse.coming = false; if (horse.model) horse.model.root.rotation.y = at.facing; placeHorse(); } } });   /* (0.68 H3) */
 let chapters = null;   // created below, once the world and the player exist
@@ -1057,7 +1065,7 @@ function tick(dt) {
     const fishFromBoat = player.state.mounted?.kind === 'boat' && gathering.nearType === 'fishing';   // in the boat by rising fish: G casts a line
     if (player.state.mounted?.kind === 'wagon' && act.gather) { roadfolk.carterMenu(); act.gather = false; }   /* (in the carter's wagon: speak to the carter) */
     if (player.state.mounted && act.gather && !fishFromBoat) { toggleMount(false); act.gather = false; }   // get down from the horse
-    let station = (map.stations ?? []).filter(st => Math.hypot(st.pos.x - pp.x, st.pos.z - pp.z) < 2.3 && Math.abs(st.pos.y - pp.y) < 1.6)
+    let station = (map.stations ?? []).filter(st => Math.hypot(st.pos.x - pp.x, st.pos.z - pp.z) < 2.3 && (st.dive ? !!player.state.diving : Math.abs(st.pos.y - pp.y) < 1.6))   /* (a sunken chest: reached diving) */
         .reduce((b, st) => (!b || Math.hypot(st.pos.x - pp.x, st.pos.z - pp.z) < Math.hypot(b.pos.x - pp.x, b.pos.z - pp.z) ? st : b), null);   // the nearest, when two are close
     let person = map.town ? map.town.nearestPerson(pp) : null;
     const aloft = !!player.state.drift;   /* (in the Aether Drift you are light and smoke in the sky: no one to talk to, nothing to read or pick — 2026-12-10) */
@@ -1120,7 +1128,9 @@ function tick(dt) {
     updateHorse(dt);
     cam.water = !p.mounted && !p.diving && !!map.swimming?.(p.pos.x, p.pos.z);   // swimming: the camera at the waterline
     if (player.state.diving) lift += player.state.diving.depth * 2;   // (cam.update halves lift: the camera dives with you)
-    { const under = player.state.diving && camera.position.y < -2.05; if (under !== uwShown) { uwShown = under; uw.style.opacity = under ? 1 : 0; } }   // under water: a blue-green veil
+    { const under = player.state.diving && camera.position.y < -2.05; if (under !== uwShown) { uwShown = under; uw.style.opacity = under ? 1 : 0; } }
+    { const b = player.state.breath, dk = b ? Math.min(0.62, Math.max(0, -(player.state.diving?.depth ?? 0) - 2) * 0.05) : 0; uwDark.style.opacity = uwShown ? dk : 0;
+      breathBar.style.display = b ? 'block' : 'none'; if (b) { const k = b.left / b.max; breathFill.style.width = `${Math.round(k * 100)}%`; breathFill.style.background = k < 0.25 ? '#f08a7a' : '#9fe0f0'; } }   // under water: a blue-green veil
     const camFloor = map.heightAt && !p.diving && map.mapInfo?.water != null ? (x, z) => (map.waterAt ? map.waterAt(x, z) : map.mapInfo.water) + 0.35 : null;   // (above the water's surface, unless you dive — only the camera's lowest point: the water never stands "in the way")
     cam.update(dt, p.pos, lift, map.heightAt ?? null, map.camBlockedAt ? (x, z, r, y) => map.camBlockedAt(x, z, y) : null, camFloor);   // the camera never sinks into the ground or the mountain, nor behind a wall
     if (cam.firstPerson !== fpShown) { fpShown = cam.firstPerson; hero.root.visible = !fpShown && !player.state.dead; }   // first person: Eldrin's own body out of the way
@@ -1203,7 +1213,7 @@ window.__poc = {
     player: player.state, stats, input, cam, quality, save, skills, playerApi: player, quests,
     advance: s => loop.advance(s), renderer, camera, tickOnly: dt => tick(dt), showWeapons: () => showWeapons(), coreOf, debugMagic,
     hurtPlayer: player.hurt,
-    mounts: { toggleMount: on => toggleMount(on), toggleBoat: (on, id) => toggleBoat(on, id), horse, VESSELS, get stables() { return stables; }, get cart() { return cart; }, get roadfolk() { return roadfolk; }, dialogue },   /* (tests: riding and boats) */
+    mounts: { toggleMount: on => toggleMount(on), toggleBoat: (on, id) => toggleBoat(on, id), horse, VESSELS, get stables() { return stables; }, get cart() { return cart; }, get roadfolk() { return roadfolk; }, get underwater() { return underwater; }, dialogue },   /* (tests: riding and boats) */
     keys: input.keys,
     get maps() { return world.maps; },
     get map() { return world.current; },

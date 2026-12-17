@@ -78,3 +78,12 @@ together (online, after 0.67); swimming and diving with something to find under 
   bench beside the carter and the road goes by at 7 m/s (stable → road → the Crossroads → road → the other stable);
   G speaks to the carter: *Go on ahead* (skip to the end), *Let me down here*, *Drive on*. A door, a journey or a fall
   ends the ride.
+- **H5** (2026-12-17): under water (src/game/underwater.js). Deep water (the sea, the harbour, Lake Aethera, any lake deep
+  enough) fills in 100 m cells as you come near on or in it, the same each visit: kelp (seaweed, shells), oyster beds
+  (shells, river pearls, the odd black pearl) or mussel beds in a lake, seams of sea-iron (an iron pickaxe), wrecks with
+  a sunken chest (shells, a pearl, ingots, bottles; opened only diving), eels in their dens; in Lake Aethera's deepest
+  water the great pike. Eels and the pike dart at a diver and bite (5 / 11), and die to your blows (3 / 8 hits): eel
+  meat and skin, pike scales and maybe a pearl — never gold. Diving goes to the floor (14 m at most). Breath: 15 s,
+  +2 s a Swimming level (time spent under, up to +30 s), +60 s for five minutes on a Water-Breathing potion (3 seaweed,
+  a shell, a bottle). A breath bar while under; deeper is darker; a school of fish round you. New: Smelt Sea-Iron
+  (3 → 2 iron ingots), Tan Eel Skin, Grilled Eel, the Black Pearl Ring.
