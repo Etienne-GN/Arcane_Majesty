@@ -1,0 +1,47 @@
+# 0.68 Mounts, carts and boats — plan (2026-12-17)
+
+RELEASES.md: *Horses; carts (charrettes) to drive; rowing boats and sailboats; carts and boats several players ride
+together (online, after 0.67); swimming and diving with something to find under water (Phase 13).*
+
+## What is there already
+- **Eldrin's horse** (Phase 13, first pass, main.js `horse`): waits where you left it (`stats.flags.horse`, his paddock
+  in a new game); G beside it to ride (2.4× as fast), G to get down; not into deep water; the open world only. Model:
+  content/models/horse.js on the v2 body (`buildHorseV2`, layer `horse`, editable in the Sculptor), walk/gallop by speed.
+- **Boats**: a rowboat on Lake Aethera, Eldrin's rowboat at his dock, a sailing boat at Port Silver (`VESSELS`); G to
+  board, G at a shore to step off; fishing from a boat.
+- **Swimming and diving** (player.js): the hop dives in deep water, 15 s of breath, then it hurts.
+- **Online (0.67)**: a rider's pose says *seated*, but the others see no horse or boat under them.
+
+## Decided (the user, 2026-12-17)
+1. **Horses: stables.** Buy one at a stable (Thaloria, the villages): several coats and breeds; a horse you own can be
+   called from any stable. Eldrin keeps his own.
+2. **Carts: all four** — a cart carries goods (a big extra store drawn by your horse); passengers online (up to 3 ride
+   in your cart, and in your boat); townsfolk's covered wagons travel the roads between towns; hire a carter in a town
+   to drive you to another (slow, scenic travel).
+3. **Fighting: dismount to fight.** Riding and sailing are for travel: a creature's blow or your own attack puts you down
+   beside the horse.
+4. **Under water: all four** — treasure and wrecks (sunken chests, a shipwreck or two off the coast and in Lake Aethera,
+   pearls and lost things), gathering under water (seaweed, shells, river pearls, underwater ore for the trades),
+   breath upgrades (a potion, a skill), water creatures (fish to see; eels and a lake creature to avoid or fight).
+
+## Steps
+| # | What |
+|---|---|
+| H0 | **Check what works today** — riding (speed, slopes, water, the streaming at a gallop: hitches and the phone budget), the boats, diving; fix what broke. The horse in every mode (title, cut-scenes, travel, death while riding). |
+| H1 | **Horses for everyone** — horse breeds and coats in the rules (`packages/rules`: price, speed, stamina, the coat/mane colours as Sculptor clones of `horse`); stables in Thaloria and the villages (a stablehand, a paddock, *Buy*, *Call your horse here*, *Rename*); your horses in the save; the horse comes when called at a stable; riding everywhere outdoors (the places too, not only the open world). |
+| H2 | **Riding better** — a mounted hero who looks seated on every body (both sexes, the four body types, clothes over the saddle); gallop on Sprint (draining the horse's own stamina, not your Vigor); jump on Hop; the horse refuses cliffs and deep water; **dismount to fight**: a blow or your own attack puts you down beside it; the horse waits, and comes to a whistle (one key, the same tap on a phone — no new button, folded into the existing G/hold). |
+| H3 | **Carts** — a cart (charrette) hitched to your horse at a stable or a carter's: drive it on roads and fields (wide turns, it does not climb steep slopes); its load: a big store of its own (opened beside it, like a chest; kept in the save); unhitch it anywhere, it stays there. |
+| H4 | **Townsfolk on the roads** — merchants' covered wagons and riders travelling between towns along the roads at their hours (the living world's people, LOD'd like townsfolk); **hire a carter** in a town to drive you to another (pay, sit in the cart, the road goes by — skip ahead or get off). |
+| H5 | **Under water** — wrecks and sunken chests (off the coast, the harbour, Lake Aethera), pearls and lost things; gathering under water (seaweed, shells, river pearls, underwater ore — the trades' new materials and what they make); breath: a Water-Breathing potion and a swimming skill that lengthens it; light and colour under water (deeper is darker); fish to see; eels and a lake creature, with their drops (no gold). |
+| H6 | **Boats** — the sailing boat sails with the wind (sails trimmed by the heading); rowboats for hire at lakes and the harbour; boats moored where you left them; boats seen by others online. |
+| H7 | **Together (online)** — your horse, cart or boat seen by the others under you (who rides what goes with the move); **passengers**: up to 3 others board your cart or boat (G beside it → *Ride with …*), sit in it and travel with it; the driver steers, a passenger steps off with G. |
+| H8 | **Checks and release** — the phone at a gallop and on the cart (streaming hitches, calls, triangles), a cart and three passengers online, diving to every wreck; the manual's chapter; release notes; tag amo3d-v0.68.0. |
+
+## Rules kept
+- Touch UI: no new buttons — mounting, hitching, boarding and the whistle fold into G (tap / hold) and the menu.
+- Creatures drop no gold (2026-12-17): water creatures drop materials only.
+- New places, wrecks or named things get `origin: "game"` and go through the canon check before any DB sync.
+- Phone budget (PERF_BUDGET.md): wagons and riders on the roads are LOD'd like townsfolk; the open world streams ahead
+  of a gallop without a hitch.
+
+## Progress
