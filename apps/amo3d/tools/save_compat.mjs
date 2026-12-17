@@ -26,8 +26,10 @@ for (const f of readdirSync(dir).filter(n => n.endsWith('.json')).sort(cmp).slic
     const slot = Object.keys(store).find(k => k.startsWith('amo_save_3d_')), save = JSON.parse(store[slot]);
     const inject = `(()=>{localStorage.clear(); const d=${JSON.stringify(store)}; for (const k in d) localStorage.setItem(k, d[k]); localStorage.setItem('amo3d.slot', ${JSON.stringify(slot.slice(12))}); return 1})()`;
     const steps = [['nav', 'http://localhost:5190/?q=low'], ['wait', 2000], ['eval', inject], ['nav', 'http://localhost:5190/?play=1&q=low'], ['wait', 25000], ['eval', CHECK]];
-    const r = spawnSync('systemd-run', ['--user', '--scope', '-q', '-p', 'CPUQuota=400%', 'nice', '-n', '19', 'node', 'tools/headless.mjs', out, JSON.stringify(steps)],
-        { cwd: root, encoding: 'utf8', env: { ...process.env, HL_GPU: '1', HL_MAX_MS: '120000' } });
+    const run = gpu => spawnSync('systemd-run', ['--user', '--scope', '-q', '-p', 'CPUQuota=400%', 'nice', '-n', '19', 'node', 'tools/headless.mjs', out, JSON.stringify(steps)],
+        { cwd: root, encoding: 'utf8', env: { ...process.env, HL_GPU: gpu, HL_MAX_MS: '120000' } });
+    let r = run('1');
+    if (/Error creating WebGL context/.test(r.stdout ?? '')) { console.log('  (the graphics card gave no WebGL context — again on the software renderer)'); r = run('0'); }   /* (2026-12-17: the card refused all day) */
     const lines = (r.stdout ?? '').split('\n'), errors = lines.filter(l => l.startsWith('[error]'));
     const last = lines.filter(l => l.startsWith('[eval]')).at(-1);
     const problems = [];
