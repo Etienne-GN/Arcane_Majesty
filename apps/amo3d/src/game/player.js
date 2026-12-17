@@ -534,7 +534,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         /* (the user, 2026-12-13) running is free; the Sprint skill (a toggle on the class slot) is a bit faster and drains
            Vigor — winded, it is a plain run until Vigor is back */
         const free = moving && !p.hop && !p.cast;
-        const horse = p.mounted && !p.mounted.kind ? p.mounted : null, wagon = p.mounted?.kind === 'wagon';
+        const horse = p.mounted && !p.mounted.kind ? p.mounted : null, wagon = p.mounted?.kind === 'wagon' || p.mounted?.kind === 'passenger';   /* (carried: a carter's bench, or a seat in another's boat or cart — 0.68 H7) */
         p.fast = !horse && !!p.sprintOn && free && canSprint(stats);
         p.sprinting = (act.sprint || p.fast || (horse && p.sprintOn)) && free;
         tickVigor(stats, ms, p.fast);

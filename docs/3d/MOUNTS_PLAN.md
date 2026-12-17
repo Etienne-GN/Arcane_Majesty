@@ -93,3 +93,11 @@ together (online, after 0.67); swimming and diving with something to find under 
   and the point of sail. Boatmen on the shore at Port Silver and Lake Aethera hire out a rowboat for the day (5 gold):
   it waits on the water beside them, and when you step ashore (or a door or a journey takes you) it goes back to them.
   The boats you own stay moored where you leave them (H0). Seen by others online: H7.
+- **H7** (2026-12-17): together online. A rider's pose carries what they ride (`mt`: a horse with its coat and cart, a
+  rowboat, the sailing boat, a carter's bench, a seat in another's) and the seat's height (`sd`); the server checks both
+  (server/index.js cleanPose — restart the game server). Others draw the horse on the ground under them (its cart
+  trailing as yours does), or the boat on the water, and seat them on it. **Passengers:** beside another's cart or boat,
+  G — *Ride with …* takes one of its three seats (the cart's bed, the rowboat's thwarts, the sailing boat's deck); you
+  are carried with it (net.js passengerStep, before your step) and G steps you off (a shore needed from a boat; if the
+  ride goes away you are set down). Tested with `tools/netbot.mjs --ride cart|boat`: boarded, carried 18 m in 12 s, the
+  driver received the passenger's seat.

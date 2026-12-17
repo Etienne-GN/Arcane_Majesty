@@ -16,7 +16,7 @@ const box = (w, h, d, x, y, z, col, rx = 0) => { const g = new THREE.BoxGeometry
     g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g; };
 
 /** The cart in its own frame: the axle at the origin (y = R above the ground), +z toward the horse. */
-function buildCart() {
+export function buildCart() {
     const wood = '#7a5636', dark = '#4a3220', iron = '#3a3a3e', parts = [];
     const bedY = R + 0.18;
     parts.push(box(1.5, 0.1, 2.3, 0, bedY, -0.15, wood));                           // (the bed)

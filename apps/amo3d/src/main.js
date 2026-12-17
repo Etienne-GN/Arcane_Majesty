@@ -59,7 +59,7 @@ import './game/theme.js';   // one look for every menu and panel
 import { updateEnemyMagic, debugMagic } from './content/actors/enemyMagic3d.js';
 import { createCampfire, STATION_PROMPT } from './game/campfire.js';
 import { createStables } from './game/stables.js';
-import { createCart } from './game/cart.js';
+import { createCart, buildCart } from './game/cart.js';
 import { createRoadfolk } from './game/roadfolk.js';
 import { createUnderwater } from './game/underwater.js';
 import { createBoatmen } from './game/boatmen.js';
@@ -465,7 +465,7 @@ function cineCamera(dt) {
 }
 // Eldrin's horse (Phase 13, first pass): it waits where you left it (stats.flags.horse, in the open world); G beside it to
 // ride (2.4× as fast, not in deep water), G again to get down. The open world only.
-import('./content/models/horse.js').then(({ buildHorse, buildBoat, buildSailboat, SADDLE_Y }) => { horse.build = buildHorse; horse.model = buildHorse(horseLook()); horse.saddle = SADDLE_Y; boat.model = buildBoat(); sailboat.model = buildSailboat(); gladeBoat.model = buildBoat(); hiredBoat.model = buildBoat(); });
+import('./content/models/horse.js').then(({ buildHorse, buildBoat, buildSailboat, SADDLE_Y }) => { horse.build = buildHorse; horse.buildBoat = buildBoat; horse.buildSailboat = buildSailboat; horse.model = buildHorse(horseLook()); horse.saddle = SADDLE_Y; boat.model = buildBoat(); sailboat.model = buildSailboat(); gladeBoat.model = buildBoat(); hiredBoat.model = buildBoat(); });
 const horse = { model: null, saddle: 1.15, station: null, scene: null, build: null };
 // (0.68 H1) the horse you ride: Eldrin's bay or one bought at a stable — its coat on the model, its speed in the saddle
 const horseLook = () => { const C = HORSES.COATS[stables?.active()?.coat ?? 'bay'] ?? HORSES.COATS.bay; return { coat: C.coat, mane: C.mane }; };
@@ -531,6 +531,7 @@ function toggleBoat(on, id = 'boat') {
 function leaveMount() {
     const p = player.state; if (!p.mounted) return;
     if (p.mounted.kind === 'wagon') { roadfolk?.end(); return; }
+    if (p.mounted.kind === 'passenger') { p.mounted = null; return; }
     if (p.mounted.kind === 'boat') { const v = VESSELS.find(q => q.id === p.mounted.id) ?? boat; (stats.flags.vessels ??= {})[v.id] = { x: p.pos.x, z: p.pos.z }; p.mounted = null; placeBoat(v); if (v.hired) returnHired(); }
     else { p.mounted = null; stats.flags.horse = { x: p.pos.x, z: p.pos.z }; placeHorse(); }
 }
@@ -810,6 +811,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) save(
 // camera belongs to the title, and the vale's mood is on.
 // Online (Phase 6): the hero as others see them — their worn look, weapon, name and level.
 const net = createNet({ world, player, createCharacter, hud, fireballs, hurtSelf: (dmg, from) => player.hurt(dmg, from),
+    buildMount: (kind, o = {}) => (kind === 'horse' ? horse.build?.(o) : kind === 'sailboat' ? horse.buildSailboat?.() : kind === 'boat' ? horse.buildBoat?.() : kind === 'cart' ? buildCart() : null) ?? null,   /* (0.68 H7: the others' mounts) */
+    getMount: () => { const m = player.state.mounted; if (!m) return null; if (!m.kind) { const L = horseLook(); return ['h', L.coat, L.mane, cart?.hitched ? 1 : 0]; }
+        return m.kind === 'boat' ? (m.id === 'sailboat' ? ['s'] : ['b', m.id]) : m.kind === 'wagon' ? ['w'] : m.kind === 'passenger' ? ['p', m.of, m.seat] : null; },
     getLook: heroLook, getWeapons: () => handOf(stats.equipment.weapon)?.type ?? 'fists', archery,
     getHands: () => [handOf(stats.equipment.weapon) ?? false, handOf(stats.equipment.offHand)], getHp: () => (stats.maxHealth ? Math.max(0, stats.health / stats.maxHealth) : 1),
     getName: () => settings.onlineName || HERO_NAME, getLevel: () => stats.level,
@@ -1088,7 +1092,8 @@ function tick(dt) {
     // Gathering: G / Enter / tap the prompt — and gamepad A next to a node (instead of a hop).
     const pp = player.state.pos;
     const fishFromBoat = player.state.mounted?.kind === 'boat' && gathering.nearType === 'fishing';   // in the boat by rising fish: G casts a line
-    if (player.state.mounted?.kind === 'wagon' && act.gather) { roadfolk.carterMenu(); act.gather = false; }   /* (in the carter's wagon: speak to the carter) */
+    if (player.state.mounted?.kind === 'wagon' && act.gather) { roadfolk.carterMenu(); act.gather = false; }
+    if (player.state.mounted?.kind === 'passenger' && act.gather) { net.stepOff(); act.gather = false; }   /* (0.68 H7: off another's boat or cart) */   /* (in the carter's wagon: speak to the carter) */
     if (player.state.mounted && act.gather && !fishFromBoat) { toggleMount(false); act.gather = false; }   // get down from the horse
     let station = (map.stations ?? []).filter(st => Math.hypot(st.pos.x - pp.x, st.pos.z - pp.z) < 2.3 && (st.dive ? !!player.state.diving : Math.abs(st.pos.y - pp.y) < 1.6))   /* (a sunken chest: reached diving) */
         .reduce((b, st) => (!b || Math.hypot(st.pos.x - pp.x, st.pos.z - pp.z) < Math.hypot(b.pos.x - pp.x, b.pos.z - pp.z) ? st : b), null);   // the nearest, when two are close
@@ -1105,7 +1110,8 @@ function tick(dt) {
     { const np = gathering.nearPos, fa = player.state.facing ?? 0;
       const facingFish = gathering.nearType === 'fishing' && np && stats.countItem('fishing_rod') > 0 && Math.cos(Math.atan2(np.x - pp.x, np.z - pp.z) - fa) > 0.5;
       if (gatherPrompt && (gathering.fishing || gathering.busy || facingFish || gathering.nearDist < Math.min(station ? Math.hypot(station.pos.x - pp.x, station.pos.z - pp.z) : Infinity, person ? Math.hypot(person.pos.x - pp.x, person.pos.z - pp.z) : Infinity))) { station = null; person = null; } }
-    const gatherText = fishFromBoat ? gatherPrompt : player.state.mounted ? (player.state.mounted.kind === 'boat' ? 'G — Step ashore' : player.state.mounted.kind === 'wagon' ? 'G — Speak to the carter' : 'G — Get down') : station ? STATION_PROMPT[station.mode] : person ? `G — Talk${personName ? ` to the ${personName}` : ''}` : gatherPrompt ?? (!aloft && whistleOk() ? 'G — Whistle for your horse' : null);
+    const rideWith = !station && !person && !gatherPrompt ? net.rideOffer(pp) : null;   /* (0.68 H7: a seat in another's boat or cart) */
+    const gatherText = fishFromBoat ? gatherPrompt : player.state.mounted ? (player.state.mounted.kind === 'boat' ? 'G — Step ashore' : player.state.mounted.kind === 'wagon' ? 'G — Speak to the carter' : player.state.mounted.kind === 'passenger' ? 'G — Step off' : 'G — Get down') : station ? STATION_PROMPT[station.mode] : person ? `G — Talk${personName ? ` to the ${personName}` : ''}` : gatherPrompt ?? (aloft ? null : rideWith ? `G — Ride with ${rideWith.name}` : whistleOk() ? 'G — Whistle for your horse' : null);
     if (gatherText && (act.gather || (act.hop && input.device === 'gamepad'))) {
         if (station?.mode === 'chest') { seedChest(station); chests.toggle(station.key, station.title); }
         else if (station?.mode === 'sign') { dialogue.start([{ speaker: '', text: station.text }]); quests.manager.onReadSign(station.id ?? null); station.onUse?.({ quests, stats }); }
@@ -1127,6 +1133,7 @@ function tick(dt) {
         else if (station?.onUse) station.onUse({ hud, stats, save, quests });   // (a station with its own action: a dungeon's levers and rune stones — 2026-12-02)
         else if (station) campfire.toggle(station.mode);
         else if (person) { const pid = person.r?.id ?? '', met = (stats.flags.cineMet ??= {}); cine = { pos: person.pos.clone(), t: 0, intro: /oren|hermit/.test(pid) && !met[pid] }; if (cine.intro) met[pid] = true; if (person.r.onTalk) person.r.onTalk({ start: dialogue.start, quests, stats, hud, save, talk: () => dialogue.talk(person, clock()) }); else dialogue.talk(person, clock()); }   // onTalk: a map's own conversation (the Sanctuary)
+        else if (!gatherPrompt && rideWith) net.board(rideWith.id);
         else if (!gatherPrompt && whistleOk()) whistle();
         else gathering.harvest(simT * 1000);
         act.hop = false;
@@ -1147,7 +1154,8 @@ function tick(dt) {
         drainVigor: n => { stats.vigor = Math.max(0, stats.vigor - n); },
         onRetreat: () => { stats.flags.malphas_retreated = true; save(); }, map: world.current, coreOf,
         playerStatus: (id, ms) => player.addBuff(id, ms), dispelPlayer: () => player.dispelSelf(), fx: world.current.fx ?? fireballs, hurtPlayer: player.hurt, floater: hud.floater, onKill: player.onKill, dropLoot };
-    if (world.id === 'eldoria') roadfolk?.rideStep(dt);   /* (the carter's wagon moves on, and you with it, before your step) */
+    if (world.id === 'eldoria') roadfolk?.rideStep(dt);
+    net.passengerStep();   /* (carried in another's boat or cart) */   /* (the carter's wagon moves on, and you with it, before your step) */
     teleport.update(dt);
     if (!world.step(dt) && !teleport.leaving) lift = player.step(dt, act, ctx);   // (held still while the light takes you)
     const p = player.state;
@@ -1239,7 +1247,7 @@ window.__poc = {
     player: player.state, stats, input, cam, quality, save, skills, playerApi: player, quests,
     advance: s => loop.advance(s), renderer, camera, tickOnly: dt => tick(dt), showWeapons: () => showWeapons(), coreOf, debugMagic,
     hurtPlayer: player.hurt,
-    mounts: { toggleMount: on => toggleMount(on), toggleBoat: (on, id) => toggleBoat(on, id), horse, VESSELS, get stables() { return stables; }, get cart() { return cart; }, get roadfolk() { return roadfolk; }, get underwater() { return underwater; }, get boatmen() { return boatmen; }, hiredBoat, dialogue },   /* (tests: riding and boats) */
+    mounts: { toggleMount: on => toggleMount(on), toggleBoat: (on, id) => toggleBoat(on, id), horse, VESSELS, get stables() { return stables; }, get cart() { return cart; }, get roadfolk() { return roadfolk; }, get underwater() { return underwater; }, get boatmen() { return boatmen; }, hiredBoat, net, dialogue },   /* (tests: riding and boats) */
     keys: input.keys,
     get maps() { return world.maps; },
     get map() { return world.current; },

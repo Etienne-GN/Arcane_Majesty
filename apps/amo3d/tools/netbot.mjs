@@ -9,6 +9,8 @@
 //   --trade: asks the player it follows to trade at 4 s (and every 10 s until one opens), offers a Forest Herb and 5 gold,
 //     accepts once they have; trade requests to it are always accepted
 //   loot rolls are always answered Need
+//   --ride cart|boat: the bot rides (0.68 H7): a horse and cart (or a rowboat), set down 6 m in front of the player, then
+//     driving slowly ahead; it reports the passengers' poses it received (got.riders)
 //   --bait: the bot walks up to the nearest live shared creature instead (checks a creature hosted elsewhere can hurt it)
 import { io } from 'socket.io-client';
 import { readFileSync, existsSync } from 'node:fs';
@@ -25,6 +27,7 @@ const got = { players: {}, moved: 0, joined: 0, left: 0, updated: 0, act: 0, sna
 const DIE = +arg('die', 0); let dead = false;
 const HIT = process.argv.includes('--hit'), BAIT = process.argv.includes('--bait'), live = new Map();   /* zone → its latest snapshot list */
 let target = null, map = arg('map', null), me = { x: 0, y: 0, z: 0, facing: 0 };
+const RIDE = arg('ride', null); let placed = false; got.riders = [];
 
 async function findPlayer() {
     try { const s = await (await fetch(`${SERVER}/status`)).json(); return s.list?.find(p => p.name !== NAME) ?? null; } catch { return null; }
@@ -41,7 +44,7 @@ socket.on('connect_error', e => log('cannot connect:', e.message));
 socket.on('players:init', list => { for (const p of list) seen(p); log(`players here: ${list.map(p => p.name).join(', ') || 'none'}`); });
 socket.on('player:joined', p => { got.joined++; seen(p); log(`joined: ${p.name}`); });
 socket.on('player:left', p => { got.left++; if (target?.id === p.id) target = null; });
-socket.on('player:moved', m => { got.moved++; for (const k of Object.keys(m.pose ?? {})) got.poses[k] = (got.poses[k] ?? 0) + 1; if (target && m.id === target.id) Object.assign(target, m); else if (!target) target = { ...m }; });
+socket.on('player:moved', m => { if (m.pose?.mt?.[0] === 'p') got.riders.push(m.pose.mt); got.moved++; for (const k of Object.keys(m.pose ?? {})) got.poses[k] = (got.poses[k] ?? 0) + 1; if (target && m.id === target.id) Object.assign(target, m); else if (!target) target = { ...m }; });
 socket.on('player:updated', () => { got.updated++; });
 socket.on('player:act', a => { got.act++; if (a.kind === 'arrow') got.arrows++; });
 let myZones = '', wantZones = [], zonesAt = 0;
@@ -98,7 +101,10 @@ const tick = setInterval(() => {
     t += 0.1;
     let prey = null;
     if (BAIT && !got.prey?.reached) for (const list of live.values()) for (const e of list) if (!e[7] && (!prey || Math.hypot(e[1] - me.x, e[3] - me.z) < Math.hypot(prey[1] - me.x, prey[3] - me.z))) prey = e;
-    if (dead) { /* lying where it fell */ } else if (prey) {   /* walk at 5 m/s to the creature, stop at 1.5 m */
+    if (RIDE && target && Number.isFinite(target.x)) {   /* riding: set down once in front of the player, then on at 1.5 m/s */
+        if (!placed) { placed = true; const f = target.facing ?? 0; me.x = target.x + Math.sin(f) * 6; me.z = target.z + Math.cos(f) * 6; me.y = target.y ?? 0; me.facing = f; }
+        else if (t > 8) { me.x += Math.sin(me.facing) * 0.15; me.z += Math.cos(me.facing) * 0.15; }
+    } else if (dead) { /* lying where it fell */ } else if (prey) {   /* walk at 5 m/s to the creature, stop at 1.5 m */
         const dx = prey[1] - me.x, dz = prey[3] - me.z, d = Math.hypot(dx, dz);
         if (d > 1.5) { const k = Math.min(0.5, d - 1.5) / d; me.x += dx * k; me.z += dz * k; }
         me.y = prey[2]; me.facing = Math.atan2(dx, dz);
@@ -109,8 +115,8 @@ const tick = setInterval(() => {
         me.facing = Math.atan2(target.x - me.x, target.z - me.z);
     }
     const strike = (t % 3) < 0.6 ? (t % 3) / 0.6 : null;   // a swing every 3 s (the second of a combo), half its HP
-    const pose = { hp: 0.5, ...(strike != null ? { sk: strike, sh: 'R', sc: 2 } : {}) };
-    if (socket.connected) socket.emit('player:move', state({ speed: 1, strike, pose }));
+    const pose = RIDE ? { hp: 1, st: 1, sd: RIDE === 'boat' ? 1.35 : 1.15, mt: RIDE === 'boat' ? ['b', 'boat'] : ['h', '#7a4a2a', '#3a2418', 1] } : { hp: 0.5, ...(strike != null ? { sk: strike, sh: 'R', sc: 2 } : {}) };
+    if (socket.connected) socket.emit('player:move', state({ speed: RIDE ? (t > 8 ? 1.5 : 0) : 1, strike: RIDE ? null : strike, pose }));
     if (socket.connected && Math.abs(t % 5 - 4) < 0.05) socket.emit('player:act', { kind: 'arrow', type: 'bow', v: 40, origin: { x: me.x, y: me.y + 1.5, z: me.z }, dir: { x: Math.sin(me.facing), y: 0.1, z: Math.cos(me.facing) } });   /* an arrow every 5 s */
 }, 100);
 setTimeout(() => { if (socket.connected) socket.emit('chat:send', { text: `Hello from ${NAME}` }); }, 2500);

@@ -68,6 +68,15 @@ function cleanPose(o) {
     if (o.sk != null) { q.sk = k(o.sk); q.sh = HAND(o.sh); q.sc = num(o.sc, 1, 9, 1) | 0; if (o.th) q.th = 1; }
     if (o.bk != null) q.bk = k(o.bk);
     if (Array.isArray(o.mv) && /^[a-z0-9_]{1,32}$/.test(o.mv[0])) q.mv = [o.mv[0], k(o.mv[1]), HAND(o.mv[2]), num(o.mv[3], 0, 20)];
+    if (o.st && o.sd != null) q.sd = num(o.sd, 0, 3, 1.15);
+    /* (0.68 H7) what they ride: a horse (coat, mane, a cart), a boat, the sailing boat, a carter's bench, a seat in another's */
+    const mt = Array.isArray(o.mt) ? o.mt : null, hex = v => (/^#[0-9a-f]{6}$/i.test(v) ? v : '#4a3328');
+    if (o.st && mt) {
+        if (mt[0] === 'h') q.mt = ['h', hex(mt[1]), hex(mt[2]), mt[3] ? 1 : 0];
+        else if (mt[0] === 'b' && /^[a-z_]{1,20}$/.test(mt[1] ?? '')) q.mt = ['b', mt[1]];
+        else if (mt[0] === 's' || mt[0] === 'w') q.mt = [mt[0]];
+        else if (mt[0] === 'p' && /^[\w-]{1,40}$/.test(mt[1] ?? '')) q.mt = ['p', mt[1], num(mt[2], 0, 2, 0) | 0];
+    }
     return q;
 }
 // Both hands ([main, off]): false = bare hands, null = nothing, else what the model needs to draw the weapon.
