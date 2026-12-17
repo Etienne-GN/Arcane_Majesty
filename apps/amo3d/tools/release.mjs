@@ -17,7 +17,7 @@ const capped = args => run('systemd-run', ['--user', '--scope', '-q', '-p', 'CPU
 
 if (sh('git', ['tag', '-l', tag]).trim()) { console.error(`${tag} exists already`); process.exit(1); }
 try { sh('curl', ['-s', '-o', '/dev/null', '--max-time', '5', 'http://localhost:5190/']); } catch { console.error('the dev server is not up: systemctl --user start amo3d-dev'); process.exit(1); }
-const dirty = sh('git', ['status', '--porcelain']).split('\n').filter(l => l.trim() && !/models\/v2\/layers\//.test(l));   // (the user's sculpting is never part of a release)
+const dirty = sh('git', ['status', '--porcelain']).split('\n').filter(l => l.trim() && !/models\/v2\/layers\//.test(l) && !/^\?\? apps\/amo3d\/(animlab\.html|src\/animlab\/)/.test(l));   // (the user's sculpting is never part of a release; nor their untracked Anim Lab, 2026-12-17)
 if (dirty.length) { console.error('uncommitted changes — commit them first:\n' + dirty.join('\n')); process.exit(1); }
 
 console.log('· 1/3 the baked land'); if (run('node', ['tools/land.mjs', 'fetch'])) process.exit(1);
