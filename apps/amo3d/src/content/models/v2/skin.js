@@ -71,7 +71,9 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
     root.updateMatrixWorld(true);
     let sect = 'body', calls = 0;
     const pts = new Map();   // position key → { t, p, bone, derived } (the first point made at that position)
-    const section = name => { sect = name; calls = 0; };
+    let shown = null;   /* (2026-12-17, the user: legs and feet apart in the Sculptor's switches) a part shown on its own, keys unchanged */
+    const section = name => { sect = name; calls = 0; shown = null; };
+    const shownAs = name => { shown = name; };
     const tag = (o, t) => { if (o && !o.t) o.t = t; return o; };
     const index = new Map(bones.map((b, i) => [b, i]));
     const at = (group, x = 0, y = 0, z = 0) => root.worldToLocal(group.localToWorld(new THREE.Vector3(x, y, z)));
@@ -87,7 +89,7 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
         let W = WN.get(wl); if (!W) {   /* (a weight list read once: its bones' indices, weights summed to 1, the main bone — most lists are a ring's, met by every point on it) */
             const ws = wl.slice(0, 4), s = ws.reduce((a, [, v]) => a + v, 0) || 1; let bi = 0, bw = -1; for (const [b, v] of wl) if (v > bw) { bw = v; bi = index.get(b) ?? 0; }
             W = { si: [0, 1, 2, 3].map(i => (ws[i] ? index.get(ws[i][0]) ?? 0 : 0)), sw: [0, 1, 2, 3].map(i => (ws[i] ? ws[i][1] / s : 0)), bi }; WN.set(wl, W); }
-        if (!pts.has(k)) pts.set(k, { t: t ?? `${sect}.${calls}.?${pts.size}`, p: (p0 ?? p).clone(), bone: W.bi, derived: !!key });
+        if (!pts.has(k)) pts.set(k, { t: t ?? `${sect}.${calls}.?${pts.size}`, p: (p0 ?? p).clone(), bone: W.bi, derived: !!key, ...(shown ? { show: shown } : {}) });
         L.key.push(k); if (q) L.pos.push(q[0], q[1], q[2]); else L.pos.push(p.x, p.y, p.z); L.col.push(c.r, c.g, c.b);
         if (c.slot) { anyCloth = true; L.cs.push(c.slot); L.cu.push(c.under.r, c.under.g, c.under.b); } else { L.cs.push(0); L.cu.push(c.r, c.g, c.b); }
         L.si.push(W.si[0], W.si[1], W.si[2], W.si[3]); L.sw.push(W.sw[0], W.sw[1], W.sw[2], W.sw[3]);
@@ -294,7 +296,7 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
     function faces(list) { for (const [a, b, c, col, glow] of list) tri(glow ? 'glow' : 'double', a, b, c, Ct(col)); }
     // (2026-12-16) live(): the points made so far where they stand, the layers' edits applied — the hanging cloth measures the body by it
     const live = () => { const o = []; for (const [k, v] of pts) { const q = edits?.[k]; o.push({ t: v.t, bone: v.bone, p: q ? new THREE.Vector3(q[0], q[1], q[2]) : v.p }); } return o; };
-    return { at, loft, tube, poly, faces, build, section, note, live, get points() { return pts; } };
+    return { at, loft, tube, poly, faces, build, section, shownAs, note, live, get points() { return pts; } };
 }
 
 // A hand-placed ring: half its outline on the +x side, from the front centre (x = 0, z > 0) round to the back centre

@@ -1020,7 +1020,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     }
     function applyHair() {
         if (!T) return;
-        const pm = bodyMesh.userData.points; partOf = T.keys.map(k => partId(pm?.get(k)?.t));
+        const pm = bodyMesh.userData.points; partOf = T.keys.map(k => { const r = pm?.get(k); return r?.show ?? partId(r?.t); });
         // an added point belongs to the part round it — the most of its face-neighbours' (2026-12-09, the user: "I can't remove
         // the head" — points added in the face were their own part, "Add", and kept every face touching them shown)
         for (let pass = 0; pass < 4 && partOf.includes('add'); pass++) {

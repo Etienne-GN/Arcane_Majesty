@@ -380,6 +380,7 @@ function* genBaseSteps(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530',
     sk.section('legs');
     const kl = v3 ? 1.5 : F ? 1.4 : 1.38;   // (v3: thicker, as the sheet's)   // (the reference's legs are heavy: thick thighs, full calves)
     for (const side of ['L', 'R']) {
+        sk.shownAs(null);
         const { thigh, shin } = legs[side], s = side === 'L' ? 1 : -1;
         // outfit.legLoose(part, y): the same for the legs (trousers hanging loose, boot tops)
         // outfit.legTube(part, y): the same for trouser legs
@@ -408,6 +409,7 @@ function* genBaseSteps(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530',
                 [fl + 0.21, -0.155, 0, 0.032, 0.034, 0.038], [fl + 0.14, -0.105, 0, 0.027, 0.03, 0.03], [fl + 0.075, -0.045, 0, 0.029, 0.032, 0.03], [fl + 0.035, 0.012, 0, 0.034, 0.036, 0.032]]   /* (y, z: the knee, the calf, the hock high behind, the long foot) */
                 .map(([y, z, _, w, df, db, wts], i) => { const r = R(shin, 0.0, y, w, df, db, wts ?? [[shin, 1]], i ? new THREE.Color(skin).lerp(new THREE.Color('#d8ccb8'), 0.16).getStyle() : skin); r.c = V(shin, 0, y, z); return r; }) : []),   /* (the shins paler, as the sheets: swept back, they face down, away from the light) */
         ], { seg: 7 });
+        sk.shownAs('feet');   /* (the foot or paw: its own switch in the Sculptor) */
         if (WOLF) {   // a paw: the pad, the toes forward, three claws
             const pawC = new THREE.Color(skin).lerp(new THREE.Color('#d8ccb8'), 0.16).getStyle();
             sk.loft([
