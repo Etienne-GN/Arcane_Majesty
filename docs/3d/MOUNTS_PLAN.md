@@ -49,3 +49,10 @@ together (online, after 0.67); swimming and diving with something to find under 
   step off). Fixed: a door or a journey while riding (or rowing) now leaves the horse or the boat where you were
   (maps.js `onLeave` → main.js `leaveMount`), and so does falling in the saddle — before, you stayed seated indoors.
   `__poc.mounts` for tests. Still to do: the gallop measured on the S8 (the phone was locked behind its PIN).
+- **H1** (2026-12-17): horses in the rules (packages/rules horses.js: five breeds — Eldrin's bay, the Heartland cob,
+  the Silver Coast palfrey, the Thalorian courser, the Scarlands destrier — eight coats, what each town sells, at most
+  6 horses). A stable outside each town on flat ground beside a road coming in, clear of every place (src/game/stables.js):
+  a six-stall barn on a stone footing, a fenced paddock, the town's horses in the stalls and loose, the stable master at
+  the gate (G: bring your horse here, buy, ride another of yours, rename). The horse you ride takes its coat and its
+  gallop (×2.1 … ×2.7). The yard is cleared of trees at run time (stream.js `addClearing`). New Ravenspire has no stable
+  site yet (no road point in range). Still to do: riding in the places' own maps (H2 with the seat).

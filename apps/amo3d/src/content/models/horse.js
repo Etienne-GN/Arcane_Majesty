@@ -47,7 +47,7 @@ export function buildHorse({ coat = 0x6a4a32, mane = 0x2a1e16, layer = 'horse' }
     {
         const old = []; root.traverse(o => { if (o.isMesh) old.push(o); });
         for (const o of old) { o.parent.remove(o); o.geometry.dispose(); }
-        buildHorseV2({ root, body, neck, head, tail, legs }, { layer });
+        buildHorseV2({ root, body, neck, head, tail, legs }, { layer, ...(typeof coat === 'string' ? { coat } : {}), ...(typeof mane === 'string' ? { mane } : {}) });   /* (0.68 H1: a breed's coat, '#hex') */
         root.traverse(o => { if (o.isMesh) o.castShadow = true; });
     }
     // (0.64, A6) the real gaits, by the speed: a four-beat walk, the diagonal trot, the three-beat canter, the gallop (gaits.js)

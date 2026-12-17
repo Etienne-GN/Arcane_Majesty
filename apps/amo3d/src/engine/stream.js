@@ -175,6 +175,14 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     }
     for (const c of walls) addWall(c);
     const tiles = new Map();   // key → { tx, tz, lod, mesh, trees: [], colliders: [] }
+    // Ground cleared at run time (0.68 H1: a stable's yard): no tree grows within r of (x, z); the tiles there re-grow their trees
+    const clearings = [];
+    const cleared = (x, z) => { for (const c of clearings) if ((x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r) return true; return false; };
+    function addClearing(x, z, r) {
+        clearings.push({ x, z, r }); collFrame = -1;
+        for (const t of tiles.values()) { const x0 = t.tx * TILE - half, z0 = t.tz * TILE - half;
+            if (t.lod !== null && x + r > x0 && x - r < x0 + TILE && z + r > z0 && z - r < z0 + TILE) { t.reflora = true; if (active?.t === t) active = null; queue.unshift({ t, lod: t.lod, d: 0 }); } }
+    }
     const queue = [];
     const K = treeKinds();
     const terrainMat = flat(0xffffff, { vertexColors: true });
@@ -776,6 +784,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         const own = bakedTrees(t.tx, t.tz) ?? (yield* tileTreesGen(t.tx, t.tz));
         for (const tr of own) {
             if (nearForest(tr.x, tr.z)) continue;   // (round a place's forest the ring below plants instead)
+            if (clearings.length && cleared(tr.x, tr.z)) continue;
             byKind[tr.kind].push(tr);
             t.treePts.push([tr.x, tr.z, tr.kind === 'pine' || tr.kind === 'dead' || tr.kind === 'cactus']);   // (the minimap draws them)
         }
@@ -789,7 +798,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
                 if (d < 1 || d > 40) continue;
                 const q = st.edgeTrees[((Math.round((Math.atan2(z - st.cz, x - st.cx) + Math.PI) / (Math.PI * 2) * 72) % 72) + 72) % 72];
                 if (!q || r > q.dens * aTry * (1 - sm(0, 40, d + (fbm(x * 0.05, z * 0.05, 2) - 0.5) * 16))) continue;
-                const h = heightAt(x, z); if (h < WATER + 1 || h > naturalLines(x, z).rock - 2 - rng() * 14 || (clearAt && clearAt(x, z)) || stamped(x, z, 1)) continue;
+                const h = heightAt(x, z); if (h < WATER + 1 || h > naturalLines(x, z).rock - 2 - rng() * 14 || (clearAt && clearAt(x, z)) || stamped(x, z, 1) || cleared(x, z)) continue;
                 const k2 = rng(), kind = k2 < q.kinds.pine ? 'pine' : k2 < q.kinds.pine + q.kinds.birch ? 'birch' : 'broad';
                 byKind[kind].push({ x, z, h, s: 0.8 + rng() * 0.6, r: rng() * 6.28, tint: rng() });
                 (t.treePts ??= []).push([x, z, kind === 'pine']);
@@ -971,7 +980,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     const onDeck = (x, z) => { for (const st of stamps) if (st.built && st.map.deckAt && inRect(st, x, z) && st.map.deckAt(x - st.ox, z - st.oz) != null) return true; return false; };
     const map = {
         id, name, scene, heightAt, terrain: true, get colliders() { return []; },   // (per point: coll(x, z))
-        addWall, haunts,
+        addWall, addClearing, haunts,
         camera: { maxDist: 30, pitch: 0.38, dist: 9 },
         // Swimming (Phase 13, first pass): deep water no longer stops you — you float, head and shoulders above it.
         groundAt: (x, z, y) => {   // the land, or a place's own deck above it (the bridge by Eldrin's Tower…), or the water's surface to swim at

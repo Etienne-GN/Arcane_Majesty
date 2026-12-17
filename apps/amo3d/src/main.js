@@ -58,6 +58,8 @@ import { createNythoriaWorld, NYTHORIA_GATES } from './content/world/nythoria.js
 import './game/theme.js';   // one look for every menu and panel
 import { updateEnemyMagic, debugMagic } from './content/actors/enemyMagic3d.js';
 import { createCampfire, STATION_PROMPT } from './game/campfire.js';
+import { createStables } from './game/stables.js';
+import { horses as HORSES } from '@rules';
 import { createBountyBoard } from './game/bounty.js';
 import { createBook } from './game/book.js';
 import { createHands } from './game/hands.js';
@@ -459,8 +461,20 @@ function cineCamera(dt) {
 }
 // Eldrin's horse (Phase 13, first pass): it waits where you left it (stats.flags.horse, in the open world); G beside it to
 // ride (2.4× as fast, not in deep water), G again to get down. The open world only.
-import('./content/models/horse.js').then(({ buildHorse, buildBoat, buildSailboat, SADDLE_Y }) => { horse.model = buildHorse(); horse.saddle = SADDLE_Y; boat.model = buildBoat(); sailboat.model = buildSailboat(); gladeBoat.model = buildBoat(); });
-const horse = { model: null, saddle: 1.15, station: null, scene: null };
+import('./content/models/horse.js').then(({ buildHorse, buildBoat, buildSailboat, SADDLE_Y }) => { horse.build = buildHorse; horse.model = buildHorse(horseLook()); horse.saddle = SADDLE_Y; boat.model = buildBoat(); sailboat.model = buildSailboat(); gladeBoat.model = buildBoat(); });
+const horse = { model: null, saddle: 1.15, station: null, scene: null, build: null };
+// (0.68 H1) the horse you ride: Eldrin's bay or one bought at a stable — its coat on the model, its speed in the saddle
+const horseLook = () => { const C = HORSES.COATS[stables?.active()?.coat ?? 'bay'] ?? HORSES.COATS.bay; return { coat: C.coat, mane: C.mane }; };
+function setHorseLook() {
+    if (!horse.build) return; const old = horse.model; horse.model = horse.build(horseLook());
+    if (old) { horse.model.root.position.copy(old.root.position); horse.model.root.rotation.y = old.root.rotation.y; old.root.parent?.remove(old.root); old.root.traverse(o => o.geometry?.dispose?.()); }
+    horse.scene = null; if (horse.station) horse.station.pos = horse.model.root.position;
+}
+function callHorse(at) {   // (a stable brings your horse round to its paddock)
+    if (player.state.mounted && player.state.mounted.kind !== 'boat') { player.state.mounted = null; }
+    stats.flags.horse = { x: at.x, z: at.z }; if (horse.model && world.id === 'eldoria') horse.model.root.position.set(at.x, world.current.heightAt(at.x, at.z), at.z); save();
+}
+let stables = null;
 // A rowboat on Lake Aethera (Phase 13, boats): G at its side to row (water only — G again at a shore to step off).
 const boat = { id: 'boat', model: null, station: null, scene: null, title: 'A rowboat', saddle: 1.35, speed: 1.9 / 0.42, y: -2.05,
     find: m => { const st = m.stamps?.find(s2 => s2.id === 'lake_aethera'); if (!st) return null; for (let a = 0; a < 6.28; a += 0.2) for (let r = 10; r < 120; r += 3) { const x = st.ox + Math.cos(a) * r, z = st.oz + Math.sin(a) * r, h = m.heightAt(x, z); if (h < -2.6 && h > -4) return { x, z }; } return null; } };
@@ -490,7 +504,7 @@ function placeHorse() {
     if (horse.scene !== m.scene) { horse.scene?.remove(horse.model.root); m.scene.add(horse.model.root); horse.scene = m.scene; }
     if (!player.state.mounted) {
         horse.model.root.position.set(at.x, m.heightAt(at.x, at.z), at.z);
-        if (!horse.station) { horse.station = { mode: 'mount', title: 'Your horse', pos: horse.model.root.position }; m.stations.push(horse.station); }
+        if (!horse.station) { horse.station = { mode: 'mount', title: stables?.active()?.name ?? 'Your horse', pos: horse.model.root.position }; m.stations.push(horse.station); }
     }
 }
 function toggleBoat(on, id = 'boat') {
@@ -511,10 +525,11 @@ function leaveMount() {
 function toggleMount(on) {
     const p = player.state;
     if (!on && p.mounted?.kind === 'boat') return toggleBoat(false);
-    if (on && !p.mounted) { p.mounted = { saddle: horse.saddle }; const i = world.current.stations.indexOf(horse.station); if (i >= 0) world.current.stations.splice(i, 1); horse.station = null; hud.banner('In the saddle — G to get down'); }
+    if (on && !p.mounted) { p.mounted = { saddle: horse.saddle, gallop: HORSES.speedOf(stables?.active()) }; const i = world.current.stations.indexOf(horse.station); if (i >= 0) world.current.stations.splice(i, 1); horse.station = null; hud.banner('In the saddle — G to get down'); }
     else if (!on && p.mounted) { p.mounted = null; stats.flags.horse = { x: p.pos.x + Math.cos(p.facing) * 1.6, z: p.pos.z - Math.sin(p.facing) * 1.6 }; placeHorse(); save(); }
 }
 function updateHorse(dt) {
+    if (world.id === 'eldoria') stables?.update(world.current, player.state.pos, dt);
     if (!horse.model) return;
     placeHorse();
     const p = player.state;
@@ -672,6 +687,7 @@ const dialogue = createDialogue({
     onTalked: (npcId, name, start) => quests.afterTalk(npcId, name, start),
     onTeach: () => {},
 });
+stables = createStables({ stats, hud, dialogue, save: () => save(), buildHorse: o => horse.build?.(o) ?? null, isEldrin: () => !CUSTOM, onHorseChanged: () => { setHorseLook(); if (horse.station) horse.station.title = stables.active()?.name ?? 'Your horse'; }, callHere: callHorse });
 let chapters = null;   // created below, once the world and the player exist
 let prologue = null;   // chapters 1–2 (content/prologue.js), likewise
 
@@ -1034,6 +1050,7 @@ function tick(dt) {
         else if (station?.mode === 'board') bountyBoard.use({ key: station.key, place: station.place, regionDef: station.region === 'east_road' ? eastRoadMap.default : thaloriaMap.default });
         else if (station?.mode === 'desk') writeCodex();
         else if (station?.mode === 'mount') toggleMount(true);
+        else if (station?.mode === 'stable') stables.use(station);
         else if (station?.mode === 'boat') toggleBoat(true, station.vessel);
         else if (station?.mode === 'cairn') { stats.respawnPoint = { map: map.id, spawn: station.key }; hud.banner('A cairn — if you fall, you will come back here'); save(); }
         else if (station?.mode === 'bed') {   // Eldrin's bed (2026-11-28): sleep until 7 in the morning, rested
@@ -1152,7 +1169,7 @@ window.__poc = {
     player: player.state, stats, input, cam, quality, save, skills, playerApi: player, quests,
     advance: s => loop.advance(s), renderer, camera, tickOnly: dt => tick(dt), showWeapons: () => showWeapons(), coreOf, debugMagic,
     hurtPlayer: player.hurt,
-    mounts: { toggleMount: on => toggleMount(on), toggleBoat: (on, id) => toggleBoat(on, id), horse, VESSELS },   /* (tests: riding and boats) */
+    mounts: { toggleMount: on => toggleMount(on), toggleBoat: (on, id) => toggleBoat(on, id), horse, VESSELS, get stables() { return stables; }, dialogue },   /* (tests: riding and boats) */
     keys: input.keys,
     get maps() { return world.maps; },
     get map() { return world.current; },

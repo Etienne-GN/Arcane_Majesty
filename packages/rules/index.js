@@ -64,6 +64,7 @@ export * as barks from './src/systems/barks.js';
 // ---- world ----
 export * as gameClock from './src/systems/gameClock.js';
 export * as weather from './src/data/weather.js';
+export * as horses from './src/data/horses.js';   // (0.68 Mounts: breeds, coats, stables)
 export * as schedules from './src/systems/schedules.js';
 export * as pathfind from './src/systems/pathfind.js';
 export * as walkGrid from './src/systems/walkGrid.js';
