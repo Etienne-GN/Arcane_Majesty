@@ -1,0 +1,42 @@
+# 0.67 Multiplayer — plan (asked 2026-12-17)
+
+From the roadmap: *from 6.1's presence and chat to playing together: shared creatures, loot, quests, parties (TODO §3).*
+The user tests on phones (S25 Ultra, Note 10+, S8); Claude tests itself first (a node bot as the second player, one
+headless Chrome at a time).
+
+## What is there already (server/index.js 232 lines, src/game/net.js 218 lines)
+- **Presence:** a room per map; moves ~12 a second (position, facing, speed, sprint, hop, cast, strike, dead), eased;
+  nameplates; the hero's look and weapon; level. Up to 32 players; every message checked and rate-limited.
+- **Chat** per map (Enter / MENU › Chat).
+- **Shared creatures by zone:** each built place is a zone; its host (whoever has had it longest) runs its creatures and
+  streams snapshots; others' hits go to the host; kill credit to everyone who hit (`enemy:credit`); creatures can hurt
+  any player. Malphas and the animals shared; one sky (world clock and weather seed).
+- **Servers:** Options › Online, a server list (players, ping); TLS by AMO3D_TLS_KEY / AMO3D_TLS_CERT.
+- **Missing:** others are drawn with one weapon type and a generic strike — none of 0.64–0.66 (the 9-direction attacks,
+  combos, charged blows, bows and arrows, the off hand, shields, armour items and their glow); no parties, no shared
+  loot or quests, no trading; the server's look limit (4 kB) is too small for an armoured hero.
+
+## Steps
+| # | What |
+|---|---|
+| M0 | **Check what works today** with the game as it is (0.66.3): the server, the game in headless and a node bot (`tools/netbot.mjs`: joins, walks, fights, chats) — presence, chat, shared creatures in the open world and in places, hits, deaths. Fix what broke since 2026-11-26. |
+| M1 | **Others drawn as they are:** the full look (armour, clothing, jewellery, cloaks, items' glow; the look limit raised, sent once and on change, not with moves); both hands (weapon models, shields, bows, off hand); the attacks as played (direction, light or charged, combo steps, skills), casts and their spells, arrows and thrown things seen flying, dodge, block, sprint, death and rising; an HP bar on the nameplate. Distance LODs so ten players cost little on a phone. |
+| M2 | **Parties:** tap a player (or their name in the chat) → *Invite to party*, *Whisper*; up to 4; a party frame under the HUD (name, level, HP, where), the party's chat, members shown on the map and the compass even in another place; leave, kick, the leader passes on. Folded into the existing MENU and taps — no new buttons (touch UI rule). |
+| M3 | **Fighting together:** a kill's XP for every party member near it (shared, with a small bonus), loot by a shared roll (Need / Greed / Pass), elites and bosses scaled to the players fighting them (HP), revive a fallen party member (hold beside them) before they respawn. |
+| M4 | **Quests together:** kill and gather objectives count for every party member near who has the quest; *share a quest* with the party (offered, accepted); story moments (dialogue, cutscenes, chapters) stay each player's own — a member waits or watches; bounties shared. |
+| M5 | **Trading:** a trade window between two players (items and gold both sides, both confirm), through the server so neither side can cheat the other's save by a dropped message. |
+| M6 | **A server to play on (LAN):** kept running on your PC (a user service, like the dev server), a status page; the game's default server list pointing at it; what happens on a dropped connection (rejoin in place, the zone's creatures handed to another host). |
+| M7 | **Checks and release:** two and three clients (the game + bots) in every kind of place (open world, town, a place with a boss, the Tear); phone performance with others near (calls, triangles); the manual's Online chapter; release notes; tag amo3d-v0.67.0. |
+
+## Decided (the user, 2026-12-17)
+1. **Loot: a shared roll.** A kill's drops are rolled among everyone who took part (the party, or strangers who fought it):
+   each item shown to all with *Need*, *Greed* or *Pass* (a short timer; Need beats Greed, the highest roll wins; a
+   piece nobody wants stays on the ground for anyone); gold split evenly. Alone, nothing changes.
+2. **Party size: 4.**
+3. **Quests: objectives shared** — kill and gather steps count for every member near who has the quest; a quest can be
+   offered to the party; dialogue, choices and story moments stay each player's own.
+4. **The server: LAN now** (your PC, the dev server's machine), a public host decided in 0.75 Ready to share. M6 is
+   reduced to: the server as a service on your PC, rejoining after a dropped connection, a zone handed to another host.
+5. **No duels** for now.
+
+## Progress
