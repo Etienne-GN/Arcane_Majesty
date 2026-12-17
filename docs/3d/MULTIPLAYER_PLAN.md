@@ -75,3 +75,11 @@ headless Chrome at a time).
   The journal (J) shows *share with my party* under an active side quest while in a party; the others get *Accept* /
   *Decline* (not offered to anyone who already has or did it; the main road is never shared — story moments stay each
   player's own). `netbot.mjs --share QUEST` tests it.
+- **M5 done (2026-12-17).** Trading: *Trade* in a player's nameplate menu (or a party row, within 20 m) → they get
+  *Trade* / *Decline* → a window on both sides (`src/game/netTrade.js`): your satchel to tap from, what you give (tap to
+  take back), gold, what they give; *Accept* on both (any change takes the acceptances back). Then each game checks it
+  still has its side and room for the other's, sets its side aside and says so; only when both have does the server
+  hand each the other's side (and the game saves). A failure, a cancel or a drop before that gives each side back what
+  it set aside; goods sent to someone who drops before receiving them wait under their name until they join again.
+  (Known edge, LAN: a game that loses its connection in the instant between both being ready and the goods arriving
+  gets its own side back as well as, on rejoining, theirs.) The game's controls pause while the window is open.

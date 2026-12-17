@@ -727,7 +727,7 @@ const net = createNet({ world, player, createCharacter, hud, fireballs, hurtSelf
     getHands: () => [handOf(stats.equipment.weapon) ?? false, handOf(stats.equipment.offHand)], getHp: () => (stats.maxHealth ? Math.max(0, stats.health / stats.maxHealth) : 1),
     getName: () => settings.onlineName || HERO_NAME, getLevel: () => stats.level,
     mapName: id => String(id ?? '').replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase()),
-    reviveSelf: () => player.raise(0.5),
+    reviveSelf: () => player.raise(0.5), stats, onTraded: () => save(),
     onProgress: (kind, id, n) => (kind === 'gather' ? quests.onGather(id, n) : quests.onPickup(id)),   /* a party member's gather or pickup: our quests only */
     questOffer: { title: id => { const q = quests.manager.questDef(id); return q && q.type !== 'main' && !stats.questLog?.[id] ? q.title : null; }, accept: id => quests.start(id) }, onKill: (...a) => player.onKill(...a),
     giveLoot: (ids, at) => { if (at) dropLoot(ids.map(id => ({ id, chance: 1 })), at); else for (const id of ids) if (stats.addItem(id, 1)) hud.message(`+ ${ITEMS[id]?.name ?? id}`); } });
@@ -958,7 +958,7 @@ function tick(dt) {
     if (act.chat) net.openChat();
     net.update(dt, camera);
     for (const h of world.current.hittables ?? []) if (h.engaged) codex.seen(h.kind === 'shadow' ? 'mirror_shade' : h.kind);
-    const menuOpen = inventory.open || sheet.open || campfire.open || chests.open || mapView.open || travel.open || dialogue.open || shop.open || quests.open || codex.open || bountyBoard.open || options.open || book.open || skillBook.open || pause.open || gameMenu.isOpen;
+    const menuOpen = inventory.open || sheet.open || campfire.open || chests.open || mapView.open || travel.open || dialogue.open || shop.open || quests.open || codex.open || bountyBoard.open || options.open || book.open || skillBook.open || pause.open || gameMenu.isOpen || net.trading;
     if (menuOpen) { act.hotbar = -1; act.classFav = -1; act.skill = -1; act.tear = false; act.sight = false; act.strike = false; }   // the D-pad and buttons drive the menu, not the hotbar
     if (act.tear) travel.tear();
     if (act.classFav >= 0 && !player.state.dead) classSlot.useAt(act.classFav);   /* the D-pad: the class slot's four favourites */
@@ -996,7 +996,7 @@ function tick(dt) {
     dialogue.update(dt, camera, project);
     if (cine && !dialogue.open && !shop.open) cine = null;   // the talk is over: the camera goes back
     if (cine && dialogue.open) cineCamera(dt);
-    if (inventory.open || sheet.open || campfire.open || chests.open || mapView.open || travel.open || dialogue.open || shop.open || quests.open || codex.open || bountyBoard.open || options.open || book.open || skillBook.open || pause.open || gameMenu.isOpen) { hud.update(dt, { stats, player: player.state, camera, spell: player.activeSpell() }); return; }   // paused
+    if (inventory.open || sheet.open || campfire.open || chests.open || mapView.open || travel.open || dialogue.open || shop.open || quests.open || codex.open || bountyBoard.open || options.open || book.open || skillBook.open || pause.open || gameMenu.isOpen || net.trading) { hud.update(dt, { stats, player: player.state, camera, spell: player.activeSpell() }); return; }   // paused
     const map = world.current;
     // Gathering: G / Enter / tap the prompt — and gamepad A next to a node (instead of a hop).
     const pp = player.state.pos;

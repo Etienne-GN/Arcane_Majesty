@@ -2,7 +2,7 @@
 // party frame (name, level, HP, where), an invitation to answer, and the small menu a player's nameplate or a party
 // row opens (Invite to party, Whisper; the leader: Make leader, Remove; Leave party). No new HUD buttons: everything
 // comes from tapping a name (touch UI rule). In the chat: "/p text" to the party, "/w Name text" to whisper.
-export function createPartyUi({ emit, myId, openChatWith, mapName = id => id, here }) {
+export function createPartyUi({ emit, myId, openChatWith, mapName = id => id, here, more = () => [] }) {   /* more(id, name): extra menu entries (Trade) */
     const css = document.createElement('style');
     css.textContent = `
 #party { position: fixed; left: 18px; top: 18px; z-index: 6; font: calc(14px * var(--ui, 1)) Georgia, serif; color: #eee6d2; text-shadow: 0 1px 3px #000; display: none; min-width: 180px; }
@@ -43,12 +43,12 @@ body.title-on #party { display: none !important; }
         const inMine = party?.members.some(m => m.id === id);
         const items = [];
         if (!inMine && (!party || (leader() && party.members.length < 4))) items.push(['Invite to party', () => emit('party:invite', { to: id })]);
-        items.push(['Whisper', () => openChatWith(`/w ${name} `)]);
+        items.push(['Whisper', () => openChatWith(`/w ${name} `)], ...more(id, name));
         openMenu(name, items, x, y);
     }
     function rowMenu(m, x, y) {
         if (m.id === myId()) { openMenu('You', [['Party chat', () => openChatWith('/p ')], ['Leave the party', () => emit('party:leave')]], x, y); return; }
-        const items = [['Whisper', () => openChatWith(`/w ${m.name} `)], ['Party chat', () => openChatWith('/p ')]];
+        const items = [['Whisper', () => openChatWith(`/w ${m.name} `)], ['Party chat', () => openChatWith('/p ')], ...(here(m) != null && here(m) < 20 ? more(m.id, m.name) : [])];
         if (leader()) items.push(['Make leader', () => emit('party:lead', { id: m.id })], ['Remove from the party', () => emit('party:kick', { id: m.id })]);
         openMenu(m.name, items, x, y);
     }

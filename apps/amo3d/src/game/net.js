@@ -8,10 +8,11 @@ import * as THREE from 'three';
 import { settings } from '../engine/settings.js';
 import { createPartyUi } from './netParty.js';
 import { createLootRoll } from './netLoot.js';
+import { createTradeUi } from './netTrade.js';
 import { spells as spellRules } from '@rules';
 const { SPELLS } = spellRules;
 
-export function createNet({ world, player, getLook, getWeapons, getHands = () => null, getHp = () => 1, getName, getLevel, createCharacter, hud, fireballs, archery = null, hurtSelf, mapName, giveLoot = null, reviveSelf = null, onKill = null, onProgress = null, questOffer = null }) {
+export function createNet({ world, player, getLook, getWeapons, getHands = () => null, getHp = () => 1, getName, getLevel, createCharacter, hud, fireballs, archery = null, hurtSelf, mapName, giveLoot = null, reviveSelf = null, onKill = null, onProgress = null, questOffer = null, stats = null, onTraded = null }) {
     const css = document.createElement('style');
     css.textContent = `
 #chat { position: fixed; left: 18px; bottom: 230px; width: min(420px, 60vw); z-index: 6; pointer-events: none; font-family: Georgia, serif; }
@@ -36,7 +37,9 @@ body.touch-mode #netstat { right: calc(12px + env(safe-area-inset-right, 0px)); 
     const plates = document.createElement('div'); plates.style.cssText = 'position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:4'; document.body.append(plates);
 
     const partyUi = createPartyUi({ emit: (ev, d) => socket?.emit(ev, d ?? {}), myId: () => socket?.id, openChatWith: p => openChat(p), mapName,
-        here: m => (m.map === world.id ? Math.hypot(m.x - player.state.pos.x, m.z - player.state.pos.z) : null) });
+        here: m => (m.map === world.id ? Math.hypot(m.x - player.state.pos.x, m.z - player.state.pos.z) : null),
+        more: id => (stats ? [['Trade', () => socket?.emit('trade:ask', { to: id })]] : []) });
+    const tradeUi = stats ? createTradeUi({ emit: (ev, d) => socket?.emit(ev, d), stats, say: (...a) => say(...a), onDone: () => onTraded?.() }) : null;
     const lootRoll = createLootRoll({ emit: (ev, d) => socket?.emit(ev, d), say: (...a) => say(...a) });
     let socket = null, sendT = 0, casts = 0, snapT = 0, zonesKey = '', zonesT = 0, zoneHosts = {}, worldClock = null;
     // Shared creatures by zone (2026-11-26): a map that is one place is one zone; the open world reports its built places
@@ -140,7 +143,7 @@ body.touch-mode #netstat { right: calc(12px + env(safe-area-inset-right, 0px)); 
             say(`Connected to ${addr}.`, null, true);
         });
         socket.on('connect_error', () => { stat.textContent = '○ cannot reach the server'; });
-        socket.on('disconnect', () => { stat.textContent = '○ offline — retrying'; clearRemotes(); partyUi.clear(); lootRoll.clear(); zonesKey = ''; zoneHosts = {}; worldClock = null; });
+        socket.on('disconnect', () => { stat.textContent = '○ offline — retrying'; clearRemotes(); partyUi.clear(); lootRoll.clear(); tradeUi?.clear(); zonesKey = ''; zoneHosts = {}; worldClock = null; });
         socket.on('server:full', () => say('The server is full.', null, true));
         socket.on('players:init', list => { clearRemotes(); list.forEach(addRemote); count(); });
         socket.on('player:joined', d => { addRemote(d); say(`${d.name} is here.`, null, true); count(); });
@@ -178,6 +181,12 @@ body.touch-mode #netstat { right: calc(12px + env(safe-area-inset-right, 0px)); 
             say(`${from} shares a quest: ${title}.`, null, true);
             partyUi.ask(`${from} shares a quest with the party: ${title}.`, 'Accept', yes => { if (yes) questOffer.accept(id); });
         });
+        socket.on('trade:asked', ({ from, name }) => partyUi.ask(`${name} would like to trade.`, 'Trade', yes => socket?.emit('trade:answer', { from, yes })));
+        socket.on('trade:open', t => tradeUi?.open(t));
+        socket.on('trade:state', st => tradeUi?.state(st));
+        socket.on('trade:prepare', t => tradeUi?.prepare(t));
+        socket.on('trade:complete', g => tradeUi?.complete(g));
+        socket.on('trade:abort', t => tradeUi?.abort(t));
         socket.on('loot:roll', r => lootRoll.roll(r));
         socket.on('loot:result', r => lootRoll.result(r));
         socket.on('player:hurt', ({ dmg, from }) => hurtSelf?.(dmg, new THREE.Vector3(from.x, from.y, from.z)));
@@ -212,6 +221,7 @@ body.touch-mode #netstat { right: calc(12px + env(safe-area-inset-right, 0px)); 
     return {
         connect, disconnect, openChat,
         get party() { return partyUi.party; },
+        get trading() { return !!tradeUi?.isOpen; },
         // (M4) a gather or pickup of ours, for the party near; a side quest offered to the party
         shareProgress(kind, id, n = 1) { if (socket?.connected && partyUi.party) socket.emit('party:progress', { kind, id, n }); },
         shareQuest(id) { if (socket?.connected && partyUi.party) socket.emit('party:quest', { id }); },

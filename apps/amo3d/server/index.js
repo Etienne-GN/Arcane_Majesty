@@ -151,6 +151,35 @@ function endRoll(r) {
     }
 }
 
+// ---- trading (0.67 M5): two players, both offer, both accept; then each game sets its side aside (trade:prepare →
+// trade:ready) and only when both have, the server hands each the other's side (trade:complete). A failure or a drop
+// before that undoes it (trade:abort: each game gives itself back what it set aside). Goods sent to someone who drops
+// before saying they got them wait for them under their name until they join again. ----
+const trades = new Map();   // id → { id, a, b, offer: { [sid]: { items: [[id, n]], gold } }, locked: Set, ready: Set, phase }
+const owed = new Map();     // player name → [{ items, gold, from }]
+let tradeSeq = 0;
+const tradeOf = p => (p?.trade ? trades.get(p.trade) : null);
+function cleanOffer(o) {
+    o = obj(o);
+    const items = (Array.isArray(o.items) ? o.items : []).slice(0, 12).filter(e => Array.isArray(e) && typeof e[0] === 'string' && /^[a-z0-9_]{1,48}$/.test(e[0])).map(e => [e[0], num(e[1], 1, 999, 1) | 0]);
+    return { items, gold: num(o.gold, 0, 1e7, 0) | 0 };
+}
+function tradeState(t) {
+    for (const [me, them] of [[t.a, t.b], [t.b, t.a]]) io.to(me).emit('trade:state', { trade: t.id, mine: t.offer[me], theirs: t.offer[them], lockMine: t.locked.has(me), lockTheirs: t.locked.has(them), phase: t.phase });
+}
+function endTrade(t, why = null) {
+    trades.delete(t.id);
+    for (const id of [t.a, t.b]) { const q = players.get(id); if (q?.trade === t.id) q.trade = null; }
+    if (why) for (const id of [t.a, t.b]) io.to(id).emit('trade:abort', { trade: t.id, why });
+}
+function deliver(id, goods) {   // to a player online; kept by name if they drop before saying they have it
+    const q = players.get(id);
+    if (!q) return;
+    const key = `${goods.trade}|${id}`;
+    (q.pendingGoods ??= new Map()).set(key, goods);
+    io.to(id).emit('trade:complete', goods);
+}
+
 io.on('connection', socket => {
     let lastMove = 0, lastChat = 0, lastJoin = 0, lastUpdate = 0, lastAct = 0, lastZones = 0, snapT = new Map(), hitsWindow = 0, hitsT = 0, strikeT = 0;
     // Every handler gets an object (never null, never an array) and cannot bring the server down.
@@ -172,6 +201,8 @@ io.on('connection', socket => {
         socket.emit('world:clock', worldClock());
         socket.to(p.map).emit('player:joined', pub(p));
         announceZones(p.map);
+        const due = owed.get(p.name);   /* a trade's goods that never reached them */
+        if (due?.length) { owed.delete(p.name); for (const g of due) deliver(p.id, g); }
         console.log(`[+] ${p.name} → ${p.map} (${players.size} online)`);
     });
 
@@ -399,6 +430,74 @@ io.on('connection', socket => {
         lastQuestShare = now;
         for (const id of pt.members) if (id !== p.id) io.to(id).emit('party:questOffer', { id: a.id, from: p.name });
     });
+    // ---- trading ----
+    let lastTradeAsk = 0;
+    on('trade:ask', a => {
+        const p = players.get(socket.id), q = players.get(a.to), now = Date.now();
+        if (!p || !q || q.id === p.id || now - lastTradeAsk < 1500) return;
+        lastTradeAsk = now;
+        if (q.map !== p.map || Math.hypot(q.move.x - p.move.x, q.move.z - p.move.z) > 20) { socket.emit('party:note', { text: `${q.name} is too far away to trade.` }); return; }
+        if (p.trade || q.trade) { socket.emit('party:note', { text: `${p.trade ? 'You are' : `${q.name} is`} already trading.` }); return; }
+        (q.tradeAsks ??= new Map()).set(p.id, now);
+        io.to(q.id).emit('trade:asked', { from: p.id, name: p.name });
+        socket.emit('party:note', { text: `You asked ${q.name} to trade.` });
+    });
+    on('trade:answer', a => {
+        const q = players.get(socket.id), p = players.get(a.from), when = q?.tradeAsks?.get(a.from);
+        if (!q || !when) return;
+        q.tradeAsks.delete(a.from);
+        if (!p) return;
+        if (!a.yes || Date.now() - when > 60000) { io.to(p.id).emit('party:note', { text: `${q.name} does not want to trade.` }); return; }
+        if (p.trade || q.trade) return;
+        const t = { id: `trade${++tradeSeq}`, a: p.id, b: q.id, offer: { [p.id]: { items: [], gold: 0 }, [q.id]: { items: [], gold: 0 } }, locked: new Set(), ready: new Set(), phase: 'open' };
+        trades.set(t.id, t); p.trade = q.trade = t.id;
+        io.to(p.id).emit('trade:open', { trade: t.id, with: q.name });
+        io.to(q.id).emit('trade:open', { trade: t.id, with: p.name });
+        tradeState(t);
+    });
+    on('trade:offer', a => {   // what this side puts on the table; any change takes both acceptances back
+        const p = players.get(socket.id), t = tradeOf(p);
+        if (!t || t.id !== a.trade || t.phase !== 'open') return;
+        t.offer[p.id] = cleanOffer(a);
+        t.locked.clear();
+        tradeState(t);
+    });
+    on('trade:lock', a => {   // this side accepts the two offers as they are
+        const p = players.get(socket.id), t = tradeOf(p);
+        if (!t || t.id !== a.trade || t.phase !== 'open') return;
+        t.locked.add(p.id);
+        if (t.locked.size < 2) { tradeState(t); return; }
+        t.phase = 'prepare';
+        tradeState(t);
+        for (const [me, them] of [[t.a, t.b], [t.b, t.a]]) io.to(me).emit('trade:prepare', { trade: t.id, give: t.offer[me], get: t.offer[them] });
+        t.timer = setTimeout(() => { if (trades.get(t.id) === t && t.phase === 'prepare') endTrade(t, 'no answer'); }, 15000);
+    });
+    on('trade:ready', a => {   // this side's goods are set aside
+        const p = players.get(socket.id), t = tradeOf(p);
+        if (!t || t.id !== a.trade || t.phase !== 'prepare') return;
+        t.ready.add(p.id);
+        if (t.ready.size < 2) return;
+        clearTimeout(t.timer);
+        const names = { [t.a]: players.get(t.a)?.name, [t.b]: players.get(t.b)?.name };
+        endTrade(t);
+        deliver(t.a, { trade: t.id, ...t.offer[t.b], from: names[t.b] });
+        deliver(t.b, { trade: t.id, ...t.offer[t.a], from: names[t.a] });
+        console.log(`[trade] ${names[t.a]} ⇄ ${names[t.b]}`);
+    });
+    on('trade:received', a => { players.get(socket.id)?.pendingGoods?.delete(`${a.trade}|${socket.id}`); });
+    on('trade:fail', a => {   // this side could not set its goods aside (no longer has them, satchel full…)
+        const p = players.get(socket.id), t = tradeOf(p);
+        if (!t || t.id !== a.trade) return;
+        clearTimeout(t.timer);
+        endTrade(t, `${p.name}: ${str(a.why, 80, 'cannot')}`);
+    });
+    on('trade:cancel', a => {
+        const p = players.get(socket.id), t = tradeOf(p);
+        if (!t || t.id !== a.trade) return;
+        clearTimeout(t.timer);
+        endTrade(t, `${p.name} cancelled`);
+    });
+
     on('party:lead', a => {   // the leader hands the lead to another member
         const p = players.get(socket.id), pt = partyOf(p);
         if (!pt || pt.leader !== p.id || !pt.members.includes(a.id)) return;
@@ -410,6 +509,8 @@ io.on('connection', socket => {
         if (!p) return;
         socket.to(p.map).emit('player:left', { id: p.id });
         leaveParty(p);
+        const t = tradeOf(p); if (t) { clearTimeout(t.timer); endTrade(t, `${p.name} left`); }
+        if (p.pendingGoods?.size) owed.set(p.name, [...(owed.get(p.name) ?? []), ...p.pendingGoods.values()]);   /* the goods wait for them */
         players.delete(socket.id);
         announceZones(p.map);   // the next player takes over the creatures
         console.log(`[-] ${p.name} (${players.size} online)`);

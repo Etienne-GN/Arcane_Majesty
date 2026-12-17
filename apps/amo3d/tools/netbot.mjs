@@ -1,11 +1,13 @@
 // A second player for testing online play (0.67 M0, 2026-12-17): joins the game server as a bot, finds the first other
 // player (/status), joins their map, keeps ~3 m in front of them facing them, swings now and then, says hello, and at the
 // end prints what it received (players seen, moves, creature snapshots, chat…) as JSON.
-//   node tools/netbot.mjs [--server http://localhost:3003] [--name Bot] [--secs 60] [--cast anya] [--weapon sword] [--hit] [--bait] [--invite] [--die S] [--share QUEST] [--quiet]
+//   node tools/netbot.mjs [--server http://localhost:3003] [--name Bot] [--secs 60] [--cast anya] [--weapon sword] [--hit] [--bait] [--invite] [--die S] [--share QUEST] [--trade] [--quiet]
 //   --hit: every 2 s the bot strikes the nearest live shared creature hard (checks hits reach the zone's host and the kill credit)
 //   --invite: invites the player it follows to a party every 10 s until in one, then says hello to the party; invitations to it are always accepted
 //   --die S: falls at S seconds (beside the player it follows) and waits to be raised
 //   --share QUEST: offers that quest to the party once in one
+//   --trade: asks the player it follows to trade at 4 s (and every 10 s until one opens), offers a Forest Herb and 5 gold,
+//     accepts once they have; trade requests to it are always accepted
 //   loot rolls are always answered Need
 //   --bait: the bot walks up to the nearest live shared creature instead (checks a creature hosted elsewhere can hurt it)
 import { io } from 'socket.io-client';
@@ -19,7 +21,7 @@ const look = existsSync(castFile) ? JSON.parse(readFileSync(castFile, 'utf8')).l
 const quiet = process.argv.includes('--quiet');
 const log = (...a) => { if (!quiet) console.log(...a); };
 
-const got = { players: {}, moved: 0, joined: 0, left: 0, updated: 0, act: 0, snaps: 0, snapZones: {}, hosts: null, chat: [], hurt: 0, clock: null, lookBytes: 0, hitsSent: 0, credits: 0, killed: [], hands: null, poses: {}, arrows: 0, party: null, notes: [], creditK: [], lootGiven: [], rolls: 0, results: [], raisedBy: null };
+const got = { players: {}, moved: 0, joined: 0, left: 0, updated: 0, act: 0, snaps: 0, snapZones: {}, hosts: null, chat: [], hurt: 0, clock: null, lookBytes: 0, hitsSent: 0, credits: 0, killed: [], hands: null, poses: {}, arrows: 0, party: null, notes: [], creditK: [], lootGiven: [], rolls: 0, results: [], raisedBy: null, trade: [] };
 const DIE = +arg('die', 0); let dead = false;
 const HIT = process.argv.includes('--hit'), BAIT = process.argv.includes('--bait'), live = new Map();   /* zone → its latest snapshot list */
 let target = null, map = arg('map', null), me = { x: 0, y: 0, z: 0, facing: 0 };
@@ -62,6 +64,14 @@ socket.on('loot:roll', r => { got.rolls++; r.items.forEach((_, idx) => socket.em
 socket.on('loot:result', r => { got.results.push(`${r.item}→${r.winner}(${r.how} ${r.n})`); });
 socket.on('player:revived', r => { got.raisedBy = r.by; dead = false; });
 if (DIE) setTimeout(() => { dead = true; }, DIE * 1000);
+let tradeId = null;
+socket.on('trade:asked', d => { got.trade.push(`asked by ${d.name}`); socket.emit('trade:answer', { from: d.from, yes: true }); });
+socket.on('trade:open', t => { tradeId = t.trade; got.trade.push(`open with ${t.with}`); socket.emit('trade:offer', { trade: t.trade, items: [['forest_herb', 1]], gold: 5 }); });
+socket.on('trade:state', st => { if (st.lockTheirs && !st.lockMine) { got.trade.push(`they offer ${JSON.stringify(st.theirs)}`); socket.emit('trade:lock', { trade: st.trade }); } });
+socket.on('trade:prepare', t => { got.trade.push('prepare'); socket.emit('trade:ready', { trade: t.trade }); });
+socket.on('trade:complete', g => { got.trade.push(`complete: got ${JSON.stringify(g.items)} + ${g.gold} gold`); socket.emit('trade:received', { trade: g.trade }); tradeId = null; });
+socket.on('trade:abort', t => { got.trade.push(`abort: ${t.why}`); tradeId = null; });
+if (process.argv.includes('--trade')) { let n = 0; const ask = setInterval(() => { if (got.trade.some(x => x.startsWith('complete'))) clearInterval(ask); else if (!tradeId && target && (++n === 1 || n % 3 === 0)) socket.emit('trade:ask', { to: target.id }); }, 4000); }
 if (HIT) setInterval(() => {   /* entries: [i, x, y, z, …, dead] */
     let best = null;
     if (process.argv.includes('--invite') && !got.party) return;   /* with --invite: only once in a party */
