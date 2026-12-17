@@ -147,7 +147,7 @@ export function createStables({ stats, hud, dialogue, save, buildHorse, isEldrin
                 ...(list.length > 1 ? [{ text: 'Ride another of my horses', next: [{ speaker: 'Stable master', text: 'Which one?', choices: [
                     ...list.map(h => ({ text: `${h.name} — ${H.BREEDS[h.breed]?.name ?? h.breed}, ${H.COATS[h.coat]?.name.toLowerCase() ?? h.coat}${h.id === a?.id ? ' (riding)' : ''}`, onPick: () => choose(s, h) })),
                     { text: 'Never mind' }] }] }] : []),
-                ...(a ? moreChoices({ ...P0(s, 0, 13), facing: s.face }) : []),   /* (a cart: H3) */
+                ...moreChoices({ ...P0(s, 0, 13), facing: s.face }, s.id, !!a),   /* (a cart: H3; a carter: H4) */
                 ...(a ? [{ text: `Rename ${a.name}`, onPick: () => rename(a) }] : []),
                 { text: 'Farewell' },
             ] }];
@@ -168,5 +168,6 @@ export function createStables({ stats, hud, dialogue, save, buildHorse, isEldrin
         if (h.id === 'eldrin') flags().eldrinHorseName = n; else { const o = flags().horses?.find(q => q.id === h.id); if (o) o.name = n; }
         onHorseChanged(active()); save(); hud.banner(`Your horse is ${n} now`);
     }
-    return { update, use, active, get sites() { return sites; } };
+    const gates = () => Object.fromEntries((sites ?? []).map(s => [s.id, P0(s, 0, 13)]));
+    return { update, use, active, gates, townName: id => TOWN_NAME[id] ?? id, get sites() { return sites; } };
 }

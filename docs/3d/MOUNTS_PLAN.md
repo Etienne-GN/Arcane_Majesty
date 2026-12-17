@@ -70,3 +70,11 @@ together (online, after 0.67); swimming and diving with something to find under 
   ground steeper than ~24° and does not jump. G beside it: *Open the load* (a store of its own, stats.chestContents.cart,
   no limit), *Unhitch it here* / *Hitch your horse to it* (the horse within 14 m — whistle first). It stays where it was
   left (stats.flags.cart). The stables' fences and barn walls now stop you; the gate is the way in.
+- **H4** (2026-12-17): townsfolk on the roads and the carters (src/game/roadfolk.js). Every town's road runs in to the
+  Crossroads; on each, two merchants' covered wagons (a horse, a carter on the bench, a canvas hood) and a rider go
+  back and forth by day (5:30–21:00), keeping to the right, pitched with the land. Where one is depends only on the
+  game's clock, so nothing far is simulated: built within 300 m (one a frame), drawn within 340 m, animated within 130 m.
+  *Hire a carter* at any stable master: to each other town with a stable, 1 gold per 100 m (10 at least); you sit on the
+  bench beside the carter and the road goes by at 7 m/s (stable → road → the Crossroads → road → the other stable);
+  G speaks to the carter: *Go on ahead* (skip to the end), *Let me down here*, *Drive on*. A door, a journey or a fall
+  ends the ride.
