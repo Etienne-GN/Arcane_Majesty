@@ -143,7 +143,7 @@ export function createOptions({ quality, onQuality, onApply, onFps, onOnline, on
         const here = `${location.hostname || 'localhost'}:3003`;
         const servers = () => { const l = Array.isArray(settings.servers) ? settings.servers.filter(x => typeof x === 'string' && x.trim()) : []; if (!l.length) l.push(settings.server || here); if (settings.server && !l.includes(settings.server)) l.unshift(settings.server); return [...new Set(l)].slice(0, 12); };
         const list = el('div'); list.style.cssText = 'display:flex;flex-direction:column;gap:6px;margin:6px 0';
-        const urlOf = a => (/^https?:\/\//.test(a) ? a : `${location.protocol === 'https:' ? 'https' : 'http'}://${a}`).replace(/\/$/, '');
+        const urlOf = a => (/^https?:\/\//.test(a) ? a : `${location.protocol === 'https:' && !globalThis.Capacitor?.isNativePlatform?.() ? 'https' : 'http'}://${a}`).replace(/\/$/, '');
         const drawServers = () => {
             list.textContent = '';
             for (const a of servers()) {
@@ -164,11 +164,27 @@ export function createOptions({ quality, onQuality, onApply, onFps, onOnline, on
             const addB = el('button', null, 'Add');
             addB.onclick = () => { const v = inp.value.trim(); if (!v) return; setSetting('servers', [...servers(), v]); drawServers(); };
             add.append(inp, addB); list.append(add);
+            // (0.67) Find a game server on this network: the usual home subnets asked for /status on :3003, a few at a time.
+            const find = el('div', 'row'), fb = el('button', null, 'Find servers on this network'), fs = el('span', null, '');
+            fs.style.cssText = 'opacity:.75;margin-left:8px';
+            fb.onclick = async () => {
+                fb.disabled = true; let found = 0;
+                const hosts = ['192.168.0', '192.168.1', '10.0.0'].flatMap(n => Array.from({ length: 254 }, (_, i) => `${n}.${i + 1}:3003`));
+                for (let k = 0; k < hosts.length; k += 48) {
+                    fs.textContent = `asking ${k}/${hosts.length}…`;
+                    await Promise.all(hosts.slice(k, k + 48).map(a => fetch(`${urlOf(a)}/status`, { signal: AbortSignal.timeout?.(1200) }).then(r => r.json()).then(j => {
+                        if (typeof j?.players !== 'number' || servers().includes(a)) return;
+                        found++; setSetting('servers', [...servers(), a]);
+                    }).catch(() => {})));
+                }
+                fs.textContent = found ? `${found} found` : 'none found'; fb.disabled = false; drawServers();
+            };
+            find.append(fb, fs); list.append(find);
         };
         const h3 = el('div', 'note', 'Servers'); h3.style.cssText = 'margin-top:8px;letter-spacing:.12em;text-transform:uppercase;opacity:.75';
         p.append(h3, list); drawServers();
         p.append(seg('Play online', [[false, 'Off'], [true, 'On']], !!settings.online, v => { setSetting('online', v); onOnline?.(v); }));
-        p.append(el('div', 'note', 'Everyone on the same server sees each other, and the same sky. Start a server with npm run server on the host (AMO3D_TLS_KEY and AMO3D_TLS_CERT for a secure one).'));
+        p.append(el('div', 'note', 'Everyone on the same server sees each other, and the same sky. The server runs on a PC (systemctl --user start amo3d-server, or npm run server); on a phone, Find servers on this network adds it.'));
 
         }
         if (T('debug') && debug) {   // (2026-12-06) for testing: the hour, the weather, a heal, gold, a level, a jump anywhere

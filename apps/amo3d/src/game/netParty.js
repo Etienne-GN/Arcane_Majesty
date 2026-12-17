@@ -60,7 +60,7 @@ body.title-on #party { display: none !important; }
             const row = document.createElement('div'); row.className = `row${m.id === myId() ? ' me' : ''}${m.dead ? ' dead' : ''}`;
             const n = document.createElement('span'); n.className = 'n'; n.textContent = `${m.id === party.leader ? '★ ' : ''}${m.name} · ${m.level}`;
             const w = document.createElement('span'); w.className = 'w';
-            if (m.id !== myId()) { const d = here(m); w.textContent = m.dead ? 'fallen' : d == null ? mapName(m.map) : `${Math.round(d)} m`; }
+            if (m.id !== myId()) { const d = m.away ? null : here(m); w.textContent = m.away ? 'away' : m.dead ? 'fallen' : d == null ? mapName(m.map) : `${Math.round(d)} m`; }
             const hp = document.createElement('div'); hp.className = 'hp'; const b = document.createElement('b'); b.style.width = `${Math.round((m.hp ?? 1) * 100)}%`; hp.append(b);
             row.append(w, n, hp);
             row.onclick = e => { e.stopPropagation(); rowMenu(m, e.clientX + 8, e.clientY); };

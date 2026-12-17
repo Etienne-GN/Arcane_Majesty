@@ -103,8 +103,8 @@ const PARTY_MAX = 4;
 const parties = new Map();   // id → { id, leader, members: [socket ids] }
 let partySeq = 0;
 const partyOf = p => (p?.party ? parties.get(p.party) : null);
-function partyState(pt) {   // each member: name, level, HP, where (the map and the world position)
-    return { id: pt.id, leader: pt.leader, members: pt.members.map(id => players.get(id)).filter(Boolean).map(q => ({
+function partyState(pt) {   // each member: name, level, HP, where (the map and the world position); a dropped one shown away
+    return { id: pt.id, leader: pt.leader, members: pt.members.map(id => players.get(id) ?? (pt.away?.has(id) ? { id, name: pt.away.get(id).name, level: pt.away.get(id).level, away: true, move: { dead: false } } : null)).filter(Boolean).map(q => ({ ...(q.away ? { away: true } : {}),
         id: q.id, name: q.name, level: q.level, hp: q.move?.pose?.hp ?? 1, dead: !!q.move?.dead, map: q.map, x: Math.round(q.move?.x ?? 0), z: Math.round(q.move?.z ?? 0) })) };
 }
 function sendParty(pt) { const st = partyState(pt); for (const id of pt.members) io.to(id).emit('party:state', st); }
@@ -115,15 +115,42 @@ function leaveParty(p, why = 'left') {
     p.party = null;
     io.to(p.id).emit('party:state', null);
     for (const id of pt.members) io.to(id).emit('party:note', { text: `${p.name} ${why === 'kicked' ? 'was removed from' : 'has left'} the party.` });
+    pt.away?.delete(p.id);
     if (pt.members.length < 2) {   // one left: no party
         for (const id of pt.members) { const q = players.get(id); if (q) q.party = null; io.to(id).emit('party:state', null); }
         parties.delete(pt.id);
         return;
     }
-    if (pt.leader === p.id) pt.leader = pt.members[0];   // the leader passes on
+    if (pt.leader === p.id) pt.leader = pt.members.find(id => players.has(id)) ?? pt.members[0];   // the leader passes on
     sendParty(pt);
 }
 setInterval(() => { for (const pt of parties.values()) sendParty(pt); }, 1000);   // HP and places, once a second
+// (M6) A member whose connection drops keeps their place for a minute: joining again under the same name puts them back.
+const AWAY_MS = 60000;
+function partyDropped(p) {
+    const pt = partyOf(p);
+    if (!pt) return;
+    (pt.away ??= new Map()).set(p.id, { name: p.name, level: p.level, t: Date.now() });
+    if (pt.leader === p.id) pt.leader = pt.members.find(id => id !== p.id && players.has(id) && !pt.away.has(id)) ?? pt.leader;   /* the lead to one still here */
+    for (const id of pt.members) if (id !== p.id) io.to(id).emit('party:note', { text: `${p.name} lost the connection — their place is kept a minute.` });
+    setTimeout(() => {
+        if (!pt.away?.has(p.id) || !parties.has(pt.id)) return;
+        pt.away.delete(p.id);
+        leaveParty({ id: p.id, name: p.name, party: pt.id });
+    }, AWAY_MS);
+}
+function partyRejoin(p) {
+    for (const pt of parties.values()) for (const [old, a] of pt.away ?? []) {
+        if (a.name !== p.name) continue;
+        pt.away.delete(old);
+        pt.members = pt.members.map(id => (id === old ? p.id : id));
+        if (pt.leader === old) pt.leader = p.id;
+        p.party = pt.id;
+        for (const id of pt.members) io.to(id).emit('party:note', { text: id === p.id ? 'Back with your party.' : `${p.name} is back.` });
+        sendParty(pt);
+        return;
+    }
+}
 
 // ---- the loot roll (0.67 M3): every item shown to every taker; Need beats Greed, the higher d100 wins ----
 const ROLL_SECS = 20;
@@ -201,6 +228,7 @@ io.on('connection', socket => {
         socket.emit('world:clock', worldClock());
         socket.to(p.map).emit('player:joined', pub(p));
         announceZones(p.map);
+        partyRejoin(p);
         const due = owed.get(p.name);   /* a trade's goods that never reached them */
         if (due?.length) { owed.delete(p.name); for (const g of due) deliver(p.id, g); }
         console.log(`[+] ${p.name} → ${p.map} (${players.size} online)`);
@@ -508,7 +536,7 @@ io.on('connection', socket => {
         const p = players.get(socket.id);
         if (!p) return;
         socket.to(p.map).emit('player:left', { id: p.id });
-        leaveParty(p);
+        partyDropped(p);   /* (M6) their place is kept a minute */
         const t = tradeOf(p); if (t) { clearTimeout(t.timer); endTrade(t, `${p.name} left`); }
         if (p.pendingGoods?.size) owed.set(p.name, [...(owed.get(p.name) ?? []), ...p.pendingGoods.values()]);   /* the goods wait for them */
         players.delete(socket.id);

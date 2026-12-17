@@ -83,3 +83,11 @@ headless Chrome at a time).
   it set aside; goods sent to someone who drops before receiving them wait under their name until they join again.
   (Known edge, LAN: a game that loses its connection in the instant between both being ready and the goods arriving
   gets its own side back as well as, on rejoining, theirs.) The game's controls pause while the window is open.
+- **M6 done (2026-12-17).** The game server as a user service on your PC (`apps/amo3d/server/amo3d-server.service`,
+  installed in ~/.config/systemd/user, not at boot: `systemctl --user start amo3d-server`; `/status` on :3003).
+  Options → Online: *Find servers on this network* asks 192.168.0.*, 192.168.1.* and 10.0.0.* for a game server and
+  adds what answers (it found your PC). In the phone app a bare address means plain http (the app allows a LAN server;
+  it used to turn into https and fail). A dropped connection: the game reconnects on its own and joins again; a party
+  member who drops keeps their place a minute (shown *away*, the lead passes to someone still there) and is put back on
+  joining under the same name; a trade is undone. Zone hand-off when a host leaves: the next player who has the zone
+  becomes its host (as since 6.3); their copies already follow the last snapshots, so the creatures carry on.
