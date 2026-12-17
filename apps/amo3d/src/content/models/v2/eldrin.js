@@ -22,8 +22,8 @@ export function buildEldrin(ctx) {
             // the trouser leg falling straight from the hip to the boot tops
             armTube: (part, y) => (part === 'upper' ? (y > -0.05 ? null : 0.088 + (-0.05 - y) * 0.01) : y > -0.14 ? 0.09 + (-y) * 0.07 : null),
             armLoose: (part, y) => (part === 'fore' && y <= -0.14 && y > -0.29 ? 1.08 : 1),   // the leather bracers: fitted, a little proud
-            legTube: (part, y) => (part === 'thigh' ? (y > 0 ? null : 0.118 - (-y) * 0.03) : y > -0.06 ? 0.104 : null),
-            legLoose: (part, y) => (part === 'thigh' && y > 0 ? 1.1 : part === 'shin' && y <= -0.06 ? (y > -0.2 ? 1.1 : 1.04) : 1),   // (the boots: fitted leather)
+            legTube: (part, y) => (part === 'thigh' ? (y > 0 ? null : 0.118 - (-y) * 0.03) : null),
+            legLoose: (part, y) => (part === 'thigh' && y > 0 ? 1.1 : 1),   /* (the shins are the user's sculpt, 2026-12-17: the boots are a leather shell over them — no tube of their own, it sank into the foot) */
             foot: C.leather,
             extra({ sk, V, root, createSkin, body, hips, spine, arms, legs }) {
                 // The coat's tails (2026-11-23: "the legs pass through the back of the robe when running — the old one didn't"):
