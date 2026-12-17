@@ -7,7 +7,7 @@ const vite = await createServer({ server: { middlewareMode: true, hmr: false, wa
 const { items, weapons } = await vite.ssrLoadModule('@rules');
 const { PART_CATALOG } = await vite.ssrLoadModule('/src/content/models/parts/index.js');
 await vite.close();
-const PART_OF = { head: 'headgear', body: 'torso', arms: 'arms', legs: 'legs', feet: 'feet', shoulders: 'shoulders', back: 'back', quiver: 'quiver' };
+const PART_OF = { head: 'headgear', body: 'torso', arms: 'arms', legs: 'legs', feet: 'feet', shoulders: 'shoulders', back: 'back', quiver: 'quiver', shirt: 'torso', trousers: 'legs' };
 const legacy = (slot, it) => { const n = `${it.id} ${it.name}`.toLowerCase(); return slot === 'head' ? !!it.hatStyle || /cowl|hood|helm|hat|cap/.test(n) : slot === 'body' ? /robe|tunic|armou?r|mail|plate|hide|cloak/.test(n) : false; };
 const rows = { ok: [], legacy: [], bad: [], none: [] };
 for (const it of Object.values(items.ITEMS)) {

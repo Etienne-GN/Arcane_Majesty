@@ -16,10 +16,10 @@ export const RING = [
 export const WRIST = [
     {
         id: 'bracer', label: 'Wrist bracer', colors: { primary: '#6a4a2a', trim: '#c8a24a' },
-        build(ctx) {   // a carved band round the left wrist, gilt at its edges
-            const m = ctx.mat(ctx.colors.primary, { roughness: 0.7 }), g = ctx.mat(ctx.colors.trim, { metalness: 0.6, roughness: 0.35 });
-            ctx.add(ctx.arms.L.fore, new THREE.CylinderGeometry(0.044, 0.04, 0.08, 8), m, 0, -0.24, 0);
-            for (const y of [-0.2, -0.28]) { const t = ctx.add(ctx.arms.L.fore, new THREE.TorusGeometry(0.043, 0.005, 4, 10), g, 0, y, 0); t.rotation.x = Math.PI / 2; }
+        build(ctx) {   // a carved band round the wrist (the left, unless worn on the right), gilt at its edges
+            const m = ctx.mat(ctx.colors.primary, { roughness: 0.7 }), g = ctx.mat(ctx.colors.trim, { metalness: 0.6, roughness: 0.35 }), fore = ctx.arms[ctx.sides?.[0] ?? 'L'].fore;
+            ctx.add(fore, new THREE.CylinderGeometry(0.044, 0.04, 0.08, 8), m, 0, -0.24, 0);
+            for (const y of [-0.2, -0.28]) { const t = ctx.add(fore, new THREE.TorusGeometry(0.043, 0.005, 4, 10), g, 0, y, 0); t.rotation.x = Math.PI / 2; }
         },
     },
     { id: 'none', label: 'None', build() {} },

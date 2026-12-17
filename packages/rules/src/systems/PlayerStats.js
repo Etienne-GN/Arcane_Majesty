@@ -6,7 +6,7 @@ import { UPGRADE_MAX, upgradeCost, upgradedStats } from '../data/upgrades.js';
 import { vigorMax } from './movementRules.js';
 import { addPoints, levelOf, ceilingOf, FAMILY, tierAt, unlockLevel, focusOf, focusBonus, hitGain } from './mastery.js';
 import { STYLE_SKILLS } from '../data/styles.js';
-import { gearMods, PROF, FAMILY_IDS } from '../data/armoury.js';
+import { gearMods, PROF, FAMILY_IDS, SIDE_SLOTS } from '../data/armoury.js';
 import { emptyStyles, practising, practiceGain, readManual, skillState, handTypes } from './styles.js';
 
 // Mastery skills — unlocked with Resonance Insights earned through lore/quests
@@ -106,7 +106,7 @@ export class PlayerStats {
         this.satchelTier = 1;
 
         // Equipment slots
-        this.equipment = { head: null, shirt: null, trousers: null, body: null, arms: null, legs: null, feet: null, shoulders: null, back: null, weapon: null, offHand: null, accessory1: null, accessory2: null, quiver: null, neck: null, waist: null, wrist: null, ring1: null, ring2: null };   // one item per body part
+        this.equipment = { head: null, shoulderL: null, shoulderR: null, shirt: null, trousers: null, body: null, armL: null, armR: null, legs: null, feet: null, back: null, weapon: null, offHand: null, accessory1: null, accessory2: null, quiver: null, neck: null, waist: null, wristL: null, wristR: null, ring1: null, ring2: null };   // one item per body part
         this.moveSlots = { attack: null, second: null };   // Combat C1: null = the default move
         this.quiverLoad = [];                              // Combat C5: arrows ready, one { id, qty } per compartment
         this.mastery = { weapons: {}, elements: {}, armour: {} };   // Combat C2: points, grown by use (armour: by family, 0.66)
@@ -603,6 +603,7 @@ export class PlayerStats {
     // Equip an item from inventory. Weapons go to a hand (Combat C1): the main hand
     // by default, the off hand on request; two-handers and shields follow
     // weapons.js equipPlan, and whatever they displace returns to the satchel.
+    // (0.66) shoulders, arms and wrists: hand 'L' or 'R' picks the side (else the free one, the left first).
     equipItem(itemId, hand = 'main') {
         const def = ITEMS[itemId];
         if (!def?.slot) return false;
@@ -615,8 +616,11 @@ export class PlayerStats {
             const plan = equipPlan(this.equipment, def, hand, ITEMS);
             eqSlot = plan.slot;
             clear.push(...plan.clear);
-        } else if (eqSlot === 'accessory') eqSlot = this.accessorySlot(def);
+        } else if (eqSlot === 'accessory') eqSlot = this.accessorySlot(def, hand);
+        else if (SIDE_SLOTS[eqSlot]) eqSlot = this.sideSlot(eqSlot, def, hand);
         if (!(eqSlot in this.equipment)) return false;
+        if (def.both && eqSlot === 'shoulderL') clear.push('shoulderR');   // a mantle or a collar: both shoulders
+        if (eqSlot === 'shoulderR' && ITEMS[this.equipment.shoulderL]?.both) clear.push('shoulderL');
         if (def.dress) clear.push('trousers');   // (0.66 Armoury) a dress or a gown fills the trousers too
         if (eqSlot === 'trousers' && ITEMS[this.equipment.shirt]?.dress) clear.push('shirt');
 
@@ -636,11 +640,19 @@ export class PlayerStats {
 
     // Accessories (0.66): a neck, waist or wrist piece has its own slot, a ring the first free hand, anything else
     // (eyepatch, earrings, trinkets) one of the two accessory slots.
-    accessorySlot(def) {
-        const own = { neck: 'neck', waist: 'waist', wrist: 'wrist' }[def?.wearSlot];
+    accessorySlot(def, hand = null) {
+        const own = { neck: 'neck', waist: 'waist' }[def?.wearSlot];
         if (own) return own;
+        if (def?.wearSlot === 'wrist') return this.sideSlot('wrist', def, hand);
         if (def?.wearSlot === 'ring') return this.equipment.ring1 === null || this.equipment.ring2 !== null ? 'ring1' : 'ring2';
         return this.equipment.accessory1 === null || this.equipment.accessory2 !== null ? 'accessory1' : 'accessory2';
+    }
+    // The side a shoulder, arm or wrist piece goes on: the one asked for, else the free one (the left first).
+    sideSlot(cat, def, hand = null) {
+        const [L, R] = SIDE_SLOTS[cat];
+        if (cat === 'shoulders' && def?.both) return L;
+        if (hand === 'L' || hand === 'R') return hand === 'L' ? L : R;
+        return this.equipment[L] === null || this.equipment[R] !== null ? L : R;
     }
     // An older save's accessories moved to their own slots where those are free.
     sortAccessories() {
@@ -653,6 +665,9 @@ export class PlayerStats {
 
     // (0.66 Armoury) an older save's shirts and trousers moved from the chest and legs to their own slots.
     sortClothing() {
+        for (const [from, to] of [['shoulders', 'shoulderL'], ['arms', 'armL'], ['wrist', 'wristL']]) {   // (one slot for both sides before: now the left)
+            if (from in this.equipment) { if (this.equipment[from] && !this.equipment[to]) this.equipment[to] = this.equipment[from]; delete this.equipment[from]; }
+        }
         for (const [from, to] of [['body', 'shirt'], ['legs', 'trousers']]) {
             const id = this.equipment[from];
             if (ITEMS[id]?.slot === to && !this.equipment[to]) { this.equipment[to] = id; this.equipment[from] = null; }
@@ -986,7 +1001,7 @@ export class PlayerStats {
         this.skillPoints = 0;
         this.attributePoints = 0;
         this.satchelTier = 1;
-        this.equipment = { head: null, shirt: null, trousers: null, body: null, arms: null, legs: null, feet: null, shoulders: null, back: null, weapon: null, offHand: null, accessory1: null, accessory2: null, quiver: null, neck: null, waist: null, wrist: null, ring1: null, ring2: null };   // one item per body part
+        this.equipment = { head: null, shoulderL: null, shoulderR: null, shirt: null, trousers: null, body: null, armL: null, armR: null, legs: null, feet: null, back: null, weapon: null, offHand: null, accessory1: null, accessory2: null, quiver: null, neck: null, waist: null, wristL: null, wristR: null, ring1: null, ring2: null };   // one item per body part
         this.moveSlots = { attack: null, second: null };   // Combat C1: null = the default move
         this.quiverLoad = [];                              // Combat C5: arrows ready, one { id, qty } per compartment
         this.mastery = { weapons: {}, elements: {}, armour: {} };   // Combat C2: points, grown by use (armour: by family, 0.66)

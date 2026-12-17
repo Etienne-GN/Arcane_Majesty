@@ -10,14 +10,15 @@ import { armoury } from '@rules';
 
 const { ITEMS } = itemRules;
 // The figure's slots: where each sits round it (grid column / row), and the shape shown while it is empty.
-const WORN = [   /* (0.66 Armoury: shirt and trousers under the armour; 20 slots) */
-    ['shoulders', 'Shoulders', 1, 1, 'itm_leather_armor'], ['head', 'Head', 2, 1, 'itm_headgear_01'], ['back', 'Back', 3, 1, 'itm_leather_armor'],
+const WORN = [   /* (0.66 Armoury: shirt and trousers under the armour; each shoulder, arm and wrist a slot of its own) */
+    ['shoulderL', 'Left shoulder', 1, 1, 'itm_pauldron'], ['head', 'Head', 2, 1, 'itm_headgear_01'], ['shoulderR', 'Right shoulder', 3, 1, 'itm_pauldron'],
     ['weapon', 'Right hand', 1, 2, 'sword'], ['neck', 'Neck', 2, 2, 'itm_necklace_01'], ['offHand', 'Left hand', 3, 2, 'shield'],
-    ['arms', 'Arms', 1, 3, 'itm_leather_armor'], ['body', 'Chest', 2, 3, 'itm_leather_armor'], ['quiver', 'Quiver', 3, 3, 'ammo'],
-    ['wrist', 'Wrist', 1, 4, 'itm_ring_01'], ['shirt', 'Shirt', 2, 4, 'itm_leather_armor'], ['waist', 'Waist', 3, 4, 'itm_pouch'],
-    ['ring1', 'Ring', 1, 5, 'itm_ring_01'], ['legs', 'Legs', 2, 5, 'itm_leather_armor'], ['ring2', 'Ring', 3, 5, 'itm_ring_01'],
-    ['accessory1', 'Accessory', 1, 6, 'itm_necklace_01'], ['trousers', 'Trousers', 2, 6, 'itm_leather_armor'], ['accessory2', 'Accessory', 3, 6, 'itm_necklace_01'],
-    ['feet', 'Feet', 2, 7, 'itm_leather_armor'],
+    ['armL', 'Left arm', 1, 3, 'itm_gauntlet'], ['body', 'Chest', 2, 3, 'itm_leather_armor'], ['armR', 'Right arm', 3, 3, 'itm_gauntlet'],
+    ['wristL', 'Left wrist', 1, 4, 'itm_ring_01'], ['shirt', 'Shirt', 2, 4, 'itm_leather_armor'], ['wristR', 'Right wrist', 3, 4, 'itm_ring_01'],
+    ['ring1', 'Ring', 1, 5, 'itm_ring_01'], ['waist', 'Waist', 2, 5, 'itm_pouch'], ['ring2', 'Ring', 3, 5, 'itm_ring_01'],
+    ['accessory1', 'Accessory', 1, 6, 'itm_necklace_01'], ['legs', 'Legs', 2, 6, 'itm_greaves'], ['accessory2', 'Accessory', 3, 6, 'itm_necklace_01'],
+    ['back', 'Back', 1, 7, 'itm_leather_armor'], ['trousers', 'Trousers', 2, 7, 'itm_greaves'], ['quiver', 'Quiver', 3, 7, 'ammo'],
+    ['feet', 'Feet', 2, 8, 'itm_boots'],
 ];
 const FILTERS = [['all', 'All'], ['weapons', 'Weapons'], ['wear', 'Wear'], ['use', 'Potions & food'], ['learning', 'Scrolls & books'], ['materials', 'Materials']];
 const STAT = { strength: 'STR', intelligence: 'INT', stamina: 'STA', agility: 'AGI', maxHealth: 'Health', maxMana: 'Mana', defense: 'Defence', speed: 'Speed', vigor: 'Vigor', manaRegen: 'Mana regen', crit: 'Critical' };
@@ -194,7 +195,9 @@ export function createInventory({ stats, hud, onDrop, hotbar = null }) {
                 if (twoHands(def)) act('Hold it — both hands', () => stats.equipItem(id, 'main'));
                 else { act('Hold it — right hand', () => stats.equipItem(id, 'main')); act('Hold it — left hand', () => stats.equipItem(id, 'off')); }
             } else if (def.slot) {
-                act('Wear it', () => stats.equipItem(id));
+                const sided = (def.slot === 'shoulders' && !def.both) || def.slot === 'arms' || def.wearSlot === 'wrist';   /* (0.66: a side of its own) */
+                if (sided) { act('Wear it — left', () => stats.equipItem(id, 'L')); act('Wear it — right', () => stats.equipItem(id, 'R')); }
+                else act('Wear it', () => stats.equipItem(id));
             } else if (def.onUse) {
                 act(def.spellOf || def.manualOf ? 'Read it' : 'Use it', () => {
                     const before = stats.level;

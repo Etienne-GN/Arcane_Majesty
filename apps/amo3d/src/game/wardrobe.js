@@ -37,25 +37,26 @@ export function wornLook(base, equipment, { ownOutfit = false } = {}) {   // own
     // Items made for the new body slots (and head/body items that name a part): `wear` is the part id it puts on,
     // `wearSlot` the part slot when it differs from the equipment slot; `colors` override the part's own.
     // (0.66 Armoury) the shirt and trousers first, the armour over them; `under` keeps the clothing for the layering.
-    const PART_OF = { shirt: 'torso', trousers: 'legs', head: 'headgear', body: 'torso', arms: 'arms', legs: 'legs', feet: 'feet', shoulders: 'shoulders', back: 'back', quiver: 'quiver' };
+    const PART_OF = { shirt: 'torso', trousers: 'legs', head: 'headgear', body: 'torso', armL: 'arm_l', armR: 'arm_r', legs: 'legs', feet: 'feet', shoulderL: 'shoulder_l', shoulderR: 'shoulder_r', back: 'back', quiver: 'quiver' };   /* (each side its own part) */
     for (const [slot, part] of Object.entries(PART_OF)) {
         const it = ITEMS[equipment[slot]];
         if (!it?.wear) continue;
         look.wear ??= {};
-        const at = it.wearSlot ?? part;
+        const at = it.both && slot === 'shoulderL' ? 'shoulders' : it.wearSlot ?? part;   /* (a mantle: across both) */
         if ((slot === 'body' || slot === 'legs') && look.wear[at]) (look.wear.under ??= {})[at] = look.wear[at];
         look.wear[at] = { id: it.wear, colors: it.wearColors ?? {} };
         if (part === 'headgear') { delete look.headgear; look.hood = false; }
     }
-    for (const slot of ['neck', 'waist', 'wrist', 'ring1', 'ring2', 'accessory1', 'accessory2']) {   // (accessories name their part slot; the second ring on the other hand)
+    for (const slot of ['neck', 'waist', 'ring1', 'ring2', 'accessory1', 'accessory2']) {   // (accessories name their part slot; the second ring on the other hand)
         const it = ITEMS[equipment[slot]];
         if (it?.wear && it.wearSlot) { look.wear ??= {}; const at = it.wearSlot === 'ring' && (slot === 'ring2' || look.wear.ring) ? 'ring2' : it.wearSlot; look.wear[at] = { id: it.wear, colors: it.wearColors ?? {} }; }
     }
+    for (const [slot, at] of [['wristL', 'wrist_l'], ['wristR', 'wrist_r']]) { const it = ITEMS[equipment[slot]]; if (it?.wear) { look.wear ??= {}; look.wear[at] = { id: it.wear, colors: it.wearColors ?? {} }; } }
     // A werewolf in wolf form (stats.flags.wolfForm): the fur body; hat, gloves, boots and cloak come off.
     if (look.body) look.body.wolf = false;   // the Forge's preview switch never sticks: the game decides
     if (equipment._wolf) {
         look.body = { ...(look.body ?? {}), wolf: true };
-        look.wear = { ...(look.wear ?? {}), headgear: { id: 'none' }, arms: { id: 'bare' }, feet: { id: 'bare' }, cape: { id: 'none' }, back: { id: 'none' } };
+        look.wear = { ...(look.wear ?? {}), headgear: { id: 'none' }, arms: { id: 'bare' }, arm_l: { id: 'none' }, arm_r: { id: 'none' }, feet: { id: 'bare' }, cape: { id: 'none' }, back: { id: 'none' } };
         delete look.headgear; look.hood = false; look.cape = false;
     }
     return look;

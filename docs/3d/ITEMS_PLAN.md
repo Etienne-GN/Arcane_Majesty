@@ -15,6 +15,9 @@ colour shows them; effects on the high end; uniques with their own name, stats a
 6. **Common, Uncommon and Rare roll their stats** (random within a range); **Epic, Legendary and Unique are fixed**.
 7. **The 8 legendary weapons become Uniques** with their own models; more uniques later.
 8. **Done now, in 0.66 Raiment** (2026-12-17: armoury goes with the clothing): released as 0.66.x; Multiplayer stays 0.67.
+10. **Left and right apart** (2026-12-17: "right and left shoulders, independent, same with wrist and arms for bracers"):
+   each shoulder, arm and wrist is a slot of its own; a piece is worn on one side (half a pair's armour and stats);
+   mantles and collars cover both shoulders. (Eldrin's one pauldron.)
 9. **Suffixes fit the stats** (2026-12-17): *of the Hare* gives speed, *of the Bear* armour, and so on (§3).
 
 ## 1. Slots
@@ -136,3 +139,4 @@ Common to Rare drop/sell as rolled bases (made by a generator, not written by ha
 ## Progress
 - 2026-12-16: review done with the user, decisions 1–7 recorded; plan written.
 - 2026-12-17: 5 × 5 in every slot, done in 0.66, suffixes by stat (decisions 8–9).
+- 2026-12-17: I1 (rules) and I2 (clothing drawn under the armour) done; left/right shoulders, arms and wrists (decision 10): 23 slots.

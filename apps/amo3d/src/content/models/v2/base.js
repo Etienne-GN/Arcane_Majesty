@@ -345,7 +345,7 @@ function* genBaseSteps(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530',
         // outfit.armTube(part, y) → a sleeve's radius there (m): the ring becomes a plain round tube (loose cloth hides the muscles)
         const R = (g, ox, y, w, df, db, wts, b = []) => {
             const part = g === fore ? 'fore' : 'upper', L = outfit?.armLoose?.(part, y) ?? 1, r = outfit?.armTube?.(part, y);
-            return { c: V(g, s * (ox - (F ? 0.03 : 0)), y, 0), shape: r ? profile(r, r, r) : profile(w * k * L, df * k * L, db * k * L, b), w: wts, col: outfit?.arm ? outfit.arm(part, y) ?? skin : skin };
+            return { c: V(g, s * (ox - (F ? 0.03 : 0)), y, 0), shape: r ? profile(r, r, r) : profile(w * k * L, df * k * L, db * k * L, b), w: wts, col: outfit?.arm ? outfit.arm(part, y, side) ?? skin : skin };   /* (0.66: each side its own piece) */
         };   // (hers set a little in: narrower, sloping shoulders)
         sk.loft([
             R(upper, -0.02, 0.05, 0.022, 0.024, 0.024, [[spine, 0.3], [upper, 0.7]]),   // the deltoid's dome: the shoulder's outside (closed at the top)

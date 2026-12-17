@@ -92,7 +92,15 @@ check(typeof rules.SaveManager.SaveManager.save === 'function', 'SaveManager.sav
   st.addItem(r, 1); st.equipItem(r); check(st.equipment.body === r && st.gear().armour >= ITEMS[r].armour, 'a rolled piece worn');
   st.setTalents({}); for (let i = 0; i < 2000; i++) st.gainArmourPoints('hit');
   check(st.armourLevel('leather') === 3, 'proficiency capped untrained at 3');
-  st.gold = 10000; const t = A.trainArmour(st, 'leather', 6); check(!t.reason && st.armourLevel('leather') === 4, 'a trainer raises the ceiling'); }
+  st.gold = 10000; const t = A.trainArmour(st, 'leather', 6); check(!t.reason && st.armourLevel('leather') === 4, 'a trainer raises the ceiling');
+  const s2 = new P(); s2.equipment.shoulders = 'steel_pauldrons'; s2.equipment.wrist = 'heartwood_bracer'; s2.sortClothing();
+  check(s2.equipment.shoulderL === 'steel_pauldrons' && s2.equipment.wristL === 'heartwood_bracer' && !('shoulders' in s2.equipment), 'an old save: shoulders and wrist to the left');
+  for (const id of ['a.light_plate.shoulders.round.2', 'a.heavy_plate.shoulders.spiked.3', 'a.leather.arms.bracers.1']) s2.addItem(id, 1);
+  s2.equipItem('a.light_plate.shoulders.round.2', 'R'); s2.equipItem('a.leather.arms.bracers.1');
+  check(s2.equipment.shoulderR === 'a.light_plate.shoulders.round.2' && s2.equipment.armL === 'a.leather.arms.bracers.1', 'a side asked for, the free side');
+  s2.addItem('a.cloth.shoulders.mantle_fur.2', 1); s2.equipItem('a.cloth.shoulders.mantle_fur.2');
+  check(s2.equipment.shoulderL === 'a.cloth.shoulders.mantle_fur.2' && !s2.equipment.shoulderR, 'a mantle covers both shoulders');
+  check(ITEMS['a.light_plate.shoulders.round.2'].armour * 2 <= A.armourOf('light_plate', 'shoulders', 2, 'common', true) + 1, 'one side: half the armour'); }
 
 console.log(failed ? `rules: ${failed} problem(s)` : `rules: ${names.length} modules, ${seen.size} files, engine-free ✓`);
 process.exit(failed ? 1 : 0);

@@ -173,14 +173,15 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         const colors = { ...(def.colors ?? {}), ...(entry.colors ?? {}) };
         const before = new Set(spine.children), headBefore = new Set(head.children);
         let res = null;
-        const made = newMeshes(root, () => { res = def.build({ ...ctx, colors, slot, entry, mat: (c, o) => { const m = ctx.mat(c, o); keepMats.add(m); return m; } }); });
+        const sides = /_l$/.test(slot) ? ['L'] : /_r$/.test(slot) ? ['R'] : null;   /* (0.66: a piece on one side; null: the part's own) */
+        const made = newMeshes(root, () => { res = def.build({ ...ctx, colors, slot, entry, sides, mat: (c, o) => { const m = ctx.mat(c, o); keepMats.add(m); return m; } }); });
         pieces.push({ key: `piece_${slot}_${entry.id}`, meshes: made });
         if (slot === 'headgear' && v2?.mesh) {   // (0.66) made for the old skull (top 0.26 above the joint, 0.22 wide, centred): moved and scaled onto this head's
             const sk = v2Skull(v2.mesh, head);
             if (sk) { const k = sk.w / 0.22; for (const o of head.children) if (!headBefore.has(o)) {   /* (groups too: the wizard hat's crown, 2026-12-16) */ o.position.set(o.position.x * k, sk.top + (o.position.y - 0.26) * k, sk.z + o.position.z * k); o.scale.multiplyScalar(k); } }
         }
         if (res?.update) hooks.push(res.update);
-        if (slot === 'shoulders' && v2?.mesh) {   // (2026-11-26: seated on this body's own shoulders — the classic spot is a fixed 0.25 m out, 0.52 up)
+        if (/^shoulder/.test(slot) && v2?.mesh) {   // (2026-11-26: seated on this body's own shoulders — the classic spot is a fixed 0.25 m out, 0.52 up)
             const sh = v2Shoulder(v2.mesh);
             for (const o of spine.children) if (!before.has(o)) {
                 if (Math.abs(o.position.x) > 0.1) { o.position.x += Math.sign(o.position.x) * (sh.x - 0.25); o.position.y += sh.y - 0.03 - 0.52; o.scale.multiplyScalar(F2 ? 0.88 : 1); }   // (pauldrons: on the deltoid; smaller on a woman's shoulders)

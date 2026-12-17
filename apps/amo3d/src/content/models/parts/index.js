@@ -28,6 +28,7 @@ export const PART_CATALOG = {
     ring: RING,
     ring2: RING,
     wrist: WRIST,
+    shoulder_l: SHOULDERS, shoulder_r: SHOULDERS, arm_l: ARMS, arm_r: ARMS, wrist_l: WRIST, wrist_r: WRIST,   /* (0.66 Armoury: one side each) */
     quiver: QUIVER,
 };
 

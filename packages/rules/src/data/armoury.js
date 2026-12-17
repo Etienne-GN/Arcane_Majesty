@@ -17,8 +17,14 @@ export const ROLLED = { c: 'common', u: 'uncommon', r: 'rare' };   // (Epic and 
 const LINES = { common: 1, uncommon: 2, rare: 3 };
 
 export const ARMOUR_SLOTS = ['head', 'shoulders', 'body', 'arms', 'legs', 'feet'];   // (body = the chest)
+// (the user, 2026-12-17: "right and left shoulders, independent, same with wrist and arms for bracers") a shoulder or an
+// arm piece is worn on one side: the equipment has a slot for each; a mantle or a collar (model.both) covers both shoulders.
+export const SIDE_SLOTS = { shoulders: ['shoulderL', 'shoulderR'], arms: ['armL', 'armR'], wrist: ['wristL', 'wristR'] };
+export const CATEGORY_OF = { shoulderL: 'shoulders', shoulderR: 'shoulders', armL: 'arms', armR: 'arms', wristL: 'wrist', wristR: 'wrist' };
+const SIDED = new Set(['shoulders', 'arms']);
+export const sideOf = slot => (/L$/.test(slot) ? 'L' : /R$/.test(slot) ? 'R' : null);
 export const SLOT_SHARE = { body: 0.4, legs: 0.2, head: 0.12, shoulders: 0.1, arms: 0.09, feet: 0.09 };
-const SLOT_STATS = { body: 1, legs: 0.7, head: 0.6, shoulders: 0.5, arms: 0.5, feet: 0.5, shirt: 0.5, trousers: 0.4 };
+const SLOT_STATS = { body: 1, legs: 0.7, head: 0.6, shoulders: 0.3, arms: 0.3, feet: 0.5, shirt: 0.5, trousers: 0.4 };   /* (shoulders, arms: one side; a mantle 0.5) */
 export const SLOT_LABEL = { head: 'Head', shoulders: 'Shoulders', body: 'Chest', arms: 'Arms', legs: 'Legs', feet: 'Feet', shirt: 'Shirt', trousers: 'Trousers' };
 
 // Drawbacks at proficiency 1 when every slot is of the family (a piece weighs its SLOT_SHARE): move speed, spell
@@ -39,45 +45,45 @@ export const FAMILY_IDS = Object.keys(FAMILIES);
 
 // Five models per family per slot. [id, name in the item's name, the part it wears today]; `n` = to be modelled
 // (the part is a stand-in until then: tools/items_audit.mjs lists them).
-const M = (id, name, wear, n = false) => ({ id, name, wear, todo: n });
+const M = (id, name, wear, n = false, both = false) => ({ id, name, wear, todo: !!n, ...(both ? { both: true } : {}) });
 export const MODELS = {
     cloth: {
         head:      [M('hood', 'Hood', 'hood'), M('wizard_hat', 'Wizard Hat', 'wizard_hat'), M('circlet', 'Circlet', 'circlet'), M('veil', 'Veil', 'veil'), M('cowl', 'Cowl and Mask', 'hood', 1)],
-        shoulders: [M('mantle_fur', 'Fur Mantle', 'fur_mantle'), M('stole', 'Embroidered Stole', 'fur_mantle', 1), M('mantle', 'Mantle', 'fur_mantle', 1), M('shoulder_cape', 'Shoulder Cape', 'fur_mantle', 1), M('padded', 'Padded Shoulders', 'pauldron', 1)],
+        shoulders: [M('mantle_fur', 'Fur Mantle', 'fur_mantle', 0, 1), M('stole', 'Embroidered Stole', 'fur_mantle', 1, 1), M('mantle', 'Mantle', 'fur_mantle', 1, 1), M('shoulder_cape', 'Shoulder Cape', 'fur_mantle', 1, 1), M('padded', 'Padded Shoulder', 'pauldron', 1)],
         body:      [M('robe', 'Robe', 'robe'), M('hooded_robe', 'Hooded Robe', 'mage_robe', 1), M('vestment', 'Vestment', 'vestment'), M('gambeson', 'Gambeson', 'gambeson'), M('longcoat', 'Longcoat', 'longcoat')],
-        arms:      [M('wraps', 'Wraps', 'wraps'), M('wide_sleeves', 'Wide Sleeves', 'wide_sleeves'), M('puffed_sleeves', 'Puffed Sleeves', 'puffed_sleeves'), M('gloves', 'Gloves', 'gloves', 1), M('cuffs', 'Embroidered Cuffs', 'wraps', 1)],
+        arms:      [M('wraps', 'Arm Wrap', 'wraps'), M('wide_sleeves', 'Wide Sleeve', 'wide_sleeves'), M('puffed_sleeves', 'Puffed Sleeve', 'puffed_sleeves'), M('gloves', 'Glove', 'gloves', 1), M('cuffs', 'Embroidered Cuff', 'wraps', 1)],
         legs:      [M('leggings', 'Padded Leggings', 'trousers', 1), M('leg_wraps', 'Leg Wraps', 'trousers', 1), M('chausses', 'Quilted Chausses', 'trousers', 1), M('sash_skirt', 'Sash Skirt', 'skirt', 1), M('gaiters', 'Embroidered Gaiters', 'trousers', 1)],
         feet:      [M('shoes', 'Shoes', 'shoes'), M('sandals', 'Sandals', 'sandals'), M('slippers', 'Slippers', 'shoes', 1), M('wrapped', 'Wrapped Shoes', 'shoes', 1), M('felt_boots', 'Felt Boots', 'fur_boots', 1)],
     },
     leather: {
         head:      [M('cap', 'Cap', 'feathered_cap', 1), M('feathered_cap', 'Feathered Cap', 'feathered_cap'), M('wide_hat', 'Wide-Brim Hat', 'wide_hat'), M('fur_hat', 'Fur Hat', 'hood', 1), M('ranger_hood', 'Ranger’s Hood', 'hood', 1)],
-        shoulders: [M('pauldron', 'Pauldron', 'pauldron'), M('bone', 'Bone Pauldron', 'bone_pauldron'), M('double', 'Pauldrons', 'pauldron', 1), M('studded', 'Studded Pauldrons', 'pauldron', 1), M('fur_trim', 'Fur-Trimmed Pauldrons', 'pauldron', 1)],
+        shoulders: [M('pauldron', 'Pauldron', 'pauldron'), M('bone', 'Bone Pauldron', 'bone_pauldron'), M('double', 'Layered Pauldron', 'pauldron', 1), M('studded', 'Studded Pauldron', 'pauldron', 1), M('fur_trim', 'Fur-Trimmed Pauldron', 'pauldron', 1)],
         body:      [M('jerkin', 'Jerkin', 'leather_jerkin'), M('sleeved_jerkin', 'Sleeved Jerkin', 'ranger_jerkin'), M('hooded_jerkin', 'Hooded Jerkin', 'ranger_jerkin', 1), M('studded_coat', 'Studded Coat', 'longcoat', 1), M('harness', 'Harness', 'rogue_vest')],
-        arms:      [M('gloves', 'Gloves', 'gloves'), M('bracers', 'Bracers', 'bracers'), M('fingerless', 'Fingerless Gloves', 'gloves', 1), M('archer', 'Archer’s Bracer', 'bracers', 1), M('studded', 'Studded Gauntlets', 'gloves', 1)],
+        arms:      [M('gloves', 'Glove', 'gloves'), M('bracers', 'Bracer', 'bracers'), M('fingerless', 'Fingerless Glove', 'gloves', 1), M('archer', 'Archer’s Bracer', 'bracers', 1), M('studded', 'Studded Gauntlet', 'gloves', 1)],
         legs:      [M('leggings', 'Leggings', 'breeches', 1), M('chaps', 'Chaps', 'breeches', 1), M('studded', 'Studded Leggings', 'breeches', 1), M('guards', 'Laced Guards', 'breeches', 1), M('fur', 'Fur Leggings', 'breeches', 1)],
         feet:      [M('boots', 'Boots', 'boots'), M('riding', 'Riding Boots', 'riding_boots'), M('fur', 'Fur Boots', 'fur_boots'), M('laced', 'Laced High Boots', 'riding_boots', 1), M('cuffed', 'Cuffed Boots', 'boots', 1)],
     },
     mail: {
         head:      [M('coif', 'Coif', 'coif'), M('kettle', 'Kettle Hat', 'kettle_hat'), M('nasal', 'Nasal Helm', 'helmet', 1), M('spangen', 'Spangenhelm', 'helmet', 1), M('coif_circlet', 'Coif and Circlet', 'coif', 1)],
-        shoulders: [M('mantle', 'Mail Mantle', 'pauldron', 1), M('spaulders', 'Mail Spaulders', 'pauldron', 1), M('collar', 'Mail Collar', 'pauldron', 1), M('scale', 'Scale Spaulders', 'steel_pauldrons', 1), M('rimmed', 'Rimmed Spaulders', 'steel_pauldrons', 1)],
+        shoulders: [M('mantle', 'Mail Mantle', 'fur_mantle', 1, 1), M('spaulders', 'Mail Spaulder', 'pauldron', 1), M('collar', 'Mail Collar', 'fur_mantle', 1, 1), M('scale', 'Scale Spaulder', 'steel_pauldrons', 1), M('rimmed', 'Rimmed Spaulder', 'steel_pauldrons', 1)],
         body:      [M('chain_shirt', 'Chain Shirt', 'chain_shirt'), M('hauberk', 'Hauberk', 'hauberk'), M('tabard', 'Mail and Tabard', 'tabard'), M('hooded', 'Hooded Mail', 'chain_shirt', 1), M('scale', 'Scale Shirt', 'chain_shirt', 1)],
-        arms:      [M('mittens', 'Mail Mittens', 'gauntlets', 1), M('sleeves', 'Mail Sleeves', 'gauntlets', 1), M('gloves', 'Mail Gloves', 'gauntlets', 1), M('scale', 'Scale Bracers', 'bracers', 1), M('gauntlets', 'Mail-Backed Gauntlets', 'gauntlets', 1)],
+        arms:      [M('mittens', 'Mail Mitten', 'gauntlets', 1), M('sleeves', 'Mail Sleeve', 'gauntlets', 1), M('gloves', 'Mail Glove', 'gauntlets', 1), M('scale', 'Scale Bracer', 'bracers', 1), M('gauntlets', 'Mail-Backed Gauntlet', 'gauntlets', 1)],
         legs:      [M('chausses', 'Mail Chausses', 'greaves', 1), M('skirt', 'Mail Skirt', 'kilt', 1), M('padded', 'Mail over Padding', 'greaves', 1), M('scale', 'Scale Skirt', 'kilt', 1), M('knee', 'Mail with Knee Cops', 'greaves', 1)],
         feet:      [M('shod', 'Mail-Shod Boots', 'boots', 1), M('sabatons', 'Mail Sabatons', 'sabatons', 1), M('leather', 'Mail and Leather Boots', 'riding_boots', 1), M('scale', 'Scale Boots', 'boots', 1), M('gaiters', 'Mail Gaiters', 'boots', 1)],
     },
     light_plate: {
         head:      [M('helmet', 'Helm', 'helmet'), M('sallet', 'Sallet', 'helmet', 1), M('barbute', 'Barbute', 'helmet', 1), M('morion', 'Morion', 'kettle_hat', 1), M('bascinet', 'Open Bascinet', 'helmet', 1)],
-        shoulders: [M('pauldrons', 'Pauldrons', 'steel_pauldrons'), M('lamellar', 'Lamellar Spaulders', 'steel_pauldrons', 1), M('round', 'Round Pauldrons', 'steel_pauldrons', 1), M('ridged', 'Ridged Pauldrons', 'steel_pauldrons', 1), M('lames', 'Layered Lames', 'steel_pauldrons', 1)],
+        shoulders: [M('pauldrons', 'Pauldron', 'steel_pauldrons'), M('lamellar', 'Lamellar Spaulder', 'steel_pauldrons', 1), M('round', 'Round Pauldron', 'steel_pauldrons', 1), M('ridged', 'Ridged Pauldron', 'steel_pauldrons', 1), M('lames', 'Layered Lames', 'steel_pauldrons', 1)],
         body:      [M('brigandine', 'Brigandine', 'brigandine'), M('breastplate', 'Breastplate', 'armour'), M('lamellar', 'Lamellar', 'brigandine', 1), M('plated_jerkin', 'Plated Jerkin', 'brigandine', 1), M('half_plate', 'Half-Plate', 'armour', 1)],
-        arms:      [M('gauntlets', 'Gauntlets', 'gauntlets'), M('lamellar', 'Lamellar Vambraces', 'gauntlets', 1), M('splinted', 'Splinted Vambraces', 'gauntlets', 1), M('hourglass', 'Hourglass Gauntlets', 'gauntlets', 1), M('couters', 'Couters and Vambraces', 'plate_arms', 1)],
+        arms:      [M('gauntlets', 'Gauntlet', 'gauntlets'), M('lamellar', 'Lamellar Vambrace', 'gauntlets', 1), M('splinted', 'Splinted Vambrace', 'gauntlets', 1), M('hourglass', 'Hourglass Gauntlet', 'gauntlets', 1), M('couters', 'Couter and Vambrace', 'plate_arms', 1)],
         legs:      [M('greaves', 'Greaves', 'greaves'), M('tassets', 'Tassets and Greaves', 'greaves', 1), M('splinted', 'Splinted Greaves', 'greaves', 1), M('lamellar', 'Lamellar Skirt', 'kilt', 1), M('knee', 'Knee-Cop Greaves', 'greaves', 1)],
         feet:      [M('plated', 'Plated Boots', 'sabatons', 1), M('splinted', 'Splinted Boots', 'riding_boots', 1), M('lamellar', 'Lamellar Boots', 'boots', 1), M('strapped', 'Greave-Boots', 'riding_boots', 1), M('steel_toe', 'Steel-Toed Boots', 'boots', 1)],
     },
     heavy_plate: {
         head:      [M('great_helm', 'Great Helm', 'great_helm'), M('visored', 'Visored Bascinet', 'great_helm', 1), M('armet', 'Armet', 'great_helm', 1), M('horned', 'Horned Helm', 'great_helm', 1), M('crowned', 'Crowned Helm', 'great_helm', 1)],
-        shoulders: [M('great', 'Great Pauldrons', 'steel_pauldrons', 1), M('spiked', 'Spiked Pauldrons', 'steel_pauldrons', 1), M('fluted', 'Fluted Pauldrons', 'steel_pauldrons', 1), M('engraved', 'Engraved Pauldrons', 'steel_pauldrons', 1), M('winged', 'Winged Pauldrons', 'steel_pauldrons', 1)],
+        shoulders: [M('great', 'Great Pauldron', 'steel_pauldrons', 1), M('spiked', 'Spiked Pauldron', 'steel_pauldrons', 1), M('fluted', 'Fluted Pauldron', 'steel_pauldrons', 1), M('engraved', 'Engraved Pauldron', 'steel_pauldrons', 1), M('winged', 'Winged Pauldron', 'steel_pauldrons', 1)],
         body:      [M('cuirass', 'Cuirass', 'plate_cuirass'), M('plate_tabard', 'Plate and Tabard', 'paladin_plate'), M('fluted', 'Fluted Plate', 'plate_cuirass', 1), M('spiked', 'Spiked Plate', 'plate_cuirass', 1), M('engraved', 'Engraved Plate', 'plate_cuirass', 1)],
-        arms:      [M('plate_arms', 'Vambraces', 'plate_arms'), M('fluted', 'Fluted Vambraces', 'plate_arms', 1), M('spiked', 'Spiked Gauntlets', 'plate_arms', 1), M('engraved', 'Engraved Vambraces', 'plate_arms', 1), M('fingered', 'Finger Gauntlets', 'plate_arms', 1)],
+        arms:      [M('plate_arms', 'Arm Harness', 'plate_arms'), M('fluted', 'Fluted Arm Harness', 'plate_arms', 1), M('spiked', 'Spiked Arm Harness', 'plate_arms', 1), M('engraved', 'Engraved Arm Harness', 'plate_arms', 1), M('fingered', 'Fingered Arm Harness', 'plate_arms', 1)],
         legs:      [M('plate_legs', 'Legharness', 'plate_legs'), M('fluted', 'Fluted Legharness', 'plate_legs', 1), M('spiked', 'Spiked Legharness', 'plate_legs', 1), M('engraved', 'Engraved Legharness', 'plate_legs', 1), M('tasseted', 'Tasseted Legharness', 'plate_legs', 1)],
         feet:      [M('sabatons', 'Sabatons', 'sabatons'), M('fluted', 'Fluted Sabatons', 'sabatons', 1), M('spiked', 'Spiked Sabatons', 'sabatons', 1), M('engraved', 'Engraved Sabatons', 'sabatons', 1), M('pointed', 'Pointed Sabatons', 'sabatons', 1)],
     },
@@ -133,15 +139,15 @@ function rng(seed) {
 const round = (k, v) => (UNIT[k] >= 1 ? Math.max(1, Math.round(v)) : Math.round(Math.max(1, Math.round(v / UNIT[k])) * UNIT[k] * 1000) / 1000);
 
 // The stat budget of a piece: tier × rarity × the slot's weight (a T1 Common chest ≈ 1 point, a T5 Legendary ≈ 12)
-export const budgetOf = (tier, rarity, slot) => tier * 1.2 * (RARITY_BUDGET[rarity] ?? 1) * (SLOT_STATS[slot] ?? 0.5);
+export const budgetOf = (tier, rarity, slot, both = false) => tier * 1.2 * (RARITY_BUDGET[rarity] ?? 1) * (both ? 0.5 : SLOT_STATS[slot] ?? 0.5);
 // Armour from the family, the slot, the tier and the rarity
-export const armourOf = (family, slot, tier, rarity = 'common') =>
-    Math.round((FAMILIES[family]?.armour ?? 0) * (SLOT_SHARE[slot] ?? 0) * tier * 8 * (RARITY_ARMOUR[rarity] ?? 1));
+export const armourOf = (family, slot, tier, rarity = 'common', both = false) =>
+    Math.round((FAMILIES[family]?.armour ?? 0) * (SLOT_SHARE[slot] ?? 0) * (SIDED.has(slot) && !both ? 0.5 : 1) * tier * 8 * (RARITY_ARMOUR[rarity] ?? 1));
 
 // The stats: an unrolled base takes its family's first leaning; a roll draws 1/2/3 lines from the family's leanings
 // (and now and then any stat), each ±20% around its share of the budget.
-export function rollStats(family, slot, tier, rarity, seed = null) {
-    const B = budgetOf(tier, rarity, slot), lean = FAMILIES[family]?.lean ?? ['stamina'];
+export function rollStats(family, slot, tier, rarity, seed = null, both = false) {
+    const B = budgetOf(tier, rarity, slot, both), lean = FAMILIES[family]?.lean ?? ['stamina'];
     if (seed === null) return { [lean[0]]: round(lean[0], B * UNIT[lean[0]]) };
     const r = rng(seed), n = LINES[rarity] ?? 1, picks = [];
     while (picks.length < n) {
@@ -175,13 +181,13 @@ export function resolveItem(id) {
     if (p[0] === 'a' && p.length === 5) {
         const [, family, slot, model, t] = p, tier = +t, F = FAMILIES[family], m = MODELS[family]?.[slot]?.find(x => x.id === model);
         if (!F || !m || !(tier >= 1 && tier <= 5)) return null;
-        const stats = rollStats(family, slot, tier, rarity, seed), armour = armourOf(family, slot, tier, rarity) + (stats.armour ?? 0);
+        const base0 = armourOf(family, slot, tier, rarity, m.both), stats = rollStats(family, slot, tier, rarity, seed, m.both), armour = base0 + (stats.armour ?? 0);
         delete stats.armour;
-        const name = `${F.tiers[tier - 1]} ${m.name}`, suf = seed ? suffixFor({ ...stats, ...(armour > armourOf(family, slot, tier, rarity) ? { armour: armour - armourOf(family, slot, tier, rarity) } : {}) }) : '';
+        const name = `${F.tiers[tier - 1]} ${m.name}`, suf = seed ? suffixFor({ ...stats, ...(armour > base0 ? { armour: armour - base0 } : {}) }) : '';
         const def = {
             id, name: suf ? `${name} ${suf}` : name, description: `${F.name} — ${SLOT_LABEL[slot].toLowerCase()}, ${F.tiers[tier - 1].toLowerCase()}.`,
             color: parseInt(F.colors[tier - 1].slice(1), 16), icon: family === 'cloth' || family === 'leather' ? 'itm_leather_armor' : 'itm_iron_armor',
-            stackable: false, slot, tier, rarity, family, model, armour, stats, made: true,
+            stackable: false, slot, tier, rarity, family, model, armour, stats, made: true, ...(m.both ? { both: true } : {}),
             wear: m.wear, wearColors: { primary: F.colors[tier - 1] }, ...(m.todo ? { stand_in: true } : {}),
         };
         return Object.assign(def, priced(def, tier, rarity), { onUse: s => s.equipItem(id) });
@@ -255,7 +261,7 @@ export function classifyItems(table) {
         d.family = family;
         if (model) d.model = model;
         if (family === 'clothing') { d.armour = 0; if (DRESSES.has(model)) d.dress = true; }
-        else d.armour ??= armourOf(family, d.slot, d.tier ?? 1, d.rarity ?? 'common');
+        else { if (model && MODELS[family]?.[d.slot]?.find(x => x.id === model)?.both) d.both = true; d.armour ??= armourOf(family, d.slot, d.tier ?? 1, d.rarity ?? 'common', d.both); }
     }
 }
 
@@ -273,9 +279,9 @@ export function gearMods(equipment, items, levelOf = () => 1) {
         if (!d) continue;
         const st = d.stats ?? {};
         speed += st.speed ?? 0; out.crit += st.crit ?? 0; out.vigorMax += st.vigor ?? 0; mana += st.manaRegen ?? 0;
-        const F = FAMILIES[d.family];
-        if (!F || !ARMOUR_SLOTS.includes(slot)) { out.armour += d.armour ?? 0; continue; }
-        const L = Math.max(1, levelOf(d.family)), w = SLOT_SHARE[slot] ?? 0, off = Math.max(0, 1 - PROF.DRAW_OFF * (L - 1));
+        const F = FAMILIES[d.family], cat = CATEGORY_OF[slot] ?? slot;
+        if (!F || !ARMOUR_SLOTS.includes(cat)) { out.armour += d.armour ?? 0; continue; }
+        const L = Math.max(1, levelOf(d.family)), w = (SLOT_SHARE[cat] ?? 0) * (SIDED.has(cat) && !d.both ? 0.5 : 1), off = Math.max(0, 1 - PROF.DRAW_OFF * (L - 1));
         out.share[d.family] = (out.share[d.family] ?? 0) + w;
         out.armour += Math.round((d.armour ?? 0) * (1 + PROF.ARMOUR_ON * (L - 1)));
         speed -= (F.draw.speed ?? 0) * w * off; cast += (F.draw.cast ?? 0) * w * off; vigor += (F.draw.vigor ?? 0) * w * off;
