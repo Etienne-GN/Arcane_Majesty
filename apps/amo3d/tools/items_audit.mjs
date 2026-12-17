@@ -18,8 +18,8 @@ for (const it of Object.values(items.ITEMS)) {
     else rows.none.push(`${slot.padEnd(9)} ${it.id} (${it.name})`);
 }
 // The other way round: every piece that can be worn is some item (none, bare, ring2 and garment clones aside).
-const { allBases, NAMED } = (await import('../../../packages/rules/src/data/armoury.js'));   /* (0.66: the made pieces too, and each side's slot as its pair's) */
-const madeDefs = [...allBases(), ...Object.keys(NAMED).map(k => `n.${k}`)].map(id => items.ITEMS[id]);
+const { allBases, allJewelBases, NAMED } = (await import('../../../packages/rules/src/data/armoury.js'));   /* (0.66: the made pieces too, and each side's slot as its pair's) */
+const madeDefs = [...allBases(), ...allJewelBases(), ...Object.keys(NAMED).map(k => `n.${k}`)].map(id => items.ITEMS[id]);
 const worn = new Set([...Object.values(items.ITEMS), ...madeDefs].filter(it => it?.wear).map(it => `${it.wearSlot ?? PART_OF[it.slot]}:${it.wear}`));
 const SIDE_OF = { shoulder_l: 'shoulders', shoulder_r: 'shoulders', arm_l: 'arms', arm_r: 'arms', wrist_l: 'wrist', wrist_r: 'wrist' };
 for (const [slot, list] of Object.entries(PART_CATALOG)) {

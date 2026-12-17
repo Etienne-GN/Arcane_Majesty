@@ -1,5 +1,5 @@
 import { scrollItems } from './recipeScrolls.js';
-import { classifyItems, resolveItem, armourStock, clothingStock, weaponStock, uniqueWeapons } from './armoury.js';
+import { classifyItems, resolveItem, armourStock, clothingStock, weaponStock, uniqueWeapons, jewelStock, cloakStock } from './armoury.js';
 import { STYLES, STYLE_IDS } from './styles.js';
 import { SPELLS } from './spells.js';
 import { SCROLL_SPELLS, spellScrollId, scrollPrice, guildScrolls } from '../systems/spellLearning.js';
@@ -226,8 +226,8 @@ export const FARM_CATALOG = [
 ];
 // (0.66 Armoury) the made bases on the shelves: the armourer's metal, the tailor's cloth, leather and clothing (tiers 1–2)
 ARMOURER_CATALOG.push(...armourStock(['mail', 'light_plate', 'heavy_plate']));
-TAILOR_CATALOG.push(...armourStock(['cloth', 'leather']), ...clothingStock());
-MERCHANT_CATALOG.push(...weaponStock());   /* (the weapons: tiers 1–2 of each type's first two models) */
+TAILOR_CATALOG.push(...armourStock(['cloth', 'leather']), ...clothingStock(), ...cloakStock());
+MERCHANT_CATALOG.push(...weaponStock(), ...jewelStock());   /* (the weapons: tiers 1–2 of each type's first two models) */
 export const CATALOGS = { cartographer: CARTOGRAPHER_CATALOG, guild: GUILD_CATALOG, armourer: ARMOURER_CATALOG, tailor: TAILOR_CATALOG, farm: FARM_CATALOG };
 
 const ITEM_TABLE = {
@@ -2665,7 +2665,7 @@ const ITEM_TABLE = {
 classifyItems(ITEM_TABLE);
 uniqueWeapons(ITEM_TABLE);   /* (I6: the eight old legendaries are Uniques now: their own models and effects) */
 const MADE = new Map();
-const made = id => { if (typeof id !== 'string' || !/^[acnw]\./.test(id)) return undefined; if (!MADE.has(id)) MADE.set(id, resolveItem(id) ?? undefined); return MADE.get(id); };
+const made = id => { if (typeof id !== 'string' || !/^[acjknw]\./.test(id)) return undefined; if (!MADE.has(id)) MADE.set(id, resolveItem(id) ?? undefined); return MADE.get(id); };
 export const ITEMS = new Proxy(ITEM_TABLE, {
     get: (t, k) => (k in t ? t[k] : made(k)),
     has: (t, k) => k in t || made(k) !== undefined,

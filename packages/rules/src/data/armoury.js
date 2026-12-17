@@ -348,6 +348,78 @@ export function uniqueWeapons(table) {
     for (const [id, u] of Object.entries(UNIQUE_WEAPONS)) { const d = table[id]; if (!d) continue; d.rarity = 'unique'; d.weaponModel = u.model; d.mods = u.mods; d.effect = u.effect; }
 }
 
+// ── Jewellery and cloaks (I7): a few models, rolled like the armour ────────────────────────────────────
+//   jewel:  j.<ring|neck>.<model>.<tier>[~roll]     cloak: k.<family>.<model>.<tier>[~roll]
+// A jewel's metal is its tier; any stat can roll on it (its model only sets the unrolled base's line). A cloak wears its
+// family's colours and leans to its stats, with no armour and no drawback (anyone's back).
+export const JEWELS = {
+    ring: [['band', 'Band', 'stamina'], ['signet', 'Signet', 'strength'], ['gem_ring', 'Gem Ring', 'intelligence']],
+    neck: [['pendant', 'Pendant', 'manaRegen'], ['torc', 'Torc', 'strength'], ['chain', 'Chain', 'agility']],
+};
+const J_TIERS = ['Copper', 'Silver', 'Gold', 'Moonsilver', 'Starmetal'], J_COLORS = ['#b87333', '#c8ccd4', '#d4a84a', '#d8e4f0', '#f0e8c8'];
+const J_STATS = { ring: 0.5, neck: 0.7 };
+const GEM_OF = { strength: '#e04040', agility: '#40c060', intelligence: '#4a8ae8', stamina: '#e0a030', armour: '#a0a8b0', speed: '#e8e8e8', vigor: '#80e080', manaRegen: '#40d0e0', crit: '#e060e0' };
+export const CLOAKS = [['travelling_cloak', 'Cloak'], ['short_cape', 'Short Cape'], ['hooded_cloak', 'Hooded Cloak'], ['fur_cloak', 'Fur Cloak']];
+const K_TIERS = ['Rough', 'Wool', 'Fine', 'Lined', 'Royal'];
+const K_COLORS = {
+    cloth: ['#7a6a8a', '#5a3a7a', '#3a2a6a', '#2a2a6a', '#1a1a4a'], leather: ['#6a5a3a', '#4a5a2a', '#3a4a2a', '#2a3a22', '#1a2a1a'],
+    mail: ['#5a5a5a', '#3a4a5a', '#2a3a5a', '#2a2a40', '#1a1a2a'], light_plate: ['#7a3a2a', '#8a1a24', '#6a1a1a', '#5a1a3a', '#3a0a1a'],
+    heavy_plate: ['#4a4a5a', '#2a4a8a', '#1a3a7a', '#e8e2d4', '#f0e0b0'],
+};
+const K_STATS = 0.5;
+// One roll of lines from a leaning (the armour's rollStats, on any lean)
+function rollLean(lean, B, rarity, seed) {
+    if (seed === null) return { [lean[0]]: round(lean[0], B * UNIT[lean[0]]) };
+    const r = rng(seed), n = LINES[rarity] ?? 1, picks = [], out = {};
+    while (picks.length < n) { const from = r() < 0.5 ? lean : POOL, k = from[Math.floor(r() * from.length)]; if (!picks.includes(k)) picks.push(k); }
+    for (const k of picks) out[k] = round(k, (B / n) * (0.8 + 0.4 * r()) * UNIT[k] * (n > 1 ? 1.15 : 1));
+    return out;
+}
+export const jewelId = (kind, model, tier) => `j.${kind}.${model}.${tier}`;
+export const cloakId = (family, model, tier) => `k.${family}.${model}.${tier}`;
+const madePrice = (tier, w, rarity) => { const buy = Math.round((20 + 22 * tier * tier) * w * PRICE[rarity]); return { buyPrice: buy, sellPrice: Math.round(buy / 3) }; };
+function jewelDef(id, kind, model, tier, rarity, seed) {
+    const m = JEWELS[kind]?.find(x => x[0] === model);
+    if (!m || !(tier >= 1 && tier <= 5)) return null;
+    const stats = rollLean([m[2], ...POOL.filter(k => k !== m[2])], budgetOf(tier, rarity, null) / 0.5 * J_STATS[kind], rarity, seed);
+    const armour = stats.armour ?? 0; delete stats.armour;
+    const top = Object.entries({ ...stats, ...(armour ? { armour } : {}) }).map(([k, v]) => [k, v / UNIT[k]]).sort((a, b) => b[1] - a[1])[0]?.[0] ?? m[2];
+    const name = `${J_TIERS[tier - 1]} ${m[1]}`, suf = seed ? suffixFor({ ...stats, ...(armour ? { armour } : {}) }) : '';
+    const def = {
+        id, name: suf ? `${name} ${suf}` : name, description: `${kind === 'ring' ? 'A ring' : 'Worn at the throat'} — ${J_TIERS[tier - 1].toLowerCase()}.`,
+        color: parseInt(J_COLORS[tier - 1].slice(1), 16), icon: kind === 'ring' ? (tier > 2 ? 'itm_ring_02' : 'itm_ring_01') : (tier > 2 ? 'itm_necklace_02' : 'itm_necklace_01'), stackable: false, slot: 'accessory', tier, rarity, model, stats, made: true,
+        ...(armour ? { armour } : {}), wear: model, wearSlot: kind, wearColors: { primary: J_COLORS[tier - 1], gem: GEM_OF[top] ?? '#ffffff', trim: GEM_OF[top] ?? '#ffffff' },
+    };
+    return Object.assign(def, madePrice(tier, J_STATS[kind] * 1.5, rarity), { onUse: s => s.equipItem(id) });
+}
+function cloakDef(id, family, model, tier, rarity, seed) {
+    const F = FAMILIES[family], m = CLOAKS.find(x => x[0] === model);
+    if (!F || !m || !(tier >= 1 && tier <= 5)) return null;
+    const stats = rollLean(F.lean.filter(k => k !== 'armour'), budgetOf(tier, rarity, null) / 0.5 * K_STATS, rarity, seed);
+    const armour = stats.armour ?? 0; delete stats.armour;
+    const name = `${K_TIERS[tier - 1]} ${m[1]}`, suf = seed ? suffixFor({ ...stats, ...(armour ? { armour } : {}) }) : '', col = K_COLORS[family][tier - 1];
+    const def = {
+        id, name: suf ? `${name} ${suf}` : name, description: `A cloak in the colours worn with ${F.name.toLowerCase()}.`,
+        color: parseInt(col.slice(1), 16), icon: 'itm_mantua', stackable: false, slot: 'back', tier, rarity, model, stats, made: true, cloakOf: family,
+        ...(armour ? { armour } : {}), wear: model, wearSlot: 'cape', wearColors: { primary: col, trim: J_COLORS[Math.min(4, tier)] },
+    };
+    return Object.assign(def, madePrice(tier, K_STATS, rarity), { onUse: s => s.equipItem(id) });
+}
+export const allJewelBases = () => [...Object.entries(JEWELS).flatMap(([k, ms]) => ms.flatMap(([m]) => [1, 2, 3, 4, 5].map(t => jewelId(k, m, t)))),
+    ...FAMILY_IDS.flatMap(f => CLOAKS.flatMap(([m]) => [1, 2, 3, 4, 5].map(t => cloakId(f, m, t))))];
+/** A random jewel (or, one time in three, a cloak) for loot. */
+export function lootJewel(tier, { luck = 0, rand = Math.random } = {}) {
+    const x = rand() * (1 - luck * 0.5), rarity = x < 0.08 ? 'rare' : x < 0.3 ? 'uncommon' : 'common', t = Math.max(1, Math.min(5, tier));
+    if (rand() < 1 / 3) return rollId(cloakId(FAMILY_IDS[Math.floor(rand() * FAMILY_IDS.length)], CLOAKS[Math.floor(rand() * CLOAKS.length)][0], t), rarity, SEED36());
+    const k = rand() < 0.5 ? 'ring' : 'neck', ms = JEWELS[k];
+    return rollId(jewelId(k, ms[Math.floor(rand() * ms.length)][0], t), rarity, SEED36());
+}
+/** A jeweller's or a tailor's stock: the unrolled jewels / cloaks, tiers lo..hi. */
+export const jewelStock = ({ lo = 1, hi = 2 } = {}) => Object.entries(JEWELS).flatMap(([k, ms]) => ms.flatMap(([m]) => Array.from({ length: hi - lo + 1 }, (_, i) => jewelId(k, m, lo + i))))
+    .map(id => ({ id, price: resolveItem(id).buyPrice, currency: 'gold' }));
+export const cloakStock = ({ lo = 1, hi = 2, families = FAMILY_IDS } = {}) => families.flatMap(f => CLOAKS.flatMap(([m]) => Array.from({ length: hi - lo + 1 }, (_, i) => cloakId(f, m, lo + i))))
+    .map(id => ({ id, price: resolveItem(id).buyPrice, currency: 'gold' }));
+
 // The def of a made id (null: not one of ours / malformed). Cached by the caller (items.js).
 export function resolveItem(id) {
     if (String(id).startsWith('n.')) { const k = String(id).slice(2); return NAMED[k] ? namedDef(id, k) : namedWeaponDef(id, k); }
@@ -370,6 +442,8 @@ export function resolveItem(id) {
         return Object.assign(def, priced(def, tier, rarity), { onUse: s => s.equipItem(id) });
     }
     if (p[0] === 'w' && p.length === 4) return weaponDef(id, p[1], p[2], +p[3], rarity, seed);
+    if (p[0] === 'j' && p.length === 4) return jewelDef(id, p[1], p[2], +p[3], rarity, seed);
+    if (p[0] === 'k' && p.length === 4) return cloakDef(id, p[1], p[2], +p[3], rarity, seed);
     if (p[0] === 'c' && p.length === 4) {
         const [, slot, model, t] = p, tier = +t, m = CLOTHING[slot]?.find(x => x.id === model);
         if (!m || !(tier >= 1 && tier <= 5)) return null;
@@ -403,10 +477,11 @@ export function lootPiece(tier, { luck = 0, family = null, slot = null, rand = M
 
 /** What a slain creature drops of armour (a loot table for loot.drop): now and then a rolled piece (and, rarer, a rolled weapon) of its level's tier
  *  (an elite: often, and luckier), and from an elite of the high lands, rarely, a named Epic or Legendary. */
-export const ARMOUR_DROP = { CHANCE: 0.05, ELITE: 0.35, WEAPON: 0.02, WEAPON_ELITE: 0.15, EPIC_AT: 30, EPIC: 0.04, LEGENDARY_AT: 40, LEGENDARY: 0.015 };
+export const ARMOUR_DROP = { CHANCE: 0.05, ELITE: 0.35, WEAPON: 0.02, WEAPON_ELITE: 0.15, JEWEL: 0.015, JEWEL_ELITE: 0.12, EPIC_AT: 30, EPIC: 0.04, LEGENDARY_AT: 40, LEGENDARY: 0.015 };
 export function armourDrop(level = 1, { elite = false, rand = Math.random } = {}) {
     const tier = Math.max(1, Math.min(5, Math.ceil((level ?? 1) / 10))), out = [];
     if (rand() < (elite ? ARMOUR_DROP.ELITE : ARMOUR_DROP.CHANCE)) out.push({ id: lootPiece(tier, { luck: elite ? 0.4 : 0, rand }), chance: 1 });
+    if (rand() < (elite ? ARMOUR_DROP.JEWEL_ELITE : ARMOUR_DROP.JEWEL)) out.push({ id: lootJewel(tier, { luck: elite ? 0.4 : 0, rand }), chance: 1 });
     if (rand() < (elite ? ARMOUR_DROP.WEAPON_ELITE : ARMOUR_DROP.WEAPON)) out.push({ id: lootWeapon(tier, { luck: elite ? 0.4 : 0, rand }), chance: 1 });
     if (elite) {
         const pick = r => { const ks = [...Object.keys(NAMED).filter(k => NAMED[k][3] === r), ...(r === 'legendary' ? Object.keys(NAMED_WEAPONS) : [])]; return namedId(ks[Math.floor(rand() * ks.length)]); };

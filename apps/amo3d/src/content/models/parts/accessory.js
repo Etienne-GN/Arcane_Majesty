@@ -19,7 +19,7 @@ export const ACCESSORY = [
         colors: { primary: '#d4a84a', trim: '#7ff5e6' },
         build(ctx) {
             const gold = ctx.mat(ctx.colors.primary, { metalness: 0.8, roughness: 0.3 });
-            const gem = new THREE.MeshStandardMaterial({ color: ctx.colors.trim, emissive: ctx.colors.trim, emissiveIntensity: 0.4, roughness: 0.3 });
+            const gem = ctx.mat(ctx.colors.trim, { emissive: ctx.colors.trim, emissiveIntensity: 0.4, roughness: 0.3 });
             for (const s of [1, -1]) {
                 ctx.add(ctx.head, new THREE.TorusGeometry(0.012, 0.004, 4, 8), gold, s * 0.112, 0.105, -0.005);
                 ctx.add(ctx.head, new THREE.OctahedronGeometry(0.012), gem, s * 0.112, 0.08, -0.005);

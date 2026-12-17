@@ -29,7 +29,7 @@ export const HEADGEAR = [
         build(ctx) {
             const felt = ctx.mat(ctx.colors.primary, { roughness: 0.5 });
             const band = ctx.mat(ctx.darker(ctx.colors.primary, 0.55), { roughness: 0.6 });
-            const star = new THREE.MeshStandardMaterial({ color: 0xffe6a0, emissive: ctx.colors.trim, emissiveIntensity: 1.8, roughness: 0.4 });
+            const star = ctx.mat(0xffe6a0, { emissive: ctx.colors.trim, emissiveIntensity: 1.8, roughness: 0.4 });
             ctx.add(ctx.head, new THREE.CylinderGeometry(0.17, 0.3, 0.026, 20), felt, 0, 0.225, 0);
             const crown = new THREE.Group();
             crown.position.set(0, 0.2, 0);
@@ -60,14 +60,14 @@ export const HEADGEAR = [
         colors: { primary: '#e8c878', trim: '#7ff5e6' },
         build(ctx) {   // a thin gold band round the brow with a gem at the front
             ctx.add(ctx.head, new THREE.TorusGeometry(0.128, 0.008, 4, 20).rotateX(Math.PI / 2), ctx.mat(ctx.colors.primary, { metalness: 0.8, roughness: 0.25 }), 0, 0.19, 0.005);
-            const g = ctx.add(ctx.head, new THREE.OctahedronGeometry(0.016, 0), new THREE.MeshStandardMaterial({ color: ctx.colors.trim, emissive: ctx.colors.trim, emissiveIntensity: 0.9 }), 0, 0.19, 0.13); g.scale.y = 1.4;
+            const g = ctx.add(ctx.head, new THREE.OctahedronGeometry(0.016, 0), ctx.mat(ctx.colors.trim, { emissive: ctx.colors.trim, emissiveIntensity: 0.9 }), 0, 0.19, 0.13); g.scale.y = 1.4;
         },
     },
     {
         id: 'crown', label: 'Crown',
         colors: { primary: '#e8c050', trim: '#c8203a' },
         build(ctx) {   // a gold crown: a band, points, gems
-            const gold = ctx.mat(ctx.colors.primary, { metalness: 0.85, roughness: 0.25 }), gem = new THREE.MeshStandardMaterial({ color: ctx.colors.trim, emissive: ctx.colors.trim, emissiveIntensity: 0.5, metalness: 0.3 });
+            const gold = ctx.mat(ctx.colors.primary, { metalness: 0.85, roughness: 0.25 }), gem = ctx.mat(ctx.colors.trim, { emissive: ctx.colors.trim, emissiveIntensity: 0.5, metalness: 0.3 });
             ctx.add(ctx.head, new THREE.CylinderGeometry(0.135, 0.13, 0.05, 16, 1, true), gold, 0, 0.23, 0);
             for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; ctx.add(ctx.head, new THREE.ConeGeometry(0.02, 0.06, 4), gold, Math.sin(a) * 0.13, 0.28, Math.cos(a) * 0.13); if (i % 2 === 0) ctx.add(ctx.head, new THREE.SphereGeometry(0.012, 5, 4), gem, Math.sin(a) * 0.136, 0.23, Math.cos(a) * 0.136); }
         },
@@ -133,7 +133,7 @@ export const HEADGEAR = [
         colors: { primary: '#3e2416', trim: '#b08a4a', glass: '#7ac8c0' },
         build(ctx) {   // (0.66 P1, the alchemist) a strap round the head, two brass-rimmed lenses pushed up on the brow
             const strap = ctx.mat(ctx.colors.primary, { roughness: 0.85 }), brass = ctx.mat(ctx.colors.trim, { metalness: 0.7, roughness: 0.35 });
-            const glass = new THREE.MeshStandardMaterial({ color: ctx.colors.glass, emissive: ctx.colors.glass, emissiveIntensity: 0.25, roughness: 0.1, metalness: 0.3 });
+            const glass = ctx.mat(ctx.colors.glass, { emissive: ctx.colors.glass, emissiveIntensity: 0.25, roughness: 0.1, metalness: 0.3 });
             const band = ctx.add(ctx.head, new THREE.TorusGeometry(0.118, 0.011, 4, 18).rotateX(Math.PI / 2), strap, 0, 0.185, -0.005); band.rotation.x = -0.22; band.scale.set(1, 1, 1.12);
             for (const s of [1, -1]) {
                 /* (straight on the head, the tilt in the geometry: the v2 skull fit moves the head's own children only — 2026-12-16, lenses left over the eyes) */

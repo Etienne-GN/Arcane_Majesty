@@ -109,7 +109,7 @@ check(typeof rules.SaveManager.SaveManager.save === 'function', 'SaveManager.sav
   check(A.gearMods({ feet: 'n.long_road' }, ITEMS, () => 10).vigorMult < 1, 'a named effect: less Vigor');
   let rolls = 0; for (let i = 0; i < 400; i++) rolls += A.armourDrop(25, { rand: Math.random }).length;
   const e = A.armourDrop(45, { elite: true, rand: () => 0 });
-  check(rolls > 5 && rolls < 60 && e.length === 3 && ITEMS[e[0].id]?.tier === 5 && ITEMS[e[1].id]?.slot === 'weapon' && ITEMS[e[2].id]?.rarity === 'legendary', 'armour drops: now and then; a high elite, a named one');
+  check(rolls > 5 && rolls < 60 && e.length === 4 && ITEMS[e[0].id]?.tier === 5 && ITEMS[e[1].id]?.made && ITEMS[e[2].id]?.slot === 'weapon' && ITEMS[e[3].id]?.rarity === 'legendary', 'armour drops: now and then; a high elite, a named one');
   check(rules.items.ARMOURER_CATALOG.some(e => e.id.startsWith('a.mail.')) && rules.items.TAILOR_CATALOG.some(e => e.id.startsWith('c.')) && rules.items.TAILOR_CATALOG.every(e => ITEMS[e.id]), 'shops sell the bases and clothing');
   /* I6 weapons: every made base resolves, rolls add lines, Uniques and the new Legendaries */
   const wb = A.allWeaponBases();
@@ -120,7 +120,15 @@ check(typeof rules.SaveManager.SaveManager.save === 'function', 'SaveManager.sav
   check(Object.keys(A.NAMED_WEAPONS).every(k => ITEMS[`n.${k}`]?.rarity === 'legendary' && ITEMS[`n.${k}`].slot === 'weapon' && ITEMS[`n.${k}`].mods), 'weapons: the 8 new Legendaries resolve');
   check(A.gearMods({ weapon: 'dagger_of_the_void' }, ITEMS).crit >= 0.08, 'weapons: a Unique effect counts');
   let lw = 0; for (let i = 0; i < 50; i++) lw += ITEMS[A.lootWeapon(3)]?.slot === 'weapon' ? 1 : 0;
-  check(lw === 50 && rules.items.MERCHANT_CATALOG.some(e => e.id.startsWith('w.')), 'weapons: loot rolls resolve; the merchant sells them'); }
+  check(lw === 50 && rules.items.MERCHANT_CATALOG.some(e => e.id.startsWith('w.')), 'weapons: loot rolls resolve; the merchant sells them');
+  /* I7 jewellery and cloaks */
+  const jb = A.allJewelBases();
+  check(jb.length === 130 && jb.every(id => ITEMS[id]?.wear && ITEMS[id].wearSlot && Object.keys(ITEMS[id].stats).length === 1), 'jewellery and cloaks: 130 bases resolve');
+  const rr = ITEMS['j.ring.signet.3~rq1'];
+  check(rr?.rarity === 'rare' && Object.keys(rr.stats).length + (rr.armour ? 1 : 0) === 3 && rr.slot === 'accessory' && rr.wearSlot === 'ring', 'jewellery: a rare roll, three lines, a ring');
+  check(ITEMS['k.mail.hooded_cloak.2']?.slot === 'back' && !ITEMS['k.mail.hooded_cloak.2'].family, 'cloaks: on the back, no armour family (no drawback)');
+  let lj = 0; for (let i = 0; i < 60; i++) lj += ITEMS[A.lootJewel(2)]?.made ? 1 : 0;
+  check(lj === 60 && rules.items.MERCHANT_CATALOG.some(e => e.id.startsWith('j.')) && rules.items.TAILOR_CATALOG.some(e => e.id.startsWith('k.')), 'jewellery and cloaks: loot resolves; sold by the merchant and the tailor'); }
 
 console.log(failed ? `rules: ${failed} problem(s)` : `rules: ${names.length} modules, ${seen.size} files, engine-free ✓`);
 process.exit(failed ? 1 : 0);

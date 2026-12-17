@@ -69,7 +69,7 @@ export const WAIST = [
             ctx.add(ctx.spine, new THREE.BoxGeometry(0.05, 0.05, 0.02), metal, 0, 0.02, 0.15);
             ['#3ab06a', '#c0402a', '#4a7ae8', '#d8b03a', '#9a4ad8'].forEach((col, i) => {
                 const a = (i - 2) * 0.42 + (i >= 2 ? 0.5 : -0.5), x = Math.sin(a) * 0.2, z = Math.cos(a) * 0.19;
-                const glass = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.35, roughness: 0.2, transparent: true, opacity: 0.85 });
+                const glass = ctx.mat(col, { emissive: col, emissiveIntensity: 0.35, roughness: 0.2, transparent: true, opacity: 0.85 });
                 ctx.add(ctx.spine, new THREE.CylinderGeometry(0.016, 0.02, 0.07, 6), glass, x, 0.0, z);
                 ctx.add(ctx.spine, new THREE.CylinderGeometry(0.009, 0.009, 0.02, 5), cork, x, 0.045, z);
             });

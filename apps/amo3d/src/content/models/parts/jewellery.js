@@ -7,10 +7,33 @@ const ringOn = (ctx, side) => {
     const metal = ctx.mat(ctx.colors.primary, { metalness: 0.6, roughness: 0.3 });
     const r = ctx.add(ctx.arms[side].fore, new THREE.TorusGeometry(0.016, 0.0045, 4, 10), metal, side === 'L' ? 0.012 : -0.012, -0.355, 0.012);
     r.rotation.set(Math.PI / 2, 0, 0);
-    if (ctx.colors.gem) ctx.add(ctx.arms[side].fore, new THREE.OctahedronGeometry(0.007), new THREE.MeshStandardMaterial({ color: ctx.colors.gem, emissive: ctx.colors.gem, emissiveIntensity: 0.4 }), side === 'L' ? 0.012 : -0.012, -0.355, 0.03);
+    if (ctx.colors.gem) ctx.add(ctx.arms[side].fore, new THREE.OctahedronGeometry(0.007), ctx.mat(ctx.colors.gem, { emissive: ctx.colors.gem, emissiveIntensity: 0.4 }), side === 'L' ? 0.012 : -0.012, -0.355, 0.03);
 };
+// (0.66 Armoury I7) the made rings: a band, a signet, a gem ring — each a little different on the finger
+const ringAt = (ctx, fn) => {
+    const side = ctx.slot === 'ring2' ? 'L' : 'R', x = side === 'L' ? 0.012 : -0.012, fore = ctx.arms[side].fore;
+    fn(fore, x, ctx.mat(ctx.colors.primary, { metalness: 0.7, roughness: 0.3 }));
+};
+const gemMat = (ctx, c) => ctx.mat(c, { emissive: c, emissiveIntensity: 0.5, roughness: 0.2 });   /* (ctx.mat: a v2 body keeps only the pieces' own materials) */
 export const RING = [
     { id: 'ring', label: 'Ring', colors: { primary: '#c8a24a' }, build(ctx) { ringOn(ctx, ctx.slot === 'ring2' ? 'L' : 'R'); } },
+    { id: 'band', label: 'Band', colors: { primary: '#c8ccd4' }, build(ctx) {   /* a broad plain band */
+        ringAt(ctx, (fore, x, m) => { const r = ctx.add(fore, new THREE.CylinderGeometry(0.019, 0.019, 0.012, 10, 1, true), m, x, -0.355, 0.012); r.rotation.set(0, 0, Math.PI / 2); });
+    } },
+    { id: 'signet', label: 'Signet', colors: { primary: '#d4a84a', gem: '#e04040' }, build(ctx) {   /* a band with a flat seal on top, a stone in it */
+        ringAt(ctx, (fore, x, m) => {
+            const r = ctx.add(fore, new THREE.TorusGeometry(0.016, 0.005, 4, 10), m, x, -0.355, 0.012); r.rotation.set(Math.PI / 2, 0, 0);
+            ctx.add(fore, new THREE.BoxGeometry(0.02, 0.006, 0.02), m, x, -0.355, 0.03);
+            if (ctx.colors.gem) ctx.add(fore, new THREE.CylinderGeometry(0.006, 0.006, 0.003, 8).rotateX(Math.PI / 2), gemMat(ctx, ctx.colors.gem), x, -0.355, 0.035).rotation.x = Math.PI / 2;
+        });
+    } },
+    { id: 'gem_ring', label: 'Gem ring', colors: { primary: '#d8e4f0', gem: '#4a8ae8' }, build(ctx) {   /* a thin band, a big stone in four claws */
+        ringAt(ctx, (fore, x, m) => {
+            const r = ctx.add(fore, new THREE.TorusGeometry(0.016, 0.0035, 4, 10), m, x, -0.355, 0.012); r.rotation.set(Math.PI / 2, 0, 0);
+            ctx.add(fore, new THREE.OctahedronGeometry(0.011), gemMat(ctx, ctx.colors.gem ?? '#ffffff'), x, -0.355, 0.036);
+            for (const [dx, dy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) ctx.add(fore, new THREE.BoxGeometry(0.002, 0.002, 0.01), m, x + dx * 0.006, -0.355 + dy * 0.006, 0.03);
+        });
+    } },
     { id: 'none', label: 'None', build() {} },
 ];
 export const WRIST = [
