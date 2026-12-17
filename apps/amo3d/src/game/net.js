@@ -6,16 +6,18 @@
 import { io } from 'socket.io-client';
 import * as THREE from 'three';
 import { settings } from '../engine/settings.js';
+import { createPartyUi } from './netParty.js';
 import { spells as spellRules } from '@rules';
 const { SPELLS } = spellRules;
 
-export function createNet({ world, player, getLook, getWeapons, getHands = () => null, getHp = () => 1, getName, getLevel, createCharacter, hud, fireballs, archery = null, hurtSelf }) {
+export function createNet({ world, player, getLook, getWeapons, getHands = () => null, getHp = () => 1, getName, getLevel, createCharacter, hud, fireballs, archery = null, hurtSelf, mapName }) {
     const css = document.createElement('style');
     css.textContent = `
 #chat { position: fixed; left: 18px; bottom: 230px; width: min(420px, 60vw); z-index: 6; pointer-events: none; font-family: Georgia, serif; }
 #chat .m { font-size: calc(15px * var(--ui, 1)); color: #eee6d2; text-shadow: 0 1px 3px #000, 0 0 6px #000; margin-top: 3px; transition: opacity 1s; }
 #chat .m b { color: #f3d88b; font-weight: normal; }
 #chat .m.sys { color: #9fd0ff; font-style: italic; }
+#chat .m.party { color: #a8e6a0; } #chat .m.whisper { color: #f0b0e0; }
 #chat input { pointer-events: auto; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 8px 10px; font: calc(16px * var(--ui, 1)) Georgia, serif; color: #fff; background: #0b0a10e6; border: 1px solid #f3d88b88; border-radius: 8px; display: none; }
 #chat.typing input { display: block; }
 body.touch-mode #chat { left: calc(12px + env(safe-area-inset-left, 0px)); bottom: auto; top: 186px; }
@@ -32,6 +34,8 @@ body.touch-mode #netstat { right: calc(12px + env(safe-area-inset-right, 0px)); 
     const stat = document.createElement('div'); stat.id = 'netstat'; document.body.append(stat);
     const plates = document.createElement('div'); plates.style.cssText = 'position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:4'; document.body.append(plates);
 
+    const partyUi = createPartyUi({ emit: (ev, d) => socket?.emit(ev, d ?? {}), myId: () => socket?.id, openChatWith: p => openChat(p), mapName,
+        here: m => (m.map === world.id ? Math.hypot(m.x - player.state.pos.x, m.z - player.state.pos.z) : null) });
     let socket = null, sendT = 0, casts = 0, snapT = 0, zonesKey = '', zonesT = 0, zoneHosts = {}, worldClock = null;
     // Shared creatures by zone (2026-11-26): a map that is one place is one zone; the open world reports its built places
     // (map.netZones) — each with the same creature list on every client that has built it. Positions go out in world
@@ -50,9 +54,9 @@ body.touch-mode #netstat { right: calc(12px + env(safe-area-inset-right, 0px)); 
     const remotes = new Map();   // id → { model, plate, target, data, scene }
     const tmp = new THREE.Vector3();
 
-    function say(text, name = null, sys = false) {
+    function say(text, name = null, sys = false, kind = '') {
         const m = document.createElement('div');
-        m.className = `m${sys ? ' sys' : ''}`;
+        m.className = `m${sys ? ' sys' : ''}${kind ? ` ${kind}` : ''}`;
         if (name) { const b = document.createElement('b'); b.textContent = `${name}: `; m.append(b); }
         m.append(document.createTextNode(text));
         lines.append(m);
@@ -71,6 +75,7 @@ body.touch-mode #netstat { right: calc(12px + env(safe-area-inset-right, 0px)); 
         const plate = document.createElement('div'); plate.className = 'rplate';
         const label = document.createElement('span'), bar = document.createElement('i'), hp = document.createElement('b');
         bar.append(hp); plate.append(label, bar); label.textContent = `${d.name} · Lv ${d.level}`;
+        plate.onclick = e => { e.stopPropagation(); partyUi.playerMenu(d.id, remotes.get(d.id)?.data.name ?? d.name, e.clientX + 8, e.clientY); };   /* tap a name: invite, whisper */
         plates.append(plate);
         remotes.set(d.id, { model, plate, label, hp, scene, data: d, target: { ...d }, lookKey: JSON.stringify(d.look ?? null), lod: 0, acc: 0 });
     }
@@ -133,7 +138,7 @@ body.touch-mode #netstat { right: calc(12px + env(safe-area-inset-right, 0px)); 
             say(`Connected to ${addr}.`, null, true);
         });
         socket.on('connect_error', () => { stat.textContent = '○ cannot reach the server'; });
-        socket.on('disconnect', () => { stat.textContent = '○ offline — retrying'; clearRemotes(); zonesKey = ''; zoneHosts = {}; worldClock = null; });
+        socket.on('disconnect', () => { stat.textContent = '○ offline — retrying'; clearRemotes(); partyUi.clear(); zonesKey = ''; zoneHosts = {}; worldClock = null; });
         socket.on('server:full', () => say('The server is full.', null, true));
         socket.on('players:init', list => { clearRemotes(); list.forEach(addRemote); count(); });
         socket.on('player:joined', d => { addRemote(d); say(`${d.name} is here.`, null, true); count(); });
@@ -146,7 +151,10 @@ body.touch-mode #netstat { right: calc(12px + env(safe-area-inset-right, 0px)); 
             if (JSON.stringify(d.look ?? null) !== r.lookKey) { addRemote(d); return; }   /* new clothes: a new model */
             r.data = d; setHands(r.model, d); r.label.textContent = `${d.name} · Lv ${d.level}`;   /* hands or level: the same model */
         });
-        socket.on('chat:message', ({ name, text }) => say(text, name));
+        socket.on('chat:message', ({ name, text, party, whisper }) => say(text, party ? `[Party] ${name}` : name, false, party ? 'party' : whisper ? 'whisper' : ''));
+        socket.on('party:state', st => partyUi.set(st));
+        socket.on('party:invited', d => { partyUi.invited(d); say(`${d.name} invites you to their party.`, null, true); });
+        socket.on('party:note', ({ text }) => say(text, null, true));
         // ---- shared creatures (6.3): the map's host runs them; everyone else follows its snapshots ----
         socket.on('zones:hosts', hosts => { zoneHosts = hosts ?? {}; });
         socket.on('world:clock', c => { if (Number.isFinite(c?.min) && Number.isFinite(c?.seed)) worldClock = { min: c.min, seed: c.seed, at: performance.now() }; });
@@ -166,17 +174,17 @@ body.touch-mode #netstat { right: calc(12px + env(safe-area-inset-right, 0px)); 
             fireballs?.cast(new THREE.Vector3(a.origin.x, a.origin.y, a.origin.z), new THREE.Vector3(a.dir.x, a.dir.y, a.dir.z), 1, 10, { cosmetic: true, spell: SPELLS[a.spell] ?? SPELLS.fireball });
         });
     }
-    function disconnect() { socket?.disconnect(); socket = null; clearRemotes(); stat.textContent = ''; }
+    function disconnect() { socket?.disconnect(); socket = null; clearRemotes(); partyUi.clear(); stat.textContent = ''; }
     const count = () => { if (socket?.connected) stat.textContent = `● online · ${remotes.size + 1} here`; };
 
     // Chat input: Enter opens it (only while online), Enter sends, Escape cancels. Captured before the game's keys.
-    function openChat() {
+    function openChat(prefix = '') {
         if (!socket?.connected) { hud.message('Not connected — turn on Online in Options.'); return; }
-        chat.classList.add('typing'); input.value = ''; input.focus();
+        chat.classList.add('typing'); input.value = prefix; input.focus();
     }
     addEventListener('keydown', e => {
         if (document.activeElement === input) {
-            if (e.code === 'Enter') { const t = input.value.trim(); if (t) socket?.emit('chat:send', { text: t }); input.blur(); chat.classList.remove('typing'); }
+            if (e.code === 'Enter') { const t = input.value.trim(), r = t && partyUi.route(t, [...remotes.values()].map(q => q.data.name)); if (r?.text) socket?.emit('chat:send', r); input.blur(); chat.classList.remove('typing'); }
             else if (e.code === 'Escape') { input.blur(); chat.classList.remove('typing'); }
             e.stopImmediatePropagation();
             return;
@@ -187,6 +195,12 @@ body.touch-mode #netstat { right: calc(12px + env(safe-area-inset-right, 0px)); 
     let lastMap = world.id, lastLookKey = '';
     return {
         connect, disconnect, openChat,
+        get party() { return partyUi.party; },
+        // The party members on this map, for the minimap and the world map: where their model is when drawn, else the server's last word.
+        friends() {
+            const pt = partyUi.party; if (!pt || !socket?.connected) return [];
+            return pt.members.filter(m => m.id !== socket.id && m.map === world.id).map(m => { const r = remotes.get(m.id), q = r?.model.root.position; return { x: q?.x ?? m.x, z: q?.z ?? m.z, name: m.name }; });
+        },
         arrow(from, vel, type) { if (socket?.connected) { const v = vel.length() || 1; socket.emit('player:act', { kind: 'arrow', type, v, origin: { x: from.x, y: from.y, z: from.z }, dir: { x: vel.x / v, y: vel.y / v, z: vel.z / v } }); } },
         cast(origin, dir, spell = 'fireball') { if (socket?.connected) socket.emit('player:act', { kind: 'fireball', spell, origin: { x: origin.x, y: origin.y, z: origin.z }, dir: { x: dir.x, y: dir.y, z: dir.z } }); },
         get online() { return !!socket?.connected; },
@@ -234,7 +248,7 @@ body.touch-mode #netstat { right: calc(12px + env(safe-area-inset-right, 0px)); 
                 if (r.hpK !== t.pose?.hp) { r.hpK = t.pose?.hp; r.hp.style.width = `${Math.round((t.pose?.hp ?? 1) * 100)}%`; }
                 tmp.copy(root.position).setY(root.position.y + 2.3).project(camera);
                 const on = tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1 && root.visible && far < 60;
-                r.plate.style.opacity = on ? 1 : 0;
+                r.plate.style.opacity = on ? 1 : 0; r.plate.style.pointerEvents = on ? 'auto' : 'none';
                 r.plate.style.transform = `translate(${(tmp.x * 0.5 + 0.5) * innerWidth}px, ${(-tmp.y * 0.5 + 0.5) * innerHeight}px) translate(-50%, -100%)`;
             }
             // Creatures: host or puppet, zone by zone, wired to the server; each zone's host streams it ~8 times a second.

@@ -725,10 +725,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) save(
 const net = createNet({ world, player, createCharacter, hud, fireballs, hurtSelf: (dmg, from) => player.hurt(dmg, from),
     getLook: heroLook, getWeapons: () => handOf(stats.equipment.weapon)?.type ?? 'fists', archery,
     getHands: () => [handOf(stats.equipment.weapon) ?? false, handOf(stats.equipment.offHand)], getHp: () => (stats.maxHealth ? Math.max(0, stats.health / stats.maxHealth) : 1),
-    getName: () => settings.onlineName || HERO_NAME, getLevel: () => stats.level });
+    getName: () => settings.onlineName || HERO_NAME, getLevel: () => stats.level,
+    mapName: id => String(id ?? '').replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase()) });
 stats.onEquipChange(() => net.refresh());
 questHooks.onCast = (origin, dir, spellId) => net.cast(origin, dir, spellId);
 archery.onShot = (from, vel, type) => net.arrow(from, vel, type);
+mapView.friends = () => net.friends();   /* the party on the minimap and the world map */
 // A spell rises a tier (or is discovered) through use: say so.
 stats.onSpellEvent((id, lvl, isNew) => {
     const sp = spellsAll.SPELLS[id]; if (!sp || stats.flags?.godSpells?.includes(id)) return;

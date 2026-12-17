@@ -417,6 +417,11 @@ body.title-on #minimap { display: none; }
             g.beginPath(); g.arc(sx, sy, h.kind === 'deer' ? 4 : 5.5, 0, Math.PI * 2); g.fill();
         }
         g.restore();
+        // The party (online): a blue dot, on the rim when further than the minimap shows.
+        for (const f of api.friends()) {
+            const dx = f.x - player.pos.x, dz = f.z - player.pos.z, d = Math.hypot(dx, dz), a = Math.atan2(dz, dx) + rot, r = Math.min(d * scale, c - 14);
+            friendDot(g, c + Math.cos(a) * r, c + Math.sin(a) * r, d * scale > c - 14 ? 6 : 8);
+        }
         // The waypoint: its pin, or an arrow on the rim with the distance.
         const w = waypoint();
         if (w) {
@@ -515,6 +520,7 @@ body.title-on #minimap { display: none; }
                 g.beginPath(); g.arc(sx, sy, 12, 0, Math.PI * 2); g.moveTo(sx - 20, sy); g.lineTo(sx - 6, sy); g.moveTo(sx + 6, sy); g.lineTo(sx + 20, sy); g.moveTo(sx, sy - 20); g.lineTo(sx, sy - 6); g.moveTo(sx, sy + 6); g.lineTo(sx, sy + 20); g.stroke(); }
             cancelAnimationFrame(drawRaf); drawRaf = requestAnimationFrame(draw);   /* (the ring pulses) */
         }
+        for (const f of api.friends()) { const [fx, fy] = scr(f.x, f.z); friendDot(g, fx, fy, 7); label(g, f.name, fx, fy - 12, 18); }   /* the party (online) */
         if (lastPlayer) { const [px, py] = scr(lastPlayer.pos.x, lastPlayer.pos.z); arrow(g, px, py, facingAngle(lastPlayer.facing), 12); }
         compass(g, W - 52, Hh - 56, 34);
         scaleBar(g, 18, Hh - 22, z);
@@ -620,5 +626,8 @@ body.title-on #minimap { display: none; }
         else if (open && e.code === 'Escape') toggle();
     });
     addEventListener('resize', () => { if (open) draw(); });
-    return { setMap, update, toggle, openTear, tearStep, tearGo, get tearing() { return !!tearMode; }, get open() { return open; }, get waypoint() { return waypoint(); } };
+    function friendDot(g, x, y, r) { g.fillStyle = '#3a8ee8'; g.strokeStyle = '#fff4dc'; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.stroke(); }
+    const api = { friends: () => [],   /* set by the game when online: party members on this map, { x, z, name } */
+        setMap, update, toggle, openTear, tearStep, tearGo, get tearing() { return !!tearMode; }, get open() { return open; }, get waypoint() { return waypoint(); } };
+    return api;
 }

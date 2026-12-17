@@ -1,8 +1,9 @@
 // A second player for testing online play (0.67 M0, 2026-12-17): joins the game server as a bot, finds the first other
 // player (/status), joins their map, keeps ~3 m in front of them facing them, swings now and then, says hello, and at the
 // end prints what it received (players seen, moves, creature snapshots, chat…) as JSON.
-//   node tools/netbot.mjs [--server http://localhost:3003] [--name Bot] [--secs 60] [--cast anya] [--weapon sword] [--hit] [--bait] [--quiet]
+//   node tools/netbot.mjs [--server http://localhost:3003] [--name Bot] [--secs 60] [--cast anya] [--weapon sword] [--hit] [--bait] [--invite] [--quiet]
 //   --hit: every 2 s the bot strikes the nearest live shared creature hard (checks hits reach the zone's host and the kill credit)
+//   --invite: invites the player it follows to a party every 10 s until in one, then says hello to the party; invitations to it are always accepted
 //   --bait: the bot walks up to the nearest live shared creature instead (checks a creature hosted elsewhere can hurt it)
 import { io } from 'socket.io-client';
 import { readFileSync, existsSync } from 'node:fs';
@@ -15,7 +16,7 @@ const look = existsSync(castFile) ? JSON.parse(readFileSync(castFile, 'utf8')).l
 const quiet = process.argv.includes('--quiet');
 const log = (...a) => { if (!quiet) console.log(...a); };
 
-const got = { players: {}, moved: 0, joined: 0, left: 0, updated: 0, act: 0, snaps: 0, snapZones: {}, hosts: null, chat: [], hurt: 0, clock: null, lookBytes: 0, hitsSent: 0, credits: 0, killed: [], hands: null, poses: {}, arrows: 0 };
+const got = { players: {}, moved: 0, joined: 0, left: 0, updated: 0, act: 0, snaps: 0, snapZones: {}, hosts: null, chat: [], hurt: 0, clock: null, lookBytes: 0, hitsSent: 0, credits: 0, killed: [], hands: null, poses: {}, arrows: 0, party: null, notes: [] };
 const HIT = process.argv.includes('--hit'), BAIT = process.argv.includes('--bait'), live = new Map();   /* zone → its latest snapshot list */
 let target = null, map = arg('map', null), me = { x: 0, y: 0, z: 0, facing: 0 };
 
@@ -59,7 +60,14 @@ if (HIT) setInterval(() => {   /* entries: [i, x, y, z, …, dead] */
     }
     if (best && socket.connected) { got.hitsSent++; socket.emit('enemy:hit', { zone: best.zone, i: best.i, h: { dmg: 400, from: best.from } }); }
 }, 2000);
-socket.on('chat:message', c => { got.chat.push(`${c.name}: ${c.text}`); });
+socket.on('chat:message', c => { got.chat.push(`${c.party ? '[party] ' : c.whisper ? '[whisper] ' : ''}${c.name}: ${c.text}`); });
+socket.on('party:invited', d => { got.notes.push(`invited by ${d.name}`); socket.emit('party:answer', { from: d.from, yes: true }); });
+socket.on('party:state', st => { got.party = st && { leader: st.leader === socket.id ? 'me' : st.leader, members: st.members.map(m => `${m.name}@${m.map} hp${m.hp}`) }; });
+socket.on('party:note', n => { got.notes.push(n.text); });
+if (process.argv.includes('--invite')) {
+    const ask = setInterval(() => { if (got.party) clearInterval(ask); else if (target) socket.emit('party:invite', { to: target.id }); }, 10000);   /* again every 10 s until in a party */
+    const hello = setInterval(() => { if (got.party) { clearInterval(hello); socket.emit('chat:send', { to: 'party', text: 'Hello, party' }); } }, 500);
+}
 socket.on('player:hurt', () => { got.hurt++; });
 socket.on('world:clock', c => { got.clock = c; });
 

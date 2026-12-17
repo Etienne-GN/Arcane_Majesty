@@ -97,6 +97,33 @@ function announceZones(map) {   // to everyone on the map: each zone's host and 
 }
 const MAX_CREATURE_SPEED = 15;   // m/s — no creature in amo moves faster; anything quicker is not to be believed
 
+// ---- parties (0.67 M2): up to four; the server keeps them, every member gets the party's state ----
+const PARTY_MAX = 4;
+const parties = new Map();   // id → { id, leader, members: [socket ids] }
+let partySeq = 0;
+const partyOf = p => (p?.party ? parties.get(p.party) : null);
+function partyState(pt) {   // each member: name, level, HP, where (the map and the world position)
+    return { id: pt.id, leader: pt.leader, members: pt.members.map(id => players.get(id)).filter(Boolean).map(q => ({
+        id: q.id, name: q.name, level: q.level, hp: q.move?.pose?.hp ?? 1, dead: !!q.move?.dead, map: q.map, x: Math.round(q.move?.x ?? 0), z: Math.round(q.move?.z ?? 0) })) };
+}
+function sendParty(pt) { const st = partyState(pt); for (const id of pt.members) io.to(id).emit('party:state', st); }
+function leaveParty(p, why = 'left') {
+    const pt = partyOf(p);
+    if (!pt) return;
+    pt.members = pt.members.filter(id => id !== p.id);
+    p.party = null;
+    io.to(p.id).emit('party:state', null);
+    for (const id of pt.members) io.to(id).emit('party:note', { text: `${p.name} ${why === 'kicked' ? 'was removed from' : 'has left'} the party.` });
+    if (pt.members.length < 2) {   // one left: no party
+        for (const id of pt.members) { const q = players.get(id); if (q) q.party = null; io.to(id).emit('party:state', null); }
+        parties.delete(pt.id);
+        return;
+    }
+    if (pt.leader === p.id) pt.leader = pt.members[0];   // the leader passes on
+    sendParty(pt);
+}
+setInterval(() => { for (const pt of parties.values()) sendParty(pt); }, 1000);   // HP and places, once a second
+
 io.on('connection', socket => {
     let lastMove = 0, lastChat = 0, lastJoin = 0, lastUpdate = 0, lastAct = 0, lastZones = 0, snapT = new Map(), hitsWindow = 0, hitsT = 0, strikeT = 0;
     // Every handler gets an object (never null, never an array) and cannot bring the server down.
@@ -243,13 +270,69 @@ io.on('connection', socket => {
         const text = str(c.text, 200);
         if (!p || !text || now - lastChat < 500) return;
         lastChat = now;
+        if (c.to === 'party') {   // the party's chat, wherever its members are
+            const pt = partyOf(p);
+            if (!pt) { socket.emit('party:note', { text: 'You are not in a party.' }); return; }
+            for (const id of pt.members) io.to(id).emit('chat:message', { id: p.id, name: p.name, text, party: true });
+            return;
+        }
+        if (typeof c.to === 'string' && c.to) {   // a whisper: by id, or by name
+            const q = players.get(c.to) ?? [...players.values()].find(o => o.name.toLowerCase() === c.to.toLowerCase());
+            if (!q) { socket.emit('party:note', { text: `No one called ${str(c.to, 24)} is online.` }); return; }
+            io.to(q.id).emit('chat:message', { id: p.id, name: p.name, text, whisper: true });
+            socket.emit('chat:message', { id: p.id, name: `To ${q.name}`, text, whisper: true });
+            return;
+        }
         io.to(p.map).emit('chat:message', { id: p.id, name: p.name, text });
+    });
+
+    // ---- parties ----
+    let lastInvite = 0;
+    on('party:invite', a => {   // → the invited player decides (party:answer)
+        const p = players.get(socket.id), q = players.get(a.to), now = Date.now();
+        if (!p || !q || q.id === p.id || now - lastInvite < 1000) return;
+        lastInvite = now;
+        const pt = partyOf(p);
+        if (pt && pt.leader !== p.id) { socket.emit('party:note', { text: 'Only the leader can invite.' }); return; }
+        if (pt && pt.members.length >= PARTY_MAX) { socket.emit('party:note', { text: `The party is full (${PARTY_MAX}).` }); return; }
+        if (q.party) { socket.emit('party:note', { text: `${q.name} is already in a party.` }); return; }
+        (q.invites ??= new Map()).set(p.id, now);
+        io.to(q.id).emit('party:invited', { from: p.id, name: p.name, level: p.level });
+        socket.emit('party:note', { text: `You invited ${q.name}.` });
+    });
+    on('party:answer', a => {
+        const q = players.get(socket.id), p = players.get(a.from);
+        const when = q?.invites?.get(a.from);
+        if (!q || !when) return;
+        q.invites.delete(a.from);
+        if (!p) return;
+        if (!a.yes || Date.now() - when > 60000) { io.to(p.id).emit('party:note', { text: `${q.name} declined.` }); return; }
+        if (q.party) return;
+        let pt = partyOf(p);
+        if (!pt) { pt = { id: `party${++partySeq}`, leader: p.id, members: [p.id] }; parties.set(pt.id, pt); p.party = pt.id; }
+        if (pt.members.length >= PARTY_MAX) { socket.emit('party:note', { text: 'The party is full.' }); return; }
+        pt.members.push(q.id); q.party = pt.id;
+        for (const id of pt.members) io.to(id).emit('party:note', { text: id === q.id ? `You joined ${p.name}'s party.` : `${q.name} joined the party.` });
+        sendParty(pt);
+    });
+    on('party:leave', () => leaveParty(players.get(socket.id)));
+    on('party:kick', a => {
+        const p = players.get(socket.id), pt = partyOf(p), q = players.get(a.id);
+        if (!pt || pt.leader !== p.id || !q || q.party !== pt.id || q.id === p.id) return;
+        leaveParty(q, 'kicked');
+        io.to(q.id).emit('party:note', { text: 'You were removed from the party.' });
+    });
+    on('party:lead', a => {   // the leader hands the lead to another member
+        const p = players.get(socket.id), pt = partyOf(p);
+        if (!pt || pt.leader !== p.id || !pt.members.includes(a.id)) return;
+        pt.leader = a.id; sendParty(pt);
     });
 
     socket.on('disconnect', () => {
         const p = players.get(socket.id);
         if (!p) return;
         socket.to(p.map).emit('player:left', { id: p.id });
+        leaveParty(p);
         players.delete(socket.id);
         announceZones(p.map);   // the next player takes over the creatures
         console.log(`[-] ${p.name} (${players.size} online)`);

@@ -52,3 +52,10 @@ headless Chrome at a time).
   its side, limp, swim, landing, seated) and played on their model as on yours; arrows and bolts seen flying (harmless
   copies); an HP bar on the nameplate; a new look rebuilds the model, a weapon or level change does not; the look limit
   4 → 16 kB. LODs: past 60 m a remote is posed ~10 times a second and its nameplate hidden, past 160 m not drawn.
+- **M2 done (2026-12-17).** Parties of 4, kept by the server (`party:invite/answer/leave/kick/lead`, the state to every
+  member once a second: name, level, HP, map, place). Tap a player's nameplate → *Invite to party*, *Whisper*; the party
+  frame top left (★ the leader, HP bar, distance or the map they are on) — tap a row: whisper, party chat, and for the
+  leader *Make leader*, *Remove*; your own row: *Leave the party*. An invitation shows *Join* / *Decline* (declined after
+  30 s). Chat: `/p text` to the party (green), `/w Name text` to whisper (pink). Party members on the minimap (a blue dot,
+  on the rim when further) and the world map (named). The leader passes on when they leave; a party of one ends.
+  UI in `src/game/netParty.js`; `netbot.mjs --invite` tests it.
