@@ -6,13 +6,16 @@ colour shows them; effects on the high end; uniques with their own name, stats a
 
 ## Decisions (the user, 2026-12-16)
 1. **Clothing and armour are separate slots**: shirt and trousers under, armour over.
-2. **Five families, five chest models each** (25) + the uniques.
+2. **Five families, five models each, in every armour slot** (head, shoulders, chest, arms, legs, feet: 6 × 25 = 150)
+   + the uniques (the user, 2026-12-17: "5 families 5 models, not only for chest").
 3. **Anyone wears anything.** A family you are not trained in has drawbacks; wearing it (and a trainer) trains it:
    smaller drawbacks, a bigger bonus.
 4. **Rarity names**: Common · Uncommon · Rare · Epic · Legendary · **Unique** (new).
 5. **Tier and rarity both stay**: tier = item level (1–5, the material), rarity = how good this one is.
 6. **Common, Uncommon and Rare roll their stats** (random within a range); **Epic, Legendary and Unique are fixed**.
 7. **The 8 legendary weapons become Uniques** with their own models; more uniques later.
+8. **Done now, in 0.66 Raiment** (2026-12-17: armoury goes with the clothing): released as 0.66.x; Multiplayer stays 0.67.
+9. **Suffixes fit the stats** (2026-12-17): *of the Hare* gives speed, *of the Bear* armour, and so on (§3).
 
 ## 1. Slots
 Base body: underwear drawn in (never an item).
@@ -39,16 +42,19 @@ slot by their family.
 | **Light plate** | brigandine ✓ · breastplate over mail ✓ (soldier's armour) · lamellar **new** · plated jerkin **new** · half-plate and tabard **new** | −5% speed, −15% spell speed, +20% Vigor |
 | **Heavy plate** | full cuirass ✓ · plate and tabard ✓ (paladin) · fluted plate **new** · spiked dark plate **new** · engraved plate **new** | −10% speed, −25% spell speed and mana regen, +35% Vigor, louder |
 
-11 new chest models. **Other armour slots: 2 models per family per slot** (proposal), 50 in all, about 28 already:
+11 new chest models. **The other five armour slots, five models per family too** (✓ exists, the rest new):
 
-| Slot | Have | New |
-|---|---|---|
-| Head | hood, wizard hat, circlet, coif, kettle hat, helmet, great helm | leather cap, sallet, visored bascinet |
-| Shoulders | pauldron, bone pauldron, steel pauldrons, fur mantle | embroidered stole, mail mantle, great plate pauldrons, spiked pauldrons |
-| Arms | wraps, wide sleeves, bracers, gloves, gauntlets, plate arms | mail sleeves and mittens, lamellar vambraces |
-| Legs | greaves, plate legs | padded leggings, leather leggings, chaps, mail chausses, tassets and greaves |
-| Feet | shoes, sandals, boots, riding boots, fur boots, sabatons | mail-shod boots, plated boots |
+| Slot | Cloth | Leather | Mail | Light plate | Heavy plate |
+|---|---|---|---|---|---|
+| Head | hood ✓ · wizard hat ✓ · circlet ✓ · veil ✓ · cowl and mask | leather cap · feathered cap ✓ · wide-brim hat ✓ · fur hat · ranger's hood and mask | coif ✓ · kettle hat ✓ · nasal helm · spangenhelm with aventail · coif and circlet | helmet ✓ · sallet · barbute · morion · open bascinet | great helm ✓ · visored bascinet · armet · horned helm · crowned helm |
+| Shoulders | fur mantle ✓ · embroidered stole · cloth mantle · shoulder cape · padded shoulders | pauldron ✓ · bone pauldron ✓ · double pauldrons · studded pauldrons · fur-trimmed pauldrons | mail mantle · mail spaulders · mail collar · scale spaulders · mail with rims | steel pauldrons ✓ · lamellar spaulders · round pauldrons · ridged pauldrons · layered lames | great pauldrons · spiked · fluted · engraved · winged |
+| Arms | wraps ✓ · wide sleeves ✓ · puffed sleeves ✓ · cloth gloves · embroidered cuffs | gloves ✓ · bracers ✓ · fingerless gloves · archer's bracer · studded gauntlets | mail mittens · mail sleeves · mail gloves with cuffs · scale bracers · mail-backed gauntlets | gauntlets ✓ · lamellar vambraces · splinted vambraces · hourglass gauntlets · couters and vambraces | plate arms ✓ · fluted · spiked · engraved · finger gauntlets |
+| Legs | padded leggings · leg wraps · quilted chausses · sash skirt · embroidered gaiters | leggings · chaps · studded leggings · laced guards · fur leggings | mail chausses · mail skirt · mail over padding · scale skirt · mail with knee cops | greaves ✓ · tassets and greaves · splinted · lamellar skirt · knee-cop greaves | plate legs ✓ · fluted · spiked · engraved · tasseted |
+| Feet | shoes ✓ · sandals ✓ · slippers · wrapped shoes · felt boots | boots ✓ · riding boots ✓ · fur boots ✓ · laced high boots · cuffed boots | mail-shod boots · mail sabatons · mail and leather boots · scale boots · mail gaiters | plated boots · splinted boots · lamellar boots · strapped greave-boots · steel-toed boots | sabatons ✓ · fluted · spiked · engraved · pointed |
 
+150 armour models, ~45 exist, **~107 new**. To keep it doable and coherent, a family's models share code: the heavy
+plate's *fluted / spiked / engraved* are decor options on one plate shape, slot by slot, so a family reads as a set.
+Goggles and the crown stay outside the families (an accessory-like head piece, and a unique).
 Hats that are not armour (feathered cap, wide hat, veil, goggles, crown) stay in Head as Cloth.
 **Clothing models** (not in the 25): shirts — linen shirt, peasant shirt, tunic, patched tunic, doublet, vest; dresses —
 peasant dress, gown, noble gown, monk robe; trousers — trousers, linen trousers, breeches, kilt, skirt. All exist.
@@ -64,7 +70,19 @@ their sleeves) — today's armour pieces paint a fixed `shirt` colour there.
 - **Stat budget**: tier × rarity (Common 1 · Uncommon 1.25 · Rare 1.5 · Epic 1.8 · Legendary 2.1 · Unique 2.4).
 - **Rolls** (Common / Uncommon / Rare): 1 / 2 / 3 lines drawn from the family's pool (Cloth leans INT, Leather AGI,
   plate STR/STA), each ±20% around the budget. The item keeps its roll (an item instance in the satchel, not stackable).
-  Its name takes a suffix from its biggest line: *Hardened Leather Jerkin of the Fox*.
+  Its name takes a suffix that fits its roll (the biggest line, or the pair):
+
+  | Suffix | Gives | Suffix | Gives |
+  |---|---|---|---|
+  | of the Bear | armour + stamina | of the Hare | move speed |
+  | of the Bull | strength | of the Fox | agility |
+  | of the Owl | intelligence | of the Boar | stamina |
+  | of the Tortoise | armour | of the Stag | Vigor (max and regen) |
+  | of the Wolf | strength + agility | of the Eagle | crit chance |
+  | of the Serpent | mana regen | of the Raven | intelligence + agility |
+  | of the Badger | strength + stamina | of the Lynx | agility + crit |
+
+  New secondary stats for it: armour, move speed, Vigor, mana regen, crit (crit exists).
 - **Fixed** (Epic / Legendary / Unique): hand-written stats + an effect line (like the weapons' enchantments) from Epic up.
 - **Proficiency per family** (as weapon mastery, mastery.js): levels 1–10 from being hit and fighting in it, capped by
   talent (untrained 3 · trained 6 · gifted 10); trainers raise the cap (Citadel barracks: mail and plate; the rangers:
@@ -106,18 +124,15 @@ Common to Rare drop/sell as rolled bases (made by a generator, not written by ha
 |---|---|
 | I1 | Rules: the slots, families, armour and damage, drawbacks, proficiency, Unique, item instances and rolls, the base generator. Tests. Previous save loads. |
 | I2 | The model: clothing under armour (v2 wardrobe), the new slots in game/wardrobe.js, the effects (Epic, Legendary). |
-| I3 | The 11 new chest models. |
-| I4 | The other slots' new pieces (~22). |
+| I3 | Chest: the 11 new models. |
+| I4 | Head, shoulders, arms, legs, feet: the ~96 new models, family by family (a family's set at a time, shown as a sheet). |
 | I5 | Item tables: bases, the 30 named Epic/Legendary pieces, clothing items; existing items mapped (ids kept). |
 | I6 | Weapons: models per type, tiers, the 8 Uniques' models and effects, new Legendaries. |
 | I7 | Jewellery and cloaks. |
 | I8 | Interface: the equip screen's new slots, rarity tiles and names, tooltips (armour, rolls, drawbacks), loot that rolls, trainers. |
 | I9 | Checks (items_audit, perf), the Library, the manual; release. |
 
-## Open (to confirm)
-- 2 models per family per slot for head/shoulders/arms/legs/feet?
-- A milestone of its own: **0.67 "Armoury"**, Multiplayer and the rest moved down one?
-- Suffix names for rolled items ("… of the Fox")?
 
 ## Progress
 - 2026-12-16: review done with the user, decisions 1–7 recorded; plan written.
+- 2026-12-17: 5 × 5 in every slot, done in 0.66, suffixes by stat (decisions 8–9).
