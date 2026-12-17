@@ -57,3 +57,4 @@ export function owned(flags, { eldrin = true } = {}) {
 }
 
 export const speedOf = h => BREEDS[h?.breed]?.speed ?? 2.4;
+export const staminaOf = h => BREEDS[h?.breed]?.stamina ?? 40;   /* (seconds of full gallop before the horse is blown) */

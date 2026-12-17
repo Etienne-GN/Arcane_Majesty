@@ -151,6 +151,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         }
         { const g = stats.gear?.(); if (g?.armour) dmg = armoury.afterArmour(dmg, g.armour, stats.level); stats.gainArmourPoints?.('hit'); }   /* (0.66 Armoury: armour, and the armour learns) */
         stats.health = Math.max(0, stats.health - dmg);
+        if (p.mounted && p.mounted.kind !== 'boat') hooks.dismount?.('thrown');   /* (0.68 H2: a blow puts you down beside the horse) */
         p.invuln = INVINCIBLE_S;
         p.sinceHurt = 0;
         { const lx = (from.x - p.pos.x) * Math.cos(p.facing) - (from.z - p.pos.z) * Math.sin(p.facing), d = Math.hypot(from.x - p.pos.x, from.z - p.pos.z) || 1; p.hurtSide = Math.max(-1, Math.min(1, lx / d)); }   /* (0.64: the flinch turns away from it) */
@@ -533,12 +534,21 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         /* (the user, 2026-12-13) running is free; the Sprint skill (a toggle on the class slot) is a bit faster and drains
            Vigor — winded, it is a plain run until Vigor is back */
         const free = moving && !p.hop && !p.cast;
-        p.fast = !!p.sprintOn && free && canSprint(stats);
-        p.sprinting = (act.sprint || p.fast) && free;
+        const horse = p.mounted && p.mounted.kind !== 'boat' ? p.mounted : null;
+        p.fast = !horse && !!p.sprintOn && free && canSprint(stats);
+        p.sprinting = (act.sprint || p.fast || (horse && p.sprintOn)) && free;
         tickVigor(stats, ms, p.fast);
+        if (horse) {   /* (0.68 H2) a canter by default; Sprint gallops on the horse's own wind (its breed's stamina, s), not your Vigor */
+            const max = horse.stamina ?? 40; horse.wind ??= max;
+            horse.galloping = p.sprinting && !horse.blown;
+            horse.wind = Math.max(0, Math.min(max, horse.wind + (horse.galloping ? -1 : 0.5) * dt));
+            if (horse.wind <= 0 && !horse.blown) { horse.blown = true; hud.message('Your horse is blown — easy for a while'); }
+            if (horse.blown && horse.wind > max * 0.3) horse.blown = false;
+        }
         stats.tickMana(ms);
         stats.tickSpellCooldowns(ms);
 
+        if ((act.strike || act.cast) && p.mounted && p.mounted.kind !== 'boat') hooks.dismount?.('fight');   /* (0.68 H2: dismount to fight — the user's choice) */
         if (act.cast) tryCast(act.castSpell, act.castHand, act.castAt);
         if (p.drift) return driftStep(dt, act);
         if (driftFx?.holder.visible) driftFxStep(dt, 0);   // (the smoke left behind fades out)
@@ -651,11 +661,11 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
             p.diving.depth += (want - p.diving.depth) * Math.min(1, dt * 2);
             if (p.diving.t > 15 && Math.floor(p.diving.t) !== Math.floor(p.diving.t - dt)) { stats.health = Math.max(0, stats.health - 6); hud?.message?.('Out of breath — surface! (Space)'); }
         }
-        if (act.hop && !p.hop && spendHop(stats)) {
+        if (act.hop && !p.hop && (horse || spendHop(stats))) {   /* (0.68 H2: the horse jumps, not you — no Vigor) */
             const hd = moving ? dir.clone() : new THREE.Vector3(Math.sin(p.facing), 0, Math.cos(p.facing));
             // In a fight (something hunting you within 7 m), a hop with the stick held is a dodge roll: low, a little
             // longer, untouchable all the way.
-            const roll = moving && !p.wolf && (m.hittables ?? []).some(h => h.alive && h.engaged && Math.hypot(h.pos.x - p.pos.x, h.pos.z - p.pos.z) < 7);
+            const roll = moving && !p.wolf && !horse && (m.hittables ?? []).some(h => h.alive && h.engaged && Math.hypot(h.pos.x - p.pos.x, h.pos.z - p.pos.z) < 7);
             const distPx = hopLanding({ x: p.pos.x * PX, y: p.pos.z * PX }, { x: hd.x, y: hd.z }, blockedPx) * (roll ? 1.15 : 1);
             const toP = p.pos.clone().addScaledVector(hd, distPx / PX);
             if (roll && blockedPx(toP.x * PX, toP.z * PX)) toP.copy(p.pos).addScaledVector(hd, distPx / 1.15 / PX);
@@ -702,12 +712,18 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
                 const wading = !!m.wading?.(p.pos.x, p.pos.z);
                 const swimming = !!m.swimming?.(p.pos.x, p.pos.z);   // deep water: a slow swim, no sprint
                 // Analog sticks walk slower when pushed less; full tilt = amo's speed.
-                const speed = (moveSpeed(baseSpeed(), stats.fatigueFraction, swimming ? 0.42 : wading ? 0.6 : 1, swimming ? false : p.fast ? 'fast' : p.sprinting) / PX) * (p.cast ? (p.cast.incant && !p.cast.fired ? 0 : 0.45) : 1) * Math.max(0.35, push) * buffMult('speedMult') * (stats.gear?.().speedMult ?? 1) * (p.wolf ? 1.3 : 1) * (p.mounted?.kind === 'boat' ? (p.mounted.speed ?? 1.9 / 0.42) : p.mounted && !swimming ? (p.mounted.gallop ?? 2.4) : 1);   // (a boat: rowing, faster than swimming)   // the wolf form runs faster; on horseback, far faster
+                const speed = (moveSpeed(baseSpeed(), stats.fatigueFraction, swimming ? 0.42 : wading ? 0.6 : 1, swimming || horse ? false : p.fast ? 'fast' : p.sprinting) / PX) * (p.cast ? (p.cast.incant && !p.cast.fired ? 0 : 0.45) : 1) * Math.max(0.35, push) * buffMult('speedMult') * (stats.gear?.().speedMult ?? 1) * (p.wolf ? 1.3 : 1) * (p.mounted?.kind === 'boat' ? (p.mounted.speed ?? 1.9 / 0.42) : p.mounted && !swimming ? (p.mounted.gallop ?? 2.4) * (p.mounted.galloping ? 1 : 0.7) : 1);   // (a boat: rowing, faster than swimming)   // the wolf form runs faster; on horseback, far faster
                 const heavyLand = p.landing?.heavy && p.landing.k < 0.7 ? 0.25 : 1;   /* (a heavy landing: a moment to get up) */
                 const want = moving ? tmpV.copy(dir).multiplyScalar(speed * heavyLand) : tmpV.set(0, 0, 0);
                 if (airborne) { if (moving) p.airV.lerp(want, Math.min(1, dt * 1.4)); else p.airV.multiplyScalar(Math.exp(-dt * 0.3)); } else p.airV.copy(want);   /* (no stick in the air: the way you were going carries on) */
                 tryPos.copy(p.pos).addScaledVector(p.airV, dt);
                 if (p.mounted?.kind === 'boat' && !m.swimming?.(tryPos.x, tryPos.z)) tryPos.copy(p.pos);   // a boat stays on deep water
+                if (horse && !airborne) {   /* (0.68 H2) the horse refuses deep water and a cliff (up or down) */
+                    const step = Math.hypot(tryPos.x - p.pos.x, tryPos.z - p.pos.z), gnd = (x, z) => (m.groundAt ? m.groundAt(x, z, p.pos.y + 1) : m.heightAt(x, z)), h0 = gnd(p.pos.x, p.pos.z), h1 = gnd(tryPos.x, tryPos.z);
+                    const deep = !!m.swimming?.(tryPos.x, tryPos.z) && h1 <= m.heightAt(tryPos.x, tryPos.z) + 0.05;   /* (a bridge's deck is not deep water) */
+                    p.refuseT = Math.max(0, (p.refuseT ?? 0) - dt);
+                    if (deep || (step > 1e-4 && Math.abs(h1 - h0) / step > 1.1)) { tryPos.copy(p.pos); if (!p.refuseT) { hud.message(deep ? 'Your horse will not go into deep water' : 'Too steep for your horse'); p.refuseT = 3; } }
+                }
                 m.resolve(tryPos, PLAYER_R);
                 if (!passable(tryPos.x, tryPos.z)) {
                     if (passable(tryPos.x, p.pos.z)) tryPos.z = p.pos.z;

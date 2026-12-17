@@ -56,3 +56,11 @@ together (online, after 0.67); swimming and diving with something to find under 
   the gate (G: bring your horse here, buy, ride another of yours, rename). The horse you ride takes its coat and its
   gallop (×2.1 … ×2.7). The yard is cleared of trees at run time (stream.js `addClearing`). New Ravenspire has no stable
   site yet (no road point in range). Still to do: riding in the places' own maps (H2 with the seat).
+
+- **H2** (2026-12-17): riding better. A canter by default (×0.7 of the breed's gallop: ~9.8 m/s on Eldrin's bay);
+  Sprint (or the Sprint skill's toggle) gallops (~14.5 m/s) on the horse's own wind — its breed's stamina in seconds,
+  back at half speed; at nothing it is blown until a third is back. No Vigor in the saddle; a jump costs none and is never
+  a roll. A blow throws you down beside the horse, and an attack or a cast puts you down first (dismount to fight). The
+  horse refuses deep water and a cliff (slope over ~48°; a bridge's deck is fine). The whistle: standing still with
+  nothing to use and the horse over 25 m away, G (or tap the prompt) whistles — it gallops to you, and from beyond
+  200 m comes in from 45 m behind you, out of sight.

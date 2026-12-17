@@ -525,8 +525,23 @@ function leaveMount() {
 function toggleMount(on) {
     const p = player.state;
     if (!on && p.mounted?.kind === 'boat') return toggleBoat(false);
-    if (on && !p.mounted) { p.mounted = { saddle: horse.saddle, gallop: HORSES.speedOf(stables?.active()) }; const i = world.current.stations.indexOf(horse.station); if (i >= 0) world.current.stations.splice(i, 1); horse.station = null; hud.banner('In the saddle — G to get down'); }
+    if (on && !p.mounted) { p.mounted = { saddle: horse.saddle, gallop: HORSES.speedOf(stables?.active()), stamina: HORSES.staminaOf(stables?.active()) }; horse.coming = false; const i = world.current.stations.indexOf(horse.station); if (i >= 0) world.current.stations.splice(i, 1); horse.station = null; hud.banner('In the saddle — G to get down'); }
     else if (!on && p.mounted) { p.mounted = null; stats.flags.horse = { x: p.pos.x + Math.cos(p.facing) * 1.6, z: p.pos.z - Math.sin(p.facing) * 1.6 }; placeHorse(); save(); }
+}
+/* (0.68 H2) the whistle: G with nothing to use, standing still, the horse far — it runs to you; from farther than ~200 m it
+   comes in from out of sight behind you */
+function whistleOk() { const p = player.state, at = stats.flags.horse; return !!(horse.model && at && world.id === 'eldoria' && !p.mounted && !p.drift && !horse.coming && (p.stillT ?? 0) > 1.2 && Math.hypot(at.x - p.pos.x, at.z - p.pos.z) > 25); }
+function whistle() {
+    const p = player.state, at = stats.flags.horse, m = world.current;
+    if (Math.hypot(at.x - p.pos.x, at.z - p.pos.z) > 200) for (const a of [0, 0.6, -0.6, 1.2, -1.2, 3.14]) { const f = p.facing + Math.PI + a, x = p.pos.x + Math.sin(f) * 45, z = p.pos.z + Math.cos(f) * 45; if (!m.swimming?.(x, z)) { at.x = x; at.z = z; break; } }
+    horse.coming = true; sfx.whistle?.(); hud.message(`You whistle for ${stables?.active()?.name ?? 'your horse'}`);
+}
+function horseComing(dt) {
+    const p = player.state, at = stats.flags.horse, dx = p.pos.x - at.x, dz = p.pos.z - at.z, d = Math.hypot(dx, dz);
+    if (p.mounted || d < 3.5) { horse.coming = false; save(); return 0; }
+    const v = d > 12 ? 11 : 4, step = Math.min(d - 3, v * dt);
+    at.x += dx / d * step; at.z += dz / d * step; horse.model.root.rotation.y = Math.atan2(dx, dz);
+    return v;
 }
 function updateHorse(dt) {
     if (world.id === 'eldoria') stables?.update(world.current, player.state.pos, dt);
@@ -535,7 +550,9 @@ function updateHorse(dt) {
     const p = player.state;
     if (p.dead && p.mounted) leaveMount();   /* (fallen from the saddle) */
     if (p.mounted && p.mounted.kind !== 'boat') { horse.model.root.position.copy(p.pos); horse.model.root.rotation.y = p.facing; if (world.current.swimming?.(p.pos.x, p.pos.z)) toggleMount(false); }
-    horse.model.update(dt, p.mounted && p.mounted.kind !== 'boat' ? p.speed : 0);
+    p.stillT = p.speed > 0.2 ? 0 : (p.stillT ?? 0) + dt;
+    const run = horse.coming ? horseComing(dt) : 0;
+    horse.model.update(dt, p.mounted && p.mounted.kind !== 'boat' ? p.speed : run);
     for (const v of VESSELS) { if (!v.model) continue; placeBoat(v); const mine = p.mounted?.id === v.id; if (mine) { v.model.root.position.set(p.pos.x, vesselY(v, world.current, p.pos.x, p.pos.z), p.pos.z); v.model.root.rotation.y = p.facing; } v.model.update(dt, mine ? p.speed : 0); }
 }
 let uwShown = false; const uw = document.createElement('div');
@@ -544,6 +561,7 @@ document.body.append(uw);
 let fpShown = false;   // the camera's first-person view, last applied to the hero's body
 let travel = null;
 const questHooks = {};
+questHooks.dismount = why => { if (!player?.state.mounted || player.state.mounted.kind === 'boat') return; toggleMount(false); if (why === 'thrown') hud.message('Thrown from the saddle!'); };   /* (0.68 H2: a blow or your own attack puts you down) */
 const player = createPlayer({ hooks: questHooks, name: HERO_NAME, stats, hero, cam, world, hud, fireballs, spellTuning: SPELL_TUNING,
     auraFx: sp => fireballs.blastAt(player.state.pos.clone(), sp, 1, 10, [], { cosmetic: true }),
     blinkFx: (from, to) => { sfx.cast(); for (const at of [from, to]) fireballs.blastAt(at.clone(), spellsAll.SPELLS.mana_dart, 1, 10, [], { cosmetic: true, small: true }); } });   // a self spell: its element bursts round the caster
@@ -1041,7 +1059,7 @@ function tick(dt) {
     { const np = gathering.nearPos, fa = player.state.facing ?? 0;
       const facingFish = gathering.nearType === 'fishing' && np && stats.countItem('fishing_rod') > 0 && Math.cos(Math.atan2(np.x - pp.x, np.z - pp.z) - fa) > 0.5;
       if (gatherPrompt && (gathering.fishing || gathering.busy || facingFish || gathering.nearDist < Math.min(station ? Math.hypot(station.pos.x - pp.x, station.pos.z - pp.z) : Infinity, person ? Math.hypot(person.pos.x - pp.x, person.pos.z - pp.z) : Infinity))) { station = null; person = null; } }
-    const gatherText = fishFromBoat ? gatherPrompt : player.state.mounted ? (player.state.mounted.kind === 'boat' ? 'G — Step ashore' : 'G — Get down') : station ? STATION_PROMPT[station.mode] : person ? `G — Talk${personName ? ` to the ${personName}` : ''}` : gatherPrompt;
+    const gatherText = fishFromBoat ? gatherPrompt : player.state.mounted ? (player.state.mounted.kind === 'boat' ? 'G — Step ashore' : 'G — Get down') : station ? STATION_PROMPT[station.mode] : person ? `G — Talk${personName ? ` to the ${personName}` : ''}` : gatherPrompt ?? (!aloft && whistleOk() ? 'G — Whistle for your horse' : null);
     if (gatherText && (act.gather || (act.hop && input.device === 'gamepad'))) {
         if (station?.mode === 'chest') { seedChest(station); chests.toggle(station.key, station.title); }
         else if (station?.mode === 'sign') { dialogue.start([{ speaker: '', text: station.text }]); quests.manager.onReadSign(station.id ?? null); station.onUse?.({ quests, stats }); }
@@ -1061,6 +1079,7 @@ function tick(dt) {
         else if (station?.onUse) station.onUse({ hud, stats, save, quests });   // (a station with its own action: a dungeon's levers and rune stones — 2026-12-02)
         else if (station) campfire.toggle(station.mode);
         else if (person) { const pid = person.r?.id ?? '', met = (stats.flags.cineMet ??= {}); cine = { pos: person.pos.clone(), t: 0, intro: /oren|hermit/.test(pid) && !met[pid] }; if (cine.intro) met[pid] = true; if (person.r.onTalk) person.r.onTalk({ start: dialogue.start, quests, stats, hud, save, talk: () => dialogue.talk(person, clock()) }); else dialogue.talk(person, clock()); }   // onTalk: a map's own conversation (the Sanctuary)
+        else if (!gatherPrompt && whistleOk()) whistle();
         else gathering.harvest(simT * 1000);
         act.hop = false;
     }

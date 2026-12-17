@@ -54,6 +54,7 @@ export const sfx = {
     quest: () => [392, 523, 659].forEach((f, i) => tone({ type: 'sine', f0: f, d: 0.4, peak: 0.12, delay: i * 0.12 })),
     death: () => [220, 196, 147].forEach((f, i) => tone({ type: 'triangle', f0: f, f1: f * 0.97, d: 0.7, peak: 0.12, delay: i * 0.3 })),
     hop: () => noise({ f: 800, f1: 400, d: 0.08, peak: 0.08 }),
+    whistle: () => { tone({ type: 'sine', f0: 1500, f1: 2300, a: 0.04, d: 0.22, peak: 0.09 }); tone({ type: 'sine', f0: 1700, f1: 2600, a: 0.04, d: 0.3, peak: 0.09, delay: 0.28 }); },   /* (0.68 H2: whistling for the horse) */
     parry: () => { tone({ type: 'square', f0: jitter(1250), f1: 900, d: 0.18, peak: 0.07 }); tone({ type: 'sine', f0: 2400, f1: 2300, d: 0.4, peak: 0.06, delay: 0.01 }); noise({ f: 5000, q: 2, d: 0.06, peak: 0.12 }); },   // steel on steel
     whoosh: () => noise({ f: 500, f1: 2600, q: 1.2, a: 0.06, d: 0.32, peak: 0.16 }),
     roar: () => { tone({ type: 'sawtooth', f0: jitter(110), f1: 70, a: 0.05, d: 0.75, peak: 0.12 }); noise({ f: 260, q: 3, a: 0.05, d: 0.7, peak: 0.18 }); },
