@@ -11,7 +11,7 @@ import { createLootRoll } from './netLoot.js';
 import { spells as spellRules } from '@rules';
 const { SPELLS } = spellRules;
 
-export function createNet({ world, player, getLook, getWeapons, getHands = () => null, getHp = () => 1, getName, getLevel, createCharacter, hud, fireballs, archery = null, hurtSelf, mapName, giveLoot = null, reviveSelf = null, onKill = null }) {
+export function createNet({ world, player, getLook, getWeapons, getHands = () => null, getHp = () => 1, getName, getLevel, createCharacter, hud, fireballs, archery = null, hurtSelf, mapName, giveLoot = null, reviveSelf = null, onKill = null, onProgress = null, questOffer = null }) {
     const css = document.createElement('style');
     css.textContent = `
 #chat { position: fixed; left: 18px; bottom: 230px; width: min(420px, 60vw); z-index: 6; pointer-events: none; font-family: Georgia, serif; }
@@ -171,6 +171,13 @@ body.touch-mode #netstat { right: calc(12px + env(safe-area-inset-right, 0px)); 
             giveLoot?.(items, at);
         });
         socket.on('player:revived', ({ by }) => { if (player.state.dead) { reviveSelf?.(); say(`${by} raises you.`, null, true); } });
+        socket.on('party:progress', ({ kind, id, n }) => onProgress?.(kind, id, n));
+        socket.on('party:questOffer', ({ id, from }) => {   /* questOffer(id): its title, or null when it is not for us (already have it, unknown) */
+            const title = questOffer?.title(id);
+            if (!title) return;
+            say(`${from} shares a quest: ${title}.`, null, true);
+            partyUi.ask(`${from} shares a quest with the party: ${title}.`, 'Accept', yes => { if (yes) questOffer.accept(id); });
+        });
         socket.on('loot:roll', r => lootRoll.roll(r));
         socket.on('loot:result', r => lootRoll.result(r));
         socket.on('player:hurt', ({ dmg, from }) => hurtSelf?.(dmg, new THREE.Vector3(from.x, from.y, from.z)));
@@ -205,6 +212,9 @@ body.touch-mode #netstat { right: calc(12px + env(safe-area-inset-right, 0px)); 
     return {
         connect, disconnect, openChat,
         get party() { return partyUi.party; },
+        // (M4) a gather or pickup of ours, for the party near; a side quest offered to the party
+        shareProgress(kind, id, n = 1) { if (socket?.connected && partyUi.party) socket.emit('party:progress', { kind, id, n }); },
+        shareQuest(id) { if (socket?.connected && partyUi.party) socket.emit('party:quest', { id }); },
         // The party members on this map, for the minimap and the world map: where their model is when drawn, else the server's last word.
         friends() {
             const pt = partyUi.party; if (!pt || !socket?.connected) return [];

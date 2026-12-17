@@ -37,7 +37,8 @@ export function createQuests({ stats, hud }) {
 #journal .q.finished .d { color: #8a7a6a; }
 #journal .close { position: absolute; right: -10px; top: -10px; z-index: 3; width: 40px; height: 40px; border-radius: 50%; border: 0; cursor: pointer; color: #f4d8b0; font: bold 16px Georgia, serif;
   background: radial-gradient(circle at 40% 35%, #8a3a2a, #4a1a10); box-shadow: 0 2px 6px #000a; }
-#journal .empty { color: #6a5a4a; }`;
+#journal .empty { color: #6a5a4a; }
+#journal .share { font-style: italic; font-size: calc(14px * var(--ui, 1)); color: #2a5a8a; cursor: pointer; text-decoration: underline; }`;
     document.head.append(css);
     const root = document.createElement('div');
     root.id = 'journal';
@@ -74,6 +75,9 @@ export function createQuests({ stats, hud }) {
                     const n = s.type === 'have' ? Math.min(s.required, stats.countItem(s.target)) : log[q.id]?.progress?.[s.id] ?? 0;
                     box.append(el('div', `s${n >= s.required ? ' done' : ''}`, `${s.label.replace(/\(\d+\/\d+\)/, '').trim()}${s.required > 1 ? ` — ${n}/${s.required}` : ''}`));
                 }
+                if (status === 'active' && q.type !== 'main' && api.canShare?.()) {   /* (online, 0.67) the story stays each player's own: side quests only */
+                    const sh = el('div', 'share', 'share with my party'); sh.onclick = () => { api.onShare?.(q.id); sh.textContent = 'offered to your party'; sh.onclick = null; }; box.append(sh);
+                }
                 paper.append(box);
             }
         }
@@ -85,7 +89,8 @@ export function createQuests({ stats, hud }) {
     function toggle() { open = !open; root.classList.toggle('open', open); if (open) render(); }
     addEventListener('keydown', e => { if (e.code === 'KeyJ') toggle(); else if (open && e.code === 'Escape') toggle(); });
 
-    return {
+    const api = {
+        canShare: null, onShare: null,   /* set by the game when online: in a party? / offer a quest to it */
         toggle, get open() { return open; },
         manager: questManager,
         // After talking to a named person: count the talk, then offer their quest if one can start.
@@ -107,4 +112,5 @@ export function createQuests({ stats, hud }) {
         start: id => questManager.startQuest(id),
         all: QUESTS,
     };
+    return api;
 }

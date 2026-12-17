@@ -381,6 +381,24 @@ io.on('connection', socket => {
         if (Math.hypot(q.move.x - p.move.x, q.move.z - p.move.z) > 4) return;
         io.to(q.id).emit('player:revived', { by: p.name });
     });
+    // (M4) Quest progress made together: a gather or a pickup counts for the party members near (80 m, same map), who
+    // advance their own quests with it (no item changes hands); a side quest offered to the party.
+    let lastProgress = 0, lastQuestShare = 0;
+    on('party:progress', a => {
+        const p = players.get(socket.id), pt = partyOf(p), now = Date.now();
+        if (!pt || now - lastProgress < 100 || !['gather', 'pickup'].includes(a.kind) || typeof a.id !== 'string' || !/^[a-z0-9_]{1,48}$/.test(a.id)) return;
+        lastProgress = now;
+        for (const id of pt.members) {
+            const q = players.get(id);
+            if (id !== p.id && q && q.map === p.map && Math.hypot(q.move.x - p.move.x, q.move.z - p.move.z) < 80) io.to(id).emit('party:progress', { kind: a.kind, id: a.id, n: num(a.n, 1, 50, 1) | 0, from: p.name });
+        }
+    });
+    on('party:quest', a => {
+        const p = players.get(socket.id), pt = partyOf(p), now = Date.now();
+        if (!pt || now - lastQuestShare < 2000 || typeof a.id !== 'string' || !/^[a-z0-9_]{1,48}$/.test(a.id)) return;
+        lastQuestShare = now;
+        for (const id of pt.members) if (id !== p.id) io.to(id).emit('party:questOffer', { id: a.id, from: p.name });
+    });
     on('party:lead', a => {   // the leader hands the lead to another member
         const p = players.get(socket.id), pt = partyOf(p);
         if (!pt || pt.leader !== p.id || !pt.members.includes(a.id)) return;

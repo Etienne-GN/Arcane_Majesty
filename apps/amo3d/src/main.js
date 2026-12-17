@@ -298,7 +298,7 @@ if (params.get('hero') === 'new' && heroDef) {
     if (HEROINE_OUTFITS[heroDef.id]) { for (const id of HEROINE_OUTFITS[heroDef.id]) { stats.addItem(id, 1); stats.equipItem(id); } }   // a heroine: her own clothes and weapon
     else stats.giveStartKit({ weapon: main?.id, offHand: off?.id });   // archers also get amo's archer kit from this
 }
-const loot = createLoot({ stats, hud, onPickup: id => quests?.onPickup(id) });
+const loot = createLoot({ stats, hud, onPickup: id => { quests?.onPickup(id); net.shareProgress('pickup', id); } });   /* (online: the party near counts it too) */
 const sheet = createSheet({ stats, name: HERO_NAME });
 const hotbar = createHotbar({ stats, hud });
 const inventory = createInventory({
@@ -582,7 +582,7 @@ function workNode(tool, type, at, hold = 1300, ready = false) {   /* ready: only
         clearTimeout(toolTimer); toolTimer = setTimeout(showWeapons, hold);   /* (fishing: the rod stays out while you wait for a bite) */
     } else player.playMove('kneel', 1.1, 'R');   // kneel and pick (or skin)
 }
-const gathering = createGathering({ stats, hud, onGather: (id, n) => quests?.onGather(id, n), onWork: workNode, onWorkEnd: () => { clearTimeout(toolTimer); toolTimer = setTimeout(showWeapons, 700); } });
+const gathering = createGathering({ stats, hud, onGather: (id, n) => { quests?.onGather(id, n); net.shareProgress('gather', id, n); }, onWork: workNode, onWorkEnd: () => { clearTimeout(toolTimer); toolTimer = setTimeout(showWeapons, 700); } });
 const chests = createChests({ stats, hud });
 const mapView = createMapView({ stats, hud, quality });
 const shop = createShop({ stats, hud, save: () => save() });
@@ -727,12 +727,15 @@ const net = createNet({ world, player, createCharacter, hud, fireballs, hurtSelf
     getHands: () => [handOf(stats.equipment.weapon) ?? false, handOf(stats.equipment.offHand)], getHp: () => (stats.maxHealth ? Math.max(0, stats.health / stats.maxHealth) : 1),
     getName: () => settings.onlineName || HERO_NAME, getLevel: () => stats.level,
     mapName: id => String(id ?? '').replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase()),
-    reviveSelf: () => player.raise(0.5), onKill: (...a) => player.onKill(...a),
+    reviveSelf: () => player.raise(0.5),
+    onProgress: (kind, id, n) => (kind === 'gather' ? quests.onGather(id, n) : quests.onPickup(id)),   /* a party member's gather or pickup: our quests only */
+    questOffer: { title: id => { const q = quests.manager.questDef(id); return q && q.type !== 'main' && !stats.questLog?.[id] ? q.title : null; }, accept: id => quests.start(id) }, onKill: (...a) => player.onKill(...a),
     giveLoot: (ids, at) => { if (at) dropLoot(ids.map(id => ({ id, chance: 1 })), at); else for (const id of ids) if (stats.addItem(id, 1)) hud.message(`+ ${ITEMS[id]?.name ?? id}`); } });
 stats.onEquipChange(() => net.refresh());
 questHooks.onCast = (origin, dir, spellId) => net.cast(origin, dir, spellId);
 archery.onShot = (from, vel, type) => net.arrow(from, vel, type);
-mapView.friends = () => net.friends();   /* the party on the minimap and the world map */
+mapView.friends = () => net.friends();
+quests.canShare = () => !!net.party; quests.onShare = id => net.shareQuest(id);   /* the party on the minimap and the world map */
 // A spell rises a tier (or is discovered) through use: say so.
 stats.onSpellEvent((id, lvl, isNew) => {
     const sp = spellsAll.SPELLS[id]; if (!sp || stats.flags?.godSpells?.includes(id)) return;

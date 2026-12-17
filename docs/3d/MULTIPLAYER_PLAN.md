@@ -69,3 +69,9 @@ headless Chrome at a time).
   member is near, the fallen wait 25 s before waking at their place of rest. The server no longer believes a blow
   from further than 90 m. **Gold:** the 3D game pays no `goldDrop` yet — when it does, it is split the same way.
   `AMO3D_DEBUG=1 node server/index.js` logs each kill and its takers; `netbot.mjs --die S` tests the rising.
+- **M4 done (2026-12-17).** Kill objectives (and bounties) count for every taker of a kill (M3's credit fires each
+  one's quest hook). A gather or a pickup is passed to the party members within 80 m on the same map, who advance
+  their own *gather* / *collect* steps with it — no item changes hands (no quest uses those steps yet; ready for them).
+  The journal (J) shows *share with my party* under an active side quest while in a party; the others get *Accept* /
+  *Decline* (not offered to anyone who already has or did it; the main road is never shared — story moments stay each
+  player's own). `netbot.mjs --share QUEST` tests it.

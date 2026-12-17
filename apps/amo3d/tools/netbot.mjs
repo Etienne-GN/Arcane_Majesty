@@ -1,10 +1,11 @@
 // A second player for testing online play (0.67 M0, 2026-12-17): joins the game server as a bot, finds the first other
 // player (/status), joins their map, keeps ~3 m in front of them facing them, swings now and then, says hello, and at the
 // end prints what it received (players seen, moves, creature snapshots, chat…) as JSON.
-//   node tools/netbot.mjs [--server http://localhost:3003] [--name Bot] [--secs 60] [--cast anya] [--weapon sword] [--hit] [--bait] [--invite] [--die S] [--quiet]
+//   node tools/netbot.mjs [--server http://localhost:3003] [--name Bot] [--secs 60] [--cast anya] [--weapon sword] [--hit] [--bait] [--invite] [--die S] [--share QUEST] [--quiet]
 //   --hit: every 2 s the bot strikes the nearest live shared creature hard (checks hits reach the zone's host and the kill credit)
 //   --invite: invites the player it follows to a party every 10 s until in one, then says hello to the party; invitations to it are always accepted
 //   --die S: falls at S seconds (beside the player it follows) and waits to be raised
+//   --share QUEST: offers that quest to the party once in one
 //   loot rolls are always answered Need
 //   --bait: the bot walks up to the nearest live shared creature instead (checks a creature hosted elsewhere can hurt it)
 import { io } from 'socket.io-client';
@@ -77,7 +78,7 @@ socket.on('party:state', st => { got.party = st && { leader: st.leader === socke
 socket.on('party:note', n => { got.notes.push(n.text); });
 if (process.argv.includes('--invite')) {
     const ask = setInterval(() => { if (got.party) clearInterval(ask); else if (target) socket.emit('party:invite', { to: target.id }); }, 10000);   /* again every 10 s until in a party */
-    const hello = setInterval(() => { if (got.party) { clearInterval(hello); socket.emit('chat:send', { to: 'party', text: 'Hello, party' }); } }, 500);
+    const hello = setInterval(() => { if (got.party) { clearInterval(hello); socket.emit('chat:send', { to: 'party', text: 'Hello, party' }); if (arg('share')) setTimeout(() => socket.emit('party:quest', { id: arg('share') }), 2500); } }, 500);
 }
 socket.on('player:hurt', () => { got.hurt++; });
 socket.on('world:clock', c => { got.clock = c; });

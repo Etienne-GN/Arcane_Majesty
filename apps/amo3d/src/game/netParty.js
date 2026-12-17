@@ -67,16 +67,18 @@ body.title-on #party { display: none !important; }
             frame.append(row);
         }
     }
-    function invited({ from, name, level }) {
+    // A question to answer (an invitation, a shared quest): two buttons; unanswered after 30 s = no.
+    function ask(text, yesLabel, answer) {
         invite?.remove();
         invite = document.createElement('div'); invite.id = 'partyInvite';
-        const t = document.createElement('div'); t.className = 't'; t.textContent = `${name} (level ${level}) invites you to their party.`;
+        const t = document.createElement('div'); t.className = 't'; t.textContent = text;
         const bs = document.createElement('div'); bs.className = 'bs';
-        const answer = yes => { emit('party:answer', { from, yes }); invite?.remove(); invite = null; };
-        for (const [label, yes] of [['Join', true], ['Decline', false]]) { const b = document.createElement('button'); b.textContent = label; b.onclick = () => answer(yes); bs.append(b); }
+        const mine = invite, done = yes => { if (invite === mine) { invite.remove(); invite = null; } answer(yes); };
+        for (const [label, yes] of [[yesLabel, true], ['Decline', false]]) { const b = document.createElement('button'); b.textContent = label; b.onclick = () => done(yes); bs.append(b); }
         invite.append(t, bs); document.body.append(invite);
-        const mine = invite; setTimeout(() => { if (invite === mine) answer(false); }, 30000);   // unanswered: declined
+        setTimeout(() => { if (invite === mine) done(false); }, 30000);
     }
+    const invited = ({ from, name, level }) => ask(`${name} (level ${level}) invites you to their party.`, 'Join', yes => emit('party:answer', { from, yes }));
     // A line typed in the chat: "/p text" → the party, "/w Name text" → a whisper (the longest known name that fits).
     function route(text, names) {
         if (/^\/p\s/i.test(text)) return { to: 'party', text: text.slice(3).trim() };
@@ -93,7 +95,7 @@ body.title-on #party { display: none !important; }
         get party() { return party; },
         set(st) { party = st; draw(); },
         refresh: draw,
-        invited, playerMenu, route,
+        invited, ask, playerMenu, route,
         clear() { party = null; draw(); invite?.remove(); invite = null; closeMenu(); },
         member: id => !!party?.members.some(m => m.id === id && id !== myId()),
     };
