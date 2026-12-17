@@ -93,6 +93,7 @@ body.touch-mode #netstat { right: calc(12px + env(safe-area-inset-right, 0px)); 
         stat.textContent = '○ connecting…';
         socket.on('connect', () => {
             stat.textContent = '● online';
+            lastMap = world.id;   /* joined on this map: the players the server lists now are this map's, not to be cleared as a map change */
             socket.emit('player:join', { name: getName(), level: getLevel(), look: getLook(), weapon: getWeapons(), map: world.id, move: state() });
             say(`Connected to ${addr}.`, null, true);
         });
@@ -175,7 +176,7 @@ body.touch-mode #netstat { right: calc(12px + env(safe-area-inset-right, 0px)); 
         update(dt, camera) {
             if (!socket) return;
             // A map change: everyone shown belongs to the old one.
-            if (world.id !== lastMap) { lastMap = world.id; clearRemotes(); }
+            if (world.id !== lastMap) { lastMap = world.id; clearRemotes(); count(); }
             sendT -= dt;
             if (sendT <= 0 && socket.connected) { sendT = 1 / 12; socket.emit('player:move', state()); }
             const k = 1 - Math.exp(-dt * 12);

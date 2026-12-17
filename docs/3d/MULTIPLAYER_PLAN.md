@@ -40,3 +40,9 @@ headless Chrome at a time).
 5. **No duels** for now.
 
 ## Progress
+- **M0 done (2026-12-17).** `tools/netbot.mjs` (`--hit`: strikes the nearest shared creature hard; `--bait`: walks up to one
+  and stays) against the game headless online: presence (nameplate, "2 here"), chat, the world clock, shared creatures
+  (the bot takes the zones the others have and gets ~10 snapshots a second of 5 zones), hits (19 blows → 19 kills on the
+  host, 19 kill credits back), creatures hurting the other player (checked by the server: within 6 m, one blow per 0.4 s).
+  Fixed: the game joined on its map but cleared everyone the server had just listed on its first frame (a "map change");
+  the server pinned positions to ±2 km (the open world is ~8.4 km across) — now ±6 km, heights up to 2 km.

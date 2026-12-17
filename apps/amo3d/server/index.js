@@ -11,6 +11,7 @@ import { Server } from 'socket.io';
 
 const PORT = +(process.env.AMO3D_PORT ?? 3003);
 const MAX_PLAYERS = 32;
+const WORLD_R = 6000;   /* positions are kept within ±6 km: the open world is ~8.4 km across (it was ±2 km, which pinned anyone far from the middle) */
 const players = new Map();   // socket.id → state
 const snaps = new Map();     // `${map}|${zone}` → the zone host's latest creature snapshot (index → { v: [x, y, z, heading, state, hp, dead], t, untrustedUntil })
 // The online sky (2026-11-26, §3): one world clock and one weather seed for everyone on this server — the time of day and
@@ -45,14 +46,14 @@ function cleanLook(look) {
 function cleanMove(m) {
     m = obj(m);
     return {
-        x: num(m.x, -2000, 2000), y: num(m.y, -500, 500), z: num(m.z, -2000, 2000), facing: num(m.facing, -100, 100),
+        x: num(m.x, -WORLD_R, WORLD_R), y: num(m.y, -500, 2000), z: num(m.z, -WORLD_R, WORLD_R), facing: num(m.facing, -100, 100),
         speed: num(m.speed, 0, 30), sprint: !!m.sprint, hop: m.hop == null ? null : num(m.hop, 0, 1), cast: m.cast == null ? null : num(m.cast, 0, 1),
         strike: m.strike == null ? null : num(m.strike, 0, 1), dead: !!m.dead,
     };
 }
 const pub = p => ({ id: p.id, name: p.name, level: p.level, look: p.look, weapon: p.weapon, map: p.map, ...p.move });
 
-const vec = o => { o = obj(o); return { x: num(o.x, -2000, 2000), y: num(o.y, -500, 500), z: num(o.z, -2000, 2000) }; };
+const vec = o => { o = obj(o); return { x: num(o.x, -WORLD_R, WORLD_R), y: num(o.y, -500, 2000), z: num(o.z, -WORLD_R, WORLD_R) }; };
 const inMap = map => [...players.values()].filter(o => o.map === map);
 // Shared creatures are shared by zone (2026-11-26): a map that is one place has one zone (its id); the open world has one per
 // built place (each client reports the places it has built, with the same creatures in each). A zone's host — whoever has

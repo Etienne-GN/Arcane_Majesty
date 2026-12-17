@@ -1,0 +1,89 @@
+// A second player for testing online play (0.67 M0, 2026-12-17): joins the game server as a bot, finds the first other
+// player (/status), joins their map, keeps ~3 m in front of them facing them, swings now and then, says hello, and at the
+// end prints what it received (players seen, moves, creature snapshots, chat…) as JSON.
+//   node tools/netbot.mjs [--server http://localhost:3003] [--name Bot] [--secs 60] [--cast anya] [--weapon sword] [--hit] [--bait] [--quiet]
+//   --hit: every 2 s the bot strikes the nearest live shared creature hard (checks hits reach the zone's host and the kill credit)
+//   --bait: the bot walks up to the nearest live shared creature instead (checks a creature hosted elsewhere can hurt it)
+import { io } from 'socket.io-client';
+import { readFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
+const SERVER = arg('server', 'http://localhost:3003'), NAME = arg('name', 'Bot'), SECS = +arg('secs', 60), WEAPON = arg('weapon', 'sword');
+const castFile = fileURLToPath(new URL(`../src/content/cast/${arg('cast', 'anya')}.json`, import.meta.url));
+const look = existsSync(castFile) ? JSON.parse(readFileSync(castFile, 'utf8')).look ?? null : null;
+const quiet = process.argv.includes('--quiet');
+const log = (...a) => { if (!quiet) console.log(...a); };
+
+const got = { players: {}, moved: 0, joined: 0, left: 0, updated: 0, act: 0, snaps: 0, snapZones: {}, hosts: null, chat: [], hurt: 0, clock: null, lookBytes: 0, hitsSent: 0, credits: 0, killed: [] };
+const HIT = process.argv.includes('--hit'), BAIT = process.argv.includes('--bait'), live = new Map();   /* zone → its latest snapshot list */
+let target = null, map = arg('map', null), me = { x: 0, y: 0, z: 0, facing: 0 };
+
+async function findPlayer() {
+    try { const s = await (await fetch(`${SERVER}/status`)).json(); return s.list?.find(p => p.name !== NAME) ?? null; } catch { return null; }
+}
+const first = await findPlayer();
+if (!map) map = first?.map ?? 'eldoria';
+log(`bot → ${SERVER}, map ${map}${first ? `, following ${first.name}` : ''}`);
+
+const socket = io(SERVER, { transports: ['websocket'], timeout: 6000 });
+const state = (extra = {}) => ({ map, x: me.x, y: me.y, z: me.z, facing: me.facing, speed: 0, sprint: false, hop: null, cast: null, strike: null, dead: false, ...extra });
+const seen = p => { got.players[p.id] = { name: p.name, map: p.map, level: p.level, weapon: p.weapon, look: !!p.look }; if (p.look) got.lookBytes = Math.max(got.lookBytes, JSON.stringify(p.look).length); if (!target && p.name !== NAME) target = { id: p.id, ...p }; };
+socket.on('connect', () => { log('connected'); socket.emit('player:join', { name: NAME, level: 12, look, weapon: WEAPON, map, move: state() }); });
+socket.on('connect_error', e => log('cannot connect:', e.message));
+socket.on('players:init', list => { for (const p of list) seen(p); log(`players here: ${list.map(p => p.name).join(', ') || 'none'}`); });
+socket.on('player:joined', p => { got.joined++; seen(p); log(`joined: ${p.name}`); });
+socket.on('player:left', p => { got.left++; if (target?.id === p.id) target = null; });
+socket.on('player:moved', m => { got.moved++; if (target && m.id === target.id) Object.assign(target, m); else if (!target) target = { ...m }; });
+socket.on('player:updated', () => { got.updated++; });
+socket.on('player:act', () => { got.act++; });
+let myZones = '';
+socket.on('zones:hosts', h => {   // the zones the others have: the bot takes them too, so their hosts stream it their creatures
+    if (Object.keys(h).length) got.hosts = h;
+    const zs = Object.keys(h).sort().join(',');
+    if (zs && zs !== myZones) { myZones = zs; socket.emit('player:zones', { zones: Object.keys(h) }); }
+});
+socket.on('enemy:snap', s => {
+    got.snaps++; got.snapZones[s.zone] = s.list?.length ?? 0;
+    const was = live.get(s.zone);
+    if (was) for (const e of s.list) if (e[7] && !was.find(w => w[0] === e[0])?.[7]) got.killed.push(`${s.zone}#${e[0]}`);
+    live.set(s.zone, s.list);
+});
+socket.on('enemy:credit', () => { got.credits++; });
+if (HIT) setInterval(() => {   /* entries: [i, x, y, z, …, dead] */
+    let best = null;
+    for (const [zone, list] of live) for (const e of list) {
+        if (e[7]) continue;
+        const d = Math.hypot(e[1] - me.x, e[3] - me.z);
+        if (!best || d < best.d) best = { zone, i: e[0], d, from: { x: me.x, y: me.y, z: me.z } };
+    }
+    if (best && socket.connected) { got.hitsSent++; socket.emit('enemy:hit', { zone: best.zone, i: best.i, h: { dmg: 400, from: best.from } }); }
+}, 2000);
+socket.on('chat:message', c => { got.chat.push(`${c.name}: ${c.text}`); });
+socket.on('player:hurt', () => { got.hurt++; });
+socket.on('world:clock', c => { got.clock = c; });
+
+let t = 0;
+const tick = setInterval(() => {
+    t += 0.1;
+    let prey = null;
+    if (BAIT && !got.prey?.reached) for (const list of live.values()) for (const e of list) if (!e[7] && (!prey || Math.hypot(e[1] - me.x, e[3] - me.z) < Math.hypot(prey[1] - me.x, prey[3] - me.z))) prey = e;
+    if (prey) {   /* walk at 5 m/s to the creature, stop at 1.5 m */
+        const dx = prey[1] - me.x, dz = prey[3] - me.z, d = Math.hypot(dx, dz);
+        if (d > 1.5) { const k = Math.min(0.5, d - 1.5) / d; me.x += dx * k; me.z += dz * k; }
+        me.y = prey[2]; me.facing = Math.atan2(dx, dz);
+        got.prey = { i: prey[0], d: +d.toFixed(1), at: [me.x, me.z].map(v => +v.toFixed(1)), reached: d <= 1.6 };   /* there: the bot stays put */
+    } else if (!got.prey?.reached && target && Number.isFinite(target.x)) {   // stand ~3 m in front of the player, facing them
+        const f = target.facing ?? 0, want = { x: target.x + Math.sin(f) * 3, z: target.z + Math.cos(f) * 3 };
+        me.x += (want.x - me.x) * 0.2; me.z += (want.z - me.z) * 0.2; me.y = target.y ?? me.y;
+        me.facing = Math.atan2(target.x - me.x, target.z - me.z);
+    }
+    const strike = (t % 3) < 0.6 ? (t % 3) / 0.6 : null;   // a swing every 3 s
+    if (socket.connected) socket.emit('player:move', state({ speed: 1, strike }));
+}, 100);
+setTimeout(() => { if (socket.connected) socket.emit('chat:send', { text: `Hello from ${NAME}` }); }, 2500);
+setTimeout(() => {
+    clearInterval(tick);
+    console.log(JSON.stringify({ ...got, chat: got.chat.slice(-10), players: Object.values(got.players) }, null, 1));
+    socket.close(); process.exit(0);
+}, SECS * 1000);
