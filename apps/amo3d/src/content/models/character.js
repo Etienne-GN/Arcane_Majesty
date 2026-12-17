@@ -583,8 +583,8 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         const dYaw = Math.atan2(Math.sin(yaw - lastYaw), Math.cos(yaw - lastYaw)); lastYaw = yaw;
         turn += (Math.max(-4, Math.min(4, dYaw * iv)) - turn) * ease(8);
         accel += (Math.max(-12, Math.min(12, (speed - lastSpeed) * iv)) - accel) * ease(6); lastSpeed = speed;
-        hips.rotation.y = g * -s * 0.09 * amp;
-        hips.rotation.z = g * c * 0.045 * amp;
+        hips.rotation.y = g * -s * 0.035 * amp;   /* (was 0.09 and 0.045: the user, 2026-12-17 — "from below he swings right and left while walking") */
+        hips.rotation.z = g * c * 0.012 * amp;
         spine.rotation.y += g * s * 0.08 * amp;
         spine.rotation.x += g * Math.max(-0.1, Math.min(0.14, accel * 0.018));
         body.rotation.z = Math.max(-0.16, Math.min(0.16, -turn * 0.06 * amp));
