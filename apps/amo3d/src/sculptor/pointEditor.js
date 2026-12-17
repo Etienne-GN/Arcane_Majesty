@@ -1002,7 +1002,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     // (2026-11-27, the user: "remove arms, remove head, remove legs — so I can make sure the body looks like I want"): each
     // point's part, from the section it was built in (its structural key: 'arms.…', 'legs.…', 'head.…'); a face goes when
     // all its corners are in a hidden part (the faces joining a part to the torso stay: no holes in the body)
-    const PART_LABEL = { torso: 'Torso', body: 'Body', legs: 'Legs', feet: 'Feet', arms: 'Arms', head: 'Head', face: 'Face', ears: 'Ears', hair: 'Hair', nose: 'Nose', mouth: 'Mouth', eyes: 'Eyes', brows: 'Brows', tail: 'Tail', wings: 'Wings', mane: 'Mane', horns: 'Horns', neck: 'Neck' };
+    const PART_LABEL = { torso: 'Torso', body: 'Body', legs: 'Legs', feet: 'Feet', arms: 'Arms', hands: 'Hands', head: 'Head', face: 'Face', ears: 'Ears', hair: 'Hair', nose: 'Nose', mouth: 'Mouth', eyes: 'Eyes', brows: 'Brows', tail: 'Tail', wings: 'Wings', mane: 'Mane', horns: 'Horns', neck: 'Neck' };
     const showPart = {};   // part id → false when hidden (missing: shown)
     let partOf = [], partList = [];
     const partId = t => { const s2 = (t ?? '').split('.'); return s2[0] === 'prop' ? `prop.${s2[1]}` : s2[0] === 'ponytail' ? 'hair' : s2[0] || null; };   /* (the ponytail is the hair's) */

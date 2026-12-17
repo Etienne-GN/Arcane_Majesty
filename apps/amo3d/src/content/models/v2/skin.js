@@ -81,7 +81,7 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
     let anyCloth = false;
     const tmp = new THREE.Color(), WN = new WeakMap();
     const Ct = v => { const c = C3(v); tmp.copy(c); return c; };   // (as tmp.set(v).clone() did: tmp keeps the last flat colour — a ring coloured round itself caps in it)
-    function vert(L, p, w, c, key = null, t = null, p0 = null) {   /* p0: a derived point's position before any edit (its rest — the layers' offsets are measured from it) */   // key: a derived point's own stable key (its position may follow other points' edits)
+    function vert(L, p, w, c, key = null, t = null, p0 = null, show = null) {   /* p0: a derived point's position before any edit (its rest — the layers' offsets are measured from it) */   // key: a derived point's own stable key (its position may follow other points' edits)
         // (2026-12-10: a point is met by ~6 faces — its key kept on it while it stays put, its weights read once: half a villager's build was here)
         let k = key; if (k == null) { const m = PK.get(p); if (m && m.x === p.x && m.y === p.y && m.z === p.z) k = m.k; else { k = pointKey(p); PK.set(p, { x: p.x, y: p.y, z: p.z, k }); } }
         const q = edits?.[k] ?? share?.(p);
@@ -89,7 +89,7 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
         let W = WN.get(wl); if (!W) {   /* (a weight list read once: its bones' indices, weights summed to 1, the main bone — most lists are a ring's, met by every point on it) */
             const ws = wl.slice(0, 4), s = ws.reduce((a, [, v]) => a + v, 0) || 1; let bi = 0, bw = -1; for (const [b, v] of wl) if (v > bw) { bw = v; bi = index.get(b) ?? 0; }
             W = { si: [0, 1, 2, 3].map(i => (ws[i] ? index.get(ws[i][0]) ?? 0 : 0)), sw: [0, 1, 2, 3].map(i => (ws[i] ? ws[i][1] / s : 0)), bi }; WN.set(wl, W); }
-        if (!pts.has(k)) pts.set(k, { t: t ?? `${sect}.${calls}.?${pts.size}`, p: (p0 ?? p).clone(), bone: W.bi, derived: !!key, ...(shown ? { show: shown } : {}) });
+        if (!pts.has(k)) pts.set(k, { t: t ?? `${sect}.${calls}.?${pts.size}`, p: (p0 ?? p).clone(), bone: W.bi, derived: !!key, ...((show ?? shown) ? { show: show ?? shown } : {}) });
         L.key.push(k); if (q) L.pos.push(q[0], q[1], q[2]); else L.pos.push(p.x, p.y, p.z); L.col.push(c.r, c.g, c.b);
         if (c.slot) { anyCloth = true; L.cs.push(c.slot); L.cu.push(c.under.r, c.under.g, c.under.b); } else { L.cs.push(0); L.cu.push(c.r, c.g, c.b); }
         L.si.push(W.si[0], W.si[1], W.si[2], W.si[3]); L.sw.push(W.sw[0], W.sw[1], W.sw[2], W.sw[3]);
@@ -104,7 +104,7 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
         const m = _m.addVectors(a.p, b.p).add(c.p).multiplyScalar(1 / 3).sub(centre);
         if ((n.dot(m) < 0) === out) tri(mat, a, c, b, color); else tri(mat, a, b, c, color);
     }
-    function tri(mat, a, b, c, color) { const L = lists[mat]; vert(L, a.p, a.w, color, a.key, a.t, a.p0); vert(L, b.p, b.w, color, b.key, b.t, b.p0); vert(L, c.p, c.w, color, c.key, c.t, c.p0); }
+    function tri(mat, a, b, c, color) { const L = lists[mat]; vert(L, a.p, a.w, color, a.key, a.t, a.p0, a.show); vert(L, b.p, b.w, color, b.key, b.t, b.p0, b.show); vert(L, c.p, c.w, color, c.key, c.t, c.p0, c.show); }
     // A loft: rings [{ c: Vector3, rx, rz, w: [[bone, weight]…] or (θ) => […], col, dy?(θ) }], θ = 0 at the front (+z).
     // opts: seg (sides), from/to (an open sheet between two angles), mat ('front' | 'double'), inward (faces inward),
     // axis 'y' (rings horizontal, the default) or 'z' (rings upright, for feet), shade(k 0…1 down the loft) → colour factor.
@@ -119,7 +119,7 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
             return { p, w: typeof r.w === 'function' ? r.w(th) : r.w };
         });
         const R = rings.map(ring), id = `${sect}.${++calls}`;
-        R.forEach((row, k) => row.forEach((o, i) => tag(o, `${id}.${k}.${i}`)));
+        R.forEach((row, k) => row.forEach((o, i) => { tag(o, `${id}.${k}.${i}`); if (rings[k].show) o.show = rings[k].show; }));   /* (a ring's own part in the Sculptor's switches: the hand at an arm's end) */
         for (let k = 0; k < rings.length - 1; k++) {
             const A = R[k], B = R[k + 1], colOf = rings[k].col, flatCol = typeof colOf === 'function' ? null : Ct(colOf);
             for (let i = 0; i < seg; i++) {
@@ -136,7 +136,7 @@ export function createSkin(root, bones, { edits = null, share = null, dry = fals
             for (let i = 0; i < seg; i++) { const j = (i + 1) % n; triOut(mat, first[j], c, first[i], col, inside, !inward); }
         }
         if (cap) {   // close the last ring with a fan
-            const last = R.at(-1), cr = rings.at(-1), c = { p: cr.c.clone(), w: typeof cr.w === 'function' ? cr.w(0) : cr.w, t: `${id}.c1` }, col = typeof cr.col === 'function' ? tmp.clone() : Ct(cr.col);
+            const last = R.at(-1), cr = rings.at(-1), c = { p: cr.c.clone(), w: typeof cr.w === 'function' ? cr.w(0) : cr.w, t: `${id}.c1`, show: cr.show }, col = typeof cr.col === 'function' ? tmp.clone() : Ct(cr.col);
             const inside = (rings.at(-2) ?? rings.at(-1)).c;
             for (let i = 0; i < seg; i++) { const j = (i + 1) % n; triOut(mat, last[i], c, last[j], col, inside, !inward); }
         }

@@ -363,17 +363,19 @@ function* genBaseSteps(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530',
             // block ~12 cm from the wrist instead of the old open paddle (~20 cm) — the palm's flat facing the body,
             // the curled fingers thickening it, the knuckle ridge at its lower front, then rounded shut
             // (2026-11-23, second pass: "a bit too small" — ~13% bigger, ~1 cm longer)
-            R(fore, 0.0, -0.29, 0.023, 0.035, 0.032, [[fore, 1]]),   // the heel of the palm
-            R(fore, 0.0, -0.322, 0.025, 0.039, 0.034, [[fore, 1]]),   // the fist's middle: the fingers curled into the palm
-            R(fore, 0.0, -0.35, 0.024, 0.038, 0.031, [[fore, 1]], [{ th: 0, amp: 0.0035, wd: 0.5 }]),   // the knuckles
-            R(fore, 0.0, -0.372, 0.017, 0.026, 0.02, [[fore, 1]]),
-            R(fore, 0.0, -0.384, 0.008, 0.012, 0.009, [[fore, 1]]),
+            { ...R(fore, 0.0, -0.29, 0.023, 0.035, 0.032, [[fore, 1]]), show: 'hands' },   // the heel of the palm
+            { ...R(fore, 0.0, -0.322, 0.025, 0.039, 0.034, [[fore, 1]]), show: 'hands' },   // the fist's middle: the fingers curled into the palm
+            { ...R(fore, 0.0, -0.35, 0.024, 0.038, 0.031, [[fore, 1]], [{ th: 0, amp: 0.0035, wd: 0.5 }]), show: 'hands' },   // the knuckles
+            { ...R(fore, 0.0, -0.372, 0.017, 0.026, 0.02, [[fore, 1]]), show: 'hands' },
+            { ...R(fore, 0.0, -0.384, 0.008, 0.012, 0.009, [[fore, 1]]), show: 'hands' },
         ], { seg: 6, cap: true, capStart: true });
+        sk.shownAs('hands');   /* (the thumb: the hand's, in the Sculptor's switches) */
         sk.loft([   // the thumb: folded across the front of the curled fingers, toward the body
             { c: V(fore, s * (0.007 - (F ? 0.03 : 0)), -0.296, 0.029 * k), shape: profile(0.0125 * k, 0.0125 * k, 0.0125 * k), w: [[fore, 1]], col: skin },
             { c: V(fore, s * (-0.004 - (F ? 0.03 : 0)), -0.326, 0.035 * k), shape: profile(0.01 * k, 0.01 * k, 0.01 * k), w: [[fore, 1]], col: skin },
             { c: V(fore, s * (-0.013 - (F ? 0.03 : 0)), -0.341, 0.032 * k), shape: profile(0.006, 0.006, 0.006), w: [[fore, 1]], col: skin },
         ], { seg: 4, cap: true });
+        sk.shownAs(null);
     }
 
     // ---- legs: the thigh, the kneecap, the calf, the ankle; bare feet ----
