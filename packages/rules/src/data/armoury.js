@@ -48,7 +48,7 @@ export const FAMILY_IDS = Object.keys(FAMILIES);
 const M = (id, name, wear, n = false, both = false) => ({ id, name, wear, todo: !!n, ...(both ? { both: true } : {}) });
 export const MODELS = {
     cloth: {
-        head:      [M('hood', 'Hood', 'hood'), M('wizard_hat', 'Wizard Hat', 'wizard_hat'), M('circlet', 'Circlet', 'circlet'), M('veil', 'Veil', 'veil'), M('cowl', 'Cowl and Mask', 'hood', 1)],
+        head:      [M('hood', 'Hood', 'hood'), M('wizard_hat', 'Wizard Hat', 'wizard_hat'), M('circlet', 'Circlet', 'circlet'), M('veil', 'Veil', 'veil'), M('cowl', 'Cowl and Mask', 'cowl')],
         shoulders: [M('mantle_fur', 'Fur Mantle', 'fur_mantle', 0, 1), M('stole', 'Embroidered Stole', 'fur_mantle', 1, 1), M('mantle', 'Mantle', 'fur_mantle', 1, 1), M('shoulder_cape', 'Shoulder Cape', 'fur_mantle', 1, 1), M('padded', 'Padded Shoulder', 'pauldron', 1)],
         body:      [M('robe', 'Robe', 'robe'), M('hooded_robe', 'Hooded Robe', 'hooded_robe'), M('vestment', 'Vestment', 'vestment'), M('gambeson', 'Gambeson', 'gambeson'), M('longcoat', 'Longcoat', 'longcoat')],
         arms:      [M('wraps', 'Arm Wrap', 'wraps'), M('wide_sleeves', 'Wide Sleeve', 'wide_sleeves'), M('puffed_sleeves', 'Puffed Sleeve', 'puffed_sleeves'), M('gloves', 'Glove', 'gloves', 1), M('cuffs', 'Embroidered Cuff', 'wraps', 1)],
@@ -56,7 +56,7 @@ export const MODELS = {
         feet:      [M('shoes', 'Shoes', 'shoes'), M('sandals', 'Sandals', 'sandals'), M('slippers', 'Slippers', 'shoes', 1), M('wrapped', 'Wrapped Shoes', 'shoes', 1), M('felt_boots', 'Felt Boots', 'fur_boots', 1)],
     },
     leather: {
-        head:      [M('cap', 'Cap', 'feathered_cap', 1), M('feathered_cap', 'Feathered Cap', 'feathered_cap'), M('wide_hat', 'Wide-Brim Hat', 'wide_hat'), M('fur_hat', 'Fur Hat', 'hood', 1), M('ranger_hood', 'Ranger’s Hood', 'hood', 1)],
+        head:      [M('cap', 'Cap', 'leather_cap'), M('feathered_cap', 'Feathered Cap', 'feathered_cap'), M('wide_hat', 'Wide-Brim Hat', 'wide_hat'), M('fur_hat', 'Fur Hat', 'fur_hat'), M('ranger_hood', 'Ranger’s Hood', 'ranger_hood')],
         shoulders: [M('pauldron', 'Pauldron', 'pauldron'), M('bone', 'Bone Pauldron', 'bone_pauldron'), M('double', 'Layered Pauldron', 'pauldron', 1), M('studded', 'Studded Pauldron', 'pauldron', 1), M('fur_trim', 'Fur-Trimmed Pauldron', 'pauldron', 1)],
         body:      [M('jerkin', 'Jerkin', 'leather_jerkin'), M('sleeved_jerkin', 'Sleeved Jerkin', 'ranger_jerkin'), M('hooded_jerkin', 'Hooded Jerkin', 'hooded_jerkin'), M('studded_coat', 'Studded Coat', 'studded_coat'), M('harness', 'Harness', 'rogue_vest')],
         arms:      [M('gloves', 'Glove', 'gloves'), M('bracers', 'Bracer', 'bracers'), M('fingerless', 'Fingerless Glove', 'gloves', 1), M('archer', 'Archer’s Bracer', 'bracers', 1), M('studded', 'Studded Gauntlet', 'gloves', 1)],
@@ -64,7 +64,7 @@ export const MODELS = {
         feet:      [M('boots', 'Boots', 'boots'), M('riding', 'Riding Boots', 'riding_boots'), M('fur', 'Fur Boots', 'fur_boots'), M('laced', 'Laced High Boots', 'riding_boots', 1), M('cuffed', 'Cuffed Boots', 'boots', 1)],
     },
     mail: {
-        head:      [M('coif', 'Coif', 'coif'), M('kettle', 'Kettle Hat', 'kettle_hat'), M('nasal', 'Nasal Helm', 'helmet', 1), M('spangen', 'Spangenhelm', 'helmet', 1), M('coif_circlet', 'Coif and Circlet', 'coif', 1)],
+        head:      [M('coif', 'Coif', 'coif'), M('kettle', 'Kettle Hat', 'kettle_hat'), M('nasal', 'Nasal Helm', 'nasal_helm'), M('spangen', 'Spangenhelm', 'spangenhelm'), M('coif_circlet', 'Coif and Circlet', 'coif_circlet')],
         shoulders: [M('mantle', 'Mail Mantle', 'fur_mantle', 1, 1), M('spaulders', 'Mail Spaulder', 'pauldron', 1), M('collar', 'Mail Collar', 'fur_mantle', 1, 1), M('scale', 'Scale Spaulder', 'steel_pauldrons', 1), M('rimmed', 'Rimmed Spaulder', 'steel_pauldrons', 1)],
         body:      [M('chain_shirt', 'Chain Shirt', 'chain_shirt'), M('hauberk', 'Hauberk', 'hauberk'), M('tabard', 'Mail and Tabard', 'tabard'), M('hooded', 'Hooded Mail', 'hooded_mail'), M('scale', 'Scale Shirt', 'scale_shirt')],
         arms:      [M('mittens', 'Mail Mitten', 'gauntlets', 1), M('sleeves', 'Mail Sleeve', 'gauntlets', 1), M('gloves', 'Mail Glove', 'gauntlets', 1), M('scale', 'Scale Bracer', 'bracers', 1), M('gauntlets', 'Mail-Backed Gauntlet', 'gauntlets', 1)],
@@ -72,7 +72,7 @@ export const MODELS = {
         feet:      [M('shod', 'Mail-Shod Boots', 'boots', 1), M('sabatons', 'Mail Sabatons', 'sabatons', 1), M('leather', 'Mail and Leather Boots', 'riding_boots', 1), M('scale', 'Scale Boots', 'boots', 1), M('gaiters', 'Mail Gaiters', 'boots', 1)],
     },
     light_plate: {
-        head:      [M('helmet', 'Helm', 'helmet'), M('sallet', 'Sallet', 'helmet', 1), M('barbute', 'Barbute', 'helmet', 1), M('morion', 'Morion', 'kettle_hat', 1), M('bascinet', 'Open Bascinet', 'helmet', 1)],
+        head:      [M('helmet', 'Helm', 'helmet'), M('sallet', 'Sallet', 'sallet'), M('barbute', 'Barbute', 'barbute'), M('morion', 'Morion', 'morion'), M('bascinet', 'Open Bascinet', 'bascinet')],
         shoulders: [M('pauldrons', 'Pauldron', 'steel_pauldrons'), M('lamellar', 'Lamellar Spaulder', 'steel_pauldrons', 1), M('round', 'Round Pauldron', 'steel_pauldrons', 1), M('ridged', 'Ridged Pauldron', 'steel_pauldrons', 1), M('lames', 'Layered Lames', 'steel_pauldrons', 1)],
         body:      [M('brigandine', 'Brigandine', 'brigandine'), M('breastplate', 'Breastplate', 'armour'), M('lamellar', 'Lamellar', 'lamellar'), M('plated_jerkin', 'Plated Jerkin', 'plated_jerkin'), M('half_plate', 'Half-Plate', 'half_plate')],
         arms:      [M('gauntlets', 'Gauntlet', 'gauntlets'), M('lamellar', 'Lamellar Vambrace', 'gauntlets', 1), M('splinted', 'Splinted Vambrace', 'gauntlets', 1), M('hourglass', 'Hourglass Gauntlet', 'gauntlets', 1), M('couters', 'Couter and Vambrace', 'plate_arms', 1)],
@@ -80,7 +80,7 @@ export const MODELS = {
         feet:      [M('plated', 'Plated Boots', 'sabatons', 1), M('splinted', 'Splinted Boots', 'riding_boots', 1), M('lamellar', 'Lamellar Boots', 'boots', 1), M('strapped', 'Greave-Boots', 'riding_boots', 1), M('steel_toe', 'Steel-Toed Boots', 'boots', 1)],
     },
     heavy_plate: {
-        head:      [M('great_helm', 'Great Helm', 'great_helm'), M('visored', 'Visored Bascinet', 'great_helm', 1), M('armet', 'Armet', 'great_helm', 1), M('horned', 'Horned Helm', 'great_helm', 1), M('crowned', 'Crowned Helm', 'great_helm', 1)],
+        head:      [M('great_helm', 'Great Helm', 'great_helm'), M('visored', 'Visored Bascinet', 'visored_bascinet'), M('armet', 'Armet', 'armet'), M('horned', 'Horned Helm', 'horned_helm'), M('crowned', 'Crowned Helm', 'crowned_helm')],
         shoulders: [M('great', 'Great Pauldron', 'steel_pauldrons', 1), M('spiked', 'Spiked Pauldron', 'steel_pauldrons', 1), M('fluted', 'Fluted Pauldron', 'steel_pauldrons', 1), M('engraved', 'Engraved Pauldron', 'steel_pauldrons', 1), M('winged', 'Winged Pauldron', 'steel_pauldrons', 1)],
         body:      [M('cuirass', 'Cuirass', 'plate_cuirass'), M('plate_tabard', 'Plate and Tabard', 'paladin_plate'), M('fluted', 'Fluted Plate', 'fluted_plate'), M('spiked', 'Spiked Plate', 'spiked_plate'), M('engraved', 'Engraved Plate', 'engraved_plate')],
         arms:      [M('plate_arms', 'Arm Harness', 'plate_arms'), M('fluted', 'Fluted Arm Harness', 'plate_arms', 1), M('spiked', 'Spiked Arm Harness', 'plate_arms', 1), M('engraved', 'Engraved Arm Harness', 'plate_arms', 1), M('fingered', 'Fingered Arm Harness', 'plate_arms', 1)],
