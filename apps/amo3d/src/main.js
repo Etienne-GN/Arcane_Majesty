@@ -378,6 +378,7 @@ const world = createMapManager({
         const key = `${id}:${sp}`;
         return { id: 'eldoria', spawn: ow.spawns[key] ? key : `${id}:start` };
     },
+    onLeave(from, to) { if (to !== from) leaveMount(); },   /* (a door or a journey: the horse or the boat stays behind) */
     onEnter(map, id, sp) {
         OUT.setWorld(id); crossing?.arrived(id);
         if (OUT.isOutsider() && !stats.flags?.[`outlander_${id}`]) {   // the first arrival on the other world
@@ -501,6 +502,12 @@ function toggleBoat(on, id = 'boat') {
         flags[v.id] = { x: p.pos.x, z: p.pos.z }; p.mounted = null; p.pos.set(shore.x, m.groundAt(shore.x, shore.z), shore.z); placeBoat(v); save();
     }
 }
+// Out of the saddle or the boat without a shore (0.68 H0): a door, a journey, a fall — the horse or the boat waits where you were.
+function leaveMount() {
+    const p = player.state; if (!p.mounted) return;
+    if (p.mounted.kind === 'boat') { const v = VESSELS.find(q => q.id === p.mounted.id) ?? boat; (stats.flags.vessels ??= {})[v.id] = { x: p.pos.x, z: p.pos.z }; p.mounted = null; placeBoat(v); }
+    else { p.mounted = null; stats.flags.horse = { x: p.pos.x, z: p.pos.z }; placeHorse(); }
+}
 function toggleMount(on) {
     const p = player.state;
     if (!on && p.mounted?.kind === 'boat') return toggleBoat(false);
@@ -511,6 +518,7 @@ function updateHorse(dt) {
     if (!horse.model) return;
     placeHorse();
     const p = player.state;
+    if (p.dead && p.mounted) leaveMount();   /* (fallen from the saddle) */
     if (p.mounted && p.mounted.kind !== 'boat') { horse.model.root.position.copy(p.pos); horse.model.root.rotation.y = p.facing; if (world.current.swimming?.(p.pos.x, p.pos.z)) toggleMount(false); }
     horse.model.update(dt, p.mounted && p.mounted.kind !== 'boat' ? p.speed : 0);
     for (const v of VESSELS) { if (!v.model) continue; placeBoat(v); const mine = p.mounted?.id === v.id; if (mine) { v.model.root.position.set(p.pos.x, vesselY(v, world.current, p.pos.x, p.pos.z), p.pos.z); v.model.root.rotation.y = p.facing; } v.model.update(dt, mine ? p.speed : 0); }
@@ -1144,6 +1152,7 @@ window.__poc = {
     player: player.state, stats, input, cam, quality, save, skills, playerApi: player, quests,
     advance: s => loop.advance(s), renderer, camera, tickOnly: dt => tick(dt), showWeapons: () => showWeapons(), coreOf, debugMagic,
     hurtPlayer: player.hurt,
+    mounts: { toggleMount: on => toggleMount(on), toggleBoat: (on, id) => toggleBoat(on, id), horse, VESSELS },   /* (tests: riding and boats) */
     keys: input.keys,
     get maps() { return world.maps; },
     get map() { return world.current; },

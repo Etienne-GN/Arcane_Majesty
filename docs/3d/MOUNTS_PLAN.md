@@ -45,3 +45,7 @@ together (online, after 0.67); swimming and diving with something to find under 
   of a gallop without a hitch.
 
 ## Progress
+- **H0** (2026-12-17, in progress): riding, boats and diving work (headless: mounted, ×2.4 → 16.8 m/s, boats board and
+  step off). Fixed: a door or a journey while riding (or rowing) now leaves the horse or the boat where you were
+  (maps.js `onLeave` → main.js `leaveMount`), and so does falling in the saddle — before, you stayed seated indoors.
+  `__poc.mounts` for tests. Still to do: the gallop measured on the S8 (the phone was locked behind its PIN).

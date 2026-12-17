@@ -12,7 +12,7 @@
 // redirect(id, spawnName, fromId, at) → { id, spawn, at } | null: a place now inside the open world is entered there instead.
 // ready(map) → true when the map has nothing left to build around you; warm(map) → a promise (the shaders compiling).
 const SETTLE_FRAMES = 6, SETTLE_FRAME_MS = 70, SETTLE_MAX = 6;   // steady frames in a row, what counts as steady, the longest wait (s)
-export function createMapManager({ builders, fade, fadeText, onEnter, redirect = null, ready = null, warm = null }) {
+export function createMapManager({ builders, fade, fadeText, onEnter, onLeave = null, redirect = null, ready = null, warm = null }) {
     const maps = {};
     let current = null, currentId = null;
     let transition = null;
@@ -20,6 +20,7 @@ export function createMapManager({ builders, fade, fadeText, onEnter, redirect =
     function enter(id, spawnName, at = null) {
         const r = redirect?.(id, spawnName, currentId, at);
         if (r) { id = r.id; spawnName = r.spawn; at = r.at ?? null; }
+        if (currentId) onLeave?.(currentId, id);   /* (before the swap: you still stand where you were) */
         current = maps[id] ??= builders[id]();
         currentId = id;
         const sp = at ?? current.spawns[spawnName];
