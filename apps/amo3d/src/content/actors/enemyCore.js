@@ -7,7 +7,7 @@ import { sfx } from '../../engine/sfx.js';
 //   nameplate  — name + health bar over its head while it is engaged or hurt
 // Actors (wolf.js…) supply a model, an AI step and an animation, and call these.
 import * as THREE from 'three';
-import { enemies, enemyAffinities, statuses, elites as EL, tradeSkills } from '@rules';
+import { enemies, enemyAffinities, statuses, elites as EL, tradeSkills, armoury } from '@rules';
 // How long a slain creature's body lies: as long as its hides wait to be skinned (gathering.js addCarcass).
 export const CORPSE_S = tradeSkills.CARCASS_S;
 import { attachCaster } from './enemyMagic3d.js';
@@ -92,6 +92,8 @@ export function createEnemyCore({ type, name, pos, rng = Math.random, respawnS =
         ctx?.onKill?.(DEF.xpReward, pos.clone().setY(pos.y + 1.6), type, { isElite: !!elite });
         ctx?.dropLoot?.(DEF.lootTable, pos.clone(), rng);
         if (elite) { ctx?.dropLoot?.(DEF.lootTable, pos.clone(), rng); if (elite.rareDrop) ctx?.dropLoot?.([{ id: elite.rareDrop, chance: 1 }], pos.clone(), rng); }
+        const arm = armoury.armourDrop(DEF.level ?? 1, { elite: !!elite, rand: rng });   /* (0.66 Armoury: a rolled piece now and then; named ones from high elites) */
+        if (arm.length) ctx?.dropLoot?.(arm, pos.clone(), rng);
     }
     function die(ctx) {
         if (s.dead) return;

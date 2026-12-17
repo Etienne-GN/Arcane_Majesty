@@ -1,5 +1,5 @@
 import { scrollItems } from './recipeScrolls.js';
-import { classifyItems, resolveItem } from './armoury.js';
+import { classifyItems, resolveItem, armourStock, clothingStock } from './armoury.js';
 import { STYLES, STYLE_IDS } from './styles.js';
 import { SPELLS } from './spells.js';
 import { SCROLL_SPELLS, spellScrollId, scrollPrice, guildScrolls } from '../systems/spellLearning.js';
@@ -224,6 +224,9 @@ export const FARM_CATALOG = [
     { id: 'honeyberry', price: 9, currency: 'gold' },   /* (sells for 6: never below that, favoured or not) */
     { id: 'travel_provisions', price: 26, currency: 'gold' },
 ];
+// (0.66 Armoury) the made bases on the shelves: the armourer's metal, the tailor's cloth, leather and clothing (tiers 1–2)
+ARMOURER_CATALOG.push(...armourStock(['mail', 'light_plate', 'heavy_plate']));
+TAILOR_CATALOG.push(...armourStock(['cloth', 'leather']), ...clothingStock());
 export const CATALOGS = { cartographer: CARTOGRAPHER_CATALOG, guild: GUILD_CATALOG, armourer: ARMOURER_CATALOG, tailor: TAILOR_CATALOG, farm: FARM_CATALOG };
 
 const ITEM_TABLE = {
@@ -2660,7 +2663,7 @@ const ITEM_TABLE = {
 // data/armoury.js) resolved on demand — not listed by Object.keys, found by ITEMS[id] and `id in ITEMS`.
 classifyItems(ITEM_TABLE);
 const MADE = new Map();
-const made = id => { if (typeof id !== 'string' || !/^[ac]\./.test(id)) return undefined; if (!MADE.has(id)) MADE.set(id, resolveItem(id) ?? undefined); return MADE.get(id); };
+const made = id => { if (typeof id !== 'string' || !/^[acn]\./.test(id)) return undefined; if (!MADE.has(id)) MADE.set(id, resolveItem(id) ?? undefined); return MADE.get(id); };
 export const ITEMS = new Proxy(ITEM_TABLE, {
     get: (t, k) => (k in t ? t[k] : made(k)),
     has: (t, k) => k in t || made(k) !== undefined,

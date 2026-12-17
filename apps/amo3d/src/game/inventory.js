@@ -158,6 +158,7 @@ export function createInventory({ stats, hud, onDrop, hotbar = null }) {
             for (const [k, v] of st) s.append(el('span', 'stat', PCT.has(k) ? `+${Math.round(v * 1000) / 10}% ${STAT[k]}` : `${v > 0 ? '+' : ''}${v} ${STAT[k] ?? k}`));
             box.append(s);
         }
+        if (def.effect) { const e = el('div', 'desc', `✦ ${def.effect}`); e.style.color = armoury.RARITY_COLOR[def.rarity] ?? ''; box.append(e); }
         { const F = armoury.FAMILIES[def.family];   /* (0.66 Armoury) the family, your proficiency, what it costs you */
           if (F) {
               const L = stats.armourLevel(def.family), off = Math.max(0, 1 - armoury.PROF.DRAW_OFF * (L - 1)), D = F.draw, bits = [];

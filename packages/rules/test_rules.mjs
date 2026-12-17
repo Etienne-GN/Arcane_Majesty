@@ -100,7 +100,17 @@ check(typeof rules.SaveManager.SaveManager.save === 'function', 'SaveManager.sav
   check(s2.equipment.shoulderR === 'a.light_plate.shoulders.round.2' && s2.equipment.armL === 'a.leather.arms.bracers.1', 'a side asked for, the free side');
   s2.addItem('a.cloth.shoulders.mantle_fur.2', 1); s2.equipItem('a.cloth.shoulders.mantle_fur.2');
   check(s2.equipment.shoulderL === 'a.cloth.shoulders.mantle_fur.2' && !s2.equipment.shoulderR, 'a mantle covers both shoulders');
-  check(ITEMS['a.light_plate.shoulders.round.2'].armour * 2 <= A.armourOf('light_plate', 'shoulders', 2, 'common', true) + 1, 'one side: half the armour'); }
+  check(ITEMS['a.light_plate.shoulders.round.2'].armour * 2 <= A.armourOf('light_plate', 'shoulders', 2, 'common', true) + 1, 'one side: half the armour');
+  const named = Object.keys(A.NAMED).map(A.namedId);
+  check(named.length === 30 && named.every(id => ITEMS[id]?.named && ITEMS[id].effect && (ITEMS[id].rarity === 'epic' || ITEMS[id].rarity === 'legendary')), 'the 30 named pieces resolve, with their effect');
+  for (const f of A.FAMILY_IDS) check(named.filter(id => ITEMS[id].family === f && ITEMS[id].rarity === 'epic').length === 4 && named.filter(id => ITEMS[id].family === f && ITEMS[id].rarity === 'legendary').length === 2, `${f}: 4 Epic, 2 Legendary`);
+  const plain = A.gearMods({ body: 'a.heavy_plate.body.engraved.5' }, ITEMS, () => 10), crys = A.gearMods({ body: 'n.crystal_plate' }, ITEMS, () => 10);
+  check(crys.armour > plain.armour * 1.1, 'a named effect: +10% armour');
+  check(A.gearMods({ feet: 'n.long_road' }, ITEMS, () => 10).vigorMult < 1, 'a named effect: less Vigor');
+  let rolls = 0; for (let i = 0; i < 400; i++) rolls += A.armourDrop(25, { rand: Math.random }).length;
+  const e = A.armourDrop(45, { elite: true, rand: () => 0 });
+  check(rolls > 5 && rolls < 60 && e.length === 2 && ITEMS[e[0].id]?.tier === 5 && ITEMS[e[1].id]?.rarity === 'legendary', 'armour drops: now and then; a high elite, a named one');
+  check(rules.items.ARMOURER_CATALOG.some(e => e.id.startsWith('a.mail.')) && rules.items.TAILOR_CATALOG.some(e => e.id.startsWith('c.')) && rules.items.TAILOR_CATALOG.every(e => ITEMS[e.id]), 'shops sell the bases and clothing'); }
 
 console.log(failed ? `rules: ${failed} problem(s)` : `rules: ${names.length} modules, ${seen.size} files, engine-free ✓`);
 process.exit(failed ? 1 : 0);

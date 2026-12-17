@@ -185,8 +185,63 @@ function priced(def, tier, rarity) {
     return { buyPrice: buy, sellPrice: Math.round(buy / 3) };
 }
 
+// ── The named pieces (Epic and Legendary): fixed stats and an effect, on the shared models ─────────────────
+// Per family 4 Epic (tier 4) and 2 Legendary (tier 5). Names from the world's own places (the lore DB). The stats: shares of
+// the piece's budget (armour adds to its armour); the effect: mods gearMods knows (castSpeed, vigorCost, armourPct, speed,
+// crit, manaRegen) and the line the tooltip shows.
+export const NAMED = {
+    quiet_stars:    ['cloth', 'head', 'circlet', 'epic', 'Circlet of Quiet Stars', 'Silver set with stones that only shine at night.', { primary: '#c8c8e0', trim: '#e8e0ff' }, { intelligence: 0.6, manaRegen: 0.4 }, { castSpeed: 0.05 }, 'Spells come 5% quicker.'],
+    seers_robe:     ['cloth', 'body', 'hooded_robe', 'epic', 'Robe of the Seer’s Library', 'Ink-dark wool, its hem stitched with an index no one can read.', { primary: '#2a2a5a', trim: '#c8a24a' }, { intelligence: 0.7, stamina: 0.3 }, { manaRegen: 0.08 }, 'Mana returns 8% faster.'],
+    ember_sleeves:  ['cloth', 'arms', 'wide_sleeves', 'epic', 'Sleeves of the Ember Script', 'Their cuffs are written in a hand that glows when it is angry.', { primary: '#6a1a1a', trim: '#f0a030' }, { intelligence: 0.6, crit: 0.4 }, { crit: 0.02 }, '+2% critical strikes.'],
+    silent_hall:    ['cloth', 'feet', 'slippers', 'epic', 'Slippers of the Silent Hall', 'Felted for corridors where a footstep is an insult.', { primary: '#3a3a4a', trim: '#8a8aa0' }, { intelligence: 0.4, stamina: 0.6 }, { speed: 0.04 }, 'You move 4% faster.'],
+    first_concord:  ['cloth', 'body', 'vestment', 'legendary', 'Vestment of the First Concord', 'Woven for the first gathering of the orders, and worn by none since.', { primary: '#e8e2d4', trim: '#ffd860' }, { intelligence: 0.6, manaRegen: 0.2, stamina: 0.2 }, { castSpeed: 0.08, manaRegen: 0.1 }, 'Spells come 8% quicker; mana returns 10% faster.'],
+    aurorian_dawn:  ['cloth', 'shoulders', 'stole', 'legendary', 'Stole of Auroria’s Dawn', 'Pale gold that warms in the hands, as if lit from far above.', { primary: '#f0d890', trim: '#ffffff' }, { intelligence: 0.7, manaRegen: 0.3 }, { manaRegen: 0.12 }, 'Mana returns 12% faster.'],
+    whisper_hood:   ['leather', 'head', 'ranger_hood', 'epic', 'Hood of the Whisper-Wood', 'Green-black, cut so the leaves cannot tell it from their own shade.', { primary: '#1e3020', trim: '#3a4a2a' }, { agility: 0.6, crit: 0.4 }, { crit: 0.02 }, '+2% critical strikes.'],
+    duskmeet_coat:  ['leather', 'body', 'studded_coat', 'epic', 'Duskmeet Brigand’s Coat', 'Every stud a coin someone else was saving.', { primary: '#3a2418', trim: '#c8b090' }, { agility: 0.5, stamina: 0.5 }, { speed: 0.03 }, 'You move 3% faster.'],
+    steady_draw:    ['leather', 'arms', 'archer', 'epic', 'Bracer of the Steady Draw', 'Worn smooth where the string has kissed it ten thousand times.', { primary: '#5a3a22', trim: '#d4a84a' }, { agility: 0.7, crit: 0.3 }, { crit: 0.03 }, '+3% critical strikes.'],
+    silverrun:      ['leather', 'legs', 'chaps', 'epic', 'Silverrun Riding Chaps', 'Oiled against the river fords; they never quite dry.', { primary: '#4a3a2a', trim: '#a8a8b0' }, { agility: 0.5, speed: 0.5 }, { vigorCost: 0.06 }, 'Running and blows cost 6% less Vigor.'],
+    shadow_vale:    ['leather', 'body', 'hooded_jerkin', 'legendary', 'Shadowhide of the Shadow-Vale', 'Hide from nothing that ever walked in Eldoria, cured in a dark that does not end.', { primary: '#1a141e', trim: '#6a4a8a' }, { agility: 0.5, crit: 0.3, stamina: 0.2 }, { crit: 0.04, speed: 0.04 }, '+4% critical strikes; you move 4% faster.'],
+    long_road:      ['leather', 'feet', 'riding', 'legendary', 'Boots of the Long Road', 'Resoled so often nothing of the first pair is left but the road.', { primary: '#3a2a1e', trim: '#d4a84a' }, { agility: 0.4, speed: 0.6 }, { speed: 0.06, vigorCost: 0.08 }, 'You move 6% faster; running costs 8% less Vigor.'],
+    graywatch_coif: ['mail', 'head', 'coif_circlet', 'epic', 'Coif of the Graywatch Captain', 'The circlet is a rank, the dents are a career.', { primary: '#6a6e76', trim: '#c8a24a', mail: '#6a6e76' }, { stamina: 0.5, armour: 0.5 }, { armourPct: 0.04 }, '+4% armour.'],
+    crossroads:     ['mail', 'body', 'hauberk', 'epic', 'Hauberk of the Crossroads Watch', 'Long enough for a sentry, light enough for a chase.', { primary: '#4a5a3a', steel: '#8a8e96', mail: '#8a8e96' }, { stamina: 0.6, strength: 0.4 }, { armourPct: 0.05 }, '+5% armour.'],
+    port_silver:    ['mail', 'shoulders', 'collar', 'epic', 'Port Silver Collar', 'Bright links that do not rust in the salt; the harbour guards swear by it.', { primary: '#c0c4cc', trim: '#e8e8f0' }, { stamina: 0.5, vigor: 0.5 }, { vigorCost: 0.05 }, 'Running and blows cost 5% less Vigor.'],
+    iron_hollow:    ['mail', 'legs', 'knee', 'epic', 'Iron Hollow Chausses', 'Forged where the ore comes up warm.', { primary: '#5a5e66', dark: '#3a3430' }, { strength: 0.5, armour: 0.5 }, { armourPct: 0.04 }, '+4% armour.'],
+    obsidian_gate:  ['mail', 'body', 'scale', 'legendary', 'Scale of the Obsidian Gate', 'Black scales that hold the cold of the other side.', { primary: '#1e1e24', steel: '#2a2a32', mail: '#2a2a32', trim: '#8a6ac8' }, { stamina: 0.4, armour: 0.4, strength: 0.2 }, { armourPct: 0.08, vigorCost: 0.05 }, '+8% armour; blows cost 5% less Vigor.'],
+    mithral_grips:  ['mail', 'arms', 'gauntlets', 'legendary', 'Mithral-Linked Grips', 'So fine the links feel like cloth, so strong they turn a blade.', { primary: '#d8dce4', trim: '#ffd860' }, { strength: 0.6, stamina: 0.4 }, { crit: 0.03, armourPct: 0.03 }, '+3% critical strikes; +3% armour.'],
+    summit_sallet:  ['light_plate', 'head', 'sallet', 'epic', 'Sallet of the Summit', 'Its tail sweeps back like the wind off the high pass.', { primary: '#b8bcc4', trim: '#5a5e66' }, { strength: 0.5, armour: 0.5 }, { armourPct: 0.04 }, '+4% armour.'],
+    thalorian_guard:['light_plate', 'body', 'brigandine', 'epic', 'Thalorian Guard Brigandine', 'Blue cloth over riveted plates: the city’s colours, the city’s steel.', { primary: '#2a4a8a', steel: '#a8acb4', trim: '#d4a84a' }, { stamina: 0.5, strength: 0.5 }, { speed: 0.03 }, 'You move 3% faster.'],
+    citadel_tassets:['light_plate', 'legs', 'tassets', 'epic', 'Tassets of the Citadel', 'Issued to those who stood the walls a full winter.', { primary: '#a9afb8', trim: '#c9a24a', dark: '#2a2420' }, { strength: 0.4, stamina: 0.6 }, { vigorCost: 0.05 }, 'Blows cost 5% less Vigor.'],
+    scarland_boots: ['light_plate', 'feet', 'strapped', 'epic', 'Scarlands Greave-Boots', 'Ash in every seam, and the straps never loosen.', { primary: '#6a6460', trim: '#a04a2a' }, { agility: 0.5, armour: 0.5 }, { speed: 0.04 }, 'You move 4% faster.'],
+    rift_plate:     ['light_plate', 'body', 'half_plate', 'legendary', 'Dawnsteel Half-Plate of the Rift', 'Light where it should be heavy; the steel remembers a sky that is not ours.', { primary: '#e8e2d4', steel: '#e0d8c0', trim: '#ffd860' }, { strength: 0.4, stamina: 0.3, armour: 0.3 }, { armourPct: 0.07, speed: 0.03 }, '+7% armour; you move 3% faster.'],
+    heartland_pauldron:['light_plate', 'shoulders', 'ridged', 'legendary', 'Pauldron of the Heartlands', 'Its ridge was hammered on the lake shore, and still smells of it.', { primary: '#c8ccd4', trim: '#4a8a4a' }, { strength: 0.5, stamina: 0.5 }, { armourPct: 0.05, crit: 0.02 }, '+5% armour; +2% critical strikes.'],
+    ravenspire_helm:['heavy_plate', 'head', 'visored', 'epic', 'Visored Helm of New Ravenspire', 'A snout of steel and two slits of dark: the last thing many saw.', { primary: '#3a3a42', trim: '#8a2a2a', mail: '#2a2a30' }, { stamina: 0.6, armour: 0.4 }, { armourPct: 0.04 }, '+4% armour.'],
+    sanguine_harness:['heavy_plate', 'arms', 'engraved', 'epic', 'Engraved Harness of the Sanguine Vaults', 'The engraving is a ledger of debts, paid in red.', { primary: '#6a2a2a', trim: '#e8c050' }, { strength: 0.6, stamina: 0.4 }, { crit: 0.02 }, '+2% critical strikes.'],
+    sunken_legs:    ['heavy_plate', 'legs', 'fluted', 'epic', 'Fluted Legharness of the Sunken Temple', 'Green-bronze in its grooves, as if the water never left it.', { primary: '#7a8a80', trim: '#4a8a6a', dark: '#3a4a40' }, { stamina: 0.5, armour: 0.5 }, { vigorCost: 0.05 }, 'Blows cost 5% less Vigor.'],
+    black_well:     ['heavy_plate', 'feet', 'spiked', 'epic', 'Spiked Sabatons of the Black Well', 'They leave holes in stone, and worse in anyone who falls under them.', { primary: '#2a2a30', trim: '#6a6a78' }, { strength: 0.5, armour: 0.5 }, { armourPct: 0.03 }, '+3% armour.'],
+    crystal_plate:  ['heavy_plate', 'body', 'engraved', 'legendary', 'Dawnsteel Plate of the Crystal Sanctum', 'Etched with light rather than acid; it hums when struck.', { primary: '#f0ece0', steel: '#e8e0c8', trim: '#a0d8ff' }, { stamina: 0.4, strength: 0.3, armour: 0.3 }, { armourPct: 0.1 }, '+10% armour.'],
+    eldorian_crown: ['heavy_plate', 'head', 'crowned', 'legendary', 'Crowned Helm of Eldoria', 'Not a king’s — a champion’s, and the crown was earned in the field.', { primary: '#c8ccd4', trim: '#ffd860' }, { stamina: 0.5, strength: 0.5 }, { armourPct: 0.05, vigorCost: 0.05 }, '+5% armour; blows cost 5% less Vigor.'],
+};
+const NAMED_TIER = { epic: 4, legendary: 5 };
+export const namedId = key => `n.${key}`;
+function namedDef(id, key) {
+    const n = NAMED[key];
+    if (!n) return null;
+    const [family, slot, model, rarity, name, description, colors, shares, effect, effectText] = n, tier = NAMED_TIER[rarity], F = FAMILIES[family];
+    const m = MODELS[family][slot].find(x => x.id === model), B = budgetOf(tier, rarity, slot, m.both);
+    const stats = {};
+    let armour = armourOf(family, slot, tier, rarity, m.both);
+    for (const [k, w] of Object.entries(shares)) { if (k === 'armour') armour += Math.round(B * w * UNIT.armour * 1.15); else stats[k] = round(k, B * w * UNIT[k] * 1.15); }
+    const def = {
+        id, name, description, effect: effectText, color: parseInt(colors.primary.slice(1), 16), icon: family === 'cloth' || family === 'leather' ? 'itm_leather_armor' : 'itm_iron_armor',
+        stackable: false, slot, tier, rarity, family, model, armour, stats, mods: effect, made: true, named: true, ...(m.both ? { both: true } : {}),
+        wear: m.wear, wearColors: { ...wearColorsOf(family, slot, m, tier), ...colors },
+    };
+    return Object.assign(def, priced(def, tier, rarity), { onUse: s => s.equipItem(id) });
+}
+
 // The def of a made id (null: not one of ours / malformed). Cached by the caller (items.js).
 export function resolveItem(id) {
+    if (String(id).startsWith('n.')) return namedDef(id, String(id).slice(2));
     const [base, roll] = String(id).split('~');
     const p = base.split('.');
     const rarity = roll ? ROLLED[roll[0]] : 'common', seed = roll ? roll.slice(1) : null;
@@ -234,6 +289,35 @@ export function lootPiece(tier, { luck = 0, family = null, slot = null, rand = M
     const ms = MODELS[f][s], m = ms[Math.floor(rand() * ms.length)];
     const x = rand() * (1 - luck * 0.5), rarity = x < 0.08 ? 'rare' : x < 0.3 ? 'uncommon' : 'common';
     return rollId(baseId(f, s, m.id, Math.max(1, Math.min(5, tier))), rarity, SEED36());
+}
+
+/** What a slain creature drops of armour (a loot table for loot.drop): now and then a rolled piece of its level's tier
+ *  (an elite: often, and luckier), and from an elite of the high lands, rarely, a named Epic or Legendary. */
+export const ARMOUR_DROP = { CHANCE: 0.05, ELITE: 0.35, EPIC_AT: 30, EPIC: 0.04, LEGENDARY_AT: 40, LEGENDARY: 0.015 };
+export function armourDrop(level = 1, { elite = false, rand = Math.random } = {}) {
+    const tier = Math.max(1, Math.min(5, Math.ceil((level ?? 1) / 10))), out = [];
+    if (rand() < (elite ? ARMOUR_DROP.ELITE : ARMOUR_DROP.CHANCE)) out.push({ id: lootPiece(tier, { luck: elite ? 0.4 : 0, rand }), chance: 1 });
+    if (elite) {
+        const pick = r => { const ks = Object.keys(NAMED).filter(k => NAMED[k][3] === r); return namedId(ks[Math.floor(rand() * ks.length)]); };
+        if (level >= ARMOUR_DROP.LEGENDARY_AT && rand() < ARMOUR_DROP.LEGENDARY) out.push({ id: pick('legendary'), chance: 1 });
+        else if (level >= ARMOUR_DROP.EPIC_AT && rand() < ARMOUR_DROP.EPIC) out.push({ id: pick('epic'), chance: 1 });
+    }
+    return out;
+}
+/** A merchant's armour stock: the unrolled bases of the families it sells, tiers lo..hi, its first `models` models a slot. */
+export function armourStock(families, { lo = 1, hi = 2, models = 1 } = {}) {
+    const out = [];
+    for (const f of families) for (const s of ARMOUR_SLOTS) for (const m of MODELS[f][s].slice(0, models)) for (let t = lo; t <= hi; t++) {
+        const id = baseId(f, s, m.id, t), d = resolveItem(id);
+        out.push({ id, price: d.buyPrice, currency: 'gold' });
+    }
+    return out;
+}
+/** Clothing for a tailor: every shirt and trousers model at tiers lo..hi. */
+export function clothingStock({ lo = 1, hi = 2 } = {}) {
+    const out = [];
+    for (const s of ['shirt', 'trousers']) for (const m of CLOTHING[s]) for (let t = lo; t <= hi; t++) { const id = clothId(s, m.id, t); out.push({ id, price: resolveItem(id).buyPrice, currency: 'gold' }); }
+    return out;
 }
 
 // ── The hand-made items in the table: their family and model (ids kept for saves) ───────────────────
@@ -286,12 +370,13 @@ export const PROF = { DRAW_OFF: 0.1, ARMOUR_ON: 0.02, HIT: 1, KILL: 3 };
 /** What the worn armour does: { armour, speedMult, castMult, vigorMult, manaRegenMult, crit, vigorMax, noise, share } */
 export function gearMods(equipment, items, levelOf = () => 1) {
     const out = { armour: 0, speedMult: 1, castMult: 1, vigorMult: 1, manaRegenMult: 1, crit: 0, vigorMax: 0, noise: 0, share: {} };
-    let speed = 0, cast = 0, vigor = 0, mana = 0, noise = 0;
+    let speed = 0, cast = 0, vigor = 0, mana = 0, noise = 0, armourPct = 0;
     for (const [slot, id] of Object.entries(equipment ?? {})) {
         const d = id && items[id];
         if (!d) continue;
-        const st = d.stats ?? {};
-        speed += st.speed ?? 0; out.crit += st.crit ?? 0; out.vigorMax += st.vigor ?? 0; mana += st.manaRegen ?? 0;
+        const st = d.mods ? { ...d.stats } : d.stats ?? {};   /* (a named piece's effect: its mods on top of its stats) */
+        for (const [k, v] of Object.entries(d.mods ?? {})) st[k] = (st[k] ?? 0) + v;
+        speed += st.speed ?? 0; out.crit += st.crit ?? 0; out.vigorMax += st.vigor ?? 0; mana += st.manaRegen ?? 0; cast -= st.castSpeed ?? 0; vigor -= st.vigorCost ?? 0; armourPct += st.armourPct ?? 0;
         const F = FAMILIES[d.family], cat = CATEGORY_OF[slot] ?? slot;
         if (!F || !ARMOUR_SLOTS.includes(cat)) { out.armour += d.armour ?? 0; continue; }
         const L = Math.max(1, levelOf(d.family)), w = (SLOT_SHARE[cat] ?? 0) * (SIDED.has(cat) && !d.both ? 0.5 : 1), off = Math.max(0, 1 - PROF.DRAW_OFF * (L - 1));
@@ -300,7 +385,7 @@ export function gearMods(equipment, items, levelOf = () => 1) {
         speed -= (F.draw.speed ?? 0) * w * off; cast += (F.draw.cast ?? 0) * w * off; vigor += (F.draw.vigor ?? 0) * w * off;
         mana -= (F.draw.mana ?? 0) * w * off; noise += (F.draw.noise ?? 0) * w * off;
     }
-    out.speedMult = Math.max(0.5, 1 + speed); out.castMult = 1 + cast; out.vigorMult = 1 + vigor;
+    out.armour = Math.round(out.armour * (1 + armourPct)); out.speedMult = Math.max(0.5, 1 + speed); out.castMult = Math.max(0.5, 1 + cast); out.vigorMult = Math.max(0.5, 1 + vigor);
     out.manaRegenMult = Math.max(0.2, 1 + mana); out.noise = noise;
     return out;
 }
