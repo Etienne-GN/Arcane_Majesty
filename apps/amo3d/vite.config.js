@@ -10,6 +10,7 @@ const regionDir = fileURLToPath(new URL('./src/content/regions', import.meta.url
 const mobNotesDir = fileURLToPath(new URL('./src/content/mob_notes', import.meta.url));   // the Bestiary page's notes
 const npcNotesDir = fileURLToPath(new URL('./src/content/npc_notes', import.meta.url));
 const libraryDir = fileURLToPath(new URL('./src/content/library', import.meta.url));
+const rolesDir = fileURLToPath(new URL('./src/content/roles', import.meta.url));   /* (2026-12-17, Sculptor dressing D4) the roles: the archetypes overridden, renamed, hidden or added, one file each */
 const peopleDir = fileURLToPath(new URL('./src/content/people', import.meta.url));   // the character layer of the villagers and story people (content/people.js, 2026-12-09)   // the Library's clones (LIBRARY_PLAN phase 2)
 const itemNotesDir = fileURLToPath(new URL('./src/content/item_notes', import.meta.url));   // the Library's notes on world objects and equipment   // the Forge's notes on each NPC
 const biomesDir = fileURLToPath(new URL('./src/content/world/biomes', import.meta.url));
@@ -128,7 +129,7 @@ function v2EditsApi() {
                 const L = join(v2Dir, 'layers'), A = join(L, 'alt'), out = { layers: {}, alts: {}, json: {} };
                 for (const n of jsons(L)) { const d = read(join(L, n)); if (d) out.layers[n.slice(0, -5)] = d; }
                 for (const l of existsSync(A) ? readdirSync(A) : []) for (const n of jsons(join(A, l))) { const d = read(join(A, l, n)); if (d) (out.alts[l] ??= {})[n.slice(0, -5)] = d; }
-                for (const [label, dir] of [['cast', castDir], ['people', peopleDir], ['library', libraryDir], ['npc_notes', npcNotesDir]]) out.json[label] = jsons(dir).map(n => read(join(dir, n))).filter(d => d?.id);
+                for (const [label, dir] of [['cast', castDir], ['people', peopleDir], ['library', libraryDir], ['npc_notes', npcNotesDir], ['roles', rolesDir]]) out.json[label] = jsons(dir).map(n => read(join(dir, n))).filter(d => d?.id);
                 send(200, out);
             });
             server.middlewares.use('/api/v2undo', (req, res) => {
@@ -350,7 +351,7 @@ export default defineConfig({
         // amo's engine-free rules, shared through packages/rules — no copies.
         alias: { '@rules': rules },
     },
-    plugins: [v2EditsApi(), mapBakeApi(), jsonDirApi('/api/cast', castDir, 'cast', { keepHistory: true }), jsonDirApi('/api/region', regionDir, 'regions'), jsonDirApi('/api/mobnotes', mobNotesDir, 'mob_notes'), jsonDirApi('/api/npcnotes', npcNotesDir, 'npc_notes'), jsonDirApi('/api/itemnotes', itemNotesDir, 'item_notes'), jsonDirApi('/api/library', libraryDir, 'library'), jsonDirApi('/api/people', peopleDir, 'people', { keepHistory: true }), jsonDirApi('/api/biomes', biomesDir, 'biomes'), jsonDirApi('/api/biomemaps', biomeMapsDir, 'biome_maps')],
+    plugins: [v2EditsApi(), mapBakeApi(), jsonDirApi('/api/cast', castDir, 'cast', { keepHistory: true }), jsonDirApi('/api/region', regionDir, 'regions'), jsonDirApi('/api/mobnotes', mobNotesDir, 'mob_notes'), jsonDirApi('/api/npcnotes', npcNotesDir, 'npc_notes'), jsonDirApi('/api/itemnotes', itemNotesDir, 'item_notes'), jsonDirApi('/api/library', libraryDir, 'library'), jsonDirApi('/api/people', peopleDir, 'people', { keepHistory: true }), jsonDirApi('/api/roles', rolesDir, 'roles', { keepHistory: true }), jsonDirApi('/api/biomes', biomesDir, 'biomes'), jsonDirApi('/api/biomemaps', biomeMapsDir, 'biome_maps')],
     build: {
         target: 'es2022',   // (top-level await: the Library page loads its notes and clones before it lists — WebView/Chrome 89+)
         // (the Sculptor, the Land Editor and its biomes page: dev server only — not in the phone or desktop builds)

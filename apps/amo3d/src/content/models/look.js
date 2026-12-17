@@ -166,7 +166,7 @@ export function handType(id) {
 export function handSpec(entry, fallbackAccent = '#7ff5e6') {
     const type = handType(entry?.id);
     if (!type) return null;
-    return { type, accent: new THREE.Color(entry?.accent ?? fallbackAccent).getHex() };
+    return { type, accent: new THREE.Color(entry?.accent ?? fallbackAccent).getHex(), ...(entry?.model ? { model: entry.model } : {}), ...(entry?.glow ? { glow: entry.glow } : {}) };   /* (0.66: a weapon's model and glow — the Sculptor's Outfit tab) */
 }
 
 export const DEFAULT_OUTFIT = {

@@ -6,7 +6,7 @@ import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { loadStore, overlay } from './store.js';
 import { installApi, onStoreChange } from './api.js';
-import { sync, syncUi } from './sync.js';
+import { sync, syncUi, serverUrl } from './sync.js';
 import { checkForUpdate, openDownload } from '../game/updates.js';
 
 const note = document.createElement('div');
@@ -15,6 +15,10 @@ note.textContent = 'ARCANE MAJESTY WORKSHOP';
 document.body.append(note);
 
 globalThis.__workshop = true;   /* (the Sculptor's Workshop defaults: pointEditor.js) */
+/* (2026-12-17, dressing D5: new models reach the phone without a new APK) once the phone's files are synced, the app moves to
+   the PC's own Sculptor — its latest code, saving straight there; ?live=off (its menu) keeps the app's copy until turned on */
+{ const q = new URLSearchParams(location.search).get('live'); if (q === 'off') localStorage.setItem('workshop.live', 'off'); else if (q === 'on') localStorage.removeItem('workshop.live'); }
+export const liveOn = () => localStorage.getItem('workshop.live') !== 'off';
 window.__realFetch = window.fetch.bind(window);
 await loadStore();
 globalThis.__wsOverlay = overlay;
@@ -24,6 +28,11 @@ installApi();
 const quick = sync({ quick: true }).then(r => { if (r.failed.length) console.warn('workshop sync:', r.failed); return r; }).catch(() => null);   /* (offline: the phone's own files) */
 const early = await Promise.race([quick, new Promise(res => setTimeout(() => res('late'), 1200))]);
 
+if (Capacitor.isNativePlatform() && liveOn() && early && early !== 'late' && !early.failed?.length) {
+    note.textContent = 'ARCANE MAJESTY WORKSHOP · LIVE';
+    location.replace(`${serverUrl()}/sculptor.html?ws=live`);
+    await new Promise(() => {});   /* (the page is leaving) */
+}
 const ui = syncUi({ onReload: () => location.reload() });
 onStoreChange(() => ui.refresh());
 if (Capacitor.isNativePlatform()) {

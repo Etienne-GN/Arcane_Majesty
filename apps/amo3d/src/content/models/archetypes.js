@@ -258,4 +258,18 @@ export const SHEET_ARCHETYPES = {
 Object.assign(ARCHETYPES, SHEET_ARCHETYPES);
 export const SHEET_ORDER = Object.keys(SHEET_ARCHETYPES);
 
-export const ARCHETYPE_ORDER = ['soldier', 'soldier_left', 'guard', 'trader', 'civilian', 'noble', 'child', 'mage', 'peasant', ...SHEET_ORDER];
+const ORDER = ['soldier', 'soldier_left', 'guard', 'trader', 'civilian', 'noble', 'child', 'mage', 'peasant', ...SHEET_ORDER];
+export const BUILTIN_ROLES = new Set(ORDER);
+// (2026-12-17, Sculptor dressing D4: "archetypes as editable roles") content/roles/<id>.json — { id, label, lore, look } dresses,
+// renames or adds a role; { id, hidden: true } takes a built-in one away (its townsfolk fall back to the civilian's look)
+const ROLE_FILES = import.meta.glob('../roles/*.json', { eager: true, import: 'default' }), ROLES = {};
+for (const R of Object.values(ROLE_FILES)) if (R?.id) ROLES[R.id] = R;
+globalThis.__wsOverlay?.('roles', ROLES);   /* (the Workshop app: the phone's own role files) */
+for (const R of Object.values(ROLES)) {
+    if (!R?.id || !/^[a-z0-9_]{1,40}$/.test(R.id)) continue;
+    if (R.hidden) { if (R.id !== 'civilian') delete ARCHETYPES[R.id]; continue; }   /* (the civilian stays: everyone's fallback) */
+    const was = ARCHETYPES[R.id];
+    ARCHETYPES[R.id] = { ...(was ?? {}), label: R.label ?? was?.label ?? R.id, name: R.label ?? was?.name ?? R.id, lore: R.lore ?? was?.lore ?? '', look: R.look ? normalizeLook(R.look) : was?.look ?? ARCHETYPES.civilian.look, own: true };
+    if (!ORDER.includes(R.id)) ORDER.push(R.id);
+}
+export const ARCHETYPE_ORDER = ORDER.filter(id => ARCHETYPES[id]);

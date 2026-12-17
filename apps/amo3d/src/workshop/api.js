@@ -2,8 +2,8 @@
 // phone's store (store.js) — the Sculptor runs unchanged, offline. Only /api/… requests are answered here.
 import * as S from './store.js';
 
-const JSON_ROUTES = { '/api/cast': 'cast', '/api/people': 'people', '/api/library': 'library', '/api/npcnotes': 'npc_notes' };
-const KEEPS_HISTORY = new Set(['cast', 'people']);
+const JSON_ROUTES = { '/api/cast': 'cast', '/api/people': 'people', '/api/library': 'library', '/api/npcnotes': 'npc_notes', '/api/roles': 'roles' };
+const KEEPS_HISTORY = new Set(['cast', 'people', 'roles']);
 const ID_RE = /^[a-z0-9_]{1,40}$/, ALT_RE = /^[a-z0-9_-]{1,40}$/, LAYER_RE = /^[a-z0-9_]{2,40}$/;
 const reply = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const stamp = () => { const t = new Date(), p = n => String(n).padStart(2, '0'); return `${t.getFullYear()}${p(t.getMonth() + 1)}${p(t.getDate())}_${p(t.getHours())}${p(t.getMinutes())}${p(t.getSeconds())}`; };

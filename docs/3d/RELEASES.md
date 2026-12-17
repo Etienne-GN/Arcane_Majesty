@@ -34,6 +34,8 @@ Every minor release gets one word, Arcane Majesty in tone, chosen with the user;
   — and the **Armoury** (2026-12-17, the user: it goes with the clothing): clothing under armour, five families × five
   models in every armour slot, rarity up to Unique, rolled stats, proficiency; released as 0.66.x (docs/3d/ITEMS_PLAN.md) — tagged amo3d-v0.66.2 on 2026-12-17
   (armour, clothing, weapons, Uniques, jewellery, cloaks, trainers, glow).
+  — 0.66.3 (2026-12-17): the Sculptor dresses — items in the Outfit tab, Worn with Edit / Take off, roles editable,
+  the Workshop live from the PC (docs/3d/SCULPTOR_DRESS_PLAN.md).
 
 ## The release protocol (2026-12-10)
 

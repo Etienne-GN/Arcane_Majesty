@@ -5,6 +5,8 @@
 // A person's file keeps only what differs from the look the game gives them (their `base`), so the rest still follows the game.
 import { normalizeLook } from '../content/models/look.js';
 import { createDresser, DRESSER_CSS, el, textField } from '../forge/dresser.js';
+import { catalogue, equip, takeOff, worn, sided, ITEMS } from './dressItems.js';
+import { armoury } from '@rules';
 
 const clone = o => JSON.parse(JSON.stringify(o));
 const plain = v => v && typeof v === 'object' && !Array.isArray(v);
@@ -29,6 +31,15 @@ const CSS = `
 #dressTab .dt-foot { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--line); }
 #dressTab textarea { width: 100%; box-sizing: border-box; }
 #dressTab .dt-msg { flex-basis: 100%; font-size: 12px; opacity: .7; min-height: 1em; }
+#dressTab .dt-row { display: flex; align-items: center; gap: 6px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+#dressTab .dt-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#dressTab .dt-row .at { color: var(--dim); font-size: 11px; display: block; }
+#dressTab .dt-row button { flex: none; font: 500 12px var(--font); height: 28px; padding: 0 9px; border-radius: 7px; border: 1px solid var(--line2); background: var(--btn); color: var(--text); cursor: pointer; }
+#dressTab .dt-row button.go { background: var(--accent); border-color: var(--accent); color: #fff; }
+#dressTab .dt-items { max-height: 340px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+#dressTab .dt-tools { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+#dressTab .dt-tools input, #dressTab .dt-tools select { font: 13px var(--font); height: 30px; border-radius: 7px; border: 1px solid var(--line2); background: var(--btn); color: var(--text); padding: 0 8px; }
+#dressTab .dt-tools input { flex: 1; min-width: 120px; }
 @media (max-width: 700px) { #dressTab { top: auto; left: 0; width: auto; height: 52vh; border-left: 0; border-top: 1px solid var(--line2); } }
 ` + DRESSER_CSS;
 
@@ -67,6 +78,20 @@ export function createDressTab() {
             b.onclick = async () => { const name = prompt('The new character\'s name:', `${ident.name} (copy)`); if (!name) return; msg.textContent = 'Making the new character…'; const r = await I.onNew(name, normalizeLook(clone(look))).catch(e => ({ ok: false, error: e.message })); if (!r?.ok) msg.textContent = `Not made: ${r?.error ?? 'refused'}`; };
             row.append(b); frag.append(row);
         }
+        if (I.onNewRole || I.onDelete) {   /* (D4) roles: this outfit as a new role the townsfolk can wear; a role taken away */
+            const row = el('div', { className: 'row' });
+            if (I.onNewRole) {
+                const b = el('button', { type: 'button', className: 'act' }, '⧉ Save as a new role…'); b.title = 'A new role (content/roles) with this outfit — townsfolk given it wear it';
+                b.onclick = async () => { const name = prompt('The new role\'s name:', ''); if (!name?.trim()) return; msg.textContent = 'Making the new role…'; const r = await I.onNewRole(name, normalizeLook(clone(look))).catch(e => ({ ok: false, error: e.message })); if (!r?.ok) msg.textContent = `Not made: ${r?.error ?? 'refused'}`; };
+                row.append(b);
+            }
+            if (I.onDelete) {
+                const b = el('button', { type: 'button', className: 'act' }, I.deleteLabel ?? 'Delete');
+                b.onclick = async () => { if (!confirm(`${I.deleteLabel ?? 'Delete'}: "${ident.name}"? Its townsfolk wear the civilian's look instead. (git keeps the file's history)`)) return; msg.textContent = 'Taking it away…'; const r = await I.onDelete().catch(e => ({ ok: false, error: e.message })); if (!r?.ok) msg.textContent = `Not done: ${r?.error ?? 'refused'}`; };
+                row.append(b);
+            }
+            frag.append(row);
+        }
         if (I.notesId) {   // notes for Claude (the Library's: content/npc_notes — "process the NPC notes")
             frag.append(el('h2', {}, 'Notes for Claude'));
             const list = el('div');
@@ -83,14 +108,61 @@ export function createDressTab() {
         return frag;
     }
     async function saveNotes() { const r = await fetch('/api/npcnotes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(notes) }).catch(() => null); msg.textContent = r?.ok ? 'Note saved.' : 'The note was not saved.'; }
+    // (D1–D2, 2026-12-17) what is worn — each with Edit and Take off — and the items of the game to put on
+    let find = '', cat = 'All', tier = 3, CAT = null;
+    const setLook = lk => { look = normalizeLook(lk); dirty = true; msg.textContent = 'Not saved yet.'; rebuildSoon(); draw(); };
+    function wornList() {
+        const frag = document.createDocumentFragment(); frag.append(el('h2', {}, 'Worn'));
+        const list = worn(look);
+        if (!list.length) frag.append(el('div', { className: 'hint' }, 'Nothing worn. Put items on below.'));
+        for (const w of list) {
+            const row = el('div', { className: 'dt-row' }), nm = el('div', { className: 'nm' });
+            const r = w.item && ITEMS[w.item]?.rarity; const t = el('span', {}, w.name); if (r && r !== 'common') t.style.color = armoury.RARITY_COLOR[r];
+            nm.append(el('span', { className: 'at' }, `${w.label}${w.under ? ` — over ${w.under.name}` : ''}`), t);
+            row.append(nm);
+            if (O?.editPiece) { const e = el('button', { type: 'button', className: 'go' }, 'Edit'); e.title = w.kind === 'garment' ? 'Shape it where it is worn' : 'Shape it on its own (the outfit is kept)'; e.onclick = () => O.editPiece(w, normalizeLook(clone(look)), dirty); row.append(e); }
+            const x = el('button', { type: 'button' }, 'Take off'); x.onclick = () => setLook(takeOff(look, w.at)); row.append(x);
+            frag.append(row);
+        }
+        return frag;
+    }
+    function itemList() {
+        const frag = document.createDocumentFragment(); frag.append(el('h2', {}, 'Put on'));
+        CAT ??= catalogue(tier);
+        const tools = el('div', { className: 'dt-tools' }), q = el('input', { type: 'search', placeholder: 'Find an item…', value: find });
+        const cs = el('select'); for (const c of ['All', 'Armour', 'Clothing', 'Weapons', 'Jewellery', 'Cloaks', 'Named', 'Other']) cs.append(el('option', { value: c, selected: c === cat }, c));
+        const ts = el('select'); for (let k = 1; k <= 5; k++) ts.append(el('option', { value: k, selected: k === tier }, `Tier ${k}`));
+        ts.title = 'The material of the made items (their colours and names)';
+        tools.append(q, cs, ts); frag.append(tools);
+        const box = el('div', { className: 'dt-items' }); frag.append(box);
+        const fill = () => {
+            const words = find.toLowerCase().split(/\s+/).filter(Boolean);
+            const hits = CAT.filter(o => (cat === 'All' || o.cat === cat) && words.every(w => o.name.toLowerCase().includes(w) || o.id.includes(w)));
+            box.replaceChildren();
+            for (const o of hits.slice(0, 120)) {
+                const row = el('div', { className: 'dt-row' }), nm = el('div', { className: 'nm' }), t = el('span', {}, o.name);
+                if (o.rarity !== 'common') t.style.color = armoury.RARITY_COLOR[o.rarity];
+                nm.append(el('span', { className: 'at' }, o.cat), t); row.append(nm);
+                const put = (label, side) => { const b = el('button', { type: 'button' }, label); b.onclick = () => setLook(equip(look, o.id, side)); row.append(b); };
+                if (sided(o.id)) { put('Left', 'L'); put('Right', 'R'); } else put('Put on', null);
+                box.append(row);
+            }
+            if (hits.length > 120) box.append(el('div', { className: 'hint' }, `${hits.length - 120} more — narrow the search.`));
+            if (!hits.length) box.append(el('div', { className: 'hint' }, 'Nothing found.'));
+        };
+        q.oninput = () => { find = q.value; fill(); }; cs.onchange = () => { cat = cs.value; fill(); }; ts.onchange = () => { tier = +ts.value; CAT = catalogue(tier); fill(); };
+        fill();
+        return frag;
+    }
     function draw() {
         const top = body.scrollTop;
-        body.replaceChildren(identity(), el('h2', {}, 'What to change'), dresser.slotChips(), el('h2', { id: 'slot-heading' }), dresser.slotSection(),
+        body.replaceChildren(identity(), wornList(), itemList(), el('h2', {}, 'Each part (the Forge’s choices)'), dresser.slotChips(), el('h2', { id: 'slot-heading' }), dresser.slotSection(),
             el('h2', {}, 'Start from an archetype'), dresser.archetypeChips(lk => { look = { ...lk, sculpt: look.sculpt }; }));
         body.scrollTop = top;
     }
     const btn = (t, fn, cls = '') => { const b = el('button', { type: 'button', className: `act ${cls}` }, t); b.onclick = fn; foot.append(b); return b; };
     btn('Save', async () => {
+        if (!O.save) { msg.textContent = 'This model has no file of its own: keep the outfit with Who › Save as a new character.'; return; }
         msg.textContent = 'Saving…';
         const r = await O.save(normalizeLook(clone(look)), { ...ident }).catch(e => ({ ok: false, error: e.message }));
         if (r?.ok) { dirty = false; msg.textContent = 'Saved.'; } else msg.textContent = `Not saved: ${r?.error ?? r?.status ?? 'refused'}`;
@@ -101,12 +173,13 @@ export function createDressTab() {
     foot.append(msg);
     function close() { const o = O; root.classList.remove('on'); O = null; o?.onClose?.(!dirty); }
     return {
-        async open(opts) { O = opts; look = normalizeLook(clone(opts.look)); slot = 'body'; dirty = false; msg.textContent = '';
+        async open(opts) { O = opts; look = normalizeLook(clone(opts.resume ?? opts.look)); slot = 'body'; dirty = !!opts.resumeDirty; msg.textContent = dirty ? 'Not saved yet.' : '';
             ident = { name: opts.identity?.name ?? opts.name, lore: opts.identity?.lore ?? '' }; notes = null;
             if (opts.identity?.notesId) notes = (await fetch('/api/npcnotes').then(r => r.json()).catch(() => [])).find(n => n.id === opts.identity.notesId) ?? null;
             head.replaceChildren(el('b', {}, `DRESS — ${String(opts.name).toUpperCase()}`), el('div', { className: 'hint' }, opts.hint ?? ''));
             draw(); root.classList.add('on'); },
         get on() { return !!O; },
+        say(t) { msg.textContent = t; },
         get look() { return look; },
         close,
     };

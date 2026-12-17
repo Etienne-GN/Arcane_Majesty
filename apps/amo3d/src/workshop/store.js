@@ -67,7 +67,7 @@ export function overlay(kind, obj) {
         for (const [k, f] of files) if (k.startsWith('L:')) { const n = k.slice(2); if (f.deleted) delete obj[n]; else obj[n] = f.data; }
         return obj;
     }
-    const label = { cast: 'cast', people: 'people', clones: 'library' }[kind]; if (!label) return obj;
+    const label = { cast: 'cast', people: 'people', clones: 'library', roles: 'roles' }[kind]; if (!label) return obj;
     for (const [k, f] of files) {
         if (!k.startsWith(`J:${label}:`)) continue;
         const id = k.slice(label.length + 3);

@@ -14,9 +14,10 @@ import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createPointEditor } from './pointEditor.js';
 import { createDressTab, lookDiff } from './dressTab.js';
+import { bare as bareLook } from './dressItems.js';
 import { BODY_TYPES as BODY_TYPE_LIST } from '../content/models/v2/bodyTypes.js';
 import { normalizeLook, DEFAULT_LOOK } from '../content/models/look.js';
-import { SHEET_ARCHETYPES } from '../content/models/archetypes.js';
+import { SHEET_ARCHETYPES, ARCHETYPES, ARCHETYPE_ORDER, BUILTIN_ROLES } from '../content/models/archetypes.js';
 import { V2_MODELS } from '../content/models/v2/index.js';
 import { DRESSES } from '../content/models/v2/dress.js';
 import seraphina from '../content/cast/seraphina.json';
@@ -32,6 +33,9 @@ import { NAMES as ANIMAL_NAMES } from '../content/actors/animals.js';
 import { npcCast } from '../content/castList.js';
 import { VERSION, checkForUpdate, openDownload, lastError, isPhone } from '../game/updates.js';
 import { HERO as HERO_ANIMS, WEAPONS as WEAPON_LIST, OFFHANDS as OFFHAND_LIST, strikeState as heroStrike, attackState as heroAttack, creatureDriver, HORSE_ANIMS, rigOf } from './anims.js';
+// (2026-12-17, dressing D5) the Workshop app on the PC's dev server: its latest code, live (workshop/main.js sends it here)
+const WS_LIVE = (() => { try { if (new URLSearchParams(location.search).get('ws') === 'live') sessionStorage.setItem('ws.live', '1'); return sessionStorage.getItem('ws.live') === '1'; } catch { return false; } })();
+if (WS_LIVE) globalThis.__workshop = true;
 
 // every cast file (2026-12-02: the characters from the user's sheets too — Kael, Valhen, Acheron, Nychtoros, Anya ×2)
 const CAST = { ...Object.fromEntries(Object.values(import.meta.glob('../content/cast/*.json', { eager: true, import: 'default' })).filter(c => c?.id && c.look).map(c => [c.id, c])), seraphina, seraphina_rebel: seraphinaRebel, eldrin, anya }, Q = new URLSearchParams(location.search);
@@ -270,6 +274,9 @@ const onShape = L => { const sh = new URLSearchParams(location.search).get('shap
 { const lj = new URLSearchParams(location.search).get('look');   /* (0.66 Armoury) ?a=look_url&look=<json>: any look, for checks (tools/models/sheet.mjs) */
   if (lj) SUBJECTS.look_url = { name: 'Look · from the link', vers: ['new'], look: () => onShape(JSON.parse(lj)) }; }
 for (const [k, A] of Object.entries(SHEET_ARCHETYPES)) SUBJECTS[`look_${k}`] = { name: `Look · ${A.label} (${/female/.test(A.look.body.preset) ? 'woman' : 'man'})`, vers: ['new'], look: () => onShape(JSON.parse(JSON.stringify(A.look))) };
+// (2026-12-17, dressing D4) the roles — the archetypes the townsfolk wear (content/roles/<id>.json over archetypes.js): dressed,
+// renamed, added and taken away here
+for (const k of ARCHETYPE_ORDER) { const A = ARCHETYPES[k]; SUBJECTS[`role_${k}`] = { name: `Role · ${A.label}`, role: k, vers: ['new'], look: () => JSON.parse(JSON.stringify(A.look)) }; }
 // The villagers, Thaloria's residents and the story's people (2026-12-09, the user: "I want them all editable"): each the
 // base, its body type and its own character layer (content/people/<id>.json: look.sculpt.points, body.shape…)
 for (const p of npcCast()) SUBJECTS[`person_${p.id}`] = { name: `${p.name} (${p.group})`, person: p.id, base: p.base ?? null, vers: ['new'], look: () => JSON.parse(JSON.stringify(p.look)) };
@@ -299,6 +306,16 @@ const altData = await Promise.all(altOf.map(a => a ? fetch(`/api/v2layer?layer=$
 // a creature or an object showing a variant: the variant's data stands in for its layer while that side is built
 const withAlt = async (i, fn) => { const a = altOf[i]; if (!a || !altData[i]) return fn(); const keep = LAYERS[a.layer]; applyLayer(a.layer, altData[i]); try { return await fn(); } finally { applyLayer(a.layer, keep ?? {}); } };
 const buildSlot = async (sl, i) => { if (SUBJECTS[sl.id].creature) return withAlt(i, () => makeCreature(SUBJECTS[sl.id])); const lk = SUBJECTS[sl.id].look(); if (SUBJECTS[sl.id].sex) { const dr = dressOf(i); if (dr) lk.sculpt = { ...(lk.sculpt ?? {}), dress: dr }; else if (lk.sculpt) { delete lk.sculpt.dress; if (!Object.keys(lk.sculpt).length) delete lk.sculpt; } } if (altOf[i]) lk.sculpt = { ...(lk.sculpt ?? {}), swap: { [altOf[i].layer]: altData[i] } }; return make(sl.ver, lk); };
+// (D2) a garment being edited on a dressed model: the editor reloads the page to open the layer's work version — the
+// outfit comes back with it (kept in the tab's session), on the side it was on, with that garment's shell to edit
+const editLayerOf = [null, null];
+const resumeEdit = (() => {
+    try {
+        const de = JSON.parse(sessionStorage.getItem('sculptor.dressEdit') ?? 'null'); if (!de || Q.get('layer') !== de.layer || slots[de.side]?.id !== de.subj) return null;
+        const S = SUBJECTS[de.subj], prev = S.look; S.look = () => JSON.parse(JSON.stringify(de.look)); editLayerOf[de.side] = de.layer;
+        return { i: de.side, look: de.look, dirty: de.dirty, prev };
+    } catch { return null; }
+})();
 const models = await Promise.all(slots.map(buildSlot));
 // Live (2026-11-27, the user: "make the Sculptor reload less often — live"): a saved layer is read back, put into the running
 // page (applyLayer) and every body on stage that stacks it is rebuilt where it stood — no page reload
@@ -436,7 +453,7 @@ const sbtn = (parent, html, fn, { cls = '', title = '' } = {}) => { const b = el
 // (2026-12-09, the user: "I'd like it alpha sorted … and I want a search there to find my things"; "all weapons together")
 // every subject by category (the bodies first), A to Z inside each
 const GEAR = new Set(['Accessory', 'Arms', 'Back', 'Cape', 'Ears', 'Feet', 'Headgear', 'Legs', 'Neck', 'Shoulders', 'Torso', 'Waist']);
-const PLURAL = { Weapon: 'Weapons', Prop: 'Props', Tree: 'Trees', House: 'Houses', Mob: 'Mobs', Garment: 'Garments', Beard: 'Beards', Hair: 'Hair' };
+const PLURAL = { Role: 'Roles', Weapon: 'Weapons', Prop: 'Props', Tree: 'Trees', House: 'Houses', Mob: 'Mobs', Garment: 'Garments', Beard: 'Beards', Hair: 'Hair' };
 const catOf = (id, S) => {
     const p = S.name.match(/^([^·]+?) · /)?.[1];
     if (p) return GEAR.has(p) ? 'Gear' : CAST[p.toLowerCase()] ? 'Heroes' : PLURAL[p] ?? p;   /* (Nychtoros · rags: with the heroes) */
@@ -455,7 +472,7 @@ const IS_PHONE = () => innerWidth < 760;
 const panelPref = (k, dflt) => { const v = localStorage.getItem(`sculptor.${k}`); return v == null ? dflt : v === '1'; };
 // ---- the header ----
 const top = el('div', '', document.body); top.id = 'top';
-el('div', 'sc-brand', top, `<i></i><span>${globalThis.__workshop ? 'WORKSHOP' : 'SCULPTOR'}</span>`);
+el('div', 'sc-brand', top, `<i></i><span>${WS_LIVE ? 'WORKSHOP · LIVE' : globalThis.__workshop ? 'WORKSHOP' : 'SCULPTOR'}</span>`);
 const cur = el('button', 'sc-cur', top); cur.title = 'The model on stage — choose another in the Library';
 const curName = () => { const o = ALL_SUBJ.find(x => x.v === slotV(0)); cur.innerHTML = `<small>${o?.c ?? 'Model'}</small><span>${slotName(slots[0])} ▾</span>`; };
 el('div', 'sc-grow', top);
@@ -476,11 +493,12 @@ mItem(ICON.upd, 'Check for updates', async () => {
     if (u) { document.getElementById('scToast').style.display = 'none'; openDownload(u); } else toast(lastError() ? `Could not check: ${lastError()}` : `You have the latest version (${VERSION}).`);
 });
 mItem(ICON.about, 'About', () => modal.classList.add('on'));
+if (WS_LIVE) { el('hr', '', menu); mItem(ICON.link, 'Use the app\'s own copy (offline)', () => { try { sessionStorage.removeItem('ws.live'); } catch {} location.href = 'https://localhost/?live=off'; }); }
 if (!globalThis.__workshop) { el('hr', '', menu); mItem(ICON.link, 'Open the game', () => { location.href = 'index.html'; }); mItem(ICON.link, 'Open the Library page', () => { location.href = 'library.html'; }); }
 const modal = el('div', '', document.body); modal.id = 'scModal';
 modal.innerHTML = `<div class="box"><h3>◆ ${globalThis.__workshop ? 'ARCANE MAJESTY WORKSHOP' : 'THE SCULPTOR'}</h3><div class="ver">Version ${VERSION}${globalThis.__workshop ? '' : ' · the dev server'}</div>
 <p>The model workshop of Arcane Majesty: every body, creature, weapon and object of the game, shaped point by point, layer by layer — base bodies, body types, then each character — painted, posed and tried in motion before it goes into the game.</p>
-<p>${globalThis.__workshop ? 'Your models are kept on this phone; Sync exchanges them with the dev server on your PC. New versions come from GitHub (☰ › Check for updates).' : 'Saved straight into the game files on this PC (every save undoable); the Workshop app carries it to the phone.'}</p>
+<p>${WS_LIVE ? 'Live: the Sculptor of your PC, its latest code — saves go straight into the game files there (every save undoable). Away from the PC, the app uses its own copy.' : globalThis.__workshop ? 'Your models are kept on this phone; Sync exchanges them with the dev server on your PC. New versions come from GitHub (☰ › Check for updates).' : 'Saved straight into the game files on this PC (every save undoable); the Workshop app carries it to the phone.'}</p>
 <p style="font-size:12px">Arcane Majesty · a dark-fantasy world told in music, books and this game.</p><div class="row"><button class="sc-b primary">Close</button></div></div>`;
 modal.querySelector('button').onclick = () => modal.classList.remove('on');
 modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('on'); });
@@ -607,10 +625,11 @@ window.__lab_models = models; window.__THREE = THREE;   // (tools/models/shots.m
 window.__lab = { preview: (layer, data) => liveLayer(layer, data), points: i => { const sm = bodyMesh(i), T = pointTable(sm), pm = sm.userData.points; return { keys: T.keys, names: T.keys.map(k => pm?.get(k)?.t ?? ''), P: Array.from(T.P) }; },   /* (points: every structural point's key and rest position — tools/models/fit_body.py) */ ground: () => models.map(m => [-0.4, -0.45, -0.48].map(y => m.rig.legs.L.shin.localToWorld(new THREE.Vector3(0, y, 0)).y.toFixed(3)).join(',')).join(' / '), plain: () => { floor.visible = false; scene.background.set(0x3b3b3b); for (const id of ['bar', 'labels']) document.getElementById(id).style.display = 'none'; }, solo: i => { models.forEach((m, j) => { m.root.visible = j === i; m.root.position.x = 0; }); stageSig = models.map(m => m.root.uuid + (m.root.visible ? 1 : 0)).join(); frameStage(); },   /* (framed now: a tool's camera set next is not overridden a frame later) */ tris: () => models.map(m => { let t = 0; m.root.traverse(o => { if (o.isMesh && o.visible && o.userData.v2) t += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return Math.round(t); }).join(' / '), setYaw: v => { yaw = v; spin = false; refresh(); }, anim: (id, o = {}) => { anim = id; animT = 0; animN = o.n ?? 0; animRate = o.rate ?? 1; freezeK = o.k ?? null; if (o.weapon !== undefined) { weap = o.weapon; offW = o.off ?? ''; setHands(); } refresh(); return 1; }, animList: () => ({ hero: Object.keys(HERO_ANIMS), creature: Object.keys(models.find(m => m.anims)?.anims ?? {}) }), setMode: v => { mode = v; refresh(); }, zoom: (d, y, x = 0) => { camera.position.set(x, y, d); camera.lookAt(x, y - 0.05, 0); }, cam: (p, t) => { const tx = Math.sin(yaw) * camTravel, tz = Math.cos(yaw) * camTravel; camera.position.set(p[0] + tx, p[1], p[2] + tz); camera.lookAt(t[0] + tx, t[1], t[2] + tz); } };
 // ---- the Blender round trip (docs/3d/characters/BLENDER.md): Export a base body as .glb (one vertex per point, its id in
 // the UV's u), edit it in Blender moving points only, Import the .glb back: each moved point is saved by its key ----
+// (D2, 2026-12-17) a garment edited where it is worn, on a dressed model: that side edits the garment's own shell (editLayerOf)
 function bodyMesh(i) {   // (the subject's own mesh — a garment's shell, not the body it is worn on; a body, not its skirt)
-    const S = SUBJECTS[slots[i]?.id], want = S?.layer ?? S?.sex; let own = null, first = null, plainBody = null;
+    const S = SUBJECTS[slots[i]?.id], lay = editLayerOf[i] ?? S?.layer, want = lay ?? S?.sex; let own = null, first = null, plainBody = null;
     models[i].root.traverse(o => { if (!o.isSkinnedMesh || !o.userData.editSex) return; first ??= o; if (o.userData.editSex === want) own ??= o; if (!o.userData.garment) plainBody ??= o; });
-    if (/^(garment|hair_v2|beard_v2)_/.test(S?.layer ?? '') || S?.layer === 'nychtoros') return own;   // (a garment, a v2 hairstyle or beard edits its own piece or nothing — never the body under it)
+    if (/^(garment|hair_v2|beard_v2)_/.test(lay ?? '') || lay === 'nychtoros') return own;   // (a garment, a v2 hairstyle or beard edits its own piece or nothing — never the body under it)
     return own ?? plainBody ?? first;
 }   // (the body itself: not a coat's or the eyes' mesh)
 function pointTable(sm) {   // unique points (by key) in vertex order, their current positions and the triangles
@@ -770,7 +789,7 @@ const editor = EDITABLE.length && !LINEUP ? createPointEditor({ bodyTypes: BODY_
         go: ({ alt, ...ch }) => go({ ...ch, [`alt${i}`]: alt ?? null }) }; },
     viewRect: () => ({ left: 0, top: 0, width: split() ? Math.floor(innerWidth / 2) : innerWidth, height: innerHeight }),
     onEnter: () => { models.forEach(m => { m.root.visible = false; }); floor.visible = false; for (const id of ['bar', 'labels', 'blender', 'top', 'lnkGame', 'lnkForge', 'wsBtn', 'wsPanel', 'scLib', 'scPrev', 'scMenu']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; } },
-    onExit: () => { models.forEach((m, j) => { m.root.visible = j !== 1 || cmpOn; }); stageSig = ''; floor.visible = true; for (const id of ['bar', 'labels', 'blender', 'top', 'lnkGame', 'lnkForge', 'wsBtn', 'wsPanel', 'scLib', 'scPrev', 'scMenu']) { const e = document.getElementById(id); if (e) e.style.display = ''; } resize(); } }) : null;
+    onExit: () => { if (backToOutfit) { const b = backToOutfit; backToOutfit = null; sessionStorage.removeItem('sculptor.dressEdit'); editLayerOf[b.i] = null; SUBJECTS[slots[b.i].id].look = b.prev; setTimeout(() => openDress(b.i, b.look, b.dirty), 0); } models.forEach((m, j) => { m.root.visible = j !== 1 || cmpOn; }); stageSig = ''; floor.visible = true; for (const id of ['bar', 'labels', 'blender', 'top', 'lnkGame', 'lnkForge', 'wsBtn', 'wsPanel', 'scLib', 'scPrev', 'scMenu']) { const e = document.getElementById(id); if (e) e.style.display = ''; } resize(); } }) : null;
 if (editor) {
     for (const b of EDITABLE) topBtn(`${ICON.edit} Edit ${b.name}`, () => editor.enter(b.id), true).dataset.side = b.id;   /* (the hair switch: gone from here, 2026-12-16 — the editor's Show › Hair) */
     const want = Q.get('edit'), wb = EDITABLE.find(b => String(b.id) === want) ?? EDITABLE.find(b => b.sex === want);
@@ -822,7 +841,29 @@ function drawGhost() {
 }
 // ---- Dress (2026-12-09, the Forge and the Sculptor made one workshop): a hero or anyone of the game dressed here, live ----
 const dressTab = createDressTab();
-const dressable = i => { const sl = slots[i]; if (!sl || LINEUP) return null; if (CAST[sl.id]) return { cast: sl.id }; const S = SUBJECTS[sl.id]; return S?.person ? { person: S.person } : null; };
+const dressable = i => { const sl = slots[i]; if (!sl || LINEUP) return null; if (CAST[sl.id]) return { cast: sl.id }; const S = SUBJECTS[sl.id]; if (S?.person) return { person: S.person };
+    if (S?.role) return { role: S.role };   /* (D4: a role, saved into the roles file) */
+    return S?.look && !S.creature && /adult_|kid|elder|child/.test(S.look()?.body?.preset ?? '') ? { model: true } : null; };   /* (D3: any human model — a base, a body type, a look: saved as a new character or a role) */
+let backToOutfit = resumeEdit;   // (D2: the outfit to come back to once a worn garment is edited)
+// (D2) Edit, on a piece of the Worn list: a garment shaped where it is worn (the dressed model stays on stage); a rigid
+// piece or a weapon on its own, as before — the outfit kept in the tab's session, and a Back to the outfit on that page
+const GARMENT_SLOT = { torso: 'torso', legs: 'legs', feet: 'feet', arms: 'arms', arm_l: 'arms', arm_r: 'arms' };
+async function editPiece(i, w, lk, dirty) {
+    if (w.kind === 'garment' && editor) {
+        const layer = `garment_${GARMENT_SLOT[w.at]}_${w.id}`;
+        const S = SUBJECTS[slots[i].id], prev = S.look;
+        dressTab.close(true); S.look = () => JSON.parse(JSON.stringify(lk)); await rebuildSide(i);
+        editLayerOf[i] = layer; backToOutfit = { i, look: lk, dirty, prev };
+        try { sessionStorage.setItem('sculptor.dressEdit', JSON.stringify({ side: i, subj: slots[i].id, look: lk, layer, dirty })); } catch { /* (storage blocked) */ }
+        if (!bodyMesh(i)) { editLayerOf[i] = null; backToOutfit = null; S.look = prev; openDress(i, lk, dirty); dressTab.say(`${w.name}: nothing of its own to shape on this model.`); return; }
+        editor.enter(i, layer); return;
+    }
+    const subj = w.kind === 'weapon' ? `weapon_${w.id}${w.model && w.model !== w.id ? `_${w.model}` : ''}` : `piece_${w.at === 'ring2' ? 'ring' : w.at}_${w.id}`;
+    if (!SUBJECTS[subj]) { dressTab.say(`${w.name}: it has no model of its own to shape here (${subj}).`); return; }
+    /* (an unsaved outfit is kept in this tab for the way back: no question asked) */
+    sessionStorage.setItem('sculptor.outfit', JSON.stringify({ back: location.href, side: i, look: lk, dirty, name: SUBJECTS[slots[i].id].name, piece: w.name }));
+    go({ a: `${subj}:new`, b: null, edit: '0', tab: null, layer: null, alt0: null, alt1: null });
+}
 let dressSeq = 0;
 async function putModel(i, lk) {   // (the side's model rebuilt dressed so, where it stood)
     const n = ++dressSeq, m = make(slots[i].ver, lk);
@@ -838,6 +879,12 @@ async function saveDress(i, lk, who = {}) {
         def.look = { ...noSculpt, ...(def.look?.sculpt ? { sculpt: def.look.sculpt } : {}) };
         if (who.name?.trim()) def.name = who.name.trim(); if (who.lore != null) def.lore = who.lore;
         const r = await post('/api/cast', def); if (r.ok) Object.assign(CAST[d.cast], { name: def.name, lore: def.lore }); if (r.ok) CAST[d.cast].look = JSON.parse(JSON.stringify(def.look)); return r;
+    }
+    if (d.role) {   /* (D4) the role's file: its whole look, its name and lore */
+        const A = ARCHETYPES[d.role], def = { id: d.role, label: who.name?.trim() || A.label, lore: who.lore ?? A.lore ?? '', look: noSculpt };
+        const r = await post('/api/roles', def);
+        if (r.ok) { Object.assign(A, { label: def.label, name: def.label, lore: def.lore, look: normalizeLook(JSON.parse(JSON.stringify(noSculpt))) }); S.name = `Role · ${def.label}`; }
+        return r;
     }
     const def = (await fetch('/api/people').then(r => r.json())).find(p => p.id === d.person) ?? { id: d.person, look: {} };
     const own = S.base ? lookDiff(normalizeLook(JSON.parse(JSON.stringify(S.base))), noSculpt) : noSculpt;   // (only what differs from the game's look)
@@ -855,6 +902,28 @@ function dressView(on) {
     const W = innerWidth, H = innerHeight; if (phoneDress()) camera.setViewOffset(W, H, 0, Math.round(H * 0.26), W, H); else camera.setViewOffset(W, H, 180, 0, W, H);
 }
 addEventListener('resize', () => { if (dressTab.on) dressView(true); });
+// (D4) a new role from a look (a role file), or a role taken away (a built-in one hidden, an added one's file deleted)
+async function newRole(name, lk) {
+    const slugOf = v => String(v).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 30) || 'role';
+    let id = slugOf(name), n = 2; while (ARCHETYPES[id] || BUILTIN_ROLES.has(id)) id = `${slugOf(name)}_${n++}`;
+    const look = JSON.parse(JSON.stringify(lk)); delete look.sculpt;
+    const to = `sculptor.html?a=role_${id}:new&b=base_male:new&edit=0&tab=dress`, back = location.href;
+    history.replaceState(null, '', to);   // (Vite reloads the page when a role file appears: it lands on the new one)
+    const r = await fetch('/api/roles', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, label: name.trim(), lore: '', look }) });
+    if (!r.ok) { history.replaceState(null, '', back); return { ok: false, error: (await r.json().catch(() => ({}))).error ?? r.status }; }
+    setTimeout(() => { location.href = to; }, 1500);
+    return { ok: true };
+}
+async function deleteRole(id) {
+    if (id === 'civilian') return { ok: false, error: 'the civilian stays: everyone without a role wears it' };
+    const to = 'sculptor.html?a=role_civilian:new&b=base_male:new', back = location.href; history.replaceState(null, '', to);   /* (Vite reloads the page when the file goes: it lands there) */
+    const r = BUILTIN_ROLES.has(id)
+        ? await fetch('/api/roles', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, hidden: true }) })
+        : await fetch('/api/roles', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+    if (!r.ok) { history.replaceState(null, '', back); return { ok: false, error: (await r.json().catch(() => ({}))).error ?? r.status }; }
+    setTimeout(() => { location.href = to; }, 800);
+    return { ok: true };
+}
 // a new hero (a cast file) from a look — then dressed here (2026-12-09: new characters are made in the workshop)
 async function newCharacter(name, lk, from = null) {
     const slugOf = v => String(v).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 30) || 'character';
@@ -868,17 +937,21 @@ async function newCharacter(name, lk, from = null) {
     setTimeout(() => { location.href = to; }, 1500);
     return { ok: true };
 }
-function openDress(i) {
+function openDress(i, resume = null, wasDirty = false) {
     const d = dressable(i); if (!d) return;
     if (editor?.on) editor.exit();
     const S = SUBJECTS[slots[i].id], other = models[1 - i], x0 = models[i].root.position.x;
     other.root.visible = false; models[i].root.position.x = 0; spin = false; yaw = 0.35; mode = 'idle';
     const u = new URL(location.href); u.searchParams.set('tab', 'dress'); u.searchParams.set('edit', String(i)); history.replaceState(null, '', u);   // (a reload — Vite's, when a person's first file appears — comes back here)
     dressView(true);
-    dressTab.open({ name: S.name, look: S.look(), hint: d.cast ? 'A hero: saved in its cast file.' : 'Saved in their own character layer — only what you change.',
-        bodyShapes: () => LIBRARY.filter(c => c.body), rebuild: lk => putModel(i, lk), save: (lk, who) => saveDress(i, lk, who),
-        identity: { name: d.cast ? CAST[d.cast].name ?? S.name : S.name.replace(/ \([^)]*\)$/, ''), lore: d.cast ? CAST[d.cast].lore ?? '' : '', editable: !!d.cast,
-            why: 'Their name and role come from the game (the region\'s or the town\'s file) — their look is theirs here.', notesId: d.cast ? `cast_${d.cast}` : d.person, onNew: (name, lk) => newCharacter(name, lk, S.name) },
+    if (resume) putModel(i, resume);
+    const start = d.model ? bareLook(S.look(), Object.keys(PART_CATALOG)) : S.look();   /* (a model of the Sculptor: dressed from nothing) */
+    dressTab.open({ name: S.name, look: start, resume, resumeDirty: wasDirty, hint: d.cast ? 'A hero: saved in its cast file.' : d.person ? 'Saved in their own character layer — only what you change.' : d.role ? 'A role: saved in the roles file (the townsfolk who have it follow).' : 'A model of the Sculptor: keep the outfit as a new character (Who).',
+        bodyShapes: () => LIBRARY.filter(c => c.body), rebuild: lk => putModel(i, lk), save: d.model ? null : (lk, who) => saveDress(i, lk, who),
+        editPiece: (w, lk, dirty) => editPiece(i, w, lk, dirty),
+        identity: { name: d.cast ? CAST[d.cast].name ?? S.name : d.role ? ARCHETYPES[d.role].label : S.name.replace(/ \([^)]*\)$/, ''), lore: d.cast ? CAST[d.cast].lore ?? '' : d.role ? ARCHETYPES[d.role].lore ?? '' : '', editable: !!(d.cast || d.role),
+            onNewRole: (name, lk) => newRole(name, lk), onDelete: d.role && d.role !== 'civilian' ? () => deleteRole(d.role) : null, deleteLabel: d.role ? (BUILTIN_ROLES.has(d.role) ? 'Take this role away' : 'Delete this role') : null,
+            why: d.model ? 'Dress it, then keep it as a new character.' : 'Their name and role come from the game (the region\'s or the town\'s file) — their look is theirs here.', notesId: d.cast ? `cast_${d.cast}` : d.person, onNew: (name, lk) => newCharacter(name, lk, S.name) },
         onClose: () => { putModel(i, S.look()); models[i].root.position.x = x0; models[1 - i].root.visible = true; dressView(false); const v = new URL(location.href); v.searchParams.delete('tab'); history.replaceState(null, '', v); } });
 }
 for (const i of [0, 1]) if (dressable(i)) topBtn(`Outfit · ${SUBJECTS[slots[i].id].name}`, () => openDress(i)).dataset.side = i;
@@ -896,7 +969,12 @@ for (const i of [0, 1]) {
 }
 /* (+ New character: in the header, 2026-12-16) */
 sideUi();
-if (Q.get('tab') === 'dress') { const i = dressable(+(Q.get('edit') ?? 0)) ? +(Q.get('edit') ?? 0) : 0; setTimeout(() => openDress(i), 80); }
+{   /* (D2) a piece opened from an outfit: Back to the outfit; the outfit page reopens it as it was */
+    const o = (() => { try { return JSON.parse(sessionStorage.getItem('sculptor.outfit') ?? 'null'); } catch { return null; } })();
+    if (o && Q.get('tab') !== 'dress' && !LINEUP) topBtn(`← Back to the outfit (${o.name})`, () => { o.resume = true; sessionStorage.setItem('sculptor.outfit', JSON.stringify(o)); const u = new URL(o.back); u.searchParams.set('tab', 'dress'); u.searchParams.set('edit', String(o.side)); location.href = u; }, true);
+    if (o?.resume && Q.get('tab') === 'dress') { sessionStorage.removeItem('sculptor.outfit'); const i = +(Q.get('edit') ?? 0); if (dressable(i)) setTimeout(() => openDress(i, o.look, o.dirty), 80); }
+    else if (Q.get('tab') === 'dress') { const i = dressable(+(Q.get('edit') ?? 0)) ? +(Q.get('edit') ?? 0) : 0; setTimeout(() => openDress(i), 80); }
+}
 window.__dress = { open: openDress, tab: dressTab, get models() { return models; } };
 let last = performance.now(), st = 0;
 let camTravel = 0;   /* (how far the camera has followed a step forward) */

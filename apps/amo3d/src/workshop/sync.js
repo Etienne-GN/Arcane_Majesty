@@ -6,7 +6,7 @@ import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import * as S from './store.js';
 import { VERSION } from '../game/updates.js';
 
-const ROUTE = { cast: '/api/cast', people: '/api/people', library: '/api/library', npc_notes: '/api/npcnotes' };
+const ROUTE = { cast: '/api/cast', people: '/api/people', library: '/api/library', npc_notes: '/api/npcnotes', roles: '/api/roles' };
 export const DEFAULT_SERVER = 'http://192.168.0.153:5190';
 export const serverUrl = () => (localStorage.getItem('workshop.server') || DEFAULT_SERVER).replace(/\/+$/, '');
 
@@ -73,7 +73,7 @@ export function syncUi({ onReload }) {
     panel.innerHTML = `<div style="font:600 12px var(--font);letter-spacing:.2em;margin-bottom:8px">ARCANE MAJESTY WORKSHOP <span style="font-size:12px;opacity:.7">${VERSION}</span></div>
 <div>Your models are kept on this phone. Sync exchanges them with your PC's dev server when it is running and on the same Wi-Fi.</div>
 <label style="display:block;margin-top:8px">PC address</label><input id="wsUrl" spellcheck="false" autocapitalize="off">
-<button id="wsSync">Sync now</button><button id="wsUpd" style="display:none"></button><button id="wsReload" style="display:none">Reload models</button><button id="wsClose">Close</button><div class="msg" id="wsMsg"></div>`;
+<button id="wsSync">Sync now</button><button id="wsLive"></button><button id="wsUpd" style="display:none"></button><button id="wsReload" style="display:none">Reload models</button><button id="wsClose">Close</button><div class="msg" id="wsMsg"></div>`;
     document.body.append(btn, panel);
     const $ = id => panel.querySelector(id), msg = $('#wsMsg'), url = $('#wsUrl');
     url.value = serverUrl();
@@ -84,6 +84,10 @@ export function syncUi({ onReload }) {
     btn.onclick = () => { panel.classList.toggle('on'); if (!busy) refresh(true); };
     $('#wsClose').onclick = () => { panel.classList.remove('on'); };
     $('#wsReload').onclick = () => onReload();
+    /* (2026-12-17, D5) live: the PC's own Sculptor (its latest code) whenever the PC answers at start — or the app's copy */
+    const live = $('#wsLive'), showLive = () => { const on = localStorage.getItem('workshop.live') !== 'off'; live.textContent = on ? 'Live from the PC: on' : 'Live from the PC: off'; live.title = on ? 'At start, when your PC answers, the app opens its Sculptor (the latest code, saving straight there)' : 'The app always uses its own copy'; };
+    live.onclick = () => { if (localStorage.getItem('workshop.live') === 'off') { localStorage.removeItem('workshop.live'); showLive(); onReload(); } else { localStorage.setItem('workshop.live', 'off'); showLive(); } };
+    showLive();
     $('#wsSync').onclick = async () => {
         if (busy) return; busy = true; msg.textContent = `Syncing with ${serverUrl()}…`;
         try {
