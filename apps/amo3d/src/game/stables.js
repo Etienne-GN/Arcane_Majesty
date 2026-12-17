@@ -87,7 +87,7 @@ function buildYard(heightAt, ox, oz, face) {
     return { mesh, y0, by, at, W, master: W(3.6, 7.6), pen: W(10, 3.5) };
 }
 
-export function createStables({ stats, hud, dialogue, save, buildHorse, isEldrin = () => true, onHorseChanged = () => {}, callHere = () => {} }) {
+export function createStables({ stats, hud, dialogue, save, buildHorse, isEldrin = () => true, moreChoices = () => [], onHorseChanged = () => {}, callHere = () => {} }) {
     let sites = null, mapRef = null;
     const flags = () => (stats.flags ??= {});
     const mine = () => H.owned(flags(), { eldrin: isEldrin() });
@@ -114,6 +114,10 @@ export function createStables({ stats, hud, dialogue, save, buildHorse, isEldrin
         if (master) { master.root.position.copy(mp); master.root.rotation.y = s.face; m.scene.add(master.root); }
         const station = { mode: 'stable', title: 'Stable master', stable: s.id, pos: mp };
         m.stations.push(station);
+        /* the fence and the barn's walls stop you (and a horse): the gate is the way in */
+        for (const [ax, az, bx, bz] of [[-13, -9, -13, 6], [13, -9, 13, 6], [-13, 6, -2.6, 6], [2.6, 6, 13, 6], [-13, -9, -10, -9], [10, -9, 13, -9], [-10, -17, 10, -17], [-10, -17, -10, -9], [10, -17, 10, -9]]) {
+            const A = P.W(ax, az), B = P.W(bx, bz); m.addWall?.({ ax: A.x, az: A.z, bx: B.x, bz: B.z, r: 0.25 });
+        }
         s.built = { g, horses, master, station, pen: P.pen };
     }
     function update(m, pos, dt) {
@@ -126,12 +130,14 @@ export function createStables({ stats, hud, dialogue, save, buildHorse, isEldrin
         }
     }
 
+    const P0 = (s, lx, lz) => ({ x: s.x + lx * Math.cos(s.face) + lz * Math.sin(s.face), z: s.z - lx * Math.sin(s.face) + lz * Math.cos(s.face) });   /* (a spot in the yard's frame: outside the gate is +z) */
+    const spot = s => ({ ...(s.built?.pen ?? { x: s.x, z: s.z }), gate: { ...P0(s, 0, 13), facing: s.face } });   /* (the paddock; outside the gate when a cart is hitched) */
     // ---- the stable's talk ----
     const gold = () => stats.gold ?? 0;
     function use(station) {
         const s = sites?.find(q => q.id === station.stable); if (!s) return;
         const a = active(), list = mine(), sale = H.forSale(s.id);
-        const call = () => { callHere(s.built?.pen ?? { x: s.x, z: s.z }); hud.banner(`${a.name} waits in the paddock`); };
+        const call = () => { callHere(spot(s)); hud.banner(`${a.name} waits in the paddock`); };
         const lines = [{ speaker: 'Stable master', text: a ? `Welcome. Your ${H.BREEDS[a.breed]?.name.toLowerCase() ?? 'horse'}, ${a.name}, can be brought round, or I've good horses for sale.` : 'Welcome, traveller. I\'ve good horses for sale.',
             choices: [
                 ...(a ? [{ text: `Bring ${a.name} here`, onPick: call }] : []),
@@ -141,6 +147,7 @@ export function createStables({ stats, hud, dialogue, save, buildHorse, isEldrin
                 ...(list.length > 1 ? [{ text: 'Ride another of my horses', next: [{ speaker: 'Stable master', text: 'Which one?', choices: [
                     ...list.map(h => ({ text: `${h.name} — ${H.BREEDS[h.breed]?.name ?? h.breed}, ${H.COATS[h.coat]?.name.toLowerCase() ?? h.coat}${h.id === a?.id ? ' (riding)' : ''}`, onPick: () => choose(s, h) })),
                     { text: 'Never mind' }] }] }] : []),
+                ...(a ? moreChoices({ ...P0(s, 0, 13), facing: s.face }) : []),   /* (a cart: H3) */
                 ...(a ? [{ text: `Rename ${a.name}`, onPick: () => rename(a) }] : []),
                 { text: 'Farewell' },
             ] }];
@@ -152,10 +159,10 @@ export function createStables({ stats, hud, dialogue, save, buildHorse, isEldrin
         if (gold() < o.price) { hud.message(`Not enough gold — ${o.price} needed`); return; }
         stats.gold -= o.price;
         const h = { id: `h${Date.now().toString(36)}`, breed: o.breed, coat: o.coat, name: H.COATS[o.coat].name };
-        own.push(h); flags().horseActive = h.id; onHorseChanged(h); callHere(s.built?.pen ?? { x: s.x, z: s.z });
+        own.push(h); flags().horseActive = h.id; onHorseChanged(h); callHere(spot(s));
         hud.banner(`${H.BREEDS[o.breed].name} — yours`); save();
     }
-    function choose(s, h) { flags().horseActive = h.id; onHorseChanged(h); callHere(s.built?.pen ?? { x: s.x, z: s.z }); hud.banner(`${h.name} waits in the paddock`); save(); }
+    function choose(s, h) { flags().horseActive = h.id; onHorseChanged(h); callHere(spot(s)); hud.banner(`${h.name} waits in the paddock`); save(); }
     function rename(h) {
         const n = (globalThis.prompt?.('A name for your horse:', h.name) ?? '').trim().slice(0, 24); if (!n) return;
         if (h.id === 'eldrin') flags().eldrinHorseName = n; else { const o = flags().horses?.find(q => q.id === h.id); if (o) o.name = n; }

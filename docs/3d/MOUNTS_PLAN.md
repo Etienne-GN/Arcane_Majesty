@@ -64,3 +64,9 @@ together (online, after 0.67); swimming and diving with something to find under 
   horse refuses deep water and a cliff (slope over ~48°; a bridge's deck is fine). The whistle: standing still with
   nothing to use and the horse over 25 m away, G (or tap the prompt) whistles — it gallops to you, and from beyond
   200 m comes in from 45 m behind you, out of sight.
+- **H3** (2026-12-17): the cart (src/game/cart.js). Bought at any stable (150 gold) or brought round there ("Have my cart
+  brought here"): it waits outside the gate, hitched. A trailer on its shafts (the axle follows the hitch at 2.7 m), wheels
+  turning with the ground covered, tilted with the land; with it the horse goes at 0.8×, turns wide, will not take
+  ground steeper than ~24° and does not jump. G beside it: *Open the load* (a store of its own, stats.chestContents.cart,
+  no limit), *Unhitch it here* / *Hitch your horse to it* (the horse within 14 m — whistle first). It stays where it was
+  left (stats.flags.cart). The stables' fences and barn walls now stop you; the gate is the way in.

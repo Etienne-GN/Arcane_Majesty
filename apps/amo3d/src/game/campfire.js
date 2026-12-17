@@ -32,6 +32,7 @@ export const STATION_PROMPT = {
     portal: 'G — Step through the Obsidian Gate',
     mount: 'G — Ride your horse',
     stable: 'G — Talk to the stable master',
+    cart: 'G — Your cart',
     boat: 'G — Board the boat',
     campfire: 'G — Cook or rest at the campfire', hearth: 'G — Cook at the hearth',
     bed: 'G — Sleep until morning', lever: 'G — Pull the lever', rune: 'G — Touch the rune stone', brazier: 'G — Light the brazier',
