@@ -53,7 +53,7 @@ export const MODELS = {
         body:      [M('robe', 'Robe', 'robe'), M('hooded_robe', 'Hooded Robe', 'hooded_robe'), M('vestment', 'Vestment', 'vestment'), M('gambeson', 'Gambeson', 'gambeson'), M('longcoat', 'Longcoat', 'longcoat')],
         arms:      [M('wraps', 'Arm Wrap', 'wraps'), M('wide_sleeves', 'Wide Sleeve', 'wide_sleeves'), M('puffed_sleeves', 'Puffed Sleeve', 'puffed_sleeves'), M('gloves', 'Glove', 'cloth_gloves'), M('cuffs', 'Embroidered Cuff', 'cuffs')],
         legs:      [M('leggings', 'Padded Leggings', 'padded_leggings'), M('leg_wraps', 'Leg Wraps', 'leg_wraps'), M('chausses', 'Quilted Chausses', 'quilted_chausses'), M('sash_skirt', 'Sash Skirt', 'sash_skirt'), M('gaiters', 'Embroidered Gaiters', 'gaiters')],
-        feet:      [M('shoes', 'Shoes', 'shoes'), M('sandals', 'Sandals', 'sandals'), M('slippers', 'Slippers', 'shoes', 1), M('wrapped', 'Wrapped Shoes', 'shoes', 1), M('felt_boots', 'Felt Boots', 'fur_boots', 1)],
+        feet:      [M('shoes', 'Shoes', 'shoes'), M('sandals', 'Sandals', 'sandals'), M('slippers', 'Slippers', 'slippers'), M('wrapped', 'Wrapped Shoes', 'wrapped'), M('felt_boots', 'Felt Boots', 'felt_boots')],
     },
     leather: {
         head:      [M('cap', 'Cap', 'leather_cap'), M('feathered_cap', 'Feathered Cap', 'feathered_cap'), M('wide_hat', 'Wide-Brim Hat', 'wide_hat'), M('fur_hat', 'Fur Hat', 'fur_hat'), M('ranger_hood', 'Ranger’s Hood', 'ranger_hood')],
@@ -61,7 +61,7 @@ export const MODELS = {
         body:      [M('jerkin', 'Jerkin', 'leather_jerkin'), M('sleeved_jerkin', 'Sleeved Jerkin', 'ranger_jerkin'), M('hooded_jerkin', 'Hooded Jerkin', 'hooded_jerkin'), M('studded_coat', 'Studded Coat', 'studded_coat'), M('harness', 'Harness', 'rogue_vest')],
         arms:      [M('gloves', 'Glove', 'gloves'), M('bracers', 'Bracer', 'bracers'), M('fingerless', 'Fingerless Glove', 'fingerless'), M('archer', 'Archer’s Bracer', 'archer_bracer'), M('studded', 'Studded Gauntlet', 'studded_gauntlet')],
         legs:      [M('leggings', 'Leggings', 'leather_leggings'), M('chaps', 'Chaps', 'chaps'), M('studded', 'Studded Leggings', 'studded_leggings'), M('guards', 'Laced Guards', 'laced_guards'), M('fur', 'Fur Leggings', 'fur_leggings')],
-        feet:      [M('boots', 'Boots', 'boots'), M('riding', 'Riding Boots', 'riding_boots'), M('fur', 'Fur Boots', 'fur_boots'), M('laced', 'Laced High Boots', 'riding_boots', 1), M('cuffed', 'Cuffed Boots', 'boots', 1)],
+        feet:      [M('boots', 'Boots', 'boots'), M('riding', 'Riding Boots', 'riding_boots'), M('fur', 'Fur Boots', 'fur_boots'), M('laced', 'Laced High Boots', 'laced_boots'), M('cuffed', 'Cuffed Boots', 'cuffed_boots')],
     },
     mail: {
         head:      [M('coif', 'Coif', 'coif'), M('kettle', 'Kettle Hat', 'kettle_hat'), M('nasal', 'Nasal Helm', 'nasal_helm'), M('spangen', 'Spangenhelm', 'spangenhelm'), M('coif_circlet', 'Coif and Circlet', 'coif_circlet')],
@@ -69,7 +69,7 @@ export const MODELS = {
         body:      [M('chain_shirt', 'Chain Shirt', 'chain_shirt'), M('hauberk', 'Hauberk', 'hauberk'), M('tabard', 'Mail and Tabard', 'tabard'), M('hooded', 'Hooded Mail', 'hooded_mail'), M('scale', 'Scale Shirt', 'scale_shirt')],
         arms:      [M('mittens', 'Mail Mitten', 'mail_mittens'), M('sleeves', 'Mail Sleeve', 'mail_sleeves'), M('gloves', 'Mail Glove', 'mail_gloves'), M('scale', 'Scale Bracer', 'scale_bracer'), M('gauntlets', 'Mail-Backed Gauntlet', 'mail_gauntlets')],
         legs:      [M('chausses', 'Mail Chausses', 'mail_chausses'), M('skirt', 'Mail Skirt', 'mail_skirt'), M('padded', 'Mail over Padding', 'mail_padded'), M('scale', 'Scale Skirt', 'scale_skirt'), M('knee', 'Mail with Knee Cops', 'mail_knee')],
-        feet:      [M('shod', 'Mail-Shod Boots', 'boots', 1), M('sabatons', 'Mail Sabatons', 'sabatons', 1), M('leather', 'Mail and Leather Boots', 'riding_boots', 1), M('scale', 'Scale Boots', 'boots', 1), M('gaiters', 'Mail Gaiters', 'boots', 1)],
+        feet:      [M('shod', 'Mail-Shod Boots', 'mail_shod'), M('sabatons', 'Mail Sabatons', 'mail_sabatons'), M('leather', 'Mail and Leather Boots', 'mail_leather'), M('scale', 'Scale Boots', 'scale_boots'), M('gaiters', 'Mail Gaiters', 'mail_gaiters')],
     },
     light_plate: {
         head:      [M('helmet', 'Helm', 'helmet'), M('sallet', 'Sallet', 'sallet'), M('barbute', 'Barbute', 'barbute'), M('morion', 'Morion', 'morion'), M('bascinet', 'Open Bascinet', 'bascinet')],
@@ -77,7 +77,7 @@ export const MODELS = {
         body:      [M('brigandine', 'Brigandine', 'brigandine'), M('breastplate', 'Breastplate', 'armour'), M('lamellar', 'Lamellar', 'lamellar'), M('plated_jerkin', 'Plated Jerkin', 'plated_jerkin'), M('half_plate', 'Half-Plate', 'half_plate')],
         arms:      [M('gauntlets', 'Gauntlet', 'gauntlets'), M('lamellar', 'Lamellar Vambrace', 'lamellar_vambrace'), M('splinted', 'Splinted Vambrace', 'splinted_vambrace'), M('hourglass', 'Hourglass Gauntlet', 'hourglass_gauntlet'), M('couters', 'Couter and Vambrace', 'couter_vambrace')],
         legs:      [M('greaves', 'Greaves', 'greaves'), M('tassets', 'Tassets and Greaves', 'tassets'), M('splinted', 'Splinted Greaves', 'splinted_greaves'), M('lamellar', 'Lamellar Skirt', 'lamellar_skirt'), M('knee', 'Knee-Cop Greaves', 'knee_greaves')],
-        feet:      [M('plated', 'Plated Boots', 'sabatons', 1), M('splinted', 'Splinted Boots', 'riding_boots', 1), M('lamellar', 'Lamellar Boots', 'boots', 1), M('strapped', 'Greave-Boots', 'riding_boots', 1), M('steel_toe', 'Steel-Toed Boots', 'boots', 1)],
+        feet:      [M('plated', 'Plated Boots', 'plated_boots'), M('splinted', 'Splinted Boots', 'splinted_boots'), M('lamellar', 'Lamellar Boots', 'lamellar_boots'), M('strapped', 'Greave-Boots', 'greave_boots'), M('steel_toe', 'Steel-Toed Boots', 'steel_toe')],
     },
     heavy_plate: {
         head:      [M('great_helm', 'Great Helm', 'great_helm'), M('visored', 'Visored Bascinet', 'visored_bascinet'), M('armet', 'Armet', 'armet'), M('horned', 'Horned Helm', 'horned_helm'), M('crowned', 'Crowned Helm', 'crowned_helm')],
@@ -85,7 +85,7 @@ export const MODELS = {
         body:      [M('cuirass', 'Cuirass', 'plate_cuirass'), M('plate_tabard', 'Plate and Tabard', 'paladin_plate'), M('fluted', 'Fluted Plate', 'fluted_plate'), M('spiked', 'Spiked Plate', 'spiked_plate'), M('engraved', 'Engraved Plate', 'engraved_plate')],
         arms:      [M('plate_arms', 'Arm Harness', 'plate_arms'), M('fluted', 'Fluted Arm Harness', 'fluted_arms'), M('spiked', 'Spiked Arm Harness', 'spiked_arms'), M('engraved', 'Engraved Arm Harness', 'engraved_arms'), M('fingered', 'Fingered Arm Harness', 'fingered_arms')],
         legs:      [M('plate_legs', 'Legharness', 'plate_legs'), M('fluted', 'Fluted Legharness', 'fluted_legs'), M('spiked', 'Spiked Legharness', 'spiked_legs'), M('engraved', 'Engraved Legharness', 'engraved_legs'), M('tasseted', 'Tasseted Legharness', 'tasseted_legs')],
-        feet:      [M('sabatons', 'Sabatons', 'sabatons'), M('fluted', 'Fluted Sabatons', 'sabatons', 1), M('spiked', 'Spiked Sabatons', 'sabatons', 1), M('engraved', 'Engraved Sabatons', 'sabatons', 1), M('pointed', 'Pointed Sabatons', 'sabatons', 1)],
+        feet:      [M('sabatons', 'Sabatons', 'sabatons'), M('fluted', 'Fluted Sabatons', 'fluted_sabatons'), M('spiked', 'Spiked Sabatons', 'spiked_sabatons'), M('engraved', 'Engraved Sabatons', 'engraved_sabatons'), M('pointed', 'Pointed Sabatons', 'pointed_sabatons')],
     },
 };
 

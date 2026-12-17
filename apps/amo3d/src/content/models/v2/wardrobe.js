@@ -434,6 +434,23 @@ const LEG_PAT = {
     wraps: (part, y, c) => (part === 'shin' && (-y * 1000 | 0) % 40 < 12 ? darker(c, 0.72) : c),
     mail: (part, y, c) => ((-y * 1000 | 0) % 24 < 12 ? c : darker(c, 0.82)),
 };
+// (0.66 Armoury I4) the foot models: the kind each draws as, its top (shin y), paint, stand-off, and pieces (legDeco's on the
+// shin, and on the foot: a toe cap, a pointed toe, a cuff at the top, a band at the ankle)
+const FOOT_KIND = {
+    slippers: { as: 'shoes', deco: { ankle: 1 } }, wrapped: { as: 'shoes', top: -0.28, pat: 'wraps' }, felt_boots: { as: 'boots', top: -0.15, thick: 0.01 },
+    laced_boots: { as: 'riding_boots', deco: { laces: 1 } }, cuffed_boots: { as: 'boots', top: -0.17, deco: { cuff: 1 } },
+    mail_shod: { as: 'boots', pat: 'mail' }, mail_sabatons: { as: 'sabatons', pat: 'mail', thick: 0.007, smooth: 2 }, mail_leather: { as: 'riding_boots', pat: 'mailTop', foot: '#3a2418' },
+    scale_boots: { as: 'boots', pat: 'scale', thick: 0.008 }, mail_gaiters: { as: 'boots', top: -0.08, pat: 'mail', thick: 0.006 },
+    plated_boots: { as: 'boots', deco: { greave: 1, toe: 1 } }, splinted_boots: { as: 'riding_boots', deco: { splints: 1 } }, lamellar_boots: { as: 'boots', deco: { rings: 3 } },
+    greave_boots: { as: 'riding_boots', deco: { greave: 1, straps: 1 } }, steel_toe: { as: 'boots', deco: { toe: 1 } },
+    fluted_sabatons: { as: 'sabatons', top: -0.24, deco: { flutes: 1 } }, spiked_sabatons: { as: 'sabatons', top: -0.24, deco: { spikes: 1 } }, engraved_sabatons: { as: 'sabatons', top: -0.24, deco: { rings: 2, gilt: 1 } }, pointed_sabatons: { as: 'sabatons', deco: { point: 1 } },
+};
+const FOOT_PAT = {
+    wraps: (y, c) => ((-y * 1000 | 0) % 40 < 12 ? darker(c, 0.72) : c),
+    mail: (y, c) => ((-y * 1000 | 0) % 24 < 12 ? c : darker(c, 0.82)),
+    mailTop: (y, c) => (y > -0.22 ? FOOT_PAT.mail(y, c) : '#3a2418'),
+    scale: (y, c) => ((-y * 1000 | 0) % 30 < 15 ? c : darker(c, 0.75)),
+};
 // the leg models' pieces on each thigh and shin (the joints at the hip and the knee, the leg down -y)
 function legDeco(d) {
     return ctx => {
@@ -444,16 +461,25 @@ function legDeco(d) {
         const m = flat(d.col), g = flat(d.trim), dark = flat('#2a1e16', { metalness: 0, roughness: 0.9 });
         const ring = (j, y, r, tube, mat, sc = 1) => add(j, new THREE.TorusGeometry(r, tube, 3, 16), mat, 0, y, 0, [Math.PI / 2, 0, 0]).scale.set(1, sc, 1);
         for (const [sd, sx] of [['L', 1], ['R', -1]]) {
-            const { thigh, shin } = legs[sd];   /* (heights in a leg of 0.42: Y scales them to the joints' own) */
+            const { shin } = legs[sd], thigh = d.shinOnly ? new THREE.Group() : legs[sd].thigh;   /* (the feet's pieces: the shin's only) */
             if (d.studs) { for (const [k, y] of [-0.12, -0.22, -0.32].entries()) for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.55 + k * 0.27; add(thigh, new THREE.SphereGeometry(0.01, 4, 3), g, Math.sin(a) * RT(y), y, Math.cos(a) * RT(y)); }
                 for (const [k, y] of [-0.12, -0.24].entries()) for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.55 + k * 0.27; add(shin, new THREE.SphereGeometry(0.009, 4, 3), g, Math.sin(a) * RS(y), y, Math.cos(a) * RS(y)); } }
             if (d.laces) for (let i = 0; i < 4; i++) ring(shin, -0.1 - i * 0.06, RS(-0.1 - i * 0.06) + 0.002, 0.004, dark);
-            if (d.rings) for (let i = 0; i < d.rings; i++) { const y = -0.12 - i * (0.24 / d.rings); ring(shin, y, RS(y) + 0.006, d.gilt ? 0.0045 : 0.006, d.gilt ? g : dark); ring(thigh, y - 0.04, RT(y - 0.04) + 0.008, d.gilt ? 0.0045 : 0.006, d.gilt ? g : dark); }
-            if (d.straps) for (const y of [-0.1, -0.3]) ring(thigh, y, RT(y) + 0.004, 0.008, dark);
+            const Y0 = d.shinOnly ? -0.26 : -0.12, YS = d.shinOnly ? 0.1 : 0.24;   /* (the feet's: round the ankle) */
+            if (d.rings) for (let i = 0; i < d.rings; i++) { const y = Y0 - i * (YS / d.rings); ring(shin, y, RS(y) + 0.006, d.gilt ? 0.0045 : 0.006, d.gilt ? g : dark); ring(thigh, y - 0.04, RT(y - 0.04) + 0.008, d.gilt ? 0.0045 : 0.006, d.gilt ? g : dark); }
+            if (d.straps) for (const y of d.shinOnly ? [-0.12, -0.25] : [-0.1, -0.3]) d.shinOnly ? ring(shin, y, RS(y) + 0.012, 0.007, dark) : ring(thigh, y, RT(y) + 0.004, 0.008, dark);
             if (d.fur) ring(shin, -0.03, RS(-0.03) + 0.01, 0.026, flat(d.fur === 1 ? '#8a7a64' : d.fur, { roughness: 1, metalness: 0 }));
-            if (d.splints) for (let i = -2; i <= 2; i++) { const a = i * 0.45; add(shin, new THREE.BoxGeometry(0.016, 0.2, 0.006), m, Math.sin(a) * RS(-0.19), -0.19, Math.cos(a) * RS(-0.19), [0, a, 0]); }
-            if (d.flutes) for (let i = -1; i <= 1; i++) { const a = i * 0.5; add(shin, new THREE.BoxGeometry(0.008, 0.26, 0.008), g, Math.sin(a) * (RS(-0.2) + 0.014), -0.2, Math.cos(a) * (RS(-0.2) + 0.014), [0, a, 0]); add(thigh, new THREE.BoxGeometry(0.008, 0.24, 0.008), g, Math.sin(a) * (RT(-0.22) + 0.016), -0.22, Math.cos(a) * (RT(-0.22) + 0.016), [0, a, 0]); }
-            if (d.spikes) for (const [j, y, a, r] of [[shin, 0.0, 0, 0.11], [shin, -0.2, sx * Math.PI / 2, RS(-0.2) + 0.012], [thigh, -0.25, sx * Math.PI / 2, RT(-0.25) + 0.014]]) add(j, new THREE.ConeGeometry(0.013, 0.065, 6).translate(0, 0.032, 0), g, Math.sin(a) * r, y, Math.cos(a) * r, [Math.cos(a) * Math.PI / 2, 0, -Math.sin(a) * Math.PI / 2]);
+            if (d.splints) for (let i = -2; i <= 2; i++) { const a = i * 0.45; add(shin, new THREE.BoxGeometry(0.016, 0.2, 0.006), m, Math.sin(a) * (RS(-0.19) - (d.shinOnly ? 0.008 : 0)), -0.19, Math.cos(a) * (RS(-0.19) - (d.shinOnly ? 0.008 : 0)), [0, a, 0]); }
+            if (d.flutes) for (let i = -1; i <= 1; i++) { const a = i * 0.5, fy = d.shinOnly ? -0.3 : -0.2, fh = d.shinOnly ? 0.11 : 0.26; add(shin, new THREE.BoxGeometry(0.008, fh, 0.008), g, Math.sin(a) * (RS(fy) + 0.008), fy, Math.cos(a) * (RS(fy) + 0.008), [0, a, 0]); add(thigh, new THREE.BoxGeometry(0.008, 0.24, 0.008), g, Math.sin(a) * (RT(-0.22) + 0.016), -0.22, Math.cos(a) * (RT(-0.22) + 0.016), [0, a, 0]); }
+            if (d.spikes) for (const [j, y, a, r] of (d.shinOnly ? [[shin, -0.28, 0, RS(-0.28)], [shin, -0.3, sx * Math.PI / 2, RS(-0.3)]] : [[shin, 0.0, 0, 0.11], [shin, -0.2, sx * Math.PI / 2, RS(-0.2) + 0.012], [thigh, -0.25, sx * Math.PI / 2, RT(-0.25) + 0.014]])) add(j, new THREE.ConeGeometry(0.013, 0.065, 6).translate(0, 0.032, 0), g, Math.sin(a) * r, y, Math.cos(a) * r, [Math.cos(a) * Math.PI / 2, 0, -Math.sin(a) * Math.PI / 2]);
+            if (d.toe || d.point || d.ankle || d.cuff) {
+                const { root, V } = ctx; root.updateMatrixWorld(true);
+                const a = V(shin, 0, -0.4, 0), fl = shin.worldToLocal(root.localToWorld(new THREE.Vector3(a.x, 0, a.z))).y;   /* (the floor in the shin's frame, as base.js) */
+                if (d.toe) add(shin, new THREE.SphereGeometry(0.056, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), m, 0, fl + 0.004, 0.125, [0, 0, 0]).scale.set(0.95, 0.85, 1.15);
+                if (d.point) add(shin, new THREE.ConeGeometry(0.032, 0.11, 6), m, 0, fl + 0.022, 0.2, [Math.PI / 2, 0, 0]).scale.set(1, 1, 0.55);
+                if (d.ankle) ring(shin, fl + 0.07, RS(-0.33) - 0.004, 0.005, g);
+                if (d.cuff) add(shin, new THREE.CylinderGeometry(RS(-0.16) + 0.022, RS(-0.17) + 0.004, 0.06, 12, 1, true), m, 0, -0.155, 0);
+            }
             if (d.greave) add(shin, new THREE.CylinderGeometry(RS(-0.12) + 0.01, RS(-0.34) + 0.01, 0.26, 10, 1, true, -Math.PI * 0.45, Math.PI * 0.9), m, 0, -0.22, 0);
         }
     };
@@ -546,12 +572,14 @@ export function wardrobeOutfit(L, F) {
     const skirt = tor?.skirt ?? legSkirt;
     const tp = L.parts.torso?.colors?.primary ?? T?.c.primary ?? '#a3141f';   // (the classic parts' rule: plain sleeves take their own colour, the others their sleeve colour)
     const sleeveOf = A => { const s0 = A ? (A.id === 'sleeves' ? A.c.primary ?? tp : (shirtCol ?? A.c.sleeve ?? tp)) : null; return s0 === 'none' ? null : s0; };   /* ('none': bare above the bracer — the barbarian) */
-    const foot = Ft && Ft.id !== 'bare' ? Ft.c.primary : null;
-    const bootTop = Ft?.id === 'boots' ? -0.2 : Ft?.id === 'riding_boots' ? -0.04 : Ft?.id === 'sabatons' ? -0.36 : Ft?.id === 'fur_boots' ? -0.16 : null;
+    const foot = Ft && Ft.id !== 'bare' ? FOOT_KIND[Ft.id]?.foot ?? Ft.c.primary : null;
+    if (Ft && !Ft.K) { Ft.K = FOOT_KIND[Ft.id] ?? null; Ft.k = Ft.K?.as ?? Ft.id; }
+    const bootTop = Ft?.K?.top ?? (Ft?.k === 'boots' ? -0.2 : Ft?.k === 'riding_boots' ? -0.04 : Ft?.k === 'sabatons' ? -0.36 : Ft?.k === 'fur_boots' ? -0.16 : null);
+    const bootCol = y => (Ft.K?.pat ? FOOT_PAT[Ft.K.pat](y, Ft.c.primary) : Ft.c.primary);
     // (2026-12-02) each garment's faces tagged — 1 torso, 2 legs, 3 feet, 4 arms — with the plain colour under them: the
     // body lifts each off as a piece of its own (base.js garmentShells), shaped in its layer garment_<slot>_<id>
     const skin = L.body?.skin ?? '#e2b590', Wc = (hex, slot, under) => (hex == null ? hex : cloth(hex, slot, under));
-    const garments = {}; if (tor) garments[1] = { slot: 'torso', id: T.own, thick: THICK.torso[T.id], smooth: SMOOTH[T.id], edge: edgeOf(T.id, T.c) }; if (legCol) garments[2] = { slot: 'legs', id: G.own }; if (Ft && Ft.id !== 'bare') garments[3] = { slot: 'feet', id: Ft.own, thick: THICK.feet[Ft.id], smooth: SMOOTH[Ft.id] }; if (A && A.id !== 'bare') garments[4] = { slot: 'arms', id: A.own };
+    const garments = {}; if (tor) garments[1] = { slot: 'torso', id: T.own, thick: THICK.torso[T.id], smooth: SMOOTH[T.id], edge: edgeOf(T.id, T.c) }; if (legCol) garments[2] = { slot: 'legs', id: G.own }; if (Ft && Ft.id !== 'bare') garments[3] = { slot: 'feet', id: Ft.own, thick: Ft.K?.thick ?? THICK.feet[Ft.k], smooth: Ft.K?.smooth ?? SMOOTH[Ft.k] }; if (A && A.id !== 'bare') garments[4] = { slot: 'arms', id: A.own };
     /* (the armour parts of the arms and legs: slots of their own — 5 the gauntlet or bracer, 6 the greave — standing off) */
     const armG = A => ({ slot: 'arms', id: A.own, part: 'plate', thick: armThick(A), smooth: A.K?.smooth ?? SMOOTH[A.k], edge: A.K?.cover ? undefined : edgeOf(A.k, A.c) });
     if (AS.L && armThick(AS.L)) garments[5] = armG(AS.L);
@@ -582,20 +610,21 @@ export function wardrobeOutfit(L, F) {
     };
     const bellOf = A => (A?.id === 'wide_sleeves' ? A.c.primary : !A && tor0?.sleeves === 'bell' ? T.c.primary : null), puffOf = A => (A?.id === 'puffed_sleeves' ? { col: A.c.primary, lining: A.c.trim } : !A && tor0?.sleeves === 'puff' ? { col: T.c.primary, lining: T.c.trim } : null);
     const bell = { L: bellOf(AS.L), R: bellOf(AS.R) }, puff = { L: puffOf(AS.L), R: puffOf(AS.R) };   /* (per side) */
-    const limbs = bell.L || bell.R || puff.L || puff.R || Ft?.id === 'fur_boots' ? limbExtra({ bell, puff, fur: Ft?.id === 'fur_boots' ? Ft.c.trim ?? '#8a7a64' : null, trim: (A ?? T)?.c.trim, bootTop }) : undefined;
+    const limbs = bell.L || bell.R || puff.L || puff.R || Ft?.k === 'fur_boots' ? limbExtra({ bell, puff, fur: Ft?.k === 'fur_boots' ? Ft.c.trim ?? '#8a7a64' : null, trim: (A ?? T)?.c.trim, bootTop }) : undefined;
     const copsOf = A => (!A ? null : A.k === 'plate_arms' ? { e: true, c: true } : A.K?.deco?.elbow || A.K?.deco?.cuff ? { e: !!A.K.deco.elbow, c: !!A.K.deco.cuff } : null);
     const decoOf = A => (A?.K?.deco && Object.keys(A.K.deco).some(k => k !== 'elbow' && k !== 'cuff') ? { ...A.K.deco, col: A.c.primary, trim: A.c.trim ?? '#c9a24a' } : null);
     const kneeCops = (G?.k === 'plate_legs' && !G.K?.pat) || G?.k === 'greaves' || !!G?.K?.knees;
     const copsL = copsOf(AS.L), copsR = copsOf(AS.R), decoL = decoOf(AS.L), decoR = decoOf(AS.R);
     const legLat = (part, y, c) => (G?.K?.pat && !garments[6] && c === G.c.primary ? LEG_PAT[G.K.pat](part, y, c) : c);   /* (a cloth leg's paint) */
-    const legD = G?.K?.deco ? legDeco({ ...G.K.deco, col: G.c.primary, trim: G.c.trim ?? '#c9a24a', off: (G.K.thick ?? THICK.legs[G.k] ?? 0) + 0.004 }) : undefined;
+    const footD = Ft?.K?.deco ? legDeco({ ...Ft.K.deco, shinOnly: true, col: Ft.c.primary, trim: Ft.c.trim ?? '#c9a24a', off: (Ft.K.thick ?? THICK.feet[Ft.k] ?? 0.005) + 0.004 }) : undefined;
+    const legD0 = G?.K?.deco ? legDeco({ ...G.K.deco, col: G.c.primary, trim: G.c.trim ?? '#c9a24a', off: (G.K.thick ?? THICK.legs[G.k] ?? 0) + 0.004 }) : undefined;
     const chest = (y, th, base) => { const c = tor.chest(y, th) ?? shirtCol; return c == null ? base : Wc(c, 1, garments[1]?.thick ? ARMING : base); };   /* (null: bare skin, the barbarian) */
     return {
         torso: (y, th, base) => (y > 1.6 ? base : y >= 1.065 ? (tor ? chest(y, th, base) : base) : y >= 1.03 ? (tor?.belt ? Wc(tor.belt, 1, base) : legCol ? Wc(legCol, 2, base) : tor ? chest(y, th, base) : base) : (legCol ? Wc(legCol, 2, base) : (tor && skirt ? chest(y, th, base) : base))),
         arm: (part, y, side = 'L') => { const A = AS[side], c0 = armCol(part, y, A), pat = A?.K?.pat && c0 === A.c.primary ? ARM_PAT[A.K.pat] : null, c = pat ? pat(part, y, c0, A.c.trim ?? '#c9a24a') : c0; return plateArm(c0, A) ? Wc(c, armTag(side), ARMING) : Wc(c, 4, skin); },
-        leg: (part, y, base) => (bootTop != null && part === 'shin' && y < bootTop ? Wc(Ft.c.primary, 3, base) : garments[6] && plateLeg(part, y) ? Wc(G.K?.pat ? LEG_PAT[G.K.pat](part, y, G.c.primary) : G.c.primary, 6, hoseCol ?? ARMING) : legLow && part === 'shin' && y < -0.09 ? Wc(legLat(part, y, legLow), 2, base) : legCol ? Wc(legLat(part, y, legCol), 2, base) : base),
-        foot: foot ? Wc(foot, 3, skin) : foot,
-        extra: both(both(tor0?.hood ? hoodExtra(tor0.hood, tor0.hoodMail) : undefined, tor0?.spikes ? spikeExtra(tor0.spikes) : undefined), both(limbs, both(tor0?.tabard ? tabardExtra(tor0.tabard, F) : undefined, both(skirt ? skirtExtra(skirt, F, `garment_skirt_${tor?.skirt ? T.own : G.own}`) : undefined, both(copsL || copsR || kneeCops ? armourExtra({ elbows: { L: copsL?.e, R: copsR?.e }, cuffs: { L: copsL?.c, R: copsR?.c }, knees: kneeCops, col: (kneeCops ? G : copsL ? AS.L : AS.R).c.primary }) : undefined, both(decoL || decoR ? armDeco({ L: decoL, R: decoR }) : undefined, legD)))))),
+        leg: (part, y, base) => (bootTop != null && part === 'shin' && y < bootTop ? Wc(bootCol(y), 3, base) : garments[6] && plateLeg(part, y) ? Wc(G.K?.pat ? LEG_PAT[G.K.pat](part, y, G.c.primary) : G.c.primary, 6, hoseCol ?? ARMING) : legLow && part === 'shin' && y < -0.09 ? Wc(legLat(part, y, legLow), 2, base) : legCol ? Wc(legLat(part, y, legCol), 2, base) : base),
+        foot: foot ? Wc(foot, 3, darker(foot, 0.55)) : foot,   /* (under a boot's shell: its own shadow, not skin showing between the plates) */
+        extra: both(both(tor0?.hood ? hoodExtra(tor0.hood, tor0.hoodMail) : undefined, tor0?.spikes ? spikeExtra(tor0.spikes) : undefined), both(limbs, both(tor0?.tabard ? tabardExtra(tor0.tabard, F) : undefined, both(skirt ? skirtExtra(skirt, F, `garment_skirt_${tor?.skirt ? T.own : G.own}`) : undefined, both(copsL || copsR || kneeCops ? armourExtra({ elbows: { L: copsL?.e, R: copsR?.e }, cuffs: { L: copsL?.c, R: copsR?.c }, knees: kneeCops, col: (kneeCops ? G : copsL ? AS.L : AS.R).c.primary }) : undefined, both(decoL || decoR ? armDeco({ L: decoL, R: decoR }) : undefined, both(legD0, footD))))))),
         decor: both(tor0?.decor, tor0 && fin ? finishDecor(fin, T.c) ?? undefined : undefined),
         garments,
     };
