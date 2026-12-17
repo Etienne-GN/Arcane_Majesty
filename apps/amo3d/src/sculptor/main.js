@@ -472,7 +472,7 @@ const IS_PHONE = () => innerWidth < 760;
 const panelPref = (k, dflt) => { const v = localStorage.getItem(`sculptor.${k}`); return v == null ? dflt : v === '1'; };
 // ---- the header ----
 const top = el('div', '', document.body); top.id = 'top';
-el('div', 'sc-brand', top, `<i></i><span>${WS_LIVE ? 'WORKSHOP · LIVE' : globalThis.__workshop ? 'WORKSHOP' : 'SCULPTOR'}</span>`);
+{ const brand = el('div', 'sc-brand', top, `<i></i><span>${WS_LIVE ? 'WORKSHOP · LIVE' : globalThis.__workshop ? 'WORKSHOP' : 'SCULPTOR'}</span>`); brand.title = 'Home: the Sculptor as it opens'; brand.style.cursor = 'pointer'; brand.onclick = () => { sessionStorage.removeItem('sculptor.outfit'); location.href = location.pathname; }; }   /* (2026-12-17, the user: no way home from a piece) */
 const cur = el('button', 'sc-cur', top); cur.title = 'The model on stage — choose another in the Library';
 const curName = () => { const o = ALL_SUBJ.find(x => x.v === slotV(0)); cur.innerHTML = `<small>${o?.c ?? 'Model'}</small><span>${slotName(slots[0])} ▾</span>`; };
 el('div', 'sc-grow', top);
@@ -778,6 +778,14 @@ let cmpIdx = 1;
 const split = () => !!(editor?.on && editor.showCompare);
 const BODY_REF_ALIAS = Object.fromEntries(BODY_TYPE_LIST.map(([id, , sex]) => [id, sex]));   /* (a body type without its own sheet: its base's) */
 const BODY_TYPES = Object.values(SUBJECTS).filter(S => S.cloneAs?.body && S.look?.().body?.shape).map(S => [S.look().body.shape, S.name.replace(/ \(body\)$/, ''), S.sex]);   /* [layer, name, sex] */
+// A piece opened from an outfit (D2): back to that outfit's page, as it was. go=false: only whether there is one to go back to.
+// (2026-12-17, the user: stuck in a pauldron's editor — closing the editor now goes straight back when nothing is unsaved)
+function outfitBack(go = true) {
+    const o = (() => { try { return JSON.parse(sessionStorage.getItem('sculptor.outfit') ?? 'null'); } catch { return null; } })();
+    if (!o || Q.get('tab') === 'dress' || LINEUP) return false;
+    if (go) { o.resume = true; sessionStorage.setItem('sculptor.outfit', JSON.stringify(o)); const u = new URL(o.back); u.searchParams.set('tab', 'dress'); u.searchParams.set('edit', String(o.side)); location.href = u; }
+    return go;
+}
 const editor = EDITABLE.length && !LINEUP ? createPointEditor({ bodyTypes: BODY_TYPES, onDress: i => openDress(i), onCompare: (i, v, dress) => swapSide(i, v, dress), refAlias: { ...Object.fromEntries(LIBRARY.filter(c => c.base && CLONE_LAYER_OF[c.base]).map(c => [c.id, CLONE_LAYER_OF[c.base]])), ...BODY_REF_ALIAS }, THREE, scene, hairless: HAIRLESS, camera, renderer, bodies: EDITABLE, alts: ALTS,
     dresses: Object.entries(DRESSES).map(([id, d]) => [id, d.label]), dressOf, slotOf: i => `${slots[i].id}:${slots[i].ver}`,
     subjects: Object.entries(SUBJECTS).flatMap(([id, S]) => S.vers.map(ver => [`${id}:${ver}`, `${S.name}${verTag(ver)}`])),
@@ -789,7 +797,7 @@ const editor = EDITABLE.length && !LINEUP ? createPointEditor({ bodyTypes: BODY_
         go: ({ alt, ...ch }) => go({ ...ch, [`alt${i}`]: alt ?? null }) }; },
     viewRect: () => ({ left: 0, top: 0, width: split() ? Math.floor(innerWidth / 2) : innerWidth, height: innerHeight }),
     onEnter: () => { models.forEach(m => { m.root.visible = false; }); floor.visible = false; for (const id of ['bar', 'labels', 'blender', 'top', 'lnkGame', 'lnkForge', 'wsBtn', 'wsPanel', 'scLib', 'scPrev', 'scMenu']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; } },
-    onExit: () => { if (backToOutfit) { const b = backToOutfit; backToOutfit = null; sessionStorage.removeItem('sculptor.dressEdit'); editLayerOf[b.i] = null; SUBJECTS[slots[b.i].id].look = b.prev; setTimeout(() => openDress(b.i, b.look, b.dirty), 0); } models.forEach((m, j) => { m.root.visible = j !== 1 || cmpOn; }); stageSig = ''; floor.visible = true; for (const id of ['bar', 'labels', 'blender', 'top', 'lnkGame', 'lnkForge', 'wsBtn', 'wsPanel', 'scLib', 'scPrev', 'scMenu']) { const e = document.getElementById(id); if (e) e.style.display = ''; } resize(); } }) : null;
+    onExit: () => { if (outfitBack(editor.unsaved === 0)) return; if (backToOutfit) { const b = backToOutfit; backToOutfit = null; sessionStorage.removeItem('sculptor.dressEdit'); editLayerOf[b.i] = null; SUBJECTS[slots[b.i].id].look = b.prev; setTimeout(() => openDress(b.i, b.look, b.dirty), 0); } models.forEach((m, j) => { m.root.visible = j !== 1 || cmpOn; }); stageSig = ''; floor.visible = true; for (const id of ['bar', 'labels', 'blender', 'top', 'lnkGame', 'lnkForge', 'wsBtn', 'wsPanel', 'scLib', 'scPrev', 'scMenu']) { const e = document.getElementById(id); if (e) e.style.display = ''; } resize(); } }) : null;
 if (editor) {
     for (const b of EDITABLE) topBtn(`${ICON.edit} Edit ${b.name}`, () => editor.enter(b.id), true).dataset.side = b.id;   /* (the hair switch: gone from here, 2026-12-16 — the editor's Show › Hair) */
     const want = Q.get('edit'), wb = EDITABLE.find(b => String(b.id) === want) ?? EDITABLE.find(b => b.sex === want);
@@ -971,7 +979,7 @@ for (const i of [0, 1]) {
 sideUi();
 {   /* (D2) a piece opened from an outfit: Back to the outfit; the outfit page reopens it as it was */
     const o = (() => { try { return JSON.parse(sessionStorage.getItem('sculptor.outfit') ?? 'null'); } catch { return null; } })();
-    if (o && Q.get('tab') !== 'dress' && !LINEUP) topBtn(`← Back to the outfit (${o.name})`, () => { o.resume = true; sessionStorage.setItem('sculptor.outfit', JSON.stringify(o)); const u = new URL(o.back); u.searchParams.set('tab', 'dress'); u.searchParams.set('edit', String(o.side)); location.href = u; }, true);
+    if (o && Q.get('tab') !== 'dress' && !LINEUP) topBtn(`← Back to the outfit (${o.name})`, () => outfitBack(), true);
     if (o?.resume && Q.get('tab') === 'dress') { sessionStorage.removeItem('sculptor.outfit'); const i = +(Q.get('edit') ?? 0); if (dressable(i)) setTimeout(() => openDress(i, o.look, o.dirty), 80); }
     else if (Q.get('tab') === 'dress') { const i = dressable(+(Q.get('edit') ?? 0)) ? +(Q.get('edit') ?? 0) : 0; setTimeout(() => openDress(i), 80); }
 }

@@ -1508,7 +1508,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     function show() { on = true; group.visible = true; setTool(prefs.tool); showLive(); labelPad(); for (const f of Object.values(toggles)) f(); hairBtn.classList.toggle('on', hairOn); sheetBtn.classList.toggle('on', refMode === 'sheet'); layout(); onEnter?.(); describe(); }
     function exit() { framed = null; camera.up.set(0, 1, 0); on = false; lens = null; if (camera.view?.enabled) camera.clearViewOffset(); group.visible = false; layout(); onExit?.(); }
     return {
-        enter: (s, l, keepView = false) => { if (l) layer = l; load(s ?? who, keepView); }, exit, get on() { return on; }, get showCompare() { return cmpMode === 'beside'; }, get ghostCompare() { return cmpMode === 'over'; }, setCompare, group,
+        enter: (s, l, keepView = false) => { if (l) layer = l; load(s ?? who, keepView); }, exit, get on() { return on; }, get unsaved() { return sessionMoves(); }, get showCompare() { return cmpMode === 'beside'; }, get ghostCompare() { return cmpMode === 'over'; }, setCompare, group,
         frame() {
             if (!on) return; drawRef(); refitIfMoved(); drawLive(); const dk = dist * Math.max(1, 0.8 / camera.aspect);   // (a tall narrow screen: further back, so the region fits across)
             // (2026-12-09, the user: "make it possible to fully turn 360 degrees what I edit") the view turned by a yaw then a

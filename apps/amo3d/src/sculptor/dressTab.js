@@ -36,6 +36,9 @@ const CSS = `
 #dressTab .dt-row .at { color: var(--dim); font-size: 11px; display: block; }
 #dressTab .dt-row button { flex: none; font: 500 12px var(--font); height: 28px; padding: 0 9px; border-radius: 7px; border: 1px solid var(--line2); background: var(--btn); color: var(--text); cursor: pointer; }
 #dressTab .dt-row button.go { background: var(--accent); border-color: var(--accent); color: #fff; }
+#dressTab h2.dt-big { font-size: 15px; color: var(--hi); letter-spacing: .14em; margin-top: 18px; border-bottom: 1px solid var(--line2); padding-bottom: 4px; }
+#dressTab details.dt-fine { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 6px; }
+#dressTab details.dt-fine summary { cursor: pointer; color: var(--dim); padding: 4px 0; }
 #dressTab .dt-items { max-height: 340px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 #dressTab .dt-tools { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
 #dressTab .dt-tools input, #dressTab .dt-tools select { font: 13px var(--font); height: 30px; border-radius: 7px; border: 1px solid var(--line2); background: var(--btn); color: var(--text); padding: 0 8px; }
@@ -154,9 +157,18 @@ export function createDressTab() {
         fill();
         return frag;
     }
+    const BODY_SLOTS = ['body', 'face', 'hair', 'facialHair']; let fineOpen = true;
     function draw() {
         const top = body.scrollTop;
-        body.replaceChildren(identity(), wornList(), itemList(), el('h2', {}, 'Each part (the Forge’s choices)'), dresser.slotChips(), el('h2', { id: 'slot-heading' }), dresser.slotSection(),
+        /* (2026-12-17, the user: "as if there were two menus for the same thing") one way to dress — Body (body, face, hair),
+           then Clothes (what is worn, the items to put on); the Forge's slot panels (colours, pieces with no item) folded under Clothes */
+        const bodySlot = BODY_SLOTS.includes(slot);
+        const fine = el('details', { className: 'dt-fine', open: !bodySlot });
+        fine.append(el('summary', {}, 'Colours and fine details, slot by slot'), dresser.slotChips(['Worn', 'Hands']), ...(bodySlot ? [] : [dresser.slotSection()]));
+        fine.ontoggle = () => { fineOpen = fine.open; };
+        if (!bodySlot) fine.open = fineOpen;
+        body.replaceChildren(identity(), el('h2', { className: 'dt-big' }, 'Body'), dresser.slotChips(['Body']), ...(bodySlot ? [dresser.slotSection()] : []),
+            el('h2', { className: 'dt-big' }, 'Clothes'), wornList(), itemList(), fine,
             el('h2', {}, 'Start from an archetype'), dresser.archetypeChips(lk => { look = { ...lk, sculpt: look.sculpt }; }));
         body.scrollTop = top;
     }

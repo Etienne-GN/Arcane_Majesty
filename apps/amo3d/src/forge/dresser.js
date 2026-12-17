@@ -150,10 +150,11 @@ export function createDresser(ctx) {
         return frag;
     }
     /** The slots as chips by group (a phone's compact list — the Sculptor's Dress tab), each with what it holds. */
-    function slotChips() {
+    function slotChips(only = null) {   /* (only: the groups to show — the Sculptor's Dress tab splits Body from what is worn) */
         const frag = document.createDocumentFragment();
         for (const [group, slots] of RAIL_GROUPS) {
-            frag.append(el('h3', {}, group));
+            if (only && !only.includes(group)) continue;
+            if (only?.length !== 1) frag.append(el('h3', {}, group));
             const wrap = el('div', { className: 'chips' });
             for (const s of slots) { const c = el('span', { className: `chip${ctx.slot() === s ? ' on' : ''}`, title: currentItem(s) }, SLOT_LABELS[s]); c.onclick = () => ctx.setSlot(s); wrap.append(c); }
             frag.append(wrap);
