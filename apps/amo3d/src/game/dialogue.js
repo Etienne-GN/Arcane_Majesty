@@ -3,7 +3,7 @@
 // click: finish the line, then the next one; choices are buttons (or 1–4). The game pauses meanwhile.
 // talk(person) follows amo's GameScene._talkToNpc: first the greeting, afterwards the after-dialogue;
 // shops greet once, then open (onShop); teachers offer their style; anyone else answers with a bark.
-import { dialogues as D, barks as B, styleData, styles as ST, spellLearning as SL, spells as SP, weapons as WP, combos as CB, quests as QD } from '@rules';
+import { dialogues as D, barks as B, styleData, styles as ST, spellLearning as SL, spells as SP, weapons as WP, combos as CB, quests as QD, armoury as AR } from '@rules';
 
 const { DIALOGUES } = D;
 
@@ -109,8 +109,34 @@ export function createDialogue({ stats, hud, onShop, onQuest, onTeach, onTalked,
         bubbles.push({ el, person, t: 0 });
     }
 
+    // (0.66 Armoury) a trainer of armour (`trainsArmour: { <family>: <highest level taught> }`): a session raises your
+    // proficiency in the family by one — smaller drawbacks, a little more armour (armoury.js trainArmour)
+    function armourChoices(npc, name) {
+        if (!npc.trainsArmour) return [];
+        const rel = CB.relationOf(stats, npc.id, QD.QUESTS), out = [];
+        for (const [f, cap] of Object.entries(npc.trainsArmour)) {
+            const c = AR.armourTrainCheck(stats, f, cap, rel), label = AR.FAMILIES[f]?.name.toLowerCase() ?? f;
+            if (c.reason === 'cap' || c.reason === 'max') continue;
+            const h = c.hours === 1 ? 'an hour' : `${c.hours} hours`;
+            const choice = { text: `Train in ${label} (${c.price} gold, ${h})`, onPick: () => {
+                const r = AR.trainArmour(stats, f, cap, rel);
+                if (r.reason === 'gold') { choice.next = [{ speaker: name, text: `That is ${r.price} gold. Come back when you have it.` }]; return; }
+                hud.banner(`${label[0].toUpperCase() + label.slice(1)} proficiency ${r.next} — lighter to wear`);
+                save?.();
+                choice.next = [{ speaker: name, text: `${h[0].toUpperCase() + h.slice(1)} of running, rolling and getting up again in it. It will sit easier on you now.` }];
+            } };
+            out.push(choice);
+        }
+        if (out.length < 2) return out;
+        return [{ text: 'Train in armour…', next: [{ speaker: name, text: 'Which armour? Wear it often and it gets lighter; a session with me, quicker.', choices: [...out, { text: 'Not now' }] }] }];
+    }
+
     function trainChoices(npc, name) {
-        if (!npc.trains) return [];   /* (and a secret combo's reveal) */
+        const armour = armourChoices(npc, name);
+        if (!npc.trains) return armour;
+        return [...armour, ...weaponChoices(npc, name)];
+    }
+    function weaponChoices(npc, name) {   /* (and a secret combo's reveal) */
         const rel = CB.relationOf(stats, npc.id, QD.QUESTS), out = [];
         for (const [w, cap] of Object.entries(npc.trains)) {
             const c = CB.trainCheck(stats, w, cap, rel), label = (WP.WEAPON_TYPES[w]?.label ?? w).toLowerCase();

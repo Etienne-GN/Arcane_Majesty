@@ -22,7 +22,8 @@ const WORN = [   /* (0.66 Armoury: shirt and trousers under the armour; each sho
 ];
 const FILTERS = [['all', 'All'], ['weapons', 'Weapons'], ['wear', 'Wear'], ['use', 'Potions & food'], ['learning', 'Scrolls & books'], ['materials', 'Materials']];
 const STAT = { strength: 'STR', intelligence: 'INT', stamina: 'STA', agility: 'AGI', maxHealth: 'Health', maxMana: 'Mana', defense: 'Defence', speed: 'Speed', vigor: 'Vigor', manaRegen: 'Mana regen', crit: 'Critical' };
-const PCT = new Set(['speed', 'manaRegen', 'crit']);   /* (0.66: the secondaries read as percentages) */
+const PCT = new Set(['speed', 'manaRegen', 'crit']);
+const rarityRim = def => (def?.rarity && def.rarity !== 'common' ? armoury.RARITY_COLOR[def.rarity] : null);   /* (0.66: the secondaries read as percentages) */
 
 const CSS = `
 #inv { position: fixed; inset: 0; z-index: 8; display: none; place-items: center; background: #05060ad0; font-family: 'IM Fell English', Georgia, serif; color: #f1e4c8; }
@@ -109,6 +110,7 @@ export function createInventory({ stats, hud, onDrop, hotbar = null }) {
             const s = el('div', `slot${def ? '' : ' empty'}${selected?.from === 'slot' && selected.slot === slot ? ' sel' : ''}`);
             s.style.gridColumn = c; s.style.gridRow = r;
             const tile = el('div', 'tile'); tile.append(svg(def ? itemIconSVG(def) : glyphSVG(shape, '#f3d88b', '#f3d88b55'))); s.append(tile, el('span', 'lbl', label));
+            if (rarityRim(def)) tile.style.borderColor = rarityRim(def);   /* (0.66 Armoury: the rarity's colour round the tile) */
             s.title = def ? def.name : `${label} — empty`;
             s.onclick = () => { selected = { from: 'slot', slot }; render(); };
             worn.append(s);
@@ -124,6 +126,7 @@ export function createInventory({ stats, hud, onDrop, hotbar = null }) {
             const def = ITEMS[it.id];
             const tile = el('div', `item${selected?.from === 'bag' && selected.id === it.id ? ' sel' : ''}`);
             tile.append(svg(itemIconSVG(def ?? { color: it.color })));
+            if (rarityRim(def)) { tile.style.outline = `2px solid ${rarityRim(def)}`; tile.style.outlineOffset = '-2px'; }
             if (it.qty > 1) tile.append(el('span', 'qty', `${it.qty}`));
             tile.title = def?.name ?? it.id;
             tile.onclick = () => { selected = { from: 'bag', id: it.id }; render(); };
@@ -148,7 +151,7 @@ export function createInventory({ stats, hud, onDrop, hotbar = null }) {
             return box;
         }
         const top = el('div', 'top'), big = el('div', 'big'); big.append(svg(itemIconSVG(def)));
-        const nm = el('div'), nmT = el('div', 'name', def.name); if (def.rarity && def.rarity !== 'common') nmT.style.color = armoury.RARITY_COLOR[def.rarity]; nm.append(nmT, el('div', 'kind', kindOf(def)));
+        const nm = el('div'), nmT = el('div', 'name', def.name); if (def.rarity && def.rarity !== 'common') nmT.style.color = armoury.RARITY_COLOR[def.rarity]; nm.append(nmT, el('div', 'kind', `${kindOf(def)}${def.made && def.tier ? ` · tier ${def.tier}` : ''}`));
         top.append(big, nm); box.append(top);
         box.append(el('div', 'desc', def.description ?? ''));
         const st = Object.entries(def.stats ?? {}).filter(([, v]) => v);
@@ -158,6 +161,7 @@ export function createInventory({ stats, hud, onDrop, hotbar = null }) {
             for (const [k, v] of st) s.append(el('span', 'stat', PCT.has(k) ? `+${Math.round(v * 1000) / 10}% ${STAT[k]}` : `${v > 0 ? '+' : ''}${v} ${STAT[k] ?? k}`));
             box.append(s);
         }
+        if (def.enchant && itemRules.ENCHANTS?.[def.enchant]) { const E = itemRules.ENCHANTS[def.enchant], e = el('div', 'desc', `✧ ${E.name}: ${E.description}`); e.style.color = '#' + (E.color ?? 0xffffff).toString(16).padStart(6, '0'); box.append(e); }
         if (def.effect) { const e = el('div', 'desc', `✦ ${def.effect}`); e.style.color = armoury.RARITY_COLOR[def.rarity] ?? ''; box.append(e); }
         { const F = armoury.FAMILIES[def.family];   /* (0.66 Armoury) the family, your proficiency, what it costs you */
           if (F) {
@@ -166,6 +170,10 @@ export function createInventory({ stats, hud, onDrop, hotbar = null }) {
               if (D.vigor) bits.push(`+${Math.round(D.vigor * off * 100)}% Vigor costs`); if (D.mana) bits.push(`−${Math.round(D.mana * off * 100)}% mana regen`);
               box.append(el('div', 'worth', `${F.name} · proficiency ${L} / ${stats.armourCeiling(def.family)}${bits.length ? ` — in a full set: ${bits.join(', ')}` : ''}.`));
           } else if (def.family === 'clothing') box.append(el('div', 'worth', def.dress ? 'Clothing, worn under armour — a dress: it fills the trousers too.' : 'Clothing, worn under armour.'));
+        }
+        if (selected.from === 'bag' && def.slot) {   /* (0.66 Armoury) what it would replace, and the armour it changes */
+            const at = def.slot === 'accessory' ? stats.accessorySlot(def) : armoury.SIDE_SLOTS[def.slot] ? stats.sideSlot(def.slot, def) : def.slot, was = stats.equipment[at] && ITEMS[stats.equipment[at]];
+            if (was) { const d = (def.armour ?? 0) - (was.armour ?? 0); box.append(el('div', 'worth', `In place of ${was.name}${d ? ` — ${d > 0 ? '+' : ''}${d} armour` : ''}.`)); }
         }
         if (def.sellPrice) box.append(el('div', 'worth', `A merchant would give ${def.sellPrice} gold for it.`));
         const acts = el('div', 'acts'); box.append(acts);

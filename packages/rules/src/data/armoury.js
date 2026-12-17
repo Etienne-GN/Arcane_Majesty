@@ -291,7 +291,7 @@ function weaponDef(id, type, model, tier, rarity, seed) {
     const name = `${W_TIERS[mat][tier - 1]} ${M[1]}`, suf = seed ? suffixFor({ ...stats, ...(armour ? { armour } : {}) }) : '';
     const col = W_COLORS[mat][tier - 1];
     const def = {
-        id, name: suf ? `${name} ${suf}` : name, description: `${M[1]} — ${mat === 'wood' ? 'wood' : 'steel'}, ${W_TIERS[mat][tier - 1].toLowerCase()}.`,
+        id, name: suf ? `${name} ${suf}` : name, description: `A ${M[1].toLowerCase()} of ${W_TIERS[mat][tier - 1].toLowerCase()}${mat === 'wood' ? ' wood' : ''}.`,
         color: parseInt(col.slice(1), 16), icon: W_ICON[type], stackable: false, slot: 'weapon', weaponType: type, weaponModel: model, tier, rarity, stats, made: true,
         ...(armour ? { armour } : {}), ...(enchant ? { enchant } : {}),
     };

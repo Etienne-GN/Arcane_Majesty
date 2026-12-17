@@ -165,6 +165,17 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     const keepMats = new Set([M.gold, M.steel, M.wood, M.crystal, M.ear]);   // (the pieces' materials: shown beside the v2 body)
     const v2 = OWN ? OWN(ctx) : yield* buildBaseSteps(ctx, base);
     if (typeof v2?.update === 'function') hooks.push(v2.update);
+    // (0.66 Armoury) an Epic piece shimmers, a Legendary or a Unique glows: its own materials lit in the rarity's colour,
+    // breathing slowly (one hook for all, the materials only — no light, no extra draw)
+    const GLOW = { epic: ['#b06ae8', 0.12, 0.1], legendary: ['#f0a830', 0.22, 0.14], unique: ['#ffd860', 0.3, 0.16] }, glowing = [];
+    const glowPiece = (meshes, rarity) => {
+        const [c, base, amp] = GLOW[rarity] ?? []; if (!c) return;
+        const mats = new Set(meshes.filter(o => o.isMesh && o.material?.emissive && !o.material.emissive.getHex()).map(o => o.material));   /* (a stone keeps its own light) */
+        if (!mats.size) return;
+        const first = !glowing.length;
+        for (const m of mats) { m.emissive.set(c); m.emissiveIntensity = base; glowing.push([m, base, amp]); }
+        if (first) hooks.push(({ t }) => { const k = 0.5 + 0.5 * Math.sin(t * 2.2); for (const [m, b, a] of glowing) m.emissiveIntensity = b + a * k; });
+    };
     for (const slot of RIGID_SLOTS) {
         if (OWN && !worn(slot)) continue;   /* (its own clothes are its own: only what it wears on top) */
         const entry = L.parts[slot];
@@ -181,6 +192,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
             if (sk) { const k = sk.w / 0.22; for (const o of head.children) if (!headBefore.has(o)) {   /* (groups too: the wizard hat's crown, 2026-12-16) */ o.position.set(o.position.x * k, sk.top + (o.position.y - 0.26) * k, sk.z + o.position.z * k); o.scale.multiplyScalar(k); } }
         }
         if (res?.update) hooks.push(res.update);
+        if (entry.glow) glowPiece(made, entry.glow);
         if (/^shoulder/.test(slot) && v2?.mesh) {   // (2026-11-26: seated on this body's own shoulders — the classic spot is a fixed 0.25 m out, 0.52 up)
             const sh = v2Shoulder(v2.mesh);
             for (const o of spine.children) if (!before.has(o)) {
@@ -379,8 +391,16 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         if (on) { sh.holder.add(sh.group); sh.group.position.set(0, 0.04, 0); if (sh.onRot) sh.group.rotation.copy(sh.onRot); else sh.group.rotation.set(0, Math.PI / 2, 0); }
         else { (h === 'R' ? mainMount : offMount).add(sh.group); sh.group.position.set(0, 0, 0); sh.group.rotation.copy(sh.home); }
     }
+    // (0.66 Armoury) a Legendary or a Unique weapon glows in the hand as worn pieces do (its materials copied: never a shared one lit)
+    let wGlow = [];
+    const glowWeapon = (grp, rarity) => {
+        const [c, base, amp] = GLOW[rarity] ?? []; if (!c) return;
+        const seen = new Map();
+        grp.traverse(o => { if (!o.isMesh || !o.material?.emissive || o.material.emissive.getHex()) return; if (!seen.has(o.material)) { const m = o.material.clone(); m.emissive.set(c); seen.set(o.material, m); wGlow.push([m, base, amp]); } o.material = seen.get(o.material); });
+    };
+    hooks.push(({ t }) => { if (!wGlow.length) return; const k = 0.5 + 0.5 * Math.sin(t * 2.2); for (const [m, b, a] of wGlow) m.emissiveIntensity = b + a * k; });
     function setWeapons(main, off) {
-        lastWeapons = [main, off]; bowRig = null; quiverMesh?.removeFromParent(); quiverMesh = null;
+        lastWeapons = [main, off]; wGlow = []; bowRig = null; quiverMesh?.removeFromParent(); quiverMesh = null;
         dropRope(ropes.R); dropRope(ropes.L); ropes.R = ropes.L = null;
         for (const h of ['R', 'L']) if (sheath[h]) { sheath[h].group.removeFromParent(); sheath[h].holder.removeFromParent(); sheath[h] = null; }
         mainMount.clear();
@@ -400,7 +420,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
             const type = main?.type ?? 'staff';
             const m = v2?.weapon?.(type) ?? buildWeapon(type, { accent: main?.accent, model: main?.model, crystalMat: type === 'staff' && (!main?.model || main.model === type) ? M.crystal : null });   /* (I6: its model; a Unique's crystal its own) */
             const bare = m.group, wg = wrapHold(bare, type);   /* (a weapon object is not changed: it may be shared) */
-            mainMount.add(wg);
+            mainMount.add(wg); if (main.glow) glowWeapon(wg, main.glow);
             crystal = m.crystal; tip = m.tip; mainType = type;
             mount(mainMount, type, true);
             if (EDGED.has(type)) wg.rotation.y = edgeTurn(type);   // the edge leads the cut, not the flat
@@ -413,7 +433,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         if (off) {
             const o = buildWeapon(off.type, { accent: off.accent, model: off.model, crystalMat: off.type === 'staff' && (!off.model || off.model === off.type) ? M.crystal : null }); const og = wrapHold(o.group, off.type);
             if (o.rope) ropes.L = makeRope(o.rope);
-            offMount.add(og);
+            offMount.add(og); if (off.glow) glowWeapon(og, off.glow);
             mount(offMount, off.type, false);
             if (off.type !== 'shield') og.rotation.x = 0.75;
             offTip = o.tip ?? null;
