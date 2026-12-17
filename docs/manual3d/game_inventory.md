@@ -6,24 +6,25 @@ _Generated from the game data by `apps/amo3d/tools/gen_manual.mjs` (packages/rul
 
 ## Contents
 1. [Systems & controls](#systems--controls)
-2. [Combat](#combat)
-3. [Character & progression](#character--progression)
-4. [Magic — all spells](#magic--all-spells)
-5. [Status effects](#status-effects)
-6. [Cooking](#cooking)
-7. [Brewing (potions)](#brewing-potions)
-8. [Crafting](#crafting)
-9. [Enchantments](#enchantments)
-10. [Items](#items)
-11. [Shops](#shops)
-12. [Gathering & world objects](#gathering--world-objects)
-13. [Enemies & creatures](#enemies--creatures)
-14. [Boss](#boss)
-15. [Quests](#quests)
-16. [Campaign](#campaign)
-17. [Maps](#maps)
-18. [Characters & stories](#characters--stories)
-19. [Dialogues](#dialogues)
+2. [Playing together (online)](#playing-together-online)
+3. [Combat](#combat)
+4. [Character & progression](#character--progression)
+5. [Magic — all spells](#magic--all-spells)
+6. [Status effects](#status-effects)
+7. [Cooking](#cooking)
+8. [Brewing (potions)](#brewing-potions)
+9. [Crafting](#crafting)
+10. [Enchantments](#enchantments)
+11. [Items](#items)
+12. [Shops](#shops)
+13. [Gathering & world objects](#gathering--world-objects)
+14. [Enemies & creatures](#enemies--creatures)
+15. [Boss](#boss)
+16. [Quests](#quests)
+17. [Campaign](#campaign)
+18. [Maps](#maps)
+19. [Characters & stories](#characters--stories)
+20. [Dialogues](#dialogues)
 
 ## Systems & controls
 
@@ -70,6 +71,21 @@ _The 3D game (apps/amo3d). Keys below; the same actions are on touch (left half:
 | Day & night, weather | One real minute is one game hour. Nights are dark; each land has its weather. |
 | What you wear (0.66) | Everything worn is an item and shows on you: the head, body, arms, legs, feet, shoulders, back, cape and quiver, and slots of their own for the neck, the waist, the wrists and two rings (other trinkets in the two accessory slots). Robes, gowns, jerkins, doublets, mail, quilted and riveted armour, hoods and hats; the tailor and the merchants sell them. Hair styles and beards are chosen in the Forge. |
 | Saving | Three save slots; everything is kept: the world, quests, the journal, the codex, what you have explored. |
+
+## Playing together (online)
+
+_0.67. A game server on a PC of your network; everyone on it shares the world, its creatures and its sky. The campaign's story stays each player's own._
+
+| What | How it works |
+|---|---|
+| The server | On the PC: `systemctl --user start amo3d-server` (or `npm run server` in apps/amo3d) — port 3003, `/status` lists who is on. Options → Online: your name, the server list (each shows who is on and how fast it answers), *Find servers on this network* (a phone finds the PC), *Play online*. A dropped connection comes back on its own. |
+| Others | Drawn as they are: their clothes and armour, both hands, their attacks and combos, spells, arrows in flight, blocks, rolls, swimming, falling; a name, level and HP bar above them (within 60 m; past 160 m they are not drawn). |
+| Creatures | Shared: each place is run by one player's game (its host) and the others see the same creatures; when the host leaves, the next one carries on. |
+| Chat | Enter (MENU → Chat on a phone). `/p text` to your party, `/w Name text` to whisper. |
+| Parties | Tap a player's name: *Invite to party*, *Whisper*, *Trade*. Up to 4. The party frame (top left): ★ the leader, HP, how far or where; tap a row to whisper, trade, or (the leader) *Make leader* / *Remove*; your own row: *Leave the party*. Members show as blue dots on the minimap and the map. A member who drops keeps their place a minute. |
+| Fighting together | A kill is shared by everyone who fought it and their party within 80 m: alone all its XP, two 75% each, n players 1/n + 25%; it counts for each one's quests. Its drops: alone, yours; several, a roll — each item shows *Need* / *Greed* / *Pass* for 20 s; Need beats Greed, the higher roll wins. Elites and bosses stand up longer to several. A fallen party member lies where they fell: stand beside them 3 s to raise them (half health); with a member near, the fallen wait 25 s before waking at their place of rest. |
+| Quests together | Kills count for every member who shares the kill; gathering and picking up count for the party near. In the journal (J), *share with my party* offers a side quest; the story's main road is never shared. |
+| Trading | *Trade* on a player within 20 m: both put items and gold on the table and *Accept*; any change takes the acceptances back. The server makes the exchange — nothing is lost on a dropped connection. |
 
 ## Combat
 

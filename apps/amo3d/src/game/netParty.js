@@ -6,7 +6,9 @@ export function createPartyUi({ emit, myId, openChatWith, mapName = id => id, he
     const css = document.createElement('style');
     css.textContent = `
 #party { position: fixed; left: 18px; top: 18px; z-index: 6; font: calc(14px * var(--ui, 1)) Georgia, serif; color: #eee6d2; text-shadow: 0 1px 3px #000; display: none; min-width: 180px; }
-body.touch-mode #party { left: calc(12px + env(safe-area-inset-left, 0px)); top: 64px; }
+body.touch-mode #party { left: calc(12px + env(safe-area-inset-left, 0px)); top: 112px; font-size: calc(12px * var(--ui, 1)); min-width: 150px; }
+body.touch-mode #party .row { padding: 2px 7px; margin-bottom: 2px; }
+body.touch-mode.in-party #chat { top: calc(122px + var(--party-h, 0px)); }   /* (the phone: the chat moves down under the party) */
 body.title-on #party { display: none !important; }
 #party .row { pointer-events: auto; cursor: pointer; padding: 3px 8px; margin-bottom: 3px; background: #0b0a1088; border-radius: 6px; border: 1px solid #f3d88b33; }
 #party .row.me { cursor: default; }
@@ -55,6 +57,7 @@ body.title-on #party { display: none !important; }
     function draw() {
         frame.style.display = party ? 'block' : 'none';
         frame.replaceChildren();
+        document.body.classList.toggle('in-party', !!party);
         if (!party) return;
         for (const m of party.members) {
             const row = document.createElement('div'); row.className = `row${m.id === myId() ? ' me' : ''}${m.dead ? ' dead' : ''}`;
@@ -66,6 +69,7 @@ body.title-on #party { display: none !important; }
             row.onclick = e => { e.stopPropagation(); rowMenu(m, e.clientX + 8, e.clientY); };
             frame.append(row);
         }
+        document.body.style.setProperty('--party-h', `${frame.offsetHeight}px`);
     }
     // A question to answer (an invitation, a shared quest): two buttons; unanswered after 30 s = no.
     function ask(text, yesLabel, answer) {

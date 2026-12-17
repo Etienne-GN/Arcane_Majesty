@@ -35,7 +35,7 @@ headless Chrome at a time).
 2. **Party size: 4.**
 3. **Quests: objectives shared** — kill and gather steps count for every member near who has the quest; a quest can be
    offered to the party; dialogue, choices and story moments stay each player's own.
-4. **The server: LAN now** (your PC, the dev server's machine), a public host decided in 0.75 Ready to share. M6 is
+4. **The server: LAN now** (your PC, the dev server's machine), a public host decided in 0.76 Ready to share (0.75 before 2026-12-17's new 0.69). M6 is
    reduced to: the server as a service on your PC, rejoining after a dropped connection, a zone handed to another host.
 5. **No duels** for now.
 
@@ -91,3 +91,8 @@ headless Chrome at a time).
   member who drops keeps their place a minute (shown *away*, the lead passes to someone still there) and is put back on
   joining under the same name; a trade is undone. Zone hand-off when a host leaves: the next player who has the zone
   becomes its host (as since 6.3); their copies already follow the last snapshots, so the creatures carry on.
+- **M7 (2026-12-17).** Checks: the game and up to three bots in the open world (Eldoria's places and the town
+  zones) and in Nythoria (presence, the shared zone); on a phone-sized screen (915×412, touch) three others cost +6 draws
+  and ~1k triangles; the party frame moved under the HUD's bars on the phone (the chat follows below it) and the loot
+  roll to the top middle, clear of the buttons. The manual's *Playing together (online)* chapter (tools/gen_manual.mjs);
+  release notes 0.67.0.

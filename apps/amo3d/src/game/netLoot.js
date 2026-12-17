@@ -8,7 +8,8 @@ export function createLootRoll({ emit, say }) {
     const css = document.createElement('style');
     css.textContent = `
 #lootRoll { position: fixed; right: 18px; bottom: 210px; z-index: 25; display: flex; flex-direction: column; gap: 6px; font: calc(14px * var(--ui, 1)) Georgia, serif; color: #eee6d2; }
-body.touch-mode #lootRoll { right: calc(12px + env(safe-area-inset-right, 0px)); bottom: auto; top: 260px; }
+body.touch-mode #lootRoll { right: auto; left: 50%; transform: translateX(-50%); bottom: auto; top: 54px; }   /* (the phone: clear of the action buttons) */
+body.touch-mode #lootRoll .it { min-width: 260px; padding: 5px 8px; }
 #lootRoll .it { background: #14111ce8; border: 1px solid #f3d88b66; border-radius: 9px; padding: 7px 9px; min-width: 230px; box-shadow: 0 4px 14px #000a; }
 #lootRoll .nm { margin-bottom: 6px; } #lootRoll .nm i { font-style: normal; color: #9a917c; font-size: 0.85em; float: right; }
 #lootRoll .bs { display: flex; gap: 5px; }

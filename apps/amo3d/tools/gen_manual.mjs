@@ -88,7 +88,7 @@ P('**At a glance:** ' + [
 ].join(' · '));
 P();
 P('## Contents');
-['Systems & controls', 'Combat', 'Character & progression', 'Magic — all spells', 'Status effects', 'Cooking', 'Brewing (potions)', 'Crafting', 'Enchantments',
+['Systems & controls', 'Playing together (online)', 'Combat', 'Character & progression', 'Magic — all spells', 'Status effects', 'Cooking', 'Brewing (potions)', 'Crafting', 'Enchantments',
  'Items', 'Shops', 'Gathering & world objects', 'Enemies & creatures', 'Boss', 'Quests', 'Campaign', 'Maps', 'Characters & stories', 'Dialogues']
     .forEach((s, i) => P(`${i + 1}. [${s}](#${s.toLowerCase().replace(/[^a-z0-9 -]/g, '').replace(/ /g, '-')})`));   // GitHub anchors
 P();
@@ -124,6 +124,24 @@ table(['System', 'How it works'], [
 ]);
 
 // ------------------------------------------------------------------ combat (Combat C1)
+P('## Playing together (online)');
+P();
+P('_0.67. A game server on a PC of your network; everyone on it shares the world, its creatures and its sky. The campaign\'s story stays each player\'s own._');
+P();
+P('| What | How it works |');
+P('|---|---|');
+[
+    ['The server', 'On the PC: `systemctl --user start amo3d-server` (or `npm run server` in apps/amo3d) — port 3003, `/status` lists who is on. Options → Online: your name, the server list (each shows who is on and how fast it answers), *Find servers on this network* (a phone finds the PC), *Play online*. A dropped connection comes back on its own.'],
+    ['Others', 'Drawn as they are: their clothes and armour, both hands, their attacks and combos, spells, arrows in flight, blocks, rolls, swimming, falling; a name, level and HP bar above them (within 60 m; past 160 m they are not drawn).'],
+    ['Creatures', 'Shared: each place is run by one player\'s game (its host) and the others see the same creatures; when the host leaves, the next one carries on.'],
+    ['Chat', 'Enter (MENU → Chat on a phone). `/p text` to your party, `/w Name text` to whisper.'],
+    ['Parties', 'Tap a player\'s name: *Invite to party*, *Whisper*, *Trade*. Up to 4. The party frame (top left): ★ the leader, HP, how far or where; tap a row to whisper, trade, or (the leader) *Make leader* / *Remove*; your own row: *Leave the party*. Members show as blue dots on the minimap and the map. A member who drops keeps their place a minute.'],
+    ['Fighting together', 'A kill is shared by everyone who fought it and their party within 80 m: alone all its XP, two 75% each, n players 1/n + 25%; it counts for each one\'s quests. Its drops: alone, yours; several, a roll — each item shows *Need* / *Greed* / *Pass* for 20 s; Need beats Greed, the higher roll wins. Elites and bosses stand up longer to several. A fallen party member lies where they fell: stand beside them 3 s to raise them (half health); with a member near, the fallen wait 25 s before waking at their place of rest.'],
+    ['Quests together', 'Kills count for every member who shares the kill; gathering and picking up count for the party near. In the journal (J), *share with my party* offers a side quest; the story\'s main road is never shared.'],
+    ['Trading', '*Trade* on a player within 20 m: both put items and gold on the table and *Accept*; any change takes the acceptances back. The server makes the exchange — nothing is lost on a dropped connection.'],
+].forEach(([a, b]) => P(`| ${a} | ${b} |`));
+P();
+
 P('## Combat');
 P();
 P('### Your two hands');
