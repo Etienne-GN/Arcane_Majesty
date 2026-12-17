@@ -28,4 +28,16 @@ export const TORSO = [
     { id: 'patched_tunic', label: 'Patched tunic', colors: { primary: '#7a6a4a', collar: '#4a3a2a' } },
     { id: 'fur_harness', label: 'Fur harness', colors: { primary: '#6a5040', collar: '#3e2416', strap: '#3e2416', trim: '#8a8e96' } },
     { id: 'hauberk', label: 'Hauberk and surcoat', colors: { primary: '#5a3a22', collar: '#2a1e16', mail: '#7a7f88', trim: '#a8acb4' } },
+    // (0.66 Armoury, docs/3d/ITEMS_PLAN.md: the families' new chest models)
+    { id: 'hooded_robe', label: 'Hooded robe', colors: { primary: '#4a3a5a', collar: '#2e2238', trim: '#c8a24a' } },
+    { id: 'hooded_jerkin', label: 'Hooded jerkin', colors: { primary: '#4e3220', collar: '#33200f', trim: '#8a6a44', hood: '#3a4a2a' } },
+    { id: 'studded_coat', label: 'Studded leather coat', colors: { primary: '#3a2a1e', collar: '#22160e', trim: '#a8acb4' } },
+    { id: 'hooded_mail', label: 'Hooded mail', colors: { primary: '#8a8e96', trim: '#4a3a2a' } },
+    { id: 'scale_shirt', label: 'Scale shirt', colors: { primary: '#8a8e96', trim: '#4a3a2a', edge: '#c9a24a' } },
+    { id: 'lamellar', label: 'Lamellar', colors: { primary: '#a9afb8', lace: '#6a1a1a', trim: '#3e2416' } },
+    { id: 'plated_jerkin', label: 'Plated jerkin', colors: { primary: '#4e3220', steel: '#a9afb8', trim: '#c9a24a' } },
+    { id: 'half_plate', label: 'Half-plate and tabard', colors: { primary: '#6a1a1a', steel: '#b8bcc4', trim: '#d4a84a', mail: '#727982' } },
+    { id: 'fluted_plate', label: 'Fluted plate', colors: { primary: '#3a3430', steel: '#c4c8d0', trim: '#d4a84a', mail: '#727982' } },
+    { id: 'spiked_plate', label: 'Spiked plate', colors: { primary: '#2a2420', steel: '#3a3a40', trim: '#8a2a1a', mail: '#4a4a50' } },
+    { id: 'engraved_plate', label: 'Engraved plate', colors: { primary: '#3a3430', steel: '#b8bcc4', trim: '#e0b85a', mail: '#727982' } },
 ];

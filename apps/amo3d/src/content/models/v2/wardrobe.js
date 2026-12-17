@@ -45,6 +45,18 @@ const TORSO = {
     peasant_dress: c => ({ chest: (y, th) => (y > 1.47 ? c.shirt : Math.abs(th) < 0.4 ? c.collar : c.primary), belt: c.trim, skirt: { len: 0.92, open: 0, col: c.primary }, decor: lacing(c, 0.004) }),   // a laced bodice over a shirt
     patched_tunic: c => ({ chest: () => c.primary, belt: c.collar, skirt: { len: 0.44, open: 0.02, col: c.primary }, decor: patches(c) }),   // the villager's: patched and mended
     fur_harness: c => ({ chest: y => (c.F && y > 1.27 && y < 1.47 ? c.primary : null),   /* (a woman's: a fur band across the breast) */ belt: c.collar, skirt: { len: 0.42, open: 0.05, col: c.primary }, decor: harness(c) }),   // the barbarian: bare-chested, straps crossed on a ring, a fur kilt
+    // (0.66 Armoury: the families' new chest models — docs/3d/ITEMS_PLAN.md)
+    hooded_robe: c => ({ ...TORSO.robe(c), belt: c.trim, decor: wrapFront(c), hood: c.collar ?? c.primary }),
+    hooded_jerkin: c => ({ ...TORSO.ranger_jerkin(c), hood: c.hood ?? darker(c.primary, 0.8) }),
+    studded_coat: c => ({ chest: (y, th) => (Math.abs(th) < 0.05 && y > 1.12 ? c.collar : c.primary), belt: c.collar, skirt: { len: 0.72, open: 0.09, col: c.primary, trim: c.collar }, decor: studs(c) }),
+    hooded_mail: c => ({ ...TORSO.chain_shirt(c), hood: c.primary, hoodMail: true }),
+    scale_shirt: c => ({ chest: () => darker(c.primary, 0.85), belt: c.trim, skirt: { len: 0.4, open: 0.02, col: c.primary, trim: c.edge }, decor: scales(c) }),
+    lamellar: c => ({ chest: () => darker(c.primary, 0.9), belt: c.trim, skirt: { len: 0.42, open: 0.06, col: c.primary, trim: c.lace }, decor: lamellae(c) }),
+    plated_jerkin: c => ({ chest: (y, th) => (Math.abs(th) < 0.06 && y > 1.15 ? darker(c.primary, 0.7) : c.primary), belt: c.trim, skirt: { len: 0.32, open: 0.04, col: c.primary }, decor: both(seams(c), jerkinPlates(c)) }),
+    half_plate: c => ({ ...TORSO.armour({ ...c, primary: c.mail ?? '#727982' }), decor: both(plateDecor(c), tabardDecor(c)), tabard: c }),
+    fluted_plate: c => ({ ...TORSO.plate_cuirass(c), decor: both(plateDecor(c), flutes(c)) }),
+    spiked_plate: c => ({ ...TORSO.plate_cuirass(c), decor: both(plateDecor(c), spikeBands(c)), spikes: c }),
+    engraved_plate: c => ({ ...TORSO.plate_cuirass(c), decor: both(plateDecor(c), engraving(c)) }),
     hauberk: c => ({ chest: (y, th) => (Math.abs(th) < 0.85 || Math.abs(th) > Math.PI - 0.85 ? c.primary : (y * 1000 | 0) % 35 < 7 ? darker(c.mail, 0.6) : c.mail), belt: c.collar, skirt: { len: 0.6, open: 0.04, col: c.mail, trim: c.primary }, decor: crossStraps(c, true) }),   // the mercenary: mail to the knee under a leather surcoat
 };
 
@@ -150,6 +162,59 @@ const harness = c => ({ lay, poly }) => {
     poly(Array.from({ length: 10 }, (_, i) => { const a = -i / 10 * Math.PI * 2; return R(Math.cos(a) * 0.03, 1.4 + Math.sin(a) * 0.03); }), c.trim ?? '#8a8e96');
     poly(Array.from({ length: 10 }, (_, i) => { const a = -i / 10 * Math.PI * 2; return R(Math.cos(a) * 0.016, 1.4 + Math.sin(a) * 0.016); }), col);
 };
+// (0.66 Armoury) studs in a lattice over a leather coat, front and back
+const studs = c => ({ lay, poly }) => {
+    const col = c.trim ?? '#a8acb4', r = 0.006;
+    for (const back of [false, true]) for (let y = 1.12, i = 0; y < 1.52; y += 0.05, i++) for (let x = -0.15 + (i % 2) * 0.025; x <= 0.151; x += 0.05) {
+        if (!back && Math.abs(x) < 0.03) continue;   /* (the opening down the front) */
+        const q = Array.from({ length: 6 }, (_, k) => { const a = k / 6 * Math.PI * 2; return lay(x + Math.cos(a) * r, y + Math.sin(a) * r, 0.012, back); }); poly(back ? q.reverse() : q, col);
+    }
+};
+// scales: overlapping rounded plates in offset rows, each lit at its rounded lower edge
+const scales = c => ({ lay, poly }) => {
+    const col = c.primary, edge = darker(c.primary, 0.6);
+    for (const back of [false, true]) for (let r = 0, y = 1.54; y > 1.1; y -= 0.032, r++) for (let x = -0.165 + (r % 2) * 0.017; x <= 0.166; x += 0.034) {
+        const P = [[-0.016, 0.004], [0.016, 0.004], [0.016, -0.016], [0.008, -0.03], [0, -0.034], [-0.008, -0.03], [-0.016, -0.016]].map(([dx, dy]) => lay(x + dx, y + dy, 0.013 + r * 0.0002, back));
+        poly(back ? P.reverse() : P, col);
+        strip(lay, poly, [[x - 0.016, y - 0.016], [x - 0.008, y - 0.03], [x, y - 0.034], [x + 0.008, y - 0.03], [x + 0.016, y - 0.016]], 0.004, edge, 0.0135, back);
+    }
+};
+// lamellar: bands of small upright plates laced together, a lace row between the bands
+const lamellae = c => ({ lay, poly }) => {
+    const seam = darker(c.primary, 0.55), lace = c.lace ?? '#6a1a1a';
+    for (const back of [false, true]) for (let y = 1.13; y < 1.55; y += 0.06) {
+        strip(lay, poly, [[-0.17, y], [0.17, y]], 0.008, lace, 0.016, back);
+        for (let x = -0.16; x <= 0.161; x += 0.022) strip(lay, poly, [[x, y + 0.008], [x, y + 0.052]], 0.0035, seam, 0.016, back);
+    }
+};
+// a leather jerkin with steel plates riveted on the breast and the back
+const jerkinPlates = c => ({ lay, poly }) => {
+    const st = c.steel ?? '#a9afb8', g = c.trim ?? '#c9a24a';
+    for (const back of [false, true]) for (const [x0, x1] of [[-0.15, -0.025], [0.025, 0.15]]) for (const [y0, y1] of [[1.36, 1.5], [1.2, 1.33]]) {
+        panel(lay, poly, x0, x1, y0, y1, st, 0.012, back);
+        for (const [x, y] of [[x0 + 0.012, y0 + 0.012], [x1 - 0.012, y0 + 0.012], [x0 + 0.012, y1 - 0.012], [x1 - 0.012, y1 - 0.012]]) { const q = Array.from({ length: 5 }, (_, k) => { const a = k / 5 * Math.PI * 2; return lay(x + Math.cos(a) * 0.005, y + Math.sin(a) * 0.005, 0.015, back); }); poly(back ? q.reverse() : q, g); }
+    }
+};
+// fluted plate: ridges fanning up from the waist, light and dark, front and back
+const flutes = c => ({ lay, poly }) => {
+    const hi = new THREE.Color(c.steel ?? '#c4c8d0').lerp(new THREE.Color('#ffffff'), 0.35).getStyle(), lo = darker(c.steel ?? '#c4c8d0', 0.62);
+    for (const back of [false, true]) for (let i = -4; i <= 4; i++) { if (!i) continue; const x0 = i * 0.012, x1 = i * 0.034;
+        strip(lay, poly, [[x0, 1.16], [x1, 1.5]], 0.005, lo, PLATE_LIFT, back); strip(lay, poly, [[x0 + 0.005, 1.16], [x1 + 0.007, 1.5]], 0.004, hi, PLATE_LIFT, back); }
+};
+// the spiked plate's dark bands across the breast (the spikes themselves: spikeExtra)
+const spikeBands = c => ({ lay, poly }) => { for (const back of [false, true]) for (const y of [1.48, 1.32]) strip(lay, poly, [[-0.16, y], [0, y - 0.02], [0.16, y]], 0.014, c.trim ?? '#8a2a1a', PLATE_LIFT, back); };
+// engraved plate: gold scrolls on the breast and down the back, a line round the neck
+const engraving = c => ({ lay, poly }) => {
+    const g = c.trim ?? '#e0b85a', L = PLATE_LIFT + 0.002;
+    for (const back of [false, true]) {
+        for (const s of [1, -1]) {
+            const pts = []; for (let k = 0; k <= 14; k++) { const a = k / 14 * Math.PI * 1.6; pts.push([s * (0.03 + 0.06 * (1 - k / 14) + Math.cos(a) * 0.025 * (1 - k / 20)), 1.42 - k * 0.012 + Math.sin(a) * 0.02]); }
+            strip(lay, poly, pts, 0.008, g, L, back);
+        }
+        strip(lay, poly, [[-0.13, 1.53], [-0.05, 1.5], [0.05, 1.5], [0.13, 1.53]], 0.006, g, L, back);
+    }
+    strip(lay, poly, [[0, 1.48], [0, 1.28]], 0.006, g, L);
+};
 const plateDecor = c => ({ lay, poly }) => {
     const g = c.trim ?? '#d4a84a';
     strip(lay, poly, [[-0.15, 1.19], [-0.08, 1.235], [0, 1.27], [0.08, 1.235], [0.15, 1.19]], 0.012, g, PLATE_LIFT);   // the plackart's arched edge
@@ -165,6 +230,27 @@ const tabardDecor = c => ({ lay, poly }) => {
     poly(Array.from({ length: 10 }, (_, i) => { const a = -i / 10 * Math.PI * 2; return S(Math.cos(a) * 0.026, 1.34 + Math.sin(a) * 0.026); }), g);
     for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, d = 0.06, w = 0.012; poly([S(Math.cos(a + 0.25) * 0.03, 1.34 + Math.sin(a + 0.25) * 0.03), S(Math.cos(a) * d, 1.34 + Math.sin(a) * d), S(Math.cos(a - 0.25) * 0.03, 1.34 + Math.sin(a - 0.25) * 0.03)].reverse(), g); void w; }
 };
+// (0.66 Armoury) a hood let down on the back (a hooded robe, jerkin or mail): a cowl round the neck, the crown behind
+function hoodExtra(col, mail = false) {
+    return ({ spine, root }) => {
+        const m = new THREE.MeshStandardMaterial({ color: col, flatShading: true, roughness: mail ? 0.5 : 0.95, metalness: mail ? 0.35 : 0, side: THREE.DoubleSide });
+        const add = (geo, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; o.userData.v2 = o.userData.keep = true; spine.add(o); return o; };
+        const cowl = add(new THREE.TorusGeometry(0.115, 0.04, 6, 14).rotateX(Math.PI / 2), 0, 0.555, -0.012); cowl.scale.set(1.15, 1, 1.05);
+        const hood = add(new THREE.SphereGeometry(0.13, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), 0, 0.5, -0.16); hood.rotation.x = -2.2; hood.scale.set(1, 0.75, 0.55);
+        if (!mail) { const tip = add(new THREE.ConeGeometry(0.06, 0.16, 6), 0, 0.36, -0.2); tip.rotation.x = Math.PI - 0.15; }
+    };
+}
+// spikes on the breastplate and the back, in two arcs (the spiked plate)
+function spikeExtra(c) {
+    return ({ spine, body, root, V }) => {
+        const m = new THREE.MeshStandardMaterial({ color: darker(c.steel ?? '#3a3a40', 1.25), flatShading: true, roughness: 0.4, metalness: 0.5 });
+        for (const back of [false, true]) for (const [x, y] of [[-0.11, 1.44], [-0.04, 1.47], [0.04, 1.47], [0.11, 1.44], [-0.08, 1.3], [0, 1.31], [0.08, 1.3]]) {
+            const z = back ? -0.185 : 0.265 - (1.47 - y) * 0.25, o = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.075, 6).translate(0, 0.03, 0), m);   /* (out past the plate's thickness) */
+            o.position.copy(spine.worldToLocal(root.localToWorld(V(body, x, y, z)))); o.rotation.x = back ? -Math.PI / 2 : Math.PI / 2;
+            o.castShadow = true; o.userData.v2 = o.userData.keep = true; spine.add(o);
+        }
+    };
+}
 // the tabard's flaps below the belt, front and back, swinging with the thighs (the paladin)
 function tabardExtra(c, F) {
     return ctx => {
@@ -302,15 +388,16 @@ function finishDecor(finish, c) {
 // (0.66 Raiment, 2026-12-16) how far each garment stands off the body (m) — plate, mail, padding, a boot's leather; it is
 // lifted off as a shell with a rim round its edges (base.js garmentShells). Cloth not listed lies on the skin (6 mm).
 const THICK = {
-    torso: { hauberk: 0.008, plate_cuirass: 0.02, paladin_plate: 0.02, armour: 0.016, brigandine: 0.014, gambeson: 0.011, chain_shirt: 0.007, leather_jerkin: 0.006 },
+    torso: { hauberk: 0.008, plate_cuirass: 0.02, paladin_plate: 0.02, armour: 0.016, brigandine: 0.014, gambeson: 0.011, chain_shirt: 0.007, leather_jerkin: 0.006,
+        hooded_jerkin: 0.006, studded_coat: 0.007, hooded_mail: 0.007, scale_shirt: 0.01, lamellar: 0.012, plated_jerkin: 0.008, half_plate: 0.016, fluted_plate: 0.02, spiked_plate: 0.02, engraved_plate: 0.02 },
     arms: { plate_arms: 0.014, gauntlets: 0.012, bracers: 0.008 },   // (the plate part only: a sleeve above it is cloth)
     legs: { plate_legs: 0.016, greaves: 0.014 },   // (the plates only: greaves the knee and shin)
     feet: { sabatons: 0.012, riding_boots: 0.006, boots: 0.005, fur_boots: 0.012 },
 };
 // how many smoothing passes a plate gets: the muscles under it smoothed away (base.js garmentShells)
-const SMOOTH = { plate_cuirass: 10, paladin_plate: 10, armour: 6, brigandine: 4, plate_arms: 6, gauntlets: 4, plate_legs: 6, greaves: 6, sabatons: 3 };
+const SMOOTH = { plate_cuirass: 10, paladin_plate: 10, half_plate: 6, fluted_plate: 10, spiked_plate: 10, engraved_plate: 10, lamellar: 4, armour: 6, brigandine: 4, plate_arms: 6, gauntlets: 4, plate_legs: 6, greaves: 6, sabatons: 3 };
 // the plates' edges in gold (the user's sheet, 2026-12-16: the knight and the paladin) — the faces along a plate's border
-const EDGE = { plate_cuirass: 'trim', paladin_plate: 'trim', plate_arms: 'trim', plate_legs: 'trim', greaves: 'trim', armour: 'trim' };
+const EDGE = { plate_cuirass: 'trim', paladin_plate: 'trim', half_plate: 'trim', fluted_plate: 'trim', spiked_plate: 'trim', engraved_plate: 'trim', plate_arms: 'trim', plate_legs: 'trim', greaves: 'trim', armour: 'trim' };
 const edgeOf = (id, c) => (EDGE[id] ? c[EDGE[id]] ?? '#c9a24a' : undefined);
 // the cops (0.66): a plate over the elbow and the knee, riding the forearm's and the shin's joints
 function armourExtra({ elbows, knees, cuffs, col, trim = '#c9a24a' }) {
@@ -415,7 +502,7 @@ export function wardrobeOutfit(L, F) {
         arm: (part, y, side = 'L') => { const A = AS[side], c = armCol(part, y, A); return plateArm(c, A) ? Wc(c, armTag(side), ARMING) : Wc(c, 4, skin); },
         leg: (part, y, base) => (bootTop != null && part === 'shin' && y < bootTop ? Wc(Ft.c.primary, 3, base) : garments[6] && plateLeg(part, y) ? Wc(G.c.primary, 6, hoseCol ?? ARMING) : legLow && part === 'shin' && y < -0.09 ? Wc(legLow, 2, base) : legCol ? Wc(legCol, 2, base) : base),
         foot: foot ? Wc(foot, 3, skin) : foot,
-        extra: both(limbs, both(tor0?.tabard ? tabardExtra(tor0.tabard, F) : undefined, both(skirt ? skirtExtra(skirt, F, `garment_skirt_${tor?.skirt ? T.own : G.own}`) : undefined, AS.L?.id === 'plate_arms' || AS.R?.id === 'plate_arms' || G?.id === 'plate_legs' || G?.id === 'greaves' ? armourExtra({ elbows: { L: AS.L?.id === 'plate_arms', R: AS.R?.id === 'plate_arms' }, cuffs: { L: AS.L?.id === 'plate_arms', R: AS.R?.id === 'plate_arms' }, knees: G?.id === 'plate_legs' || G?.id === 'greaves', col: (G?.id === 'plate_legs' || G?.id === 'greaves' ? G : AS.L?.id === 'plate_arms' ? AS.L : AS.R).c.primary }) : undefined))),
+        extra: both(both(tor0?.hood ? hoodExtra(tor0.hood, tor0.hoodMail) : undefined, tor0?.spikes ? spikeExtra(tor0.spikes) : undefined), both(limbs, both(tor0?.tabard ? tabardExtra(tor0.tabard, F) : undefined, both(skirt ? skirtExtra(skirt, F, `garment_skirt_${tor?.skirt ? T.own : G.own}`) : undefined, AS.L?.id === 'plate_arms' || AS.R?.id === 'plate_arms' || G?.id === 'plate_legs' || G?.id === 'greaves' ? armourExtra({ elbows: { L: AS.L?.id === 'plate_arms', R: AS.R?.id === 'plate_arms' }, cuffs: { L: AS.L?.id === 'plate_arms', R: AS.R?.id === 'plate_arms' }, knees: G?.id === 'plate_legs' || G?.id === 'greaves', col: (G?.id === 'plate_legs' || G?.id === 'greaves' ? G : AS.L?.id === 'plate_arms' ? AS.L : AS.R).c.primary }) : undefined)))),
         decor: both(tor0?.decor, tor0 && fin ? finishDecor(fin, T.c) ?? undefined : undefined),
         garments,
     };

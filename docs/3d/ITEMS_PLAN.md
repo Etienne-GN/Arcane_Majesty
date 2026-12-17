@@ -140,3 +140,4 @@ Common to Rare drop/sell as rolled bases (made by a generator, not written by ha
 - 2026-12-16: review done with the user, decisions 1–7 recorded; plan written.
 - 2026-12-17: 5 × 5 in every slot, done in 0.66, suffixes by stat (decisions 8–9).
 - 2026-12-17: I1 (rules) and I2 (clothing drawn under the armour) done; left/right shoulders, arms and wrists (decision 10): 23 slots.
+- 2026-12-17: I3 done — the 11 new chest models (hooded robe; hooded jerkin, studded coat; hooded mail, scale shirt; lamellar, plated jerkin, half-plate and tabard; fluted, spiked, engraved plate): parts/torso.js + v2 wardrobe (paint, decor, hoods, spikes, thickness); made items take metal colours on the metal, a surcoat colour on cloth-faced pieces.
