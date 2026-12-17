@@ -454,7 +454,7 @@ function createBeast({ scene, map, rng, type, home, elite = null, name = null, l
         // Online: the host applies another player's blow; snapshots out and in; kill credit.
         net: core.net, snapshot, applySnapshot,
         hitFromNet: (h, attacker) => { core.hit(h.dmg, h.from ? new THREE.Vector3(h.from.x, h.from.y, h.from.z) : pos, h.burnMs, core.lastCtx, h.status, h.element, attacker); if (!s.dead && (ai.state === 'idle' || ai.state === 'wander')) ai.state = 'chase'; },
-        credit: () => core.reward(core.lastCtx),
+        credit: k => core.reward(core.lastCtx, k ?? 1),
         reset: () => { if (!s.dead) { ai.state = 'return'; s.fx = {}; } },
         provoke: () => { if (!s.dead && ['idle', 'wander', 'return', 'notice'].includes(ai.state)) ai.state = 'chase'; },   // a taunt
         scent: (sec = 8) => { if (s.dead) return; ai.huntT = Math.max(ai.huntT ?? 0, sec); if (['idle', 'wander', 'return'].includes(ai.state)) { ai.state = 'notice'; ai.timer = 0.4; } },   // it smells your magic: it comes for you, past its sight, for a while

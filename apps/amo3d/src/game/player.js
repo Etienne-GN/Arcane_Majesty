@@ -176,6 +176,13 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         if (stats.level > before) { hud.banner(`Level ${stats.level}`); sfx.levelUp(); } else sfx.kill();
     }
 
+    // Raised where you fell by a party member (online, 0.67 M3): half your health, nothing else reset.
+    function raise(k = 0.5) {
+        if (!p.dead) return;
+        p.dead = null; p.reviveWait = null;
+        hero.root.rotation.x = 0;
+        stats.health = Math.max(1, Math.round(stats.maxHealth * k));
+    }
     function revive() {
         p.dead = null;
         hero.root.rotation.x = 0;
@@ -511,7 +518,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
             p.dead.t += dt;
             hero.root.rotation.x = -Math.min(1, p.dead.t / 0.6) * Math.PI / 2 * 0.95;
             hero.root.position.y = p.pos.y + 0.12 * Math.min(1, p.dead.t / 0.6);
-            if (p.dead.t > 3.6) world.go(stats.respawnPoint?.map ?? 'outdoor', stats.respawnPoint?.spawn ?? 'start', revive);   // back at the last gate
+            if (p.dead.t > (p.reviveWait ?? 3.6)) world.go(stats.respawnPoint?.map ?? 'outdoor', stats.respawnPoint?.spawn ?? 'start', revive);   // back at the last gate
             return 0;
         }
         // Out of a fight for a while, Eldrin catches his breath (POC rule).
@@ -812,7 +819,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
     const api = {
         onFinisher: null,   // (type, finisher, hits) — skills.js shows it
         setWolf(on) { p.wolf = !!on; },
-        state: p, place, step, hurt, onKill, revive, addBuff, activeSpell, blink, utilSpell, castUtil, toggleSprint,
+        state: p, place, step, hurt, onKill, revive, raise, addBuff, activeSpell, blink, utilSpell, castUtil, toggleSprint,
         statsMult: () => buffMult('statsMult'),
         playStrike: () => { p.strike = { t: 0, hit: true, type: 'staff', thrust: false }; },
         playSpin: () => { p.spin = { t: 0 }; },

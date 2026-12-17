@@ -13,6 +13,7 @@ const { STATUS_DEFS } = statuses;
 import { Particles } from '../../engine/lib.js';
 import { bakeRig } from '../../engine/batch.js';
 import { buildBaseSteps } from '../models/v2/base.js';
+import { rollIds } from './enemyCore.js';
 
 const TYPE = 'mirror_shade';
 const DEF = ENEMY_TYPES[TYPE];
@@ -305,7 +306,7 @@ export function* createShadowsSteps({ scene, map, rng, posts }) {
         const steer = target => (map.nav ? map.nav.aim(pos, target, navKey, navDt) : target);
         let lastCtx = null;   // fireball hits arrive without a ctx
         // Online (6.3): host runs it; elsewhere a puppet following snapshots; blows go to the host; credit per player.
-        const net = { puppet: false, networked: false, sendHit: null, onDied: null }, by = new Set();
+        const net = { puppet: false, networked: false, sendHit: null, onDied: null, onKill: null }, by = new Set();
         let byMe = false, snap = null;
 
         // Statuses on this soldier — amo STATUS_DEFS (dotDmg/dotInterval, stunned, speedMult, damageTakenMult).
@@ -361,13 +362,13 @@ export function* createShadowsSteps({ scene, map, rng, posts }) {
 
         function die(ctx) {
             s.state = 'dead'; s.deadT = 0; s.hp = 0; s.fx = {};
-            if (byMe || !net.networked) reward(ctx);
-            if (net.networked && by.size) net.onDied?.([...by]);
+            if (!net.networked) reward(ctx);
+            else net.onDied?.({ by: [...by], me: byMe, loot: rollIds(DEF.lootTable, rng) });   /* (0.67) XP by credit, the drops by the roll */
             dissolve();
         }
-        function reward(ctx) {
-            ctx?.onKill?.(DEF.xpReward, pos.clone().setY(pos.y + 2.4), TYPE);
-            ctx?.dropLoot?.(DEF.lootTable, pos.clone(), rng);
+        function reward(ctx, k = null) {
+            (ctx?.onKill ?? net.onKill)?.(Math.round(DEF.xpReward * (k ?? 1)), pos.clone().setY(pos.y + 2.4), TYPE);
+            if (k == null) ctx?.dropLoot?.(DEF.lootTable, pos.clone(), rng);
         }
         function dissolve() {
             for (let i = 0; i < 90; i++) {
@@ -586,7 +587,7 @@ export function* createShadowsSteps({ scene, map, rng, posts }) {
             update, hit, reset: () => { if (s.state !== 'dead') { s.state = 'return'; s.fx = {}; } },
             net, snapshot, applySnapshot,
             hitFromNet: (h, attacker) => hit(h.dmg, h.from ? new THREE.Vector3(h.from.x, h.from.y, h.from.z) : pos, h.burnMs, lastCtx, h.status, attacker),
-            credit: () => reward(lastCtx),
+            credit: k => reward(lastCtx, k ?? 1),
             get statuses() { return Object.keys(s.fx); },
         };
     }

@@ -11,6 +11,7 @@ import { Server } from 'socket.io';
 
 const PORT = +(process.env.AMO3D_PORT ?? 3003);
 const MAX_PLAYERS = 32;
+const DEBUG = !!process.env.AMO3D_DEBUG;   /* AMO3D_DEBUG=1: log kills and their takers */
 const WORLD_R = 6000;   /* positions are kept within ±6 km: the open world is ~8.4 km across (it was ±2 km, which pinned anyone far from the middle) */
 const players = new Map();   // socket.id → state
 const snaps = new Map();     // `${map}|${zone}` → the zone host's latest creature snapshot (index → { v: [x, y, z, heading, state, hp, dead], t, untrustedUntil })
@@ -123,6 +124,32 @@ function leaveParty(p, why = 'left') {
     sendParty(pt);
 }
 setInterval(() => { for (const pt of parties.values()) sendParty(pt); }, 1000);   // HP and places, once a second
+
+// ---- the loot roll (0.67 M3): every item shown to every taker; Need beats Greed, the higher d100 wins ----
+const ROLL_SECS = 20;
+const rolls = new Map();
+let rollSeq = 0;
+function startRoll(takers, zone, i, items) {
+    const r = { id: `roll${++rollSeq}`, takers, zone, i, items: items.map(id => ({ id, choices: new Map() })) };
+    rolls.set(r.id, r);
+    for (const id of takers) io.to(id).emit('loot:roll', { roll: r.id, items, secs: ROLL_SECS, with: takers.map(t => players.get(t)?.name).filter(Boolean) });
+    r.timer = setTimeout(() => endRoll(r), ROLL_SECS * 1000 + 1500);
+}
+function endRoll(r) {
+    if (!rolls.has(r.id)) return;
+    rolls.delete(r.id); clearTimeout(r.timer);
+    const live = r.takers.filter(id => players.has(id));
+    for (const it of r.items) {
+        let best = null;
+        for (const want of ['need', 'greed']) {
+            for (const id of live) if (it.choices.get(id) === want) { const n = 1 + Math.floor(Math.random() * 100); if (!best || n > best.n) best = { id, n, want }; }
+            if (best) break;
+        }
+        const name = best ? players.get(best.id)?.name : null;
+        for (const id of live) io.to(id).emit('loot:result', { roll: r.id, item: it.id, winner: name, how: best?.want ?? null, n: best?.n ?? null, mine: best?.id === id });
+        if (best) io.to(best.id).emit('loot:give', { zone: r.zone, i: r.i, items: [it.id] });
+    }
+}
 
 io.on('connection', socket => {
     let lastMove = 0, lastChat = 0, lastJoin = 0, lastUpdate = 0, lastAct = 0, lastZones = 0, snapT = new Map(), hitsWindow = 0, hitsT = 0, strikeT = 0;
@@ -238,14 +265,40 @@ io.on('connection', socket => {
         if (++hitsWindow > 20) return;   // twenty blows a second is already a lot
         const host = hostOf(p.map, a.zone), h = obj(a.h), st = obj(h.status);
         if (!host) return;
+        const c = snaps.get(`${p.map}|${a.zone}`)?.get(num(a.i, 0, 400) | 0)?.v;   /* (0.67) a blow from further than a long bowshot is not believed */
+        if (c && Math.hypot(c[0] - p.move.x, c[2] - p.move.z) > 90) return;
         io.to(host.id).emit('enemy:hit', { zone: a.zone, i: num(a.i, 0, 400) | 0, attacker: p.id, h: {
             dmg: num(h.dmg, 0, 5000), burnMs: num(h.burnMs, 0, 20000), element: h.element ? str(h.element, 16) : null,
             status: h.status ? { id: str(st.id, 24), ms: num(st.ms, 0, 30000) } : null, from: h.from ? vec(h.from) : null } });
     });
-    on('enemy:killed', a => {   // the zone's host → the players who helped: credit for creature `i`
+    // the zone's host → the server: creature `i` died, who fought it (by: others' ids, me: the host too) and its drops,
+    // rolled once by the host. (0.67 M3) Takers: the fighters and their party members near (80 m, same map). Each
+    // gets a share of the XP (alone: all of it; n takers: 1/n + 25%, at most all) — kill objectives count with it —
+    // and the drops: alone, theirs; several, a Need / Greed / Pass roll (startRoll).
+    on('enemy:killed', a => {
         const p = players.get(socket.id);
-        if (!isHost(p, a.zone) || !Array.isArray(a.by)) return;
-        for (const id of a.by.slice(0, 32)) { const q = players.get(id); if (q && q.map === p.map) io.to(id).emit('enemy:credit', { zone: a.zone, i: num(a.i, 0, 400) | 0 }); }
+        if (!isHost(p, a.zone)) return;
+        const i = num(a.i, 0, 400) | 0;
+        const c = snaps.get(`${p.map}|${a.zone}`)?.get(i)?.v ?? [p.move.x, p.move.y, p.move.z];
+        const near = q => q && q.map === p.map && Math.hypot(q.move.x - c[0], q.move.z - c[2]) < 80;
+        const takers = new Set();
+        for (const id of Array.isArray(a.by) ? a.by.slice(0, 32) : []) if (near(players.get(id))) takers.add(id);
+        if (a.me) takers.add(p.id);
+        for (const id of [...takers]) for (const m of partyOf(players.get(id))?.members ?? []) if (near(players.get(m))) takers.add(m);
+        if (DEBUG) console.log(`[kill] ${a.zone}#${i} by ${p.name}${a.me ? '' : ' (not)'} + ${(a.by ?? []).length} → ${[...takers].map(id => players.get(id)?.name).join(', ') || 'nobody'} · loot ${(a.loot ?? []).length}`);
+        if (!takers.size) return;
+        const k = Math.min(1, 1 / takers.size + (takers.size > 1 ? 0.25 : 0));
+        for (const id of takers) io.to(id).emit('enemy:credit', { zone: a.zone, i, k });
+        const loot = (Array.isArray(a.loot) ? a.loot : []).slice(0, 12).filter(id => typeof id === 'string' && /^[a-z0-9_]{1,48}$/.test(id));
+        if (!loot.length) return;
+        if (takers.size === 1) { io.to([...takers][0]).emit('loot:give', { zone: a.zone, i, items: loot }); return; }
+        startRoll([...takers], a.zone, i, loot);
+    });
+    on('loot:choice', a => {   // a taker's answer for one item of a roll: need, greed or pass
+        const r = rolls.get(a.roll), idx = num(a.idx, 0, 11) | 0;
+        if (!r || !r.takers.includes(socket.id) || !r.items[idx] || !['need', 'greed', 'pass'].includes(a.c)) return;
+        r.items[idx].choices.set(socket.id, a.c);
+        if (r.items.every(it => it.choices.size >= r.takers.length)) endRoll(r);
     });
     // the zone's host → a player: creature `i` landed a blow on them. The host is a client, so the claim is checked
     // against its own last snapshot: that creature must be alive and within reach of the target; damage is capped and
@@ -321,6 +374,12 @@ io.on('connection', socket => {
         if (!pt || pt.leader !== p.id || !q || q.party !== pt.id || q.id === p.id) return;
         leaveParty(q, 'kicked');
         io.to(q.id).emit('party:note', { text: 'You were removed from the party.' });
+    });
+    on('party:revive', a => {   // a member stood beside a fallen one long enough: they rise where they fell
+        const p = players.get(socket.id), q = players.get(a.id), pt = partyOf(p);
+        if (!pt || !q || q.party !== pt.id || q.map !== p.map || !q.move.dead || p.move.dead) return;
+        if (Math.hypot(q.move.x - p.move.x, q.move.z - p.move.z) > 4) return;
+        io.to(q.id).emit('player:revived', { by: p.name });
     });
     on('party:lead', a => {   // the leader hands the lead to another member
         const p = players.get(socket.id), pt = partyOf(p);

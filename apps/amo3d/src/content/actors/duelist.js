@@ -96,7 +96,7 @@ export function createDuelist({ scene, map, at, look, name, def, scale = 1, body
         kill(ctx) { s.hp = 0; core.die?.(ctx); s.dead = true; s.deadT = 0; },
         remove() { model.root.parent?.remove(model.root); ring?.parent?.remove(ring); s.dead = true; },
         provoke() { if (ai.state === 'idle') ai.state = 'chase'; },
-        net: core.net, snapshot: () => null, applySnapshot: () => {}, credit: () => core.reward(core.lastCtx), reset: () => {},
+        net: core.net, snapshot: () => null, applySnapshot: () => {}, credit: k => core.reward(core.lastCtx, k ?? 1), reset: () => {},
     };
     return api;
 }

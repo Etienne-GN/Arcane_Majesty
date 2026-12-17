@@ -59,3 +59,13 @@ headless Chrome at a time).
   30 s). Chat: `/p text` to the party (green), `/w Name text` to whisper (pink). Party members on the minimap (a blue dot,
   on the rim when further) and the world map (named). The leader passes on when they leave; a party of one ends.
   UI in `src/game/netParty.js`; `netbot.mjs --invite` tests it.
+- **M3 done (2026-12-17).** A shared creature's death: the zone's host rolls its drops once and tells the server who
+  fought it; the takers are the fighters and their party members within 80 m (same map). XP: alone all of it, n
+  takers 1/n + 25% each (two: 75%) — the kill counts for each taker's quests too. Drops: alone, on the ground for
+  them; several, a Need / Greed / Pass roll (`src/game/netLoot.js`, 20 s, unanswered = pass; Need beats Greed, the higher
+  d100 wins, the winner's drop lands where the creature fell, or in their satchel if they are elsewhere; nobody: lost).
+  Elites and bosses fought by several take 1/(1 + 0.6·(n−1)) of each blow. A fallen party member lies on the ground;
+  stand beside them 3 s and they rise with half their health (the server checks the party and the distance); while a
+  member is near, the fallen wait 25 s before waking at their place of rest. The server no longer believes a blow
+  from further than 90 m. **Gold:** the 3D game pays no `goldDrop` yet — when it does, it is split the same way.
+  `AMO3D_DEBUG=1 node server/index.js` logs each kill and its takers; `netbot.mjs --die S` tests the rising.

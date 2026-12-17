@@ -330,7 +330,7 @@ function createAnimal({ scene, map, rng, type, home, layer = type }) {
         reset: () => { if (!s.dead) ai.state = fighter ? 'return' : 'idle'; },
         net: core.net, snapshot, applySnapshot,
         hitFromNet: (h, attacker) => { core.hit(h.dmg, h.from ? new THREE.Vector3(h.from.x, h.from.y, h.from.z) : pos, h.burnMs, core.lastCtx, h.status, h.element, attacker); if (!s.dead) { if (fighter) ai.state = 'chase'; else { ai.state = 'flee'; ai.timer = 3; if (K.flies) ai.fly = 1; } } },
-        credit: () => core.reward(core.lastCtx),
+        credit: k => core.reward(core.lastCtx, k ?? 1),
     };
 }
 

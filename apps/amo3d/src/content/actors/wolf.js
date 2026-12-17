@@ -264,6 +264,6 @@ function createWolf({ scene, map, rng, home, tint, layer = 'wolf' }) {
         reset: () => { if (!s.dead) { ai.state = 'return'; s.fx = {}; } },
         net: core.net, snapshot, applySnapshot,
         hitFromNet: (h, attacker) => { core.hit(h.dmg, h.from ? new THREE.Vector3(h.from.x, h.from.y, h.from.z) : pos, h.burnMs, core.lastCtx, h.status, h.element, attacker); if (!s.dead && ai.state !== 'lunge') ai.state = 'chase'; },
-        credit: () => core.reward(core.lastCtx),
+        credit: k => core.reward(core.lastCtx, k ?? 1),
     };
 }

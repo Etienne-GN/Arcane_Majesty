@@ -12,6 +12,8 @@ import { enemies, enemyAffinities, statuses, elites as EL, tradeSkills, armoury 
 export const CORPSE_S = tradeSkills.CARCASS_S;
 import { attachCaster } from './enemyMagic3d.js';
 import { settings } from '../../engine/settings.js';
+// A loot table rolled into item ids (online: the zone's host rolls once, the server shares them out).
+export const rollIds = (table, rng = Math.random) => (table ?? []).filter(e => rng() < e.chance).map(e => e.id);
 
 const { ENEMY_TYPES } = enemies;
 const { affinityMult, affinityOf } = enemyAffinities;
@@ -86,10 +88,13 @@ export function createEnemyCore({ type, name, pos, rng = Math.random, respawnS =
     }
 
     // Online (Phase 6.3): the map's host runs this creature; everyone else holds a puppet (net.puppet) whose hits
-    // go to the host (net.sendHit). The host credits each player who hurt it (s.by); its own reward needs its own blow.
-    const net = { puppet: false, networked: false, sendHit: null, onDied: null };
-    function reward(ctx) {
-        ctx?.onKill?.(DEF.xpReward, pos.clone().setY(pos.y + 1.6), type, { isElite: !!elite });
+    // go to the host (net.sendHit). (0.67 M3) On its death the host rolls the drops once and tells the server who
+    // fought it (s.by, s.byMe); the server hands out XP — a share each to the fighters and their party near
+    // (credit(k)) — and the drops by a Need / Greed / Pass roll.
+    const net = { puppet: false, networked: false, sendHit: null, onDied: null, onKill: null };   /* onKill: the game's, for a creature not yet ticked (no ctx) */
+    function reward(ctx, k = null) {   /* k: an online share of the XP (credit): XP only, the drops go by the roll */
+        (ctx?.onKill ?? net.onKill)?.(Math.round(DEF.xpReward * (k ?? 1)), pos.clone().setY(pos.y + 1.6), type, { isElite: !!elite });
+        if (k != null) return;
         ctx?.dropLoot?.(DEF.lootTable, pos.clone(), rng);
         if (elite) { ctx?.dropLoot?.(DEF.lootTable, pos.clone(), rng); if (elite.rareDrop) ctx?.dropLoot?.([{ id: elite.rareDrop, chance: 1 }], pos.clone(), rng); }
         const arm = armoury.armourDrop(DEF.level ?? 1, { elite: !!elite, rand: rng });   /* (0.66 Armoury: a rolled piece now and then; named ones from high elites) */
@@ -98,8 +103,8 @@ export function createEnemyCore({ type, name, pos, rng = Math.random, respawnS =
     function die(ctx) {
         if (s.dead) return;
         s.dead = true; s.deadT = 0; s.hp = 0; s.fx = {};
-        if (s.byMe || !net.networked) reward(ctx);
-        if (net.networked) net.onDied?.([...s.by]);
+        if (!net.networked) reward(ctx);
+        else net.onDied?.({ by: [...s.by], me: s.byMe, loot: [...rollIds(DEF.lootTable, rng), ...(elite ? [...rollIds(DEF.lootTable, rng), ...(elite.rareDrop ? [elite.rareDrop] : [])] : []), ...rollIds(armoury.armourDrop(DEF.level ?? 1, { elite: !!elite, rand: rng }), rng)] });
     }
 
     // element: the hit's element for amo's affinity table (fireballs pass burnMs → 'fire').
@@ -115,7 +120,8 @@ export function createEnemyCore({ type, name, pos, rng = Math.random, respawnS =
             const back = Math.min(25, Math.max(1, Math.round(dmg * 0.15)));   // capped: a huge blow never kills you on the thorns
             if (from && Math.hypot(from.x - pos.x, from.z - pos.z) < 4) ctx.hurtPlayer(back, pos);
         }
-        const amount = settings.god && !attacker ? 9999 : Math.max(1, Math.round(dmg * (element ? affinityMult(type, element) : 1) * fxMult('damageTakenMult')));   // god mode: every blow of yours lands for 9999
+        const many = s.by.size + (s.byMe ? 1 : 0), tough = elite && many > 1 ? 1 / (1 + 0.6 * (many - 1)) : 1;   /* (0.67) an elite or boss fought by several stands up to them */
+        const amount = settings.god && !attacker ? 9999 : Math.max(1, Math.round(dmg * tough * (element ? affinityMult(type, element) : 1) * fxMult('damageTakenMult')));   // god mode: every blow of yours lands for 9999
         if (burnMs) addStatus('burning', burnMs);
         if (status) addStatus(status.id, status.ms);
         s.hp -= amount;

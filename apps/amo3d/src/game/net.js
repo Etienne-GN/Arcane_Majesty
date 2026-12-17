@@ -7,10 +7,11 @@ import { io } from 'socket.io-client';
 import * as THREE from 'three';
 import { settings } from '../engine/settings.js';
 import { createPartyUi } from './netParty.js';
+import { createLootRoll } from './netLoot.js';
 import { spells as spellRules } from '@rules';
 const { SPELLS } = spellRules;
 
-export function createNet({ world, player, getLook, getWeapons, getHands = () => null, getHp = () => 1, getName, getLevel, createCharacter, hud, fireballs, archery = null, hurtSelf, mapName }) {
+export function createNet({ world, player, getLook, getWeapons, getHands = () => null, getHp = () => 1, getName, getLevel, createCharacter, hud, fireballs, archery = null, hurtSelf, mapName, giveLoot = null, reviveSelf = null, onKill = null }) {
     const css = document.createElement('style');
     css.textContent = `
 #chat { position: fixed; left: 18px; bottom: 230px; width: min(420px, 60vw); z-index: 6; pointer-events: none; font-family: Georgia, serif; }
@@ -36,6 +37,7 @@ body.touch-mode #netstat { right: calc(12px + env(safe-area-inset-right, 0px)); 
 
     const partyUi = createPartyUi({ emit: (ev, d) => socket?.emit(ev, d ?? {}), myId: () => socket?.id, openChatWith: p => openChat(p), mapName,
         here: m => (m.map === world.id ? Math.hypot(m.x - player.state.pos.x, m.z - player.state.pos.z) : null) });
+    const lootRoll = createLootRoll({ emit: (ev, d) => socket?.emit(ev, d), say: (...a) => say(...a) });
     let socket = null, sendT = 0, casts = 0, snapT = 0, zonesKey = '', zonesT = 0, zoneHosts = {}, worldClock = null;
     // Shared creatures by zone (2026-11-26): a map that is one place is one zone; the open world reports its built places
     // (map.netZones) — each with the same creature list on every client that has built it. Positions go out in world
@@ -138,7 +140,7 @@ body.touch-mode #netstat { right: calc(12px + env(safe-area-inset-right, 0px)); 
             say(`Connected to ${addr}.`, null, true);
         });
         socket.on('connect_error', () => { stat.textContent = '○ cannot reach the server'; });
-        socket.on('disconnect', () => { stat.textContent = '○ offline — retrying'; clearRemotes(); partyUi.clear(); zonesKey = ''; zoneHosts = {}; worldClock = null; });
+        socket.on('disconnect', () => { stat.textContent = '○ offline — retrying'; clearRemotes(); partyUi.clear(); lootRoll.clear(); zonesKey = ''; zoneHosts = {}; worldClock = null; });
         socket.on('server:full', () => say('The server is full.', null, true));
         socket.on('players:init', list => { clearRemotes(); list.forEach(addRemote); count(); });
         socket.on('player:joined', d => { addRemote(d); say(`${d.name} is here.`, null, true); count(); });
@@ -163,7 +165,14 @@ body.touch-mode #netstat { right: calc(12px + env(safe-area-inset-right, 0px)); 
             for (const [i, x, y, z, ...rest] of list) Z.list[i]?.applySnapshot([x - Z.off.x, y - Z.off.y, z - Z.off.z, ...rest]);
         });
         socket.on('enemy:hit', ({ zone, i, attacker, h }) => { if (!hostsZone(zone)) return; const Z = zoneOf(zone); if (Z) Z.list[i]?.hitFromNet({ ...h, from: toLocalV(h.from, Z.off) }, attacker); });
-        socket.on('enemy:credit', ({ zone, i }) => zoneOf(zone)?.list[i]?.credit());
+        socket.on('enemy:credit', ({ zone, i, k }) => zoneOf(zone)?.list[i]?.credit(Number.isFinite(k) ? k : 1));   /* a share of the XP */
+        socket.on('loot:give', ({ zone, i, items }) => {   /* drops won (or ours alone): on the ground where it fell, else straight into the satchel */
+            const Z = zoneOf(zone), h = Z?.list[i], at = h ? h.pos.clone().add(Z.off) : null;
+            giveLoot?.(items, at);
+        });
+        socket.on('player:revived', ({ by }) => { if (player.state.dead) { reviveSelf?.(); say(`${by} raises you.`, null, true); } });
+        socket.on('loot:roll', r => lootRoll.roll(r));
+        socket.on('loot:result', r => lootRoll.result(r));
         socket.on('player:hurt', ({ dmg, from }) => hurtSelf?.(dmg, new THREE.Vector3(from.x, from.y, from.z)));
         socket.on('player:act', a => {
             const r = remotes.get(a.id);
@@ -230,6 +239,11 @@ body.touch-mode #netstat { right: calc(12px + env(safe-area-inset-right, 0px)); 
             if (!socket) return;
             // A map change: everyone shown belongs to the old one.
             if (world.id !== lastMap) { lastMap = world.id; clearRemotes(); count(); }
+            // Fallen with a party member near (60 m, standing): wait for them to raise you instead of waking at the last place of rest.
+            const ps = player.state, helper = ps.dead && partyUi.party?.members.some(m => m.id !== socket.id && m.map === world.id && !m.dead && Math.hypot(m.x - ps.pos.x, m.z - ps.pos.z) < 60);
+            ps.reviveWait = helper ? 25 : null;
+            if (helper && !ps.raiseHinted) { ps.raiseHinted = true; say('Your party can raise you — they stand beside you for 3 seconds.', null, true); }
+            if (!ps.dead) ps.raiseHinted = false;
             sendT -= dt;
             if (sendT <= 0 && socket.connected) { sendT = 1 / 12; socket.emit('player:move', state()); }
             const k = 1 - Math.exp(-dt * 12);
@@ -242,7 +256,14 @@ body.touch-mode #netstat { right: calc(12px + env(safe-area-inset-right, 0px)); 
                 // Distance LODs (a phone with ten players near): past 60 m the model is posed ~10 times a second,
                 // past 160 m it is not drawn at all (nor its nameplate).
                 const far = Math.hypot(root.position.x - player.state.pos.x, root.position.z - player.state.pos.z);
-                root.visible = !t.dead && far < 160;
+                root.visible = far < 160;
+                root.rotation.x += ((t.dead ? -Math.PI / 2 * 0.95 : 0) - root.rotation.x) * k;   /* fallen: lying down, as your own hero falls */
+                // A fallen party member: stand beside them for 3 s and they rise (the server checks the distance).
+                if (t.dead && partyUi.member(r.data.id) && !player.state.dead && far < 2.2) {
+                    r.revT = (r.revT ?? 0) + dt;
+                    r.label.textContent = `Raising ${r.data.name}… ${Math.min(100, Math.round(r.revT / 3 * 100))}%`;
+                    if (r.revT >= 3) { socket.emit('party:revive', { id: r.data.id }); r.revT = -4; }
+                } else if (r.revT) { r.revT = 0; r.label.textContent = `${r.data.name} · Lv ${r.data.level}`; }
                 r.acc += dt;
                 if (root.visible && (far < 60 || r.acc >= 0.1)) { r.model.update(r.acc, poseOf(t, t.speed)); r.acc = 0; }
                 if (r.hpK !== t.pose?.hp) { r.hpK = t.pose?.hp; r.hp.style.width = `${Math.round((t.pose?.hp ?? 1) * 100)}%`; }
@@ -263,7 +284,8 @@ body.touch-mode #netstat { right: calc(12px + env(safe-area-inset-right, 0px)); 
                     h.net.networked = shared;
                     h.net.puppet = shared && !host;
                     h.net.sendHit = hit => socket.emit('enemy:hit', { zone: Z.zone, i, h: { ...hit, from: toWorldV(hit.from, Z.off) } });
-                    h.net.onDied = by => { if (by.length) socket.emit('enemy:killed', { zone: Z.zone, i, by }); };
+                    h.net.onDied = d => socket.emit('enemy:killed', { zone: Z.zone, i, by: d.by ?? [], me: !!d.me, loot: d.loot ?? [] });
+                    h.net.onKill = (xp, at, type, extra) => onKill?.(xp, at.clone().add(Z.off), type, extra);
                 });
                 if (shared && host && snapNow && Z.list.length) {
                     const list = Z.list.flatMap((h, i) => { const v = h.snapshot(); return Array.isArray(v) ? [[i, v[0] + Z.off.x, v[1] + Z.off.y, v[2] + Z.off.z, ...v.slice(3)]] : []; });   // (a duelist has none: skipped)

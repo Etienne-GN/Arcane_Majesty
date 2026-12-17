@@ -187,6 +187,6 @@ function createWerewolf({ scene, map, rng, home, den, alpha, coat, pack }) {
         update,
         // Struck by you: the whole pack turns on you for a minute.
         hit: (...a) => { const attacker = a[6]; if (!attacker) { if (!hostile()) { core.lastCtx?.message?.('The pack turns on you!'); } pack.hostileUntil = pack.t + 60; } return core.hit(...a); },
-        net: core.net, snapshot: () => null, applySnapshot: () => {}, credit: () => core.reward(core.lastCtx), reset: () => { pack.hostileUntil = -1; },
+        net: core.net, snapshot: () => null, applySnapshot: () => {}, credit: k => core.reward(core.lastCtx, k ?? 1), reset: () => { pack.hostileUntil = -1; },
     };
 }

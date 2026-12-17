@@ -726,7 +726,9 @@ const net = createNet({ world, player, createCharacter, hud, fireballs, hurtSelf
     getLook: heroLook, getWeapons: () => handOf(stats.equipment.weapon)?.type ?? 'fists', archery,
     getHands: () => [handOf(stats.equipment.weapon) ?? false, handOf(stats.equipment.offHand)], getHp: () => (stats.maxHealth ? Math.max(0, stats.health / stats.maxHealth) : 1),
     getName: () => settings.onlineName || HERO_NAME, getLevel: () => stats.level,
-    mapName: id => String(id ?? '').replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase()) });
+    mapName: id => String(id ?? '').replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase()),
+    reviveSelf: () => player.raise(0.5), onKill: (...a) => player.onKill(...a),
+    giveLoot: (ids, at) => { if (at) dropLoot(ids.map(id => ({ id, chance: 1 })), at); else for (const id of ids) if (stats.addItem(id, 1)) hud.message(`+ ${ITEMS[id]?.name ?? id}`); } });
 stats.onEquipChange(() => net.refresh());
 questHooks.onCast = (origin, dir, spellId) => net.cast(origin, dir, spellId);
 archery.onShot = (from, vel, type) => net.arrow(from, vel, type);
