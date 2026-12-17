@@ -88,7 +88,7 @@ P('**At a glance:** ' + [
 ].join(' · '));
 P();
 P('## Contents');
-['Systems & controls', 'Playing together (online)', 'Combat', 'Character & progression', 'Magic — all spells', 'Status effects', 'Cooking', 'Brewing (potions)', 'Crafting', 'Enchantments',
+['Systems & controls', 'Playing together (online)', 'Horses, carts and boats', 'Combat', 'Character & progression', 'Magic — all spells', 'Status effects', 'Cooking', 'Brewing (potions)', 'Crafting', 'Enchantments',
  'Items', 'Shops', 'Gathering & world objects', 'Enemies & creatures', 'Boss', 'Quests', 'Campaign', 'Maps', 'Characters & stories', 'Dialogues']
     .forEach((s, i) => P(`${i + 1}. [${s}](#${s.toLowerCase().replace(/[^a-z0-9 -]/g, '').replace(/ /g, '-')})`));   // GitHub anchors
 P();
@@ -139,6 +139,25 @@ P('|---|---|');
     ['Fighting together', 'A kill is shared by everyone who fought it and their party within 80 m: alone all its XP, two 75% each, n players 1/n + 25%; it counts for each one\'s quests. Its drops: alone, yours; several, a roll — each item shows *Need* / *Greed* / *Pass* for 20 s; Need beats Greed, the higher roll wins. Elites and bosses stand up longer to several. A fallen party member lies where they fell: stand beside them 3 s to raise them (half health); with a member near, the fallen wait 25 s before waking at their place of rest.'],
     ['Quests together', 'Kills count for every member who shares the kill; gathering and picking up count for the party near. In the journal (J), *share with my party* offers a side quest; the story\'s main road is never shared.'],
     ['Trading', '*Trade* on a player within 20 m: both put items and gold on the table and *Accept*; any change takes the acceptances back. The server makes the exchange — nothing is lost on a dropped connection.'],
+].forEach(([a, b]) => P(`| ${a} | ${b} |`));
+P();
+
+// ------------------------------------------------------------------ mounts (0.68)
+P('## Horses, carts and boats');
+P();
+P('_0.68. Riding and sailing are for travel: a blow or your own attack puts you down._');
+P();
+P('| What | How it works |');
+P('|---|---|');
+[
+    ['Your horse', 'G beside it to ride, G to get down. A canter by default; Sprint gallops on the horse\'s own wind (its breed\'s stamina) — no Vigor in the saddle; spent, it is blown for a while. Hop: the horse jumps. It will not go into deep water nor up or down a cliff. A creature\'s blow throws you down beside it; striking or casting puts you down first. A door, a journey or a fall leaves it where you were.'],
+    ['The whistle', 'Standing still with nothing to use and your horse more than 25 m away: G (or tap the prompt) — *Whistle for your horse*. It gallops to you; from beyond 200 m it comes in from out of sight.'],
+    ['Stables', 'Outside each town on flat ground by the road: a barn, a paddock, horses, the stable master (G). *Bring your horse here*, *Buy a horse* (the town\'s breeds and coats: the Heartland cob, the Silver Coast palfrey, the Thalorian courser, the Scarlands destrier), *Ride another of my horses* (six at most), *Rename*, *Buy a cart*, *Hire a carter*.'],
+    ['The cart', '150 gold at a stable; it waits by the gate, hitched. It trails your horse: wide turns, no steep ground, no jumps, a little slower. G beside it: *Open the load* (a store of its own), *Unhitch it here* / *Hitch your horse to it* (the horse within 14 m). It stays where you leave it.'],
+    ['On the roads', 'Merchants\' covered wagons and riders travel between the towns and the Crossroads by day. *Hire a carter* at a stable master: to another town, 1 gold per 100 m; you ride the bench and the road goes by. G speaks to the carter: *Go on ahead* (skip the road), *Let me down here*.'],
+    ['Boats', 'G beside a boat to board, G at a shore or a quay to step off; it stays moored where you leave it. The sailing boat at Port Silver sails by the wind — fast abeam or on a broad reach, slow close-hauled, all but stopped head to wind (in irons); a vane at the top shows the wind and your point of sail. Boatmen at Port Silver and Lake Aethera hire out a rowboat for the day (5 gold): it goes back to them when you step ashore.'],
+    ['Under water', 'Hop in deep water to dive (again to surface); you go down to the floor (14 m at most). Breath: 15 s, longer with practice (Swimming, up to +30 s) and +60 s on a Water-Breathing potion (3 seaweed, a shell, a bottle); a bar shows it. Down there: kelp, oyster and mussel beds (pearls), sea-iron seams (an iron pickaxe), wrecks with sunken chests, eels in their dens and, in Lake Aethera, the great pike — they bite, and can be fought with your blows.'],
+    ['Together online', 'Others see your horse, cart or boat under you. Beside another\'s cart or boat: G — *Ride with …* takes one of its three seats; G steps off.'],
 ].forEach(([a, b]) => P(`| ${a} | ${b} |`));
 P();
 

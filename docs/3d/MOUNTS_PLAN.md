@@ -101,3 +101,6 @@ together (online, after 0.67); swimming and diving with something to find under 
   are carried with it (net.js passengerStep, before your step) and G steps you off (a shore needed from a boat; if the
   ride goes away you are set down). Tested with `tools/netbot.mjs --ride cart|boat`: boarded, carried 18 m in 12 s, the
   driver received the passenger's seat.
+- **H8** (2026-12-17): the manual's *Horses, carts and boats* chapter (tools/gen_manual.mjs), release notes
+  (docs/release_notes/0.68.0.md), tagged amo3d-v0.68.0. Near the Crossroads with the travellers out: 95 calls, 16.5k
+  triangles. **Still to do:** the gallop on the S8 (it was locked behind its PIN all day); a stable for New Ravenspire.

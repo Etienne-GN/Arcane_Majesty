@@ -2,29 +2,30 @@
 
 _Generated from the game data by `apps/amo3d/tools/gen_manual.mjs` (packages/rules) on 2026-12-17. Regenerate after changing the data; don't hand-edit._
 
-**At a glance:** 76 spells in 9 elements · 10 skills · 6 masteries · 51 status effects · 402 items (57 weapons) · 52 cooking recipes · 27 potion recipes · 79 crafting recipes · 17 enchantments · 122 enemy/creature types + 1 boss · 44 quests · 12 campaign chapters · 43 maps · 5 playable characters · 31 dialogues
+**At a glance:** 76 spells in 9 elements · 10 skills · 6 masteries · 51 status effects · 412 items (57 weapons) · 53 cooking recipes · 28 potion recipes · 82 crafting recipes · 17 enchantments · 122 enemy/creature types + 1 boss · 44 quests · 12 campaign chapters · 43 maps · 5 playable characters · 31 dialogues
 
 ## Contents
 1. [Systems & controls](#systems--controls)
 2. [Playing together (online)](#playing-together-online)
-3. [Combat](#combat)
-4. [Character & progression](#character--progression)
-5. [Magic — all spells](#magic--all-spells)
-6. [Status effects](#status-effects)
-7. [Cooking](#cooking)
-8. [Brewing (potions)](#brewing-potions)
-9. [Crafting](#crafting)
-10. [Enchantments](#enchantments)
-11. [Items](#items)
-12. [Shops](#shops)
-13. [Gathering & world objects](#gathering--world-objects)
-14. [Enemies & creatures](#enemies--creatures)
-15. [Boss](#boss)
-16. [Quests](#quests)
-17. [Campaign](#campaign)
-18. [Maps](#maps)
-19. [Characters & stories](#characters--stories)
-20. [Dialogues](#dialogues)
+3. [Horses, carts and boats](#horses-carts-and-boats)
+4. [Combat](#combat)
+5. [Character & progression](#character--progression)
+6. [Magic — all spells](#magic--all-spells)
+7. [Status effects](#status-effects)
+8. [Cooking](#cooking)
+9. [Brewing (potions)](#brewing-potions)
+10. [Crafting](#crafting)
+11. [Enchantments](#enchantments)
+12. [Items](#items)
+13. [Shops](#shops)
+14. [Gathering & world objects](#gathering--world-objects)
+15. [Enemies & creatures](#enemies--creatures)
+16. [Boss](#boss)
+17. [Quests](#quests)
+18. [Campaign](#campaign)
+19. [Maps](#maps)
+20. [Characters & stories](#characters--stories)
+21. [Dialogues](#dialogues)
 
 ## Systems & controls
 
@@ -86,6 +87,21 @@ _0.67. A game server on a PC of your network; everyone on it shares the world, i
 | Fighting together | A kill is shared by everyone who fought it and their party within 80 m: alone all its XP, two 75% each, n players 1/n + 25%; it counts for each one's quests. Its drops: alone, yours; several, a roll — each item shows *Need* / *Greed* / *Pass* for 20 s; Need beats Greed, the higher roll wins. Elites and bosses stand up longer to several. A fallen party member lies where they fell: stand beside them 3 s to raise them (half health); with a member near, the fallen wait 25 s before waking at their place of rest. |
 | Quests together | Kills count for every member who shares the kill; gathering and picking up count for the party near. In the journal (J), *share with my party* offers a side quest; the story's main road is never shared. |
 | Trading | *Trade* on a player within 20 m: both put items and gold on the table and *Accept*; any change takes the acceptances back. The server makes the exchange — nothing is lost on a dropped connection. |
+
+## Horses, carts and boats
+
+_0.68. Riding and sailing are for travel: a blow or your own attack puts you down._
+
+| What | How it works |
+|---|---|
+| Your horse | G beside it to ride, G to get down. A canter by default; Sprint gallops on the horse's own wind (its breed's stamina) — no Vigor in the saddle; spent, it is blown for a while. Hop: the horse jumps. It will not go into deep water nor up or down a cliff. A creature's blow throws you down beside it; striking or casting puts you down first. A door, a journey or a fall leaves it where you were. |
+| The whistle | Standing still with nothing to use and your horse more than 25 m away: G (or tap the prompt) — *Whistle for your horse*. It gallops to you; from beyond 200 m it comes in from out of sight. |
+| Stables | Outside each town on flat ground by the road: a barn, a paddock, horses, the stable master (G). *Bring your horse here*, *Buy a horse* (the town's breeds and coats: the Heartland cob, the Silver Coast palfrey, the Thalorian courser, the Scarlands destrier), *Ride another of my horses* (six at most), *Rename*, *Buy a cart*, *Hire a carter*. |
+| The cart | 150 gold at a stable; it waits by the gate, hitched. It trails your horse: wide turns, no steep ground, no jumps, a little slower. G beside it: *Open the load* (a store of its own), *Unhitch it here* / *Hitch your horse to it* (the horse within 14 m). It stays where you leave it. |
+| On the roads | Merchants' covered wagons and riders travel between the towns and the Crossroads by day. *Hire a carter* at a stable master: to another town, 1 gold per 100 m; you ride the bench and the road goes by. G speaks to the carter: *Go on ahead* (skip the road), *Let me down here*. |
+| Boats | G beside a boat to board, G at a shore or a quay to step off; it stays moored where you leave it. The sailing boat at Port Silver sails by the wind — fast abeam or on a broad reach, slow close-hauled, all but stopped head to wind (in irons); a vane at the top shows the wind and your point of sail. Boatmen at Port Silver and Lake Aethera hire out a rowboat for the day (5 gold): it goes back to them when you step ashore. |
+| Under water | Hop in deep water to dive (again to surface); you go down to the floor (14 m at most). Breath: 15 s, longer with practice (Swimming, up to +30 s) and +60 s on a Water-Breathing potion (3 seaweed, a shell, a bottle); a bar shows it. Down there: kelp, oyster and mussel beds (pearls), sea-iron seams (an iron pickaxe), wrecks with sunken chests, eels in their dens and, in Lake Aethera, the great pike — they bite, and can be fought with your blows. |
+| Together online | Others see your horse, cart or boat under you. Beside another's cart or boat: G — *Ride with …* takes one of its three seats; G steps off. |
 
 ## Combat
 
@@ -652,6 +668,7 @@ At a campfire (REST / **COOK** / BREW) or a cooking hearth. Recipes appear as th
 | Roasted Boar | Campfire | Boar Meat | Slow-cooked over an open flame. Restores 40 HP and regenerates 5 HP/s for 10s. |
 | Roasted Venison | Campfire | Venison | Lean and flavourful. Restores 30 HP and regenerates 4 HP/s for 10s. |
 | Roasted Rabbit | Campfire | Rabbit Meat | Small but nourishing. Restores 18 HP and regenerates 3 HP/s for 8s. |
+| Grilled Eel | Campfire | Eel Meat | Rich and smoky. Restores 26 HP and regenerates 3 HP/s for 8s. |
 | Mushroom Soup | Campfire | 2× Mushroom Spore | Earthy and warm. Restores 20 HP and 20 MP, then regenerates 15 HP over time. |
 | Herb Tea | Campfire | 3× Forest Herb | Steeped forest herbs. Slowly regenerates 35 HP and boosts mana recovery for 12s. |
 | Forest Salad | Campfire | 4× Forest Herb | Fresh herbs tossed together. Restores 18 MP and regenerates 15 HP over time. |
@@ -708,6 +725,7 @@ At a campfire (BREW) or an alchemy table. Every potion needs an Empty Bottle; �
 | Potion | Where | Ingredients | Effect |
 |---|---|---|---|
 | Health Potion | Campfire | 2× Forest Herb + Empty Bottle | Restores 30 HP. |
+| Water-Breathing Potion | Campfire | 3× Seaweed + Sea Shell + Empty Bottle | Seaweed steeped with crushed shell. For five minutes you hold your breath a full minute longer under water. |
 | Greater Health Potion | Alchemy Table 1 | 4× Forest Herb + Empty Bottle | A concentrated herbal tincture. Restores 60 HP. |
 | Mana Potion | Campfire | 2× Mushroom Spore + Empty Bottle | Restores 25 MP instantly and accelerates mana regen for 8s. |
 | Greater Mana Potion | Alchemy Table 1 | 4× Mushroom Spore + Empty Bottle | A concentrated spore infusion. Restores 60 MP. |
@@ -744,6 +762,8 @@ At the crafting bench (C).
 | Smelt Silver | 2 | material | 2× Silver Ore | Bright silver poured into a bar. Jewellers set stones in it; smiths edge blades against the dark with it. |
 | Tan Leather | 1 | material | Deer Hide | A deer hide scraped, tanned and dried supple — for jerkins, boots, belts and quivers. |
 | Cure Fur | 1 | material | Wolf Pelt | A pelt tanned with its fur on, soft and warm — for cloaks, mantles and winter hoods. |
+| Smelt Sea-Iron | 1 | material | 3× Sea-Iron Ore | A bar of iron smelted from ore at the forge — what a smith works into blades, buckles and plate. |
+| Tan Eel Skin | 1 | material | 2× Eel Skin | A deer hide scraped, tanned and dried supple — for jerkins, boots, belts and quivers. |
 | Weave Linen | 1 | material | 3× Reed Fibre | A bolt of plain linen woven from reed fibre — shirts, veils, robes and the lining of everything. |
 | Weave Silk | 2 | material | 2× Spider Silk | Spider silk woven into a cloth that drinks the light — gowns, sashes and a mage's robes. |
 | Bone Ring | 1 | accessory | Boar Tusk + 2× Rabbit's Foot | Carved from tusk and bone. Crude but effective. +1 STR, +1 AGI. |
@@ -774,6 +794,7 @@ At the crafting bench (C).
 | Violet Silk Robes | 2 | armor | 2× Linen + 2× Moonpetal + Spectral Dust | Conductive silk that enhances Aether flow. +2 INT, +2 STA. |
 | Tidecaller Robe | 3 | armor | 2× Linen + 2× Moonpetal + River Pearl + Leather | Reed-woven robes stitched with moonpetal thread and a river pearl at the collar. +3 INT, +2 STA. |
 | Silver Ring | 2 | accessory | Silver Ingot + Iron Ingot | A plain band of worked silver. +2 INT, +1 AGI. |
+| Black Pearl Ring | 2 | accessory | Silver Ingot + Black Pearl | A silver band set with a black pearl. +3 INT, +1 STA. |
 | Ember Amulet | 2 | accessory | 2× Ember Stone + Silver Ingot | An ember stone set in silver, always warm against the chest. +2 STR, +1 INT. |
 | Resonance Amulet | 2 | accessory | Silver Ingot + 2× Spectral Dust + Moonpetal | Hums faintly with Aether. +2 INT, +1 AGI. |
 | Heartwood Bracer | 3 | accessory | 2× Heartwood + 2× Tree Resin + Leather | A bracer of resin-hardened heartwood. +2 STR, +2 AGI. |
@@ -977,7 +998,7 @@ Some weapons come with an enchantment. At the forge (Crafting) any enchantment c
 | The Eternal Draw | 5 | unique | +10 AGI +6 INT | 0 / 999 | A bow that never misses. Ranged strikes cost 3 MP, reach 150px. +10 AGI, +6 INT. [Every 3rd consecutive shot deals 2× damage] | — |
 | The Void-Piercer | 5 | unique | +8 INT +8 AGI | 0 / 999 | Arrows pierce through the first enemy struck. Range 220px. Ranged strikes cost 3 MP. +8 INT, +8 AGI. [Arrows pierce first enemy] | — |
 
-### Armor & accessories (92)
+### Armor & accessories (93)
 | Item | Slot | Tier | Stats | Description | Source |
 |---|---|---|---|---|---|
 | Gambeson | body | 1 | +1 STA | A quilted padded coat. Warm, and it turns a glancing blow. | — |
@@ -1068,6 +1089,7 @@ Some weapons come with an enchantment. At the forge (Crafting) any enchantment c
 | Void Pendant | accessory (neck) | 3 | +3 INT | Crystallised corruption shaped into a focus. +3 INT. Deepens shadow resonance. | crafting |
 | Iron Ring | accessory (ring) | 1 | +1 STR | A plain iron ring. +1 STR. | shop |
 | Resonance Amulet | accessory (neck) | 2 | +2 INT +1 AGI | Hums faintly with Aether. +2 INT, +1 AGI. | corrupted_sentinel 100%, crafting |
+| Black Pearl Ring | accessory (ring) | 2 | +3 INT +1 STA | A silver band set with a black pearl. +3 INT, +1 STA. | crafting |
 | Silver Ring | accessory (ring) | 2 | +2 INT +1 AGI | A plain band of worked silver. +2 INT, +1 AGI. | crafting |
 | Ember Amulet | accessory (neck) | 2 | +2 STR +1 INT | An ember stone set in silver, always warm against the chest. +2 STR, +1 INT. | crafting |
 | Heartwood Bracer | accessory (wrist) | 3 | +2 STR +2 AGI | A bracer of resin-hardened heartwood. +2 STR, +2 AGI. | crafting |
@@ -1218,7 +1240,7 @@ Proficiency per family runs 1–10: each level takes 10% off the drawbacks and a
 
 **Where they come from**: armourers sell the metal bases, tailors the cloth and leather ones, the clothing and the cloaks, the merchant weapons and jewels (tiers 1–2). A slain creature drops a rolled piece of its level's tier 5% of the time (an elite 35%), a weapon 2% (15%), a jewel or a cloak 1.5% (12%); an elite of level 30+ rarely a named Epic, of level 40+ a Legendary. Epic pieces shimmer on you; Legendary and Unique ones glow.
 
-### Other consumables, tools & key items (81)
+### Other consumables, tools & key items (82)
 | Item | Description | Buy / sell | Source |
 |---|---|---|---|
 | Eldrin's Journal | Years of notes on the erasure, and the coordinates the vision gave: where the Heartstone was hidden. | 0 / 0 | — |
@@ -1234,6 +1256,7 @@ Proficiency per family runs 1–10: each level takes 10% off the drawbacks and a
 | Void-Fold Relic | Folds micro-rifts into your pouch. Upgrades Satchel to Tier IV (60 slots). | 600 / 200 | — |
 | Legion Lore Fragment | A page from the frozen scout's journal, describing the Legion's movements before the cold took them. Grants 60 XP. | 0 / 15 | — |
 | Soul-Gem of Still Waters | A relic gem recovered from the Widow's Overlook shrine. Permanently increases Max Mana by 15. | 0 / 60 | — |
+| Great Pike Scale | A scale as wide as a palm from the great pike of the lake. Armourers pay well for them. | 0 / 30 | — |
 | Scattered Journal Page | A page of your own field notes, frost-stiff, torn loose when your saddlebag split on the East Road. | 0 / 0 | — |
 | Recipe: Grand Feast | Teaches the recipe for Grand Feast. Read it to learn it for good. | 0 / 25 | quest: The Hunter's Larder |
 | Recipe: Hearty Stew | Teaches the recipe for Hearty Stew. Read it to learn it for good. | 0 / 25 | shop |
@@ -1303,12 +1326,13 @@ Proficiency per family runs 1–10: each level takes 10% off the drawbacks and a
 | Scroll: Riptide | Teaches the water spell Riptide (Novice). Practise water magic for its higher tiers. | 130 / 32 | — |
 | Scroll: Tide Step | Teaches the water spell Tide Step (Novice). Practise water magic for its higher tiers. | 190 / 47 | — |
 
-### Ingredients & materials (62)
+### Ingredients & materials (68)
 | Ingredient | Used in | Source |
 |---|---|---|
 | Boar Meat | 10 recipes | feral_boar 70%, boar 80%, crocodile 60%, grizzly_bear 70%, black_bear 65%, pig 90% (+1 more) |
 | Venison | 15 recipes | deer 85%, deer_doe 80%, dark_deer 85%, dark_deer_doe 80%, lion 50%, lioness 45% (+4 more) |
 | Rabbit Meat | 8 recipes | rabbit 90%, chicken 90%, arctic_fox 50% |
+| Eel Meat | 1 recipes | — |
 | Mushroom Spore | 11 recipes | mushroom_shaman 60%, mushroom_walker 70%, amanita_walker 80%, blight_moth 30%, gathering: Mushroom Ring |
 | Forest Herb | 20 recipes | werewolf 30%, wolf 35%, scout 25%, treant 40%, blight_ent 40%, root_wraith 35% (+10 more) |
 | Ember Stone | 16 recipes | ember_imp 50%, lava_elemental 70%, ash_crawler 40%, forge_daemon 60%, cinder_hawk 30%, fire_lizard 25% (+2 more) |
@@ -1340,7 +1364,9 @@ Proficiency per family runs 1–10: each level takes 10% off the drawbacks and a
 | Frostmoss | 3 recipes | gathering: Herb Patch |
 | Spectral Dust | 10 recipes | grave_wraith 50%, cursed_knight 30%, ice_revenant 30%, blind_stalker 40% |
 | Corrupted Essence | 8 recipes | deep_horror 40%, void_spawn 50%, mirror_shade 40%, arcane_sentinel 50%, rift_walker 50%, soul_eater 60% |
-| Empty Bottle | 27 recipes | shop |
+| Empty Bottle | 28 recipes | shop |
+| Seaweed | 1 recipes | — |
+| Sea Shell | 1 recipes | — |
 | Heart Crystal | 6 recipes | gathering: Crystal Outcrop, chest |
 | River Pearl | 6 recipes | gathering: Shallows |
 | Venom Sac | 7 recipes | giant_spider 40%, bog_lurker 40%, rot_toad 50%, plague_rat 15%, snake 50%, giant_rat 20% (+14 more) |
@@ -1348,6 +1374,8 @@ Proficiency per family runs 1–10: each level takes 10% off the drawbacks and a
 | Silver Ore | 1 recipes | gathering: Ore Seam |
 | Deer Hide | 1 recipes | deer 50%, deer_doe 45%, dark_deer 55%, dark_deer_doe 45%, cow 50%, llama 70% (+5 more) |
 | Wolf Pelt | 1 recipes | werewolf 50%, grizzly_bear 50%, black_bear 40%, lion 60%, lioness 50%, polar_bear 65% (+2 more) |
+| Sea-Iron Ore | 1 recipes | — |
+| Eel Skin | 1 recipes | — |
 | Reed Fibre | 1 recipes | gathering: Shallows, gathering: Reed Bed |
 | Spider Silk | 1 recipes | spider_queen 70% |
 | Boar Tusk | 3 recipes | feral_boar 25%, boar 30%, corrupted_boar 20% |
@@ -1356,11 +1384,12 @@ Proficiency per family runs 1–10: each level takes 10% off the drawbacks and a
 | Leather | 17 recipes | crafting |
 | Iron Ingot | 23 recipes | crafting |
 | Wood | 8 recipes | gathering: Deadwood |
-| Silver Ingot | 14 recipes | crafting |
+| Silver Ingot | 15 recipes | crafting |
 | Tree Resin | 7 recipes | gathering: Deadwood |
 | Heartwood | 8 recipes | blight_ent 25%, gathering: Deadwood |
 | Aether-Shard | 8 recipes | gathering: Crystal Outcrop |
 | Linen | 17 recipes | crafting |
+| Black Pearl | 1 recipes | — |
 | Stick | 2 recipes | gathering: Deadwood, crafting |
 | Feather | 1 recipes | cinder_hawk 60%, crow 60%, carrion_crow 60%, turkey 60%, chicken 60%, heron 60% (+4 more) |
 | Basic Arrow | 3 recipes | shop, crafting |
@@ -1492,6 +1521,10 @@ Walk up to a node and press **E**. Some need a tool in the satchel. Each harvest
 
 | Node | Tool | Default pool | Rolls | Regrows |
 |---|---|---|---|---|
+| Kelp | — | kelp | 1 | 2.5 min |
+| Oyster Bed | — | sea_oysters | 1 | 5 min |
+| Mussel Bed | — | lake_mussels | 1 | 4.3 min |
+| Sunken Ore Seam | Iron Pickaxe | sea_iron_seam | 1 | 6 min |
 | Silver Seam | Steel Pickaxe | silver_seam | 1 | 7 min |
 | Gem Vein | Steel Pickaxe | gem_vein | 1 | 8 min |
 | Loose Stones | — | loose_stones | 1 | 2 min |
@@ -1535,6 +1568,10 @@ Walk up to a node and press **E**. Some need a tool in the satchel. Each harvest
 | silver_seam | Silver Ore 1–2 (67%), Mineral Ore 1 (33%) | — |
 | gem_vein | Ruby Dust 1–2 (67%), Mineral Ore 1 (33%), Heart Crystal 1 (bonus 8%), Aether-Shard 1 (bonus 4%) | — |
 | spider_webs | Spider Silk 1–2 (100%) | — |
+| kelp | Seaweed 1–3 (100%), Sea Shell 1 (bonus 30%) | — |
+| sea_oysters | Sea Shell 1–2 (100%), River Pearl 1 (bonus 14%), Black Pearl 1 (bonus 4%) | — |
+| lake_mussels | Freshwater Mussel 1–3 (100%), River Pearl 1 (bonus 16%) | — |
+| sea_iron_seam | Sea-Iron Ore 1–2 (100%) | — |
 | sea_fish | Silver Herring 1 (70%), Sea Bream 1 (30%), River Pearl 1 (bonus 3%) | — |
 | cave_pool | Cave Eel 1 (88%), Aether Carp 1 (13%) | The Grand Tour (Test) ×2 |
 | shallows | Freshwater Mussel 1–3 (70%), Reed Fibre 1–2 (20%), River Pearl 1 (10%) | The Grand Tour (Test) ×4 |
