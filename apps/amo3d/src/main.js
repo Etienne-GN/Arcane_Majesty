@@ -527,7 +527,7 @@ const player = createPlayer({ hooks: questHooks, name: HERO_NAME, stats, hero, c
 
 // What Eldrin holds follows his equipment (amo's equip events).
 const ITEMS = itemRules.ITEMS;
-const handOf = id => id ? { type: id === 'claymore' ? 'claymore' : id === 'torch' ? 'torch' : weaponRules.typeOf(ITEMS[id]) === 'fists' && ITEMS[id]?.slot === 'offHand' ? 'shield' : weaponRules.typeOf(ITEMS[id]), accent: ITEMS[id]?.color } : null;   // the claymore has its own model (a greatsword in the rules)
+const handOf = id => id ? { type: id === 'claymore' ? 'claymore' : id === 'torch' ? 'torch' : weaponRules.typeOf(ITEMS[id]) === 'fists' && ITEMS[id]?.slot === 'offHand' ? 'shield' : weaponRules.typeOf(ITEMS[id]), accent: ITEMS[id]?.color, model: ITEMS[id]?.weaponModel ?? null } : null;   // the claymore has its own model (a greatsword in the rules)
 // The torch (left hand): a warm flickering light that walks with you. It lives in every scene at zero strength so the
 // number of lights never changes when you light it.
 const torchLight = new THREE.PointLight(0xffa050, 0, 11, 1.5);

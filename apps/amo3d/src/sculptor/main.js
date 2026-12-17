@@ -4,6 +4,7 @@
 // Pick each side at the top: ?a=<who>:new&b=… (who: base_male, base_female or a cast id). Old links still work:
 // ?who=base (the two base bodies), ?who=seraphina (her beside the male base). The base bodies can be reshaped in the point editor,
 // with the other side shown beside it from the same angle (the compare) and the reference sheet, each on or off.
+import { WEAPON_VARIANTS } from '../content/models/weaponList.js';
 import * as THREE from 'three';
 import { createCharacter, setPieceCapture } from '../content/models/character.js';
 import { PART_CATALOG, partDef } from '../content/models/parts/index.js';
@@ -115,6 +116,8 @@ for (const c of LIBRARY) {
     subj('prop_chest', 'Prop · Chest', async () => { const { buildChest } = await Ch(); return () => { const g = new THREE.Group(); buildChest(g, 0, 0, 0); return g; }; });
     for (const k of ['sword', 'greatsword', 'claymore', 'battleaxe', 'whip', 'flail', 'dagger', 'axe', 'mace', 'spear', 'halberd', 'bo', 'staff', 'rod', 'wand', 'bow', 'crossbow', 'shield', 'torch', 'pickaxe', 'sickle'])
         subj(`weapon_${k}`, `Weapon · ${title(k)}`, async () => { const { buildWeapon } = await Wp(); return () => buildWeapon(k, { raw: true }).group; });
+    for (const v of WEAPON_VARIANTS) { const [t, m] = v.split(':');   /* (0.66 Armoury I6: each type's other models and the Uniques) */
+        subj(`weapon_${t}_${m}`, `Weapon · ${title(t)} · ${title(m.replace(/^u_/, ''))}`, async () => { const { buildWeapon } = await Wp(); return () => buildWeapon(t, { raw: true, model: m }).group; }); }
     const TREE_COL = { pine: 0x2f5a34, broad: 0x4a7a3a, birch: 0x8aa84a };
     for (const k of ['pine', 'broad', 'birch', 'dead', 'palm', 'banana', 'bush', 'cactus'])   /* (2026-12-09: every kind the Library lists) */
         subj(`tree_${k}`, `Tree · ${title(k)}`, async () => { const { treeKinds } = await Fl(); return () => { const K = treeKinds()[k], g = new THREE.Group(), fl = c => new THREE.MeshStandardMaterial({ color: c, flatShading: true }); g.add(new THREE.Mesh(K.trunk, fl(K.trunkColor ?? 0x5e4630))); if (K.crown && k !== 'dead') g.add(new THREE.Mesh(K.crown, fl(K.crownColor ?? TREE_COL[k] ?? 0x4a7a3a))); return g; }; });
@@ -365,6 +368,7 @@ let mode = BASE ? 'apose' : 'idle', spin = !BASE, yaw = BASE ? 0 : 0.35;
 #scLib { left: 12px; width: 272px; }
 #scLib .sc-libtop { padding: 0 12px 8px; display: flex; flex-direction: column; gap: 8px; }
 #scLib .sc-chips { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+@media (hover: hover) and (pointer: fine) { #scLib .sc-chips { scrollbar-width: thin; scrollbar-color: #ffffff40 transparent; padding-bottom: 6px; } }
 #scLib .sc-chips button { flex: none; font: 500 12px var(--font); height: 28px; padding: 0 11px; border-radius: 14px; border: 1px solid var(--line2); background: transparent; color: var(--dim); cursor: pointer; }
 #scLib .sc-chips button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 #scLib .sc-list { flex: 1; overflow-y: auto; padding: 0 6px 10px; scrollbar-width: thin; scrollbar-color: #ffffff30 transparent; overscroll-behavior: contain; }
@@ -497,6 +501,8 @@ if (!LINEUP) {
     const p = panel('lib', 'Library'), t = el('div', 'sc-libtop', p);
     const find = el('input', 'sc-in sc-find', t); find.type = 'search'; find.placeholder = 'Find a model…';
     const chips = el('div', 'sc-chips', t), list = el('div', 'sc-list', p);
+    /* a mouse wheel scrolls the category row sideways (on a PC it has no other way) */
+    chips.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { chips.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
     let cat = localStorage.getItem('sculptor.libCat') ?? 'All'; if (cat !== 'All' && !CATS.includes(cat)) cat = 'All';
     const fill = () => {
         const words = find.value.toLowerCase().split(/\s+/).filter(Boolean), hit = o => words.every(w => o.t.toLowerCase().includes(w) || o.id.includes(w) || o.c.toLowerCase().includes(w));

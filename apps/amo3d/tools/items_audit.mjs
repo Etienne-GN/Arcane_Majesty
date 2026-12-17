@@ -18,10 +18,13 @@ for (const it of Object.values(items.ITEMS)) {
     else rows.none.push(`${slot.padEnd(9)} ${it.id} (${it.name})`);
 }
 // The other way round: every piece that can be worn is some item (none, bare, ring2 and garment clones aside).
-const worn = new Set(Object.values(items.ITEMS).filter(it => it.wear).map(it => `${it.wearSlot ?? PART_OF[it.slot]}:${it.wear}`));
+const { allBases, NAMED } = (await import('../../../packages/rules/src/data/armoury.js'));   /* (0.66: the made pieces too, and each side's slot as its pair's) */
+const madeDefs = [...allBases(), ...Object.keys(NAMED).map(k => `n.${k}`)].map(id => items.ITEMS[id]);
+const worn = new Set([...Object.values(items.ITEMS), ...madeDefs].filter(it => it?.wear).map(it => `${it.wearSlot ?? PART_OF[it.slot]}:${it.wear}`));
+const SIDE_OF = { shoulder_l: 'shoulders', shoulder_r: 'shoulders', arm_l: 'arms', arm_r: 'arms', wrist_l: 'wrist', wrist_r: 'wrist' };
 for (const [slot, list] of Object.entries(PART_CATALOG)) {
     if (slot === 'ring2') continue;
-    for (const p of list) if (!['none', 'bare'].includes(p.id) && !p.cloneOf && !worn.has(`${slot}:${p.id}`)) (rows.noItem ??= []).push(`${slot}:${p.id} (${p.label})`);
+    for (const p of list) if (!['none', 'bare'].includes(p.id) && !p.cloneOf && !worn.has(`${SIDE_OF[slot] ?? slot}:${p.id}`)) (rows.noItem ??= []).push(`${slot}:${p.id} (${p.label})`);
 }
 // Weapons and off-hand things: the kind they draw as must be one buildWeapon knows.
 const { readFileSync } = await import('node:fs');
@@ -31,6 +34,12 @@ for (const it of Object.values(items.ITEMS)) {
     const t = it.slot === 'offHand' && !weapons.WEAPON_TYPES[it.weaponType] ? 'shield' : weapons.typeOf(it);
     if (it.id === 'torch' || drawn.has(t)) (rows.wpn ??= []).push(`${it.id} → ${t}`); else (rows.noWpn ??= []).push(`${it.slot.padEnd(9)} ${it.id} (${it.name}) → ${t}`);
 }
+// (0.66 Armoury I6) every weapon model the rules name is drawn: the list, and weapons.js's VARIANTS, agree
+const { WEAPON_VARIANTS } = await import('../src/content/models/weaponList.js');
+const varSrc = new Set([...readFileSync(new URL('../src/content/models/weapons.js', import.meta.url), 'utf8').matchAll(/^    '(\w+:\w+)': \(/gm)].map(m => m[1]));
+const { armoury } = await (async () => { const v = await createServer({ server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] } }); const r = await v.ssrLoadModule('@rules'); await v.close(); return r; })();
+const want = [...Object.entries(armoury.WEAPON_MODELS).flatMap(([t, ms]) => ms.slice(1).map(([m]) => `${t}:${m}`)), ...Object.entries(armoury.UNIQUE_WEAPONS).map(([id, u]) => `${weapons.typeOf(items.ITEMS[id])}:${u.model}`)];
+for (const k of want) if (!varSrc.has(k) || !WEAPON_VARIANTS.includes(k)) (rows.noWpn ??= []).push(`model ${k} (not drawn or not listed)`);
 for (const [k, label] of [['ok', 'shown (names a piece)'], ['legacy', 'shown only by the old name rules'], ['bad', 'names a piece that does not exist'], ['none', 'NOT SHOWN'], ['noItem', 'pieces with no item'], ['noWpn', 'weapons with no model']]) {
     const r = rows[k] ?? []; console.log(`\n${label}: ${r.length}`); for (const x of r) console.log('  ' + x);
 }

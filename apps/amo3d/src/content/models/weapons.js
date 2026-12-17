@@ -20,12 +20,14 @@ function part(group, geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
 }
 
 // accent: the item's colour (amo item.color), used for gems, wraps and trims.
-export function buildWeapon(type, { accent = 0x8855ff, crystalMat = null, raw = false } = {}) {
+export function buildWeapon(type, { accent = 0x8855ff, crystalMat = null, raw = false, model = null } = {}) {
     const g = new THREE.Group();
     const tip = new THREE.Object3D();
     g.add(tip);
     const glow = crystalMat ?? new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 1.6, flatShading: true });
     let crystal = null, rope = null;   /* rope: a whip's lash or a flail's chain, swung by the character (models/character.js) */
+    const V = model && model !== type ? VARIANTS[`${type}:${model}`] : null;   /* (0.66 Armoury I6: the type's other models and the Uniques) */
+    if (V) { const r = V(g, tip, { accent, glow }) ?? {}; return { group: raw ? g : shapedProp(`weapon_${type}_${model}`, g), tip, crystal: r.crystal ?? null, rope: r.rope ?? null }; }
 
     switch (type) {
         case 'staff': {
@@ -285,3 +287,110 @@ export function buildWeapon(type, { accent = 0x8855ff, crystalMat = null, raw = 
     }
     return { group: raw ? g : shapedProp(`weapon_${type}`, g), tip, crystal, rope };   // (its layer from the Sculptor, if it has one)
 }
+
+// ── (0.66 Armoury I6) each weapon type's other two models, and the eight Uniques — grip at the origin, along +y, as above ──
+const extrude = (shape, depth = 0.012, bevel = 0) => { const geo = new THREE.ExtrudeGeometry(shape, bevel ? { depth, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 1 } : { depth, bevelEnabled: false }); geo.translate(0, 0, -depth / 2); return geo; };
+const shape = pts => { const sh = new THREE.Shape(); sh.moveTo(...pts[0]); for (const p of pts.slice(1)) sh.lineTo(...p); sh.closePath(); return sh; };
+const EMIT = (c, k = 1.4) => mat(c, { emissive: c, emissiveIntensity: k });
+const shaft = (g, len, y, r0 = 0.022, r1 = 0.026, m = WOOD()) => part(g, new THREE.CylinderGeometry(r0, r1, len, 7), m, 0, y, 0);
+function bowLimbs(g, m, reach = 0.76, back = 0.15, flick = 0.05, r = 0.016) {   /* (a bow's limbs and its string, named for character.js's draw) */
+    const limb = sy => new THREE.CatmullRomCurve3([new THREE.Vector3(0, sy * 0.07, 0), new THREE.Vector3(0, sy * reach * 0.42, -back * 0.4),
+        new THREE.Vector3(0, sy * reach * 0.76, -back), new THREE.Vector3(0, sy * reach * 0.92, -back), new THREE.Vector3(0, sy * reach, -back + flick)]);
+    for (const sy of [1, -1]) part(g, new THREE.TubeGeometry(limb(sy), 16, r, 6), m);
+    const string = part(g, new THREE.CylinderGeometry(0.0025, 0.0025, reach * 1.79, 3), mat(0xece4d0), 0, 0, -back + flick - 0.04); string.name = 'bowString';
+}
+const VARIANTS = {
+    'wand:rod': (g, tip, { glow }) => { part(g, new THREE.CylinderGeometry(0.01, 0.014, 0.44, 6), STEEL(), 0, 0.15, 0); part(g, new THREE.TorusGeometry(0.026, 0.006, 4, 10), GOLD(), 0, 0.34, 0, Math.PI / 2);
+        part(g, new THREE.CylinderGeometry(0.018, 0.018, 0.08, 6), LEATHER(), 0, 0.0, 0); const c = part(g, new THREE.SphereGeometry(0.022, 6, 4), glow, 0, 0.39, 0); tip.position.set(0, 0.4, 0); return { crystal: c }; },
+    'wand:branch': (g, tip, { glow }) => { const w = WOOD(); [[0, 0.06, 0, 0.1], [0.008, 0.2, 0, -0.12], [-0.004, 0.32, 0, 0.1]].forEach(([x, y, z, rz]) => part(g, new THREE.CylinderGeometry(0.011, 0.015, 0.15, 5), w, x, y, z, 0, 0, rz));
+        for (const s of [1, -1]) part(g, new THREE.ConeGeometry(0.008, 0.07, 4), w, s * 0.018, 0.42, 0, 0, 0, -s * 0.35);
+        const c = part(g, new THREE.OctahedronGeometry(0.026), glow, 0, 0.42, 0); tip.position.set(0, 0.42, 0); return { crystal: c }; },
+    'staff:crook': (g, tip, { glow }) => { shaft(g, 1.75, 0.2, 0.022, 0.03); part(g, new THREE.TorusGeometry(0.1, 0.02, 5, 12, Math.PI * 1.25), WOOD(), -0.1, 1.07, 0, 0, 0, -Math.PI * 0.12);
+        part(g, new THREE.CylinderGeometry(0.004, 0.004, 0.1, 3), DARK(), -0.19, 1.03, 0); const c = part(g, new THREE.OctahedronGeometry(0.05), glow, -0.19, 0.95, 0); c.scale.y = 1.5; tip.position.set(-0.19, 0.95, 0); return { crystal: c }; },
+    'staff:orb': (g, tip, { glow }) => { shaft(g, 1.75, 0.2, 0.022, 0.03); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, p = part(g, new THREE.TorusGeometry(0.07, 0.008, 3, 8, Math.PI), GOLD(), 0, 1.16, 0, 0, a, Math.PI / 2); p.scale.set(1, 1.25, 1); }
+        part(g, new THREE.TorusGeometry(0.05, 0.012, 4, 10), GOLD(), 0, 1.08, 0, Math.PI / 2); const c = part(g, new THREE.SphereGeometry(0.06, 10, 7), glow, 0, 1.16, 0); tip.position.set(0, 1.16, 0); return { crystal: c }; },
+    'bo:iron_bo': (g, tip, { accent }) => { shaft(g, 1.9, 0.15, 0.024, 0.024); for (const y of [-0.78, -0.62, 0.92, 1.08]) part(g, new THREE.CylinderGeometry(0.029, 0.029, 0.05, 7), STEEL(), 0, y, 0);
+        part(g, new THREE.CylinderGeometry(0.027, 0.027, 0.16, 7), mat(accent), 0, 0.15, 0); tip.position.set(0, 1.1, 0); },
+    'bo:ringed': (g, tip) => { shaft(g, 1.9, 0.15, 0.024, 0.024); part(g, new THREE.TorusGeometry(0.075, 0.009, 4, 14), DARK(), 0, 1.17, 0);
+        for (const a of [0.5, 1.6, 2.7]) part(g, new THREE.TorusGeometry(0.024, 0.005, 3, 8), GOLD(), Math.cos(a) * 0.075, 1.17 + Math.sin(a) * 0.075 - 0.02, 0); tip.position.set(0, 1.24, 0); },
+    'spear:winged': (g, tip, { accent }) => { shaft(g, 2.0, 0.3, 0.02, 0.024); const h = part(g, new THREE.ConeGeometry(0.055, 0.34, 4), STEEL(), 0, 1.46, 0); h.scale.z = 0.35;
+        for (const s of [1, -1]) part(g, new THREE.BoxGeometry(0.09, 0.018, 0.016), STEEL(), s * 0.05, 1.28, 0, 0, 0, s * 0.35); part(g, new THREE.CylinderGeometry(0.03, 0.03, 0.08, 6), mat(accent), 0, 1.22, 0); tip.position.set(0, 1.62, 0); },
+    'spear:glaive': (g, tip, { accent }) => { shaft(g, 2.0, 0.3, 0.021, 0.025); part(g, extrude(shape([[0.02, 1.28], [0.06, 1.3], [0.11, 1.42], [0.1, 1.58], [0.03, 1.72], [0.035, 1.52], [-0.02, 1.4], [-0.02, 1.3]]), 0.012, 0.003), STEEL());
+        part(g, new THREE.CylinderGeometry(0.03, 0.03, 0.08, 6), mat(accent), 0, 1.24, 0); tip.position.set(0.03, 1.72, 0); },
+    'dagger:curved': (g, tip, { accent }) => { part(g, new THREE.CylinderGeometry(0.016, 0.016, 0.11, 6), LEATHER()); part(g, new THREE.BoxGeometry(0.09, 0.02, 0.028), GOLD(), 0, 0.065, 0);
+        const bl = new THREE.Shape(); bl.moveTo(-0.018, 0.07); bl.lineTo(0.018, 0.07); bl.quadraticCurveTo(0.03, 0.2, -0.04, 0.33); bl.quadraticCurveTo(-0.005, 0.2, -0.018, 0.07);
+        part(g, extrude(bl, 0.01, 0.002), STEEL()); part(g, new THREE.SphereGeometry(0.02, 6, 4), mat(accent), 0, -0.06, 0); tip.position.set(-0.04, 0.33, 0); },
+    'dagger:stiletto': (g, tip, { accent }) => { part(g, new THREE.CylinderGeometry(0.014, 0.014, 0.12, 6), LEATHER()); part(g, new THREE.TorusGeometry(0.03, 0.007, 4, 10), STEEL(), 0, 0.07, 0);
+        part(g, new THREE.ConeGeometry(0.014, 0.32, 4), STEEL(), 0, 0.23, 0); part(g, new THREE.SphereGeometry(0.018, 6, 4), mat(accent), 0, -0.065, 0); tip.position.set(0, 0.39, 0); },
+    'sword:broad': (g, tip, { accent }) => { part(g, new THREE.CylinderGeometry(0.019, 0.019, 0.17, 6), LEATHER()); part(g, new THREE.TorusGeometry(0.03, 0.012, 5, 10), mat(accent), 0, -0.1, 0);
+        for (const s of [1, -1]) part(g, new THREE.BoxGeometry(0.13, 0.028, 0.04), GOLD(), s * 0.07, 0.085, 0, 0, 0, -s * 0.25);
+        part(g, extrude(shape([[-0.042, 0.1], [0.042, 0.1], [0.036, 0.86], [0, 0.98], [-0.036, 0.86]]), 0.013, 0.003), STEEL()); part(g, new THREE.BoxGeometry(0.014, 0.6, 0.016), DARK(), 0, 0.45, 0); tip.position.set(0, 0.98, 0); },
+    'sword:runed': (g, tip, { accent }) => { part(g, new THREE.CylinderGeometry(0.018, 0.018, 0.16, 6), mat(0x2a2030)); part(g, new THREE.OctahedronGeometry(0.03), EMIT(accent), 0, -0.1, 0);
+        part(g, new THREE.BoxGeometry(0.2, 0.03, 0.04), DARK(), 0, 0.09, 0); part(g, extrude(shape([[-0.03, 0.1], [0.03, 0.1], [0.04, 0.55], [0.02, 0.9], [0, 1.0], [-0.02, 0.9], [-0.04, 0.55]]), 0.012, 0.002), STEEL());
+        for (let i = 0; i < 6; i++) part(g, new THREE.BoxGeometry(i % 2 ? 0.02 : 0.012, 0.03, 0.016), EMIT(accent, 1.8), 0, 0.2 + i * 0.11, 0); tip.position.set(0, 1.0, 0); },
+    'greatsword:claymore': (g, tip, H) => { const w = buildWeapon('claymore', { accent: H.accent, raw: true }); for (const c of [...w.group.children]) g.add(c); tip.position.copy(w.tip.position); },
+    'greatsword:flamberge': (g, tip, { accent }) => { part(g, new THREE.CylinderGeometry(0.02, 0.022, 0.3, 7), LEATHER(), 0, 0.03, 0); part(g, new THREE.SphereGeometry(0.034, 7, 5), mat(accent), 0, -0.14, 0);
+        part(g, new THREE.BoxGeometry(0.34, 0.03, 0.04), GOLD(), 0, 0.2, 0); for (const s of [1, -1]) part(g, new THREE.SphereGeometry(0.02, 6, 4), GOLD(), s * 0.17, 0.2, 0);
+        const L = [], R = []; for (let i = 0; i <= 12; i++) { const y = 0.22 + i * 0.09, w = (0.034 - i * 0.0012) * (1 + 0.35 * Math.sin(i * Math.PI / 1.5)); L.push([-w, y]); R.unshift([w, y]); }
+        part(g, extrude(shape([...L, [0, 1.44], ...R]), 0.012), STEEL()); part(g, new THREE.BoxGeometry(0.01, 0.4, 0.014), DARK(), 0, 0.45, 0); tip.position.set(0, 1.44, 0); },
+    'battleaxe:double': (g, tip, { accent }) => { shaft(g, 1.24, 0.3); part(g, new THREE.CylinderGeometry(0.03, 0.022, 0.05, 7), DARK(), 0, -0.33, 0); part(g, new THREE.BoxGeometry(0.07, 0.22, 0.06), DARK(), 0, 0.84, 0);
+        for (const sd of [1, -1]) { const geo = extrude(shape([[0.03, 0.06], [0.12, 0.12], [0.2, 0.22], [0.25, 0.0], [0.2, -0.22], [0.12, -0.12], [0.03, -0.06]]), 0.018, 0.005); if (sd < 0) geo.scale(-1, 1, 1); part(g, geo, STEEL(), 0, 0.84, 0); }
+        part(g, new THREE.CylinderGeometry(0.03, 0.03, 0.025, 7), mat(accent), 0, 0.71, 0); tip.position.set(0.25, 0.84, 0); },
+    'battleaxe:bearded': (g, tip, { accent }) => { shaft(g, 1.24, 0.3); part(g, new THREE.CylinderGeometry(0.03, 0.022, 0.05, 7), DARK(), 0, -0.33, 0); part(g, new THREE.BoxGeometry(0.07, 0.2, 0.06), DARK(), 0, 0.86, 0);
+        part(g, new THREE.BoxGeometry(0.05, 0.07, 0.05), DARK(), -0.05, 0.88, 0); part(g, extrude(shape([[0.03, 0.95], [0.14, 0.98], [0.26, 1.04], [0.28, 0.82], [0.24, 0.62], [0.12, 0.7], [0.03, 0.8]]), 0.018, 0.005), STEEL());
+        part(g, new THREE.CylinderGeometry(0.03, 0.03, 0.025, 7), mat(accent), 0, 0.74, 0); tip.position.set(0.28, 0.84, 0); },
+    'mace:flanged': (g, tip, { accent }) => { shaft(g, 0.6, 0.2, 0.02, 0.022, DARK()); part(g, new THREE.CylinderGeometry(0.024, 0.024, 0.14, 6), LEATHER(), 0, 0.0, 0);
+        for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; part(g, extrude(shape([[0, -0.08], [0.07, -0.04], [0.075, 0.06], [0, 0.1]]), 0.012), STEEL(), Math.cos(a) * 0.012, 0.56, Math.sin(a) * 0.012, 0, -a, 0); }
+        part(g, new THREE.ConeGeometry(0.02, 0.06, 6), STEEL(), 0, 0.68, 0); part(g, new THREE.SphereGeometry(0.02, 6, 4), mat(accent), 0, -0.1, 0); tip.position.set(0, 0.66, 0); },
+    'mace:morningstar': (g, tip, { accent }) => { shaft(g, 0.66, 0.22, 0.02, 0.024); part(g, new THREE.CylinderGeometry(0.025, 0.025, 0.14, 7), LEATHER(), 0, 0.0, 0);
+        const ball = part(g, new THREE.IcosahedronGeometry(0.075, 0), DARK(), 0, 0.6, 0); for (const d of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, -1], [0.6, 0.6, 0.5], [-0.6, 0.6, -0.5], [0.6, -0.3, -0.6], [-0.6, -0.3, 0.6]]) {
+            const v = new THREE.Vector3(...d).normalize(), sp = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.07, 4), STEEL()); sp.position.copy(v).multiplyScalar(0.09); sp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v); ball.add(sp); }
+        part(g, new THREE.CylinderGeometry(0.026, 0.026, 0.02, 7), mat(accent), 0, 0.5, 0); tip.position.set(0, 0.66, 0); },
+    'axe:hatchet': (g, tip, { accent }) => { shaft(g, 0.6, 0.2, 0.018, 0.022); part(g, new THREE.CylinderGeometry(0.023, 0.023, 0.12, 7), LEATHER(), 0, 0.0, 0); part(g, new THREE.BoxGeometry(0.05, 0.08, 0.045), DARK(), 0, 0.47, 0);
+        part(g, extrude(shape([[0.025, 0.5], [0.1, 0.52], [0.13, 0.54], [0.135, 0.42], [0.1, 0.43], [0.025, 0.44]]), 0.014, 0.004), STEEL()); part(g, new THREE.CylinderGeometry(0.024, 0.024, 0.02, 7), mat(accent), 0, 0.41, 0); tip.position.set(0.13, 0.48, 0); },
+    'axe:tomahawk': (g, tip, { accent }) => { shaft(g, 0.62, 0.21, 0.016, 0.019); for (const y of [-0.02, 0.06]) part(g, new THREE.CylinderGeometry(0.021, 0.021, 0.03, 7), mat(accent), 0, y, 0);
+        part(g, new THREE.BoxGeometry(0.04, 0.06, 0.04), DARK(), 0, 0.5, 0); part(g, new THREE.ConeGeometry(0.018, 0.08, 4), STEEL(), -0.05, 0.5, 0, 0, 0, Math.PI / 2);
+        part(g, extrude(shape([[0.02, 0.52], [0.09, 0.56], [0.15, 0.6], [0.15, 0.42], [0.09, 0.45], [0.02, 0.48]]), 0.012, 0.003), STEEL()); tip.position.set(0.15, 0.5, 0); },
+    'shield:round': (g, tip, { accent }) => { const f = part(g, new THREE.CylinderGeometry(0.3, 0.3, 0.04, 16), mat(accent), -0.02, 0, 0, 0, 0, Math.PI / 2);
+        part(g, new THREE.TorusGeometry(0.3, 0.014, 4, 20), DARK(), 0, 0, 0, 0, Math.PI / 2, 0); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; part(g, new THREE.SphereGeometry(0.012, 4, 3), STEEL(), 0.005, Math.cos(a) * 0.26, Math.sin(a) * 0.26); }
+        const b = part(g, new THREE.SphereGeometry(0.07, 8, 5), STEEL(), 0.02, 0, 0); b.scale.x = 0.6; tip.position.set(0.05, 0, 0); },
+    'shield:kite': (g, tip, { accent }) => { const k = new THREE.Shape(); k.moveTo(0, 0.34); k.quadraticCurveTo(0.2, 0.33, 0.2, 0.2); k.quadraticCurveTo(0.16, -0.25, 0, -0.56); k.quadraticCurveTo(-0.16, -0.25, -0.2, 0.2); k.quadraticCurveTo(-0.2, 0.33, 0, 0.34);
+        part(g, extrude(k, 0.035, 0.012), mat(accent), -0.02, 0.06, 0, 0, Math.PI / 2, 0); part(g, new THREE.BoxGeometry(0.012, 0.8, 0.04), GOLD(), 0.008, -0.04, 0); part(g, new THREE.BoxGeometry(0.012, 0.04, 0.32), GOLD(), 0.008, 0.2, 0); tip.position.set(0.05, 0, 0); },
+    'bow:longbow': (g, tip, { accent }) => { bowLimbs(g, WOOD(), 0.98, 0.1, 0.0, 0.015); part(g, new THREE.CylinderGeometry(0.023, 0.023, 0.16, 7), LEATHER()); part(g, new THREE.CylinderGeometry(0.025, 0.025, 0.02, 7), mat(accent), 0, 0.09, 0); tip.position.set(0, 0.05, 0.05); },
+    'bow:shortbow': (g, tip, { accent }) => { bowLimbs(g, WOOD(), 0.6, 0.12, 0.03, 0.015); part(g, new THREE.CylinderGeometry(0.022, 0.022, 0.13, 7), LEATHER()); part(g, new THREE.CylinderGeometry(0.024, 0.024, 0.02, 7), mat(accent), 0, -0.075, 0); tip.position.set(0, 0.05, 0.05); },
+    'crossbow:arbalest': (g, tip, { accent }) => { part(g, new THREE.BoxGeometry(0.06, 0.07, 0.78), WOOD(), 0, 0.03, 0.24); part(g, new THREE.BoxGeometry(0.065, 0.12, 0.18), WOOD(), 0, -0.01, -0.2); part(g, new THREE.BoxGeometry(0.012, 0.05, 0.02), DARK(), 0, -0.03, 0.02);
+        part(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-0.36, 0.08, 0.5], [-0.17, 0.08, 0.6], [0, 0.08, 0.63], [0.17, 0.08, 0.6], [0.36, 0.08, 0.5]].map(p => new THREE.Vector3(...p))), 14, 0.018, 5), DARK());
+        for (const sx of [1, -1]) { const a = new THREE.Vector3(sx * 0.36, 0.08, 0.5), b = new THREE.Vector3(0, 0.08, 0.26), m = a.clone().add(b).multiplyScalar(0.5); const st = part(g, new THREE.CylinderGeometry(0.003, 0.003, a.distanceTo(b), 3), mat(0xece4d0), m.x, m.y, m.z); st.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); }
+        part(g, new THREE.CylinderGeometry(0.03, 0.03, 0.12, 8), DARK(), 0, 0.03, -0.08, 0, 0, Math.PI / 2); part(g, new THREE.BoxGeometry(0.035, 0.035, 0.035), mat(accent), 0, 0.085, 0.26); tip.position.set(0, 0.08, 0.64); },
+    'crossbow:light': (g, tip, { accent }) => { part(g, new THREE.BoxGeometry(0.04, 0.05, 0.52), WOOD(), 0, 0.03, 0.16); part(g, new THREE.BoxGeometry(0.045, 0.08, 0.12), WOOD(), 0, -0.005, -0.14); part(g, new THREE.BoxGeometry(0.01, 0.04, 0.018), DARK(), 0, -0.025, 0.02);
+        part(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-0.22, 0.06, 0.34], [-0.1, 0.06, 0.4], [0, 0.06, 0.42], [0.1, 0.06, 0.4], [0.22, 0.06, 0.34]].map(p => new THREE.Vector3(...p))), 12, 0.01, 5), WOOD());
+        for (const sx of [1, -1]) { const a = new THREE.Vector3(sx * 0.22, 0.06, 0.34), b = new THREE.Vector3(0, 0.06, 0.2), m = a.clone().add(b).multiplyScalar(0.5); const st = part(g, new THREE.CylinderGeometry(0.0022, 0.0022, a.distanceTo(b), 3), mat(0xece4d0), m.x, m.y, m.z); st.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); }
+        part(g, new THREE.BoxGeometry(0.026, 0.026, 0.026), mat(accent), 0, 0.065, 0.2); tip.position.set(0, 0.07, 0.43); },
+
+    // the Uniques: each its own make and glow
+    'staff:u_concord_staff': (g, tip) => { shaft(g, 1.8, 0.22, 0.022, 0.028, mat(0xe8e2d4, { roughness: 0.4 })); for (const y of [-0.5, 0.5, 0.95]) part(g, new THREE.TorusGeometry(0.03, 0.008, 4, 10), GOLD(), 0, y, 0, Math.PI / 2);
+        for (let i = 0; i < 3; i++) part(g, new THREE.TorusGeometry(0.08, 0.008, 4, 16), GOLD(), 0, 1.2, 0, Math.PI / 2 + 0.6, i * Math.PI / 3 * 2, 0);
+        const c = part(g, new THREE.OctahedronGeometry(0.055), EMIT(0xffe8a0, 2.2), 0, 1.2, 0); c.scale.y = 1.5; tip.position.set(0, 1.2, 0); return { crystal: c }; },
+    'staff:u_heartwood': (g, tip) => { const w = mat(0x5a3a22); shaft(g, 1.7, 0.18, 0.024, 0.032, w); for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5; part(g, new THREE.CylinderGeometry(0.008, 0.014, 0.22, 5), w, Math.cos(a) * 0.05, 1.1, Math.sin(a) * 0.05, Math.sin(a) * 0.45, 0, -Math.cos(a) * 0.45); }
+        for (let i = 0; i < 6; i++) { const a = i * 1.1; part(g, new THREE.ConeGeometry(0.02, 0.06, 4), mat(0x4a8a3a), Math.cos(a) * 0.1, 1.18 + (i % 2) * 0.04, Math.sin(a) * 0.1, 0, a, 1.2); }
+        const c = part(g, new THREE.IcosahedronGeometry(0.055, 0), EMIT(0x60e080, 2), 0, 1.14, 0); tip.position.set(0, 1.14, 0); return { crystal: c }; },
+    'sword:u_concord_blade': (g, tip) => { part(g, new THREE.CylinderGeometry(0.019, 0.019, 0.17, 6), mat(0xe8e2d4)); part(g, new THREE.OctahedronGeometry(0.03), EMIT(0xffe8a0, 2), 0, -0.1, 0);
+        for (const s of [1, -1]) part(g, extrude(shape([[0, 0.07], [0.16, 0.14], [0.12, 0.1], [0.04, 0.06]]), 0.03), GOLD(), 0, 0, 0, 0, 0, 0).scale.x = s;
+        part(g, extrude(shape([[-0.036, 0.1], [0.036, 0.1], [0.03, 0.9], [0, 1.04], [-0.03, 0.9]]), 0.012, 0.002), mat(0xf4f0e4, { metalness: 0.8, roughness: 0.2 })); part(g, new THREE.BoxGeometry(0.012, 0.72, 0.016), EMIT(0xffd860, 1.6), 0, 0.5, 0); tip.position.set(0, 1.04, 0); },
+    'sword:u_cleaver': (g, tip) => { part(g, new THREE.CylinderGeometry(0.022, 0.022, 0.2, 6), LEATHER()); part(g, new THREE.SphereGeometry(0.032, 6, 4), DARK(), 0, -0.12, 0); part(g, new THREE.BoxGeometry(0.16, 0.04, 0.05), DARK(), 0, 0.11, 0);
+        part(g, extrude(shape([[-0.03, 0.12], [0.03, 0.12], [0.12, 0.3], [0.13, 0.92], [0.06, 0.96], [0.0, 0.9], [-0.03, 0.6]]), 0.018, 0.004), mat(0x3a3a42, { metalness: 0.6, roughness: 0.4 }));
+        part(g, new THREE.BoxGeometry(0.008, 0.64, 0.02), EMIT(0xe03020, 1.8), 0.12, 0.6, 0); tip.position.set(0.12, 0.92, 0); },
+    'dagger:u_dusk_fang': (g, tip) => { part(g, new THREE.CylinderGeometry(0.016, 0.016, 0.11, 6), mat(0x2a2030)); part(g, new THREE.TorusGeometry(0.03, 0.008, 4, 10, Math.PI), DARK(), 0, 0.07, 0, 0, 0, Math.PI);
+        const bl = new THREE.Shape(); bl.moveTo(-0.02, 0.07); bl.lineTo(0.02, 0.07); bl.quadraticCurveTo(0.04, 0.22, -0.03, 0.36); bl.quadraticCurveTo(-0.008, 0.2, -0.02, 0.07); part(g, extrude(bl, 0.01, 0.002), mat(0x4a3a6a, { metalness: 0.7, roughness: 0.3 }));
+        part(g, new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(0.02, 0.07, 0), new THREE.Vector3(0.042, 0.22, 0), new THREE.Vector3(-0.03, 0.36, 0)), 8, 0.004, 3), EMIT(0xb080ff, 2)); tip.position.set(-0.03, 0.36, 0); },
+    'dagger:u_void_dagger': (g, tip) => { part(g, new THREE.CylinderGeometry(0.016, 0.016, 0.11, 6), DARK()); part(g, new THREE.TorusGeometry(0.035, 0.009, 4, 12), mat(0x1a1420, { metalness: 0.6 }), 0, 0.075, 0);
+        part(g, extrude(shape([[-0.024, 0.08], [0.024, 0.08], [0.016, 0.3], [0, 0.38], [-0.016, 0.3]]), 0.012, 0.002), mat(0x0e0c14, { metalness: 0.8, roughness: 0.2 })); part(g, new THREE.BoxGeometry(0.008, 0.24, 0.016), EMIT(0x8a3aff, 2.4), 0, 0.22, 0);
+        part(g, new THREE.OctahedronGeometry(0.022), EMIT(0x8a3aff, 2.4), 0, -0.07, 0); tip.position.set(0, 0.38, 0); },
+    'bow:u_eternal_draw': (g, tip) => { bowLimbs(g, GOLD(), 0.8, 0.16, 0.06, 0.017); part(g, new THREE.CylinderGeometry(0.024, 0.024, 0.16, 7), mat(0xe8e2d4)); part(g, new THREE.OctahedronGeometry(0.03), EMIT(0xffe8a0, 2.2), 0, 0, 0.03);
+        for (const sy of [1, -1]) part(g, new THREE.SphereGeometry(0.016, 6, 4), EMIT(0xffe8a0, 2), 0, sy * 0.8, -0.1); tip.position.set(0, 0.05, 0.05); },
+    'bow:u_void_piercer': (g, tip) => { bowLimbs(g, mat(0x1a1420, { metalness: 0.5 }), 0.92, 0.12, 0.02, 0.016); part(g, new THREE.CylinderGeometry(0.023, 0.023, 0.16, 7), DARK());
+        for (const sy of [1, -1]) { part(g, new THREE.ConeGeometry(0.014, 0.08, 4), EMIT(0x8a3aff, 2.2), 0, sy * 0.95, -0.1, sy > 0 ? 0 : Math.PI, 0, 0); part(g, new THREE.ConeGeometry(0.01, 0.06, 4), mat(0x3a3a42), 0, sy * 0.45, -0.02, Math.PI / 2, 0, 0); }
+        part(g, new THREE.OctahedronGeometry(0.026), EMIT(0x8a3aff, 2.4), 0, 0, 0.03); tip.position.set(0, 0.05, 0.05); },
+};
+/** Every model a weapon type has (the Sculptor and the Library): its own first, then the variants and Uniques. */
+export const WEAPON_VARIANT_KEYS = Object.keys(VARIANTS);

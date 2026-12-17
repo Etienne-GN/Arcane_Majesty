@@ -109,8 +109,18 @@ check(typeof rules.SaveManager.SaveManager.save === 'function', 'SaveManager.sav
   check(A.gearMods({ feet: 'n.long_road' }, ITEMS, () => 10).vigorMult < 1, 'a named effect: less Vigor');
   let rolls = 0; for (let i = 0; i < 400; i++) rolls += A.armourDrop(25, { rand: Math.random }).length;
   const e = A.armourDrop(45, { elite: true, rand: () => 0 });
-  check(rolls > 5 && rolls < 60 && e.length === 2 && ITEMS[e[0].id]?.tier === 5 && ITEMS[e[1].id]?.rarity === 'legendary', 'armour drops: now and then; a high elite, a named one');
-  check(rules.items.ARMOURER_CATALOG.some(e => e.id.startsWith('a.mail.')) && rules.items.TAILOR_CATALOG.some(e => e.id.startsWith('c.')) && rules.items.TAILOR_CATALOG.every(e => ITEMS[e.id]), 'shops sell the bases and clothing'); }
+  check(rolls > 5 && rolls < 60 && e.length === 3 && ITEMS[e[0].id]?.tier === 5 && ITEMS[e[1].id]?.slot === 'weapon' && ITEMS[e[2].id]?.rarity === 'legendary', 'armour drops: now and then; a high elite, a named one');
+  check(rules.items.ARMOURER_CATALOG.some(e => e.id.startsWith('a.mail.')) && rules.items.TAILOR_CATALOG.some(e => e.id.startsWith('c.')) && rules.items.TAILOR_CATALOG.every(e => ITEMS[e.id]), 'shops sell the bases and clothing');
+  /* I6 weapons: every made base resolves, rolls add lines, Uniques and the new Legendaries */
+  const wb = A.allWeaponBases();
+  check(wb.length === 195 && wb.every(id => ITEMS[id]?.slot === 'weapon' && ITEMS[id].weaponType && ITEMS[id].weaponModel), 'weapons: 195 made bases resolve');
+  const wr = ITEMS['w.sword.broad.3~r123'];
+  check(wr?.rarity === 'rare' && wr.enchant && Object.keys(wr.stats).length >= 2 && ITEMS['w.sword.broad.3~r123'].name === wr.name, 'weapons: a rare roll — more lines, an enchant, the same every time');
+  check(Object.entries(A.UNIQUE_WEAPONS).every(([id, u]) => ITEMS[id]?.rarity === 'unique' && ITEMS[id].weaponModel === u.model && ITEMS[id].effect), 'weapons: the 8 old legendaries are Uniques with their own model');
+  check(Object.keys(A.NAMED_WEAPONS).every(k => ITEMS[`n.${k}`]?.rarity === 'legendary' && ITEMS[`n.${k}`].slot === 'weapon' && ITEMS[`n.${k}`].mods), 'weapons: the 8 new Legendaries resolve');
+  check(A.gearMods({ weapon: 'dagger_of_the_void' }, ITEMS).crit >= 0.08, 'weapons: a Unique effect counts');
+  let lw = 0; for (let i = 0; i < 50; i++) lw += ITEMS[A.lootWeapon(3)]?.slot === 'weapon' ? 1 : 0;
+  check(lw === 50 && rules.items.MERCHANT_CATALOG.some(e => e.id.startsWith('w.')), 'weapons: loot rolls resolve; the merchant sells them'); }
 
 console.log(failed ? `rules: ${failed} problem(s)` : `rules: ${names.length} modules, ${seen.size} files, engine-free ✓`);
 process.exit(failed ? 1 : 0);

@@ -398,7 +398,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         if (!main) { crystal = null; tip = null; mainType = 'fists'; mount(mainMount, 'fists', true); }
         else {
             const type = main?.type ?? 'staff';
-            const m = v2?.weapon?.(type) ?? buildWeapon(type, { accent: main?.accent, crystalMat: type === 'staff' ? M.crystal : null });
+            const m = v2?.weapon?.(type) ?? buildWeapon(type, { accent: main?.accent, model: main?.model, crystalMat: type === 'staff' && (!main?.model || main.model === type) ? M.crystal : null });   /* (I6: its model; a Unique's crystal its own) */
             const bare = m.group, wg = wrapHold(bare, type);   /* (a weapon object is not changed: it may be shared) */
             mainMount.add(wg);
             crystal = m.crystal; tip = m.tip; mainType = type;
@@ -411,7 +411,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         }
         offType = off?.type ?? null; offTip = null;
         if (off) {
-            const o = buildWeapon(off.type, { accent: off.accent, crystalMat: off.type === 'staff' ? M.crystal : null }); const og = wrapHold(o.group, off.type);
+            const o = buildWeapon(off.type, { accent: off.accent, model: off.model, crystalMat: off.type === 'staff' && (!off.model || off.model === off.type) ? M.crystal : null }); const og = wrapHold(o.group, off.type);
             if (o.rope) ropes.L = makeRope(o.rope);
             offMount.add(og);
             mount(offMount, off.type, false);

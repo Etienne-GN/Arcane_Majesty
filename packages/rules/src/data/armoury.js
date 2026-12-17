@@ -239,9 +239,118 @@ function namedDef(id, key) {
     return Object.assign(def, priced(def, tier, rarity), { onUse: s => s.equipItem(id) });
 }
 
+// ── Weapons (0.66 Armoury I6): three models per type, the same tiers, rolls and rarities ─────────────────────
+// Ids `w.<type>.<model>.<tier>[~roll]`. The first model of a type is the one it always had (its Sculptor layer
+// weapon_<type>); the others draw as weapon_<type>_<model>. A Rare roll adds an enchantment fitting the type.
+export const WEAPON_MODELS = {
+    wand:       [['wand', 'Wand'], ['rod', 'Rod'], ['branch', 'Branch Wand']],
+    staff:      [['staff', 'Staff'], ['crook', 'Crook Staff'], ['orb', 'Orb Staff']],
+    bo:         [['bo', 'Bo'], ['iron_bo', 'Iron-Shod Bo'], ['ringed', 'Ringed Staff']],
+    spear:      [['spear', 'Spear'], ['winged', 'Winged Spear'], ['glaive', 'Glaive']],
+    dagger:     [['dagger', 'Dagger'], ['curved', 'Curved Dagger'], ['stiletto', 'Stiletto']],
+    sword:      [['sword', 'Arming Sword'], ['broad', 'Broadsword'], ['runed', 'Runed Blade']],
+    greatsword: [['greatsword', 'Greatsword'], ['claymore', 'Claymore'], ['flamberge', 'Flamberge']],
+    battleaxe:  [['battleaxe', 'Battle Axe'], ['double', 'Double-Bitted Axe'], ['bearded', 'Bearded Greataxe']],
+    mace:       [['mace', 'Spiked Mace'], ['flanged', 'Flanged Mace'], ['morningstar', 'Morning Star']],
+    axe:        [['axe', 'War Axe'], ['hatchet', 'Hatchet'], ['tomahawk', 'Throwing Axe']],
+    shield:     [['shield', 'Heater Shield'], ['round', 'Round Shield'], ['kite', 'Kite Shield']],
+    bow:        [['bow', 'Recurve Bow'], ['longbow', 'Longbow'], ['shortbow', 'Hunting Bow']],
+    crossbow:   [['crossbow', 'Crossbow'], ['arbalest', 'Arbalest'], ['light', 'Hunting Crossbow']],
+};
+const WOODEN = new Set(['wand', 'staff', 'bo', 'bow', 'crossbow']);
+const W_TIERS = { metal: ['Rusted', 'Iron', 'Steel', 'Tempered', 'Dawnsteel'], wood: ['Ash', 'Yew', 'Heartwood', 'Runewood', 'Starwood'] };
+const W_COLORS = { metal: ['#8a7a6a', '#9aa0a8', '#c9ccd2', '#a8c0d8', '#f0e0b0'], wood: ['#8a6a48', '#a07a48', '#6a8a4a', '#6a5aa8', '#e8d890'] };
+const W_LEAN = {
+    wand: ['intelligence', 'manaRegen', 'crit'], staff: ['intelligence', 'manaRegen', 'stamina'], bo: ['agility', 'strength', 'speed'], spear: ['strength', 'agility', 'stamina'],
+    dagger: ['agility', 'crit', 'speed'], sword: ['strength', 'agility', 'crit'], greatsword: ['strength', 'stamina', 'crit'], battleaxe: ['strength', 'stamina', 'crit'],
+    mace: ['strength', 'stamina', 'armour'], axe: ['strength', 'agility', 'crit'], shield: ['stamina', 'armour', 'strength'], bow: ['agility', 'crit', 'speed'], crossbow: ['agility', 'strength', 'crit'],
+};
+const W_ENCHANT = {
+    magic: ['resonant', 'arcane_surge', 'frostbitten', 'scorching', 'tempest', 'tidal'],
+    melee: ['flame_kissed', 'vampiric', 'swiftness', 'keen', 'venomous', 'hunters_bane', 'radiant', 'silvered'],
+    ranged: ['keen', 'swiftness', 'venomous', 'hunters_bane', 'frostbitten', 'stormcall'],
+};
+const W_KIND = t => (t === 'wand' || t === 'staff' ? 'magic' : t === 'bow' || t === 'crossbow' ? 'ranged' : 'melee');
+const W_ICON = { wand: 'itm_wand_01', staff: 'itm_wand_02', bo: 'itm_log', spear: 'itm_stone_sword', dagger: 'itm_stone_sword', sword: 'itm_sword_01', greatsword: 'itm_sword_02',
+    battleaxe: 'itm_pickaxe', mace: 'itm_stone', axe: 'itm_pickaxe', shield: 'itm_wooden_box', bow: 'itm_bow_01', crossbow: 'itm_bow_02' };
+const W_STATS = 1.1;   /* (a weapon's share of the budget: as much as a chest) */
+export const weaponId = (type, model, tier) => `w.${type}.${model}.${tier}`;
+function weaponDef(id, type, model, tier, rarity, seed) {
+    const M = WEAPON_MODELS[type]?.find(x => x[0] === model), mat = WOODEN.has(type) ? 'wood' : 'metal';
+    if (!M || !(tier >= 1 && tier <= 5)) return null;
+    const B = tier * 1.2 * (RARITY_BUDGET[rarity] ?? 1) * W_STATS, lean = W_LEAN[type], stats = {};
+    let enchant;
+    if (seed === null) stats[lean[0]] = round(lean[0], B * UNIT[lean[0]]);
+    else {
+        const r = rng(seed), n = LINES[rarity] ?? 1, picks = [];
+        while (picks.length < n) { const from = r() < 0.75 ? lean : POOL, k = from[Math.floor(r() * from.length)]; if (!picks.includes(k)) picks.push(k); }
+        for (const k of picks) stats[k] = round(k, (B / n) * (0.8 + 0.4 * r()) * UNIT[k] * (n > 1 ? 1.15 : 1));
+        if (rarity === 'rare') { const E = W_ENCHANT[W_KIND(type)]; enchant = E[Math.floor(r() * E.length)]; }
+    }
+    const armour = stats.armour ?? 0; delete stats.armour;
+    const name = `${W_TIERS[mat][tier - 1]} ${M[1]}`, suf = seed ? suffixFor({ ...stats, ...(armour ? { armour } : {}) }) : '';
+    const col = W_COLORS[mat][tier - 1];
+    const def = {
+        id, name: suf ? `${name} ${suf}` : name, description: `${M[1]} — ${mat === 'wood' ? 'wood' : 'steel'}, ${W_TIERS[mat][tier - 1].toLowerCase()}.`,
+        color: parseInt(col.slice(1), 16), icon: W_ICON[type], stackable: false, slot: 'weapon', weaponType: type, weaponModel: model, tier, rarity, stats, made: true,
+        ...(armour ? { armour } : {}), ...(enchant ? { enchant } : {}),
+    };
+    return Object.assign(def, { buyPrice: Math.round((25 + 26 * tier * tier) * PRICE[rarity]), sellPrice: Math.round((25 + 26 * tier * tier) * PRICE[rarity] / 3) });
+}
+/** Every weapon base (audits, shops). */
+export const allWeaponBases = () => Object.entries(WEAPON_MODELS).flatMap(([t, ms]) => ms.flatMap(([m]) => [1, 2, 3, 4, 5].map(k => weaponId(t, m, k))));
+/** A random weapon for loot: its tier, the rarity by luck. */
+export function lootWeapon(tier, { luck = 0, type = null, rand = Math.random } = {}) {
+    const ts = Object.keys(WEAPON_MODELS), t = type ?? ts[Math.floor(rand() * ts.length)], ms = WEAPON_MODELS[t], m = ms[Math.floor(rand() * ms.length)][0];
+    const x = rand() * (1 - luck * 0.5), rarity = x < 0.08 ? 'rare' : x < 0.3 ? 'uncommon' : 'common';
+    return rollId(weaponId(t, m, Math.max(1, Math.min(5, tier))), rarity, SEED36());
+}
+/** A weaponsmith's stock: tiers lo..hi of each type's first `models` models. */
+export function weaponStock({ lo = 1, hi = 2, models = 2 } = {}) {
+    const out = [];
+    for (const [t, ms] of Object.entries(WEAPON_MODELS)) for (const [m] of ms.slice(0, models)) for (let k = lo; k <= hi; k++) { const id = weaponId(t, m, k); out.push({ id, price: resolveItem(id).buyPrice, currency: 'gold' }); }
+    return out;
+}
+
+// The Uniques (decision 7): the eight old legendaries, each its own model (weapon_<type>_u_<id>) and effect.
+export const UNIQUE_WEAPONS = {
+    staff_of_first_covenant: { model: 'u_concord_staff', mods: { castSpeed: 0.1, manaRegen: 0.15 }, effect: 'Spells come 10% quicker; mana returns 15% faster.' },
+    heartwood_resonator:     { model: 'u_heartwood', mods: { manaRegen: 0.2, vigor: 15 }, effect: 'Mana returns 20% faster; +15 Vigor.' },
+    blade_of_the_covenant:   { model: 'u_concord_blade', mods: { crit: 0.05, castSpeed: 0.05 }, effect: '+5% critical strikes; spells come 5% quicker.' },
+    cleaver_of_vorgos:       { model: 'u_cleaver', mods: { crit: 0.06, vigorCost: -0.05 }, effect: '+6% critical strikes — and every swing costs 5% more Vigor.' },
+    twilight_fang:           { model: 'u_dusk_fang', mods: { speed: 0.05, crit: 0.04 }, effect: 'You move 5% faster; +4% critical strikes.' },
+    dagger_of_the_void:      { model: 'u_void_dagger', mods: { crit: 0.08 }, effect: '+8% critical strikes.' },
+    eternal_draw:            { model: 'u_eternal_draw', mods: { vigorCost: 0.1, crit: 0.04 }, effect: 'Draws cost 10% less Vigor; +4% critical strikes.' },
+    void_piercer:            { model: 'u_void_piercer', mods: { crit: 0.06, speed: 0.03 }, effect: '+6% critical strikes; you move 3% faster.' },
+};
+// The new Legendaries in their place: named, fixed, on the shared models (ids n.<key>, as the named armour).
+export const NAMED_WEAPONS = {
+    astral_staff:    ['staff', 'orb', 'Staff of the Astral Archives', 'Its orb holds a star chart that turns with the sky.', '#a0c8ff', { intelligence: 0.7, manaRegen: 0.3 }, { castSpeed: 0.06 }, 'Spells come 6% quicker.'],
+    garden_rod:      ['wand', 'branch', 'Rod of the Celestial Gardens', 'Cut from a vine that grows toward no sun of ours.', '#80e0a0', { intelligence: 0.6, manaRegen: 0.4 }, { manaRegen: 0.1 }, 'Mana returns 10% faster.'],
+    thalorian_oath:  ['sword', 'broad', 'Oath of Thaloria', 'Sworn on at the Citadel’s gate; it remembers every oath since.', '#d4a84a', { strength: 0.6, stamina: 0.4 }, { crit: 0.04 }, '+4% critical strikes.'],
+    summit_blade:    ['greatsword', 'flamberge', 'Greatblade of the Summit', 'Its wave was beaten into it in the cold of the high pass.', '#c8d8f0', { strength: 0.7, crit: 0.3 }, { crit: 0.05 }, '+5% critical strikes.'],
+    hollow_greataxe: ['battleaxe', 'bearded', 'Greataxe of Iron Hollow', 'Forged where the ore comes up warm; it never quite cools.', '#e07040', { strength: 0.6, stamina: 0.4 }, { vigorCost: 0.06 }, 'Swings cost 6% less Vigor.'],
+    underworld_fang: ['dagger', 'curved', 'Fang of the Underworld', 'Curved like the river down there, and as cold.', '#6a4aaa', { agility: 0.6, crit: 0.4 }, { crit: 0.05 }, '+5% critical strikes.'],
+    whisper_bow:     ['bow', 'longbow', 'Longbow of the Whisper-Wood', 'Its arrows make no more noise than the leaves.', '#4a8a4a', { agility: 0.6, crit: 0.4 }, { speed: 0.04 }, 'You move 4% faster.'],
+    silver_spear:    ['spear', 'winged', 'Spear of the Silver Coast', 'The harbour watch’s; salt has never touched its point.', '#c0d0e0', { strength: 0.5, agility: 0.5 }, { vigorCost: 0.05 }, 'Thrusts cost 5% less Vigor.'],
+};
+function namedWeaponDef(id, key) {
+    const n = NAMED_WEAPONS[key];
+    if (!n) return null;
+    const [type, model, name, description, col, shares, mods, effect] = n, tier = 5, rarity = 'legendary';
+    const B = tier * 1.2 * RARITY_BUDGET[rarity] * W_STATS, stats = {};
+    for (const [k, w] of Object.entries(shares)) stats[k] = round(k, B * w * UNIT[k] * 1.15);
+    const def = { id, name, description, effect, mods, color: parseInt(col.slice(1), 16), icon: W_ICON[type], stackable: false, slot: 'weapon', weaponType: type, weaponModel: model, tier, rarity, stats, made: true, named: true };
+    return Object.assign(def, { buyPrice: Math.round((25 + 26 * 25) * PRICE.legendary), sellPrice: Math.round((25 + 26 * 25) * PRICE.legendary / 3) });
+}
+/** The old legendaries become Uniques: their own model, an effect (in the table, ids kept). */
+export function uniqueWeapons(table) {
+    for (const [id, u] of Object.entries(UNIQUE_WEAPONS)) { const d = table[id]; if (!d) continue; d.rarity = 'unique'; d.weaponModel = u.model; d.mods = u.mods; d.effect = u.effect; }
+}
+
 // The def of a made id (null: not one of ours / malformed). Cached by the caller (items.js).
 export function resolveItem(id) {
-    if (String(id).startsWith('n.')) return namedDef(id, String(id).slice(2));
+    if (String(id).startsWith('n.')) { const k = String(id).slice(2); return NAMED[k] ? namedDef(id, k) : namedWeaponDef(id, k); }
     const [base, roll] = String(id).split('~');
     const p = base.split('.');
     const rarity = roll ? ROLLED[roll[0]] : 'common', seed = roll ? roll.slice(1) : null;
@@ -260,6 +369,7 @@ export function resolveItem(id) {
         };
         return Object.assign(def, priced(def, tier, rarity), { onUse: s => s.equipItem(id) });
     }
+    if (p[0] === 'w' && p.length === 4) return weaponDef(id, p[1], p[2], +p[3], rarity, seed);
     if (p[0] === 'c' && p.length === 4) {
         const [, slot, model, t] = p, tier = +t, m = CLOTHING[slot]?.find(x => x.id === model);
         if (!m || !(tier >= 1 && tier <= 5)) return null;
@@ -291,14 +401,15 @@ export function lootPiece(tier, { luck = 0, family = null, slot = null, rand = M
     return rollId(baseId(f, s, m.id, Math.max(1, Math.min(5, tier))), rarity, SEED36());
 }
 
-/** What a slain creature drops of armour (a loot table for loot.drop): now and then a rolled piece of its level's tier
+/** What a slain creature drops of armour (a loot table for loot.drop): now and then a rolled piece (and, rarer, a rolled weapon) of its level's tier
  *  (an elite: often, and luckier), and from an elite of the high lands, rarely, a named Epic or Legendary. */
-export const ARMOUR_DROP = { CHANCE: 0.05, ELITE: 0.35, EPIC_AT: 30, EPIC: 0.04, LEGENDARY_AT: 40, LEGENDARY: 0.015 };
+export const ARMOUR_DROP = { CHANCE: 0.05, ELITE: 0.35, WEAPON: 0.02, WEAPON_ELITE: 0.15, EPIC_AT: 30, EPIC: 0.04, LEGENDARY_AT: 40, LEGENDARY: 0.015 };
 export function armourDrop(level = 1, { elite = false, rand = Math.random } = {}) {
     const tier = Math.max(1, Math.min(5, Math.ceil((level ?? 1) / 10))), out = [];
     if (rand() < (elite ? ARMOUR_DROP.ELITE : ARMOUR_DROP.CHANCE)) out.push({ id: lootPiece(tier, { luck: elite ? 0.4 : 0, rand }), chance: 1 });
+    if (rand() < (elite ? ARMOUR_DROP.WEAPON_ELITE : ARMOUR_DROP.WEAPON)) out.push({ id: lootWeapon(tier, { luck: elite ? 0.4 : 0, rand }), chance: 1 });
     if (elite) {
-        const pick = r => { const ks = Object.keys(NAMED).filter(k => NAMED[k][3] === r); return namedId(ks[Math.floor(rand() * ks.length)]); };
+        const pick = r => { const ks = [...Object.keys(NAMED).filter(k => NAMED[k][3] === r), ...(r === 'legendary' ? Object.keys(NAMED_WEAPONS) : [])]; return namedId(ks[Math.floor(rand() * ks.length)]); };
         if (level >= ARMOUR_DROP.LEGENDARY_AT && rand() < ARMOUR_DROP.LEGENDARY) out.push({ id: pick('legendary'), chance: 1 });
         else if (level >= ARMOUR_DROP.EPIC_AT && rand() < ARMOUR_DROP.EPIC) out.push({ id: pick('epic'), chance: 1 });
     }

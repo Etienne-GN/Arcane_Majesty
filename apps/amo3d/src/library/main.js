@@ -5,6 +5,7 @@
 // Sculptor takes it, Open the Forge for people, and notes (what you want changed) saved through the dev API —
 // creatures: src/content/mob_notes, people: npc_notes, world and equipment: item_notes. Claude reads them
 // ("process the mob / NPC / item notes"), makes the changes and answers in each note's `reply`.
+import { WEAPON_VARIANTS } from '../content/models/weaponList.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { enemies as worldMap, bestiary as BS } from '@rules';
@@ -70,6 +71,8 @@ for (const k of PROPS) ENTRIES.push({ id: `prop_${k}`, cls: ['World', 'Props'], 
 // equipment: weapons on their own; each wearable on a plain figure
 const WEAPONS = ['sword', 'greatsword', 'claymore', 'battleaxe', 'whip', 'flail', 'dagger', 'axe', 'mace', 'spear', 'halberd', 'bo', 'staff', 'rod', 'wand', 'bow', 'crossbow', 'shield', 'torch', 'pickaxe', 'sickle'];
 for (const k of WEAPONS) ENTRIES.push({ id: `weapon_${k}`, cls: ['Equipment', 'Weapons'], name: title(k), notes: 'item', sculpt: propUrl(`weapon_${k}`), make: (s, m, layer) => { const w = layer ? { group: shapedProp(layer, buildWeapon(k, { raw: true }).group) } : buildWeapon(k); const g = w.group ?? w; g.position.y = 1.0; s.add(g); return []; } });
+for (const v of WEAPON_VARIANTS) { const [t, m] = v.split(':'), id = `weapon_${t}_${m}`;   /* (0.66 Armoury I6) */
+    ENTRIES.push({ id, cls: ['Equipment', 'Weapons'], name: `${title(t)} · ${title(m.replace(/^u_/, ''))}`, notes: 'item', sculpt: propUrl(id), make: (s, mm, layer) => { const w = layer ? { group: shapedProp(layer, buildWeapon(t, { raw: true, model: m }).group) } : buildWeapon(t, { model: m }); const g = w.group ?? w; g.position.y = 1.0; s.add(g); return []; } }); }
 const PLAIN = Object.fromEntries([...Object.keys(PART_CATALOG), 'left', 'right'].map(k => [k, { id: 'none' }]));
 // the Sculptor's subject for a wearable (2026-12-09): the garments on the new bodies (garment_<slot>_<id>), the rest as pieces (piece_<slot>_<id>)
 const wearSubject = (slot, p) => { const k = p.cloneOf ?? p.id; if (p.id === 'bare') return null; if (slot === 'legs') return p.id === 'skirt' ? 'garment_skirt_skirt' : `garment_legs_${p.id}`; if (slot === 'feet') return `garment_feet_${p.id}`; if ((slot === 'torso' || slot === 'arms') && GARMENT_KINDS[slot].includes(k)) return `garment_${slot}_${p.id}`; return `piece_${slot}_${p.id}`; };
