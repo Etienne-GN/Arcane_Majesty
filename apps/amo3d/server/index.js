@@ -33,7 +33,7 @@ const httpServer = (TLS ? (fn => createSecureServer(TLS, fn)) : createServer)((r
 });
 // Any origin: the game is served by Vite in development, from the phone app (capacitor://, https://localhost)
 // and from a PC build. Nothing here is privileged — it is a relay of positions and chat.
-const io = new Server(httpServer, { cors: { origin: '*', methods: ['GET', 'POST'] }, maxHttpBufferSize: 16 * 1024 });
+const io = new Server(httpServer, { cors: { origin: '*', methods: ['GET', 'POST'] }, maxHttpBufferSize: 64 * 1024 });
 
 // ---- checking what clients send ----
 function obj(o) { return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; }
@@ -41,17 +41,39 @@ const num = (v, lo, hi, d = 0) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo
 const str = (v, max, d = '') => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max) : d);
 const mapId = v => (typeof v === 'string' && /^[a-z0-9_]{1,40}$/.test(v) ? v : 'outdoor');
 function cleanLook(look) {
-    try { const s = JSON.stringify(look ?? null); return s && s.length <= 4000 ? JSON.parse(s) : null; } catch { return null; }
+    try { const s = JSON.stringify(look ?? null); return s && s.length <= 16000 ? JSON.parse(s) : null;   /* (0.67: a fully dressed hero's look — 4 kB was too little) */ } catch { return null; }
 }
 function cleanMove(m) {
     m = obj(m);
     return {
         x: num(m.x, -WORLD_R, WORLD_R), y: num(m.y, -500, 2000), z: num(m.z, -WORLD_R, WORLD_R), facing: num(m.facing, -100, 100),
         speed: num(m.speed, 0, 30), sprint: !!m.sprint, hop: m.hop == null ? null : num(m.hop, 0, 1), cast: m.cast == null ? null : num(m.cast, 0, 1),
-        strike: m.strike == null ? null : num(m.strike, 0, 1), dead: !!m.dead,
+        strike: m.strike == null ? null : num(m.strike, 0, 1), dead: !!m.dead, pose: cleanPose(m.pose),
     };
 }
-const pub = p => ({ id: p.id, name: p.name, level: p.level, look: p.look, weapon: p.weapon, map: p.map, ...p.move });
+// How a player moves right now (net.js pose()): short keys, only what is on; anything else is dropped.
+const HAND = v => (v === 'L' ? 'L' : 'R');
+function cleanPose(o) {
+    o = obj(o);
+    const q = { hp: num(o.hp, 0, 1, 1) }, k = v => num(v, 0, 2);
+    if (o.hk != null) { q.hk = k(o.hk); q.hs = num(o.hs, -1, 1); }
+    if (o.lm) q.lm = 1;
+    if (Array.isArray(o.sw)) q.sw = [o.sw[0] ? 1 : 0, o.sw[1] ? 1 : 0];
+    if (Array.isArray(o.ld)) q.ld = [k(o.ld[0]), o.ld[1] ? 1 : 0];
+    if (o.st) q.st = 1;
+    if (o.rk != null) q.rk = k(o.rk);
+    if (o.pl) q.pl = 1;
+    if (o.ch != null) { q.ch = HAND(o.ch); if (o.in) q.in = 1; }
+    if (o.sk != null) { q.sk = k(o.sk); q.sh = HAND(o.sh); q.sc = num(o.sc, 1, 9, 1) | 0; if (o.th) q.th = 1; }
+    if (o.bk != null) q.bk = k(o.bk);
+    if (Array.isArray(o.mv) && /^[a-z0-9_]{1,32}$/.test(o.mv[0])) q.mv = [o.mv[0], k(o.mv[1]), HAND(o.mv[2]), num(o.mv[3], 0, 20)];
+    return q;
+}
+// Both hands ([main, off]): false = bare hands, null = nothing, else what the model needs to draw the weapon.
+const hand = h => (h === false ? false : h && typeof h === 'object' ? { type: str(h.type, 20, 'fists'), ...(h.accent != null ? { accent: typeof h.accent === 'number' ? num(h.accent, 0, 0xffffff) : str(h.accent, 12) } : {}),
+    ...(h.model ? { model: str(h.model, 40) } : {}), ...(h.glow ? { glow: str(h.glow, 12) } : {}) } : null);
+const cleanHands = h => (Array.isArray(h) ? [hand(h[0]), hand(h[1])] : null);
+const pub = p => ({ id: p.id, name: p.name, level: p.level, look: p.look, weapon: p.weapon, hands: p.hands, map: p.map, ...p.move });
 
 const vec = o => { o = obj(o); return { x: num(o.x, -WORLD_R, WORLD_R), y: num(o.y, -500, 2000), z: num(o.z, -WORLD_R, WORLD_R) }; };
 const inMap = map => [...players.values()].filter(o => o.map === map);
@@ -89,7 +111,7 @@ io.on('connection', socket => {
         const old = players.get(socket.id);
         if (old) { socket.to(old.map).emit('player:left', { id: old.id }); socket.leave(old.map); players.delete(socket.id); announceZones(old.map); }   // a repeated join leaves the old room cleanly
         const p = { id: socket.id, name: str(j.name, 24, '') || `Wanderer ${socket.id.slice(0, 4)}`, level: num(j.level, 1, 99, 1),
-            look: cleanLook(j.look), weapon: str(j.weapon, 20, 'staff'), move: cleanMove(obj(j.move)) };
+            look: cleanLook(j.look), weapon: str(j.weapon, 20, 'staff'), hands: cleanHands(j.hands), move: cleanMove(obj(j.move)) };
         players.set(socket.id, p);
         enterMap(p, mapId(j.map));
         socket.emit('players:init', inMap(p.map).filter(o => o.id !== p.id).map(pub));
@@ -125,12 +147,13 @@ io.on('connection', socket => {
         const now = Date.now();
         if (!p || now - lastUpdate < 500) return;   // at most two a second (each one rebuilds a model on every client)
         lastUpdate = now;
-        const before = JSON.stringify([p.look, p.weapon, p.level]);
+        const before = JSON.stringify([p.look, p.weapon, p.hands, p.level]);
         if (u.look !== undefined) p.look = cleanLook(u.look);
         if (u.weapon !== undefined) p.weapon = str(u.weapon, 20, 'staff');
+        if (u.hands !== undefined) p.hands = cleanHands(u.hands);
         if (u.level !== undefined) p.level = num(u.level, 1, 99, p.level);
-        if (JSON.stringify([p.look, p.weapon, p.level]) === before) return;   // nothing changed: nothing to send
-        socket.to(p.map).emit('player:updated', { id: p.id, look: p.look, weapon: p.weapon, level: p.level });
+        if (JSON.stringify([p.look, p.weapon, p.hands, p.level]) === before) return;   // nothing changed: nothing to send
+        socket.to(p.map).emit('player:updated', { id: p.id, look: p.look, weapon: p.weapon, hands: p.hands, level: p.level });
     });
 
     // Something seen by the room (6.2): a spell cast — origin and direction — replayed as a harmless copy by
@@ -138,9 +161,13 @@ io.on('connection', socket => {
     on('player:act', a => {
         const p = players.get(socket.id);
         const now = Date.now();
-        if (!p || now - lastAct < 150 || a.kind !== 'fireball') return;
+        if (!p || now - lastAct < 150 || (a.kind !== 'fireball' && a.kind !== 'arrow')) return;
         lastAct = now;
         const d = vec(a.dir), len = Math.hypot(d.x, d.y, d.z) || 1;
+        if (a.kind === 'arrow') {   /* (0.67) an arrow or bolt loosed: seen flying by the others, harmless */
+            socket.to(p.map).emit('player:act', { id: p.id, kind: 'arrow', type: a.type === 'crossbow' ? 'crossbow' : 'bow', v: num(a.v, 5, 120, 40), origin: vec(a.origin), dir: { x: d.x / len, y: d.y / len, z: d.z / len } });
+            return;
+        }
         socket.to(p.map).emit('player:act', { id: p.id, kind: 'fireball', spell: typeof a.spell === 'string' && /^[a-z_]{1,32}$/.test(a.spell) ? a.spell : 'fireball', origin: vec(a.origin), dir: { x: d.x / len, y: d.y / len, z: d.z / len } });
     });
 

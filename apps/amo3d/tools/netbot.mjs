@@ -15,7 +15,7 @@ const look = existsSync(castFile) ? JSON.parse(readFileSync(castFile, 'utf8')).l
 const quiet = process.argv.includes('--quiet');
 const log = (...a) => { if (!quiet) console.log(...a); };
 
-const got = { players: {}, moved: 0, joined: 0, left: 0, updated: 0, act: 0, snaps: 0, snapZones: {}, hosts: null, chat: [], hurt: 0, clock: null, lookBytes: 0, hitsSent: 0, credits: 0, killed: [] };
+const got = { players: {}, moved: 0, joined: 0, left: 0, updated: 0, act: 0, snaps: 0, snapZones: {}, hosts: null, chat: [], hurt: 0, clock: null, lookBytes: 0, hitsSent: 0, credits: 0, killed: [], hands: null, poses: {}, arrows: 0 };
 const HIT = process.argv.includes('--hit'), BAIT = process.argv.includes('--bait'), live = new Map();   /* zone → its latest snapshot list */
 let target = null, map = arg('map', null), me = { x: 0, y: 0, z: 0, facing: 0 };
 
@@ -28,15 +28,15 @@ log(`bot → ${SERVER}, map ${map}${first ? `, following ${first.name}` : ''}`);
 
 const socket = io(SERVER, { transports: ['websocket'], timeout: 6000 });
 const state = (extra = {}) => ({ map, x: me.x, y: me.y, z: me.z, facing: me.facing, speed: 0, sprint: false, hop: null, cast: null, strike: null, dead: false, ...extra });
-const seen = p => { got.players[p.id] = { name: p.name, map: p.map, level: p.level, weapon: p.weapon, look: !!p.look }; if (p.look) got.lookBytes = Math.max(got.lookBytes, JSON.stringify(p.look).length); if (!target && p.name !== NAME) target = { id: p.id, ...p }; };
-socket.on('connect', () => { log('connected'); socket.emit('player:join', { name: NAME, level: 12, look, weapon: WEAPON, map, move: state() }); });
+const seen = p => { got.players[p.id] = { name: p.name, map: p.map, level: p.level, weapon: p.weapon, look: !!p.look }; if (p.hands) got.hands = p.hands; if (p.look) got.lookBytes = Math.max(got.lookBytes, JSON.stringify(p.look).length); if (!target && p.name !== NAME) target = { id: p.id, ...p }; };
+socket.on('connect', () => { log('connected'); socket.emit('player:join', { name: NAME, level: 12, look, weapon: WEAPON, hands: [{ type: WEAPON }, { type: 'shield' }], map, move: state() }); });
 socket.on('connect_error', e => log('cannot connect:', e.message));
 socket.on('players:init', list => { for (const p of list) seen(p); log(`players here: ${list.map(p => p.name).join(', ') || 'none'}`); });
 socket.on('player:joined', p => { got.joined++; seen(p); log(`joined: ${p.name}`); });
 socket.on('player:left', p => { got.left++; if (target?.id === p.id) target = null; });
-socket.on('player:moved', m => { got.moved++; if (target && m.id === target.id) Object.assign(target, m); else if (!target) target = { ...m }; });
+socket.on('player:moved', m => { got.moved++; for (const k of Object.keys(m.pose ?? {})) got.poses[k] = (got.poses[k] ?? 0) + 1; if (target && m.id === target.id) Object.assign(target, m); else if (!target) target = { ...m }; });
 socket.on('player:updated', () => { got.updated++; });
-socket.on('player:act', () => { got.act++; });
+socket.on('player:act', a => { got.act++; if (a.kind === 'arrow') got.arrows++; });
 let myZones = '';
 socket.on('zones:hosts', h => {   // the zones the others have: the bot takes them too, so their hosts stream it their creatures
     if (Object.keys(h).length) got.hosts = h;
@@ -78,8 +78,10 @@ const tick = setInterval(() => {
         me.x += (want.x - me.x) * 0.2; me.z += (want.z - me.z) * 0.2; me.y = target.y ?? me.y;
         me.facing = Math.atan2(target.x - me.x, target.z - me.z);
     }
-    const strike = (t % 3) < 0.6 ? (t % 3) / 0.6 : null;   // a swing every 3 s
-    if (socket.connected) socket.emit('player:move', state({ speed: 1, strike }));
+    const strike = (t % 3) < 0.6 ? (t % 3) / 0.6 : null;   // a swing every 3 s (the second of a combo), half its HP
+    const pose = { hp: 0.5, ...(strike != null ? { sk: strike, sh: 'R', sc: 2 } : {}) };
+    if (socket.connected) socket.emit('player:move', state({ speed: 1, strike, pose }));
+    if (socket.connected && Math.abs(t % 5 - 4) < 0.05) socket.emit('player:act', { kind: 'arrow', type: 'bow', v: 40, origin: { x: me.x, y: me.y + 1.5, z: me.z }, dir: { x: Math.sin(me.facing), y: 0.1, z: Math.cos(me.facing) } });   /* an arrow every 5 s */
 }, 100);
 setTimeout(() => { if (socket.connected) socket.emit('chat:send', { text: `Hello from ${NAME}` }); }, 2500);
 setTimeout(() => {

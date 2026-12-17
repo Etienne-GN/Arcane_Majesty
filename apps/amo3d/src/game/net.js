@@ -9,7 +9,7 @@ import { settings } from '../engine/settings.js';
 import { spells as spellRules } from '@rules';
 const { SPELLS } = spellRules;
 
-export function createNet({ world, player, getLook, getWeapons, getName, getLevel, createCharacter, hud, fireballs, hurtSelf }) {
+export function createNet({ world, player, getLook, getWeapons, getHands = () => null, getHp = () => 1, getName, getLevel, createCharacter, hud, fireballs, archery = null, hurtSelf }) {
     const css = document.createElement('style');
     css.textContent = `
 #chat { position: fixed; left: 18px; bottom: 230px; width: min(420px, 60vw); z-index: 6; pointer-events: none; font-family: Georgia, serif; }
@@ -21,7 +21,9 @@ export function createNet({ world, player, getLook, getWeapons, getName, getLeve
 body.touch-mode #chat { left: calc(12px + env(safe-area-inset-left, 0px)); bottom: auto; top: 186px; }
 #netstat { position: fixed; z-index: 6; pointer-events: none; font: calc(13px * var(--ui, 1)) Georgia, serif; color: #9fe0a0; text-shadow: 0 1px 3px #000; right: 18px; top: 32px; }
 body.touch-mode #netstat { right: calc(12px + env(safe-area-inset-right, 0px)); top: 146px; }
-.rplate { position: absolute; left: 0; top: 0; font: calc(14px * var(--ui, 1)) Georgia, serif; color: #cfe8ff; text-shadow: 0 1px 3px #000; white-space: nowrap; pointer-events: none; }`;
+.rplate { position: absolute; left: 0; top: 0; font: calc(14px * var(--ui, 1)) Georgia, serif; color: #cfe8ff; text-shadow: 0 1px 3px #000; white-space: nowrap; pointer-events: none; text-align: center; }
+.rplate i { display: block; height: 4px; margin: 2px auto 0; width: 64px; background: #0008; border-radius: 2px; overflow: hidden; }
+.rplate i b { display: block; height: 100%; background: #d9483b; }`;
     document.head.append(css);
     const chat = document.createElement('div'); chat.id = 'chat';
     const lines = document.createElement('div'), input = document.createElement('input');
@@ -61,14 +63,22 @@ body.touch-mode #netstat { right: calc(12px + env(safe-area-inset-right, 0px)); 
     function addRemote(d) {
         removeRemote(d.id);
         const model = createCharacter(d.look ?? undefined);
-        model.setWeapons?.(d.weapon ? { type: d.weapon } : null, null);
+        setHands(model, d);
         model.root.position.set(d.x, d.y, d.z);
         model.root.rotation.y = d.facing;
         const scene = world.current.scene;
         scene.add(model.root);
-        const plate = document.createElement('div'); plate.className = 'rplate'; plate.textContent = `${d.name} · Lv ${d.level}`;
+        const plate = document.createElement('div'); plate.className = 'rplate';
+        const label = document.createElement('span'), bar = document.createElement('i'), hp = document.createElement('b');
+        bar.append(hp); plate.append(label, bar); label.textContent = `${d.name} · Lv ${d.level}`;
         plates.append(plate);
-        remotes.set(d.id, { model, plate, scene, data: d, target: { ...d } });
+        remotes.set(d.id, { model, plate, label, hp, scene, data: d, target: { ...d }, lookKey: JSON.stringify(d.look ?? null), lod: 0, acc: 0 });
+    }
+    // Both hands as their owner holds them ([main, off]: false = bare hands, null = nothing); an older client sends only `weapon`.
+    function setHands(model, d) {
+        const h = Array.isArray(d.hands) ? d.hands : null;
+        if (h) model.setWeapons?.(h[0] ?? false, h[1] ?? null);
+        else model.setWeapons?.(d.weapon ? { type: d.weapon } : null, null);
     }
     function removeRemote(id) {
         const r = remotes.get(id);
@@ -79,9 +89,34 @@ body.touch-mode #netstat { right: calc(12px + env(safe-area-inset-right, 0px)); 
     }
     const clearRemotes = () => { for (const id of [...remotes.keys()]) removeRemote(id); };
 
+    // How the hero moves right now, as the model plays it (player.js hero.update): sent with each move, only what is on.
+    function pose() {
+        const p = player.state, o = {};
+        if (p.sinceHurt < 0.4 && !p.dead) { o.hk = p.sinceHurt / 0.4; o.hs = p.hurtSide ?? 0; }
+        if (getHp() < 0.25 && !p.dead) o.lm = 1;
+        if (!p.mounted && world.current.swimming?.(p.pos.x, p.pos.z)) o.sw = [p.speed > 0.3 ? 1 : 0, p.diving ? 1 : 0];
+        if (p.landing) o.ld = [p.landing.k, p.landing.heavy ? 1 : 0];
+        if (p.mounted) o.st = 1;
+        if (p.hop?.roll) o.rk = p.hop.t;
+        if (p.hop?.plunge) o.pl = 1;
+        if (p.cast) { o.ch = p.cast.hand ?? 'R'; if (p.cast.incant) o.in = 1; }
+        if (p.strike) { o.sk = p.strike.t + (p.strike.shake ?? 0); o.sh = p.strike.hand ?? 'R'; o.sc = p.strike.combo ?? 1; if (p.strike.thrust) o.th = 1; }
+        if (p.block) o.bk = Math.min(1, p.block.t / 0.12);
+        if (p.move) o.mv = [p.move.id, p.move.t, p.move.hand ?? 'R', p.move.lunge ?? 0];
+        o.hp = Math.round(getHp() * 100) / 100;
+        return o;
+    }
+    const poseOf = (t, speed) => {   /* a remote's last pose → the model's update options */
+        const o = t.pose ?? {};
+        return { speed: t.dead ? 0 : (o.st ? 0 : speed ?? 0), sprinting: !!t.sprint, hopK: o.rk == null ? t.hop ?? null : null, rollK: o.rk ?? null,
+            castK: t.cast ?? null, incant: !!o.in, castHand: o.ch ?? 'R', strikeK: o.sk ?? t.strike ?? null, thrust: !!o.th, strikeHand: o.sh ?? 'R', strikeCombo: o.sc ?? 1,
+            blockK: o.bk ?? null, move: o.mv ? { id: o.mv[0], k: o.mv[1], hand: o.mv[2], lunge: o.mv[3] } : null, plunge: !!o.pl,
+            hurtK: o.hk ?? null, hurtSide: o.hs ?? 0, limp: o.lm ? 1 : 0, swim: o.sw ? { moving: !!o.sw[0], dive: !!o.sw[1] } : null,
+            landing: o.ld ? { k: o.ld[0], heavy: !!o.ld[1] } : null, seated: !!o.st };
+    };
     function state() {
         const p = player.state;
-        return { map: world.id, x: p.pos.x, y: p.pos.y, z: p.pos.z, facing: p.facing, speed: p.speed, sprint: !!p.sprinting,
+        return { pose: pose(), map: world.id, x: p.pos.x, y: p.pos.y, z: p.pos.z, facing: p.facing, speed: p.speed, sprint: !!p.sprinting,
             hop: p.hop ? p.hop.t : null, cast: p.cast ? p.cast.t : p.shot ? p.shot.t : null, strike: p.strike ? p.strike.t : null, dead: !!p.dead };
     }
 
@@ -94,7 +129,7 @@ body.touch-mode #netstat { right: calc(12px + env(safe-area-inset-right, 0px)); 
         socket.on('connect', () => {
             stat.textContent = '● online';
             lastMap = world.id;   /* joined on this map: the players the server lists now are this map's, not to be cleared as a map change */
-            socket.emit('player:join', { name: getName(), level: getLevel(), look: getLook(), weapon: getWeapons(), map: world.id, move: state() });
+            socket.emit('player:join', { name: getName(), level: getLevel(), look: getLook(), weapon: getWeapons(), hands: getHands(), map: world.id, move: state() });
             say(`Connected to ${addr}.`, null, true);
         });
         socket.on('connect_error', () => { stat.textContent = '○ cannot reach the server'; });
@@ -108,7 +143,8 @@ body.touch-mode #netstat { right: calc(12px + env(safe-area-inset-right, 0px)); 
             const r = remotes.get(u.id);
             if (!r) return;
             const d = { ...r.data, ...r.target, ...u };
-            addRemote(d);
+            if (JSON.stringify(d.look ?? null) !== r.lookKey) { addRemote(d); return; }   /* new clothes: a new model */
+            r.data = d; setHands(r.model, d); r.label.textContent = `${d.name} · Lv ${d.level}`;   /* hands or level: the same model */
         });
         socket.on('chat:message', ({ name, text }) => say(text, name));
         // ---- shared creatures (6.3): the map's host runs them; everyone else follows its snapshots ----
@@ -123,7 +159,9 @@ body.touch-mode #netstat { right: calc(12px + env(safe-area-inset-right, 0px)); 
         socket.on('player:hurt', ({ dmg, from }) => hurtSelf?.(dmg, new THREE.Vector3(from.x, from.y, from.z)));
         socket.on('player:act', a => {
             const r = remotes.get(a.id);
-            if (!r || a.kind !== 'fireball') return;
+            if (!r) return;
+            if (a.kind === 'arrow') { archery?.ghost(new THREE.Vector3(a.origin.x, a.origin.y, a.origin.z), new THREE.Vector3(a.dir.x, a.dir.y, a.dir.z).multiplyScalar(a.v ?? 40), a.type); return; }
+            if (a.kind !== 'fireball') return;
             casts++;
             fireballs?.cast(new THREE.Vector3(a.origin.x, a.origin.y, a.origin.z), new THREE.Vector3(a.dir.x, a.dir.y, a.dir.z), 1, 10, { cosmetic: true, spell: SPELLS[a.spell] ?? SPELLS.fireball });
         });
@@ -149,6 +187,7 @@ body.touch-mode #netstat { right: calc(12px + env(safe-area-inset-right, 0px)); 
     let lastMap = world.id, lastLookKey = '';
     return {
         connect, disconnect, openChat,
+        arrow(from, vel, type) { if (socket?.connected) { const v = vel.length() || 1; socket.emit('player:act', { kind: 'arrow', type, v, origin: { x: from.x, y: from.y, z: from.z }, dir: { x: vel.x / v, y: vel.y / v, z: vel.z / v } }); } },
         cast(origin, dir, spell = 'fireball') { if (socket?.connected) socket.emit('player:act', { kind: 'fireball', spell, origin: { x: origin.x, y: origin.y, z: origin.z }, dir: { x: dir.x, y: dir.y, z: dir.z } }); },
         get online() { return !!socket?.connected; },
         get isHost() { return zones().every(z => hostsZone(z.zone)); },
@@ -172,7 +211,7 @@ body.touch-mode #netstat { right: calc(12px + env(safe-area-inset-right, 0px)); 
         },
         get remoteCasts() { return casts; },
         // The hero changed clothes or weapons, or levelled up.
-        refresh() { if (socket?.connected) socket.emit('player:update', { look: getLook(), weapon: getWeapons(), level: getLevel() }); },
+        refresh() { if (socket?.connected) socket.emit('player:update', { look: getLook(), weapon: getWeapons(), hands: getHands(), level: getLevel() }); },
         update(dt, camera) {
             if (!socket) return;
             // A map change: everyone shown belongs to the old one.
@@ -186,10 +225,15 @@ body.touch-mode #netstat { right: calc(12px + env(safe-area-inset-right, 0px)); 
                 root.position.lerp(tmp.set(t.x, t.y, t.z), k);
                 const d = ((((t.facing - root.rotation.y) + Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
                 root.rotation.y += d * k;
-                root.visible = !t.dead;
-                r.model.update(dt, { speed: t.speed ?? 0, sprinting: !!t.sprint, hopK: t.hop ?? null, castK: t.cast ?? null, strikeK: t.strike ?? null });
+                // Distance LODs (a phone with ten players near): past 60 m the model is posed ~10 times a second,
+                // past 160 m it is not drawn at all (nor its nameplate).
+                const far = Math.hypot(root.position.x - player.state.pos.x, root.position.z - player.state.pos.z);
+                root.visible = !t.dead && far < 160;
+                r.acc += dt;
+                if (root.visible && (far < 60 || r.acc >= 0.1)) { r.model.update(r.acc, poseOf(t, t.speed)); r.acc = 0; }
+                if (r.hpK !== t.pose?.hp) { r.hpK = t.pose?.hp; r.hp.style.width = `${Math.round((t.pose?.hp ?? 1) * 100)}%`; }
                 tmp.copy(root.position).setY(root.position.y + 2.3).project(camera);
-                const on = tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1 && root.visible;
+                const on = tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1 && root.visible && far < 60;
                 r.plate.style.opacity = on ? 1 : 0;
                 r.plate.style.transform = `translate(${(tmp.x * 0.5 + 0.5) * innerWidth}px, ${(-tmp.y * 0.5 + 0.5) * innerHeight}px) translate(-50%, -100%)`;
             }
@@ -212,7 +256,7 @@ body.touch-mode #netstat { right: calc(12px + env(safe-area-inset-right, 0px)); 
                     if (list.length) socket.emit('enemy:snap', { zone: Z.zone, list });
                 }
             }
-            const lk = JSON.stringify([getWeapons(), getLevel()]);
+            const lk = JSON.stringify([getWeapons(), getHands(), getLevel()]);
             if (lk !== lastLookKey) { lastLookKey = lk; this.refresh?.(); }
         },
     };

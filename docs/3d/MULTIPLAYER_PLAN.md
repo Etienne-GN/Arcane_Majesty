@@ -46,3 +46,9 @@ headless Chrome at a time).
   host, 19 kill credits back), creatures hurting the other player (checked by the server: within 6 m, one blow per 0.4 s).
   Fixed: the game joined on its map but cleared everyone the server had just listed on its first frame (a "map change");
   the server pinned positions to ±2 km (the open world is ~8.4 km across) — now ±6 km, heights up to 2 km.
+- **M1 done (2026-12-17).** Others drawn as they are: both hands as held (weapon models, shields, bows, glow — `hands`
+  on join/update, checked by the server); the pose sent with each move in short keys, only what is on (strike with its
+  hand, combo step and thrust, charged moves and skills `mv`, block, cast hand and incantation, roll, plunge, hurt and
+  its side, limp, swim, landing, seated) and played on their model as on yours; arrows and bolts seen flying (harmless
+  copies); an HP bar on the nameplate; a new look rebuilds the model, a weapon or level change does not; the look limit
+  4 → 16 kB. LODs: past 60 m a remote is posed ~10 times a second and its nameplate hidden, past 160 m not drawn.

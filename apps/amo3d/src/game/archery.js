@@ -107,6 +107,7 @@ export function createArchery({ stats, player, hud, cam, world, loot }) {
         const range = reachOf(type) * 4 * (opts?.rangeMult ?? 1);   /* (a safety: the arc ends on the ground first) */
         if (opts) mesh.scale.setScalar(1.25);
         shafts.push({ id, type, mesh, pos: from, vel, travelled: 0, range, stuck: 0, opts, struck: new Set(), power: type === 'crossbow' ? 1 : 0.6 + 0.4 * draw });
+        api.onShot?.(from, vel, type);   /* online: the others see it fly */
         return true;
     }
 
@@ -138,7 +139,7 @@ export function createArchery({ stats, player, hud, cam, world, loot }) {
                 tmp.copy(s.vel).multiplyScalar(dt / steps);
                 s.pos.add(tmp);
                 s.travelled += tmp.length();
-                for (const h of m.hittables ?? []) {
+                for (const h of s.ghost ? [] : m.hittables ?? []) {   /* another player's arrow: seen, harmless (their own game hits) */
                     if (!h.alive || s.struck.has(h) || Math.hypot(h.pos.x - s.pos.x, h.pos.z - s.pos.z) > 0.5 || s.pos.y < h.pos.y || s.pos.y > h.pos.y + 2.1) continue;
                     const dmg = Math.max(1, Math.round(damage(s.id, s.type) * (s.opts?.mult ?? 1) * s.power));   /* (a half-drawn bow hits softer) */
                     h.hit(dmg, player.state.pos, 0, player.lastCtx, s.opts?.status ?? (AMMO[s.id]?.status ? { id: AMMO[s.id].status } : null));
@@ -166,10 +167,18 @@ export function createArchery({ stats, player, hud, cam, world, loot }) {
         }
     }
 
-    return {
-        armed, shoot, update, shotSpec,
+    // Another player's arrow (online): flies and sticks like ours, hits nothing.
+    function ghost(from, vel, type = 'bow') {
+        const mesh = makeArrow(null);
+        mesh.position.copy(from);
+        group.add(mesh);
+        shafts.push({ ghost: true, type, mesh, pos: from.clone(), vel: vel.clone(), travelled: 0, range: 400, stuck: 0, opts: null, struck: new Set(), power: 0 });
+    }
+    const api = {
+        armed, shoot, update, shotSpec, ghost, onShot: null,
         setScene(scene) { scene.add(group); },
         ready: () => (armed() ? stats.readyAmmo(WEAPON_TYPES[weaponType()].ammo) : null),
         spare: () => (armed() ? stats.spareAmmo(WEAPON_TYPES[weaponType()].ammo) : null),
     };
+    return api;
 }
