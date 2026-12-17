@@ -42,6 +42,7 @@ export * as reactions from './src/systems/reactions.js';
 
 // ---- economy & crafting ----
 export * as items from './src/data/items.js';
+export * as armoury from './src/data/armoury.js';
 export * as economy from './src/data/economy.js';
 export * as craftingRecipes from './src/data/craftingRecipes.js';
 export * as recipeScrolls from './src/data/recipeScrolls.js';

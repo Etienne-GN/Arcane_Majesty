@@ -6,6 +6,7 @@ import { UPGRADE_MAX, upgradeCost, upgradedStats } from '../data/upgrades.js';
 import { vigorMax } from './movementRules.js';
 import { addPoints, levelOf, ceilingOf, FAMILY, tierAt, unlockLevel, focusOf, focusBonus, hitGain } from './mastery.js';
 import { STYLE_SKILLS } from '../data/styles.js';
+import { gearMods, PROF, FAMILY_IDS } from '../data/armoury.js';
 import { emptyStyles, practising, practiceGain, readManual, skillState, handTypes } from './styles.js';
 
 // Mastery skills — unlocked with Resonance Insights earned through lore/quests
@@ -76,7 +77,7 @@ export class PlayerStats {
 
     onEquipChange(cb) { this._equipListeners.push(cb); }
     offEquipChange(cb) { this._equipListeners = this._equipListeners.filter(f => f !== cb); }
-    _notifyEquipChange(slot, itemId) { for (const cb of this._equipListeners) cb(slot, itemId); }
+    _notifyEquipChange(slot, itemId) { this._gear = null; for (const cb of this._equipListeners) cb(slot, itemId); }
 
     constructor() {
         this.level = 1;
@@ -105,15 +106,16 @@ export class PlayerStats {
         this.satchelTier = 1;
 
         // Equipment slots
-        this.equipment = { head: null, body: null, arms: null, legs: null, feet: null, shoulders: null, back: null, weapon: null, offHand: null, accessory1: null, accessory2: null, quiver: null, neck: null, waist: null, wrist: null, ring1: null, ring2: null };   // one item per body part
+        this.equipment = { head: null, shirt: null, trousers: null, body: null, arms: null, legs: null, feet: null, shoulders: null, back: null, weapon: null, offHand: null, accessory1: null, accessory2: null, quiver: null, neck: null, waist: null, wrist: null, ring1: null, ring2: null };   // one item per body part
         this.moveSlots = { attack: null, second: null };   // Combat C1: null = the default move
         this.quiverLoad = [];                              // Combat C5: arrows ready, one { id, qty } per compartment
-        this.mastery = { weapons: {}, elements: {} };   // Combat C2: points, grown by use
+        this.mastery = { weapons: {}, elements: {}, armour: {} };   // Combat C2: points, grown by use (armour: by family, 0.66)
         this.talents = {};                                 // set from the character (data/talents.js)
         this._masteryCallbacks = [];
         this.styles = emptyStyles();                       // Combat C3: learning bars, manuals, lessons
         this.combos = [];                                  // (0.65) combat styles: combos built in training
         this.comboTraining = {};                           // (0.65) a trainer's level by weapon (slots, steps)
+        this.armourTraining = {};                          // (0.66) a trainer's ceiling by armour family
         this.hiddenCombos = {};                            // (0.65) secret combos found: { practice, revealed }
         this.spellLessons = {};                            // Combat C4: element → lessons taken from a spell teacher
         this.spellLessonDay = {};                          // element → the game day of the last one
@@ -337,7 +339,7 @@ export class PlayerStats {
         const natureMult  = ITEMS[this.equipment.weapon]?.passive === 'nature_bond' ? 1.5 : 1;
         const boostMult   = (this._manaRegenBoost ?? 0) > 0 ? 3 : 1;
         if ((this._manaRegenBoost ?? 0) > 0) this._manaRegenBoost = Math.max(0, this._manaRegenBoost - delta);
-        const regenRate   = baseRegen * hpFraction * (this.manaCollapsed ? 0.4 : 1) * natureMult * boostMult;
+        const regenRate   = baseRegen * hpFraction * (this.manaCollapsed ? 0.4 : 1) * natureMult * boostMult * this.gear().manaRegenMult;
         this._manaRegenAcc += regenRate * delta / 1000;
         if (this._manaRegenAcc >= 1) {
             const gain = Math.floor(this._manaRegenAcc);
@@ -378,7 +380,7 @@ export class PlayerStats {
         return ITEMS[weaponId]?.weaponType ?? 'staff';
     }
 
-    get maxVigor() { return vigorMax(this.attributes.agility, this.attributes.stamina); }
+    get maxVigor() { return vigorMax(this.attributes.agility, this.attributes.stamina) + (this.gear?.().vigorMax ?? 0); }
 
     // Fatigue fraction 0→1 based on mana level (for speed/power scaling)
     get fatigueFraction() {
@@ -615,6 +617,8 @@ export class PlayerStats {
             clear.push(...plan.clear);
         } else if (eqSlot === 'accessory') eqSlot = this.accessorySlot(def);
         if (!(eqSlot in this.equipment)) return false;
+        if (def.dress) clear.push('trousers');   // (0.66 Armoury) a dress or a gown fills the trousers too
+        if (eqSlot === 'trousers' && ITEMS[this.equipment.shirt]?.dress) clear.push('shirt');
 
         // Everything that comes off must fit back in the satchel (the item being
         // equipped frees one slot); otherwise refuse — never hide an item.
@@ -644,6 +648,38 @@ export class PlayerStats {
             const id = this.equipment[s], def = ITEMS[id]; if (!def) continue;
             const to = this.accessorySlot(def);
             if (to !== s && !to.startsWith('accessory') && this.equipment[to] === null) { this.equipment[to] = id; this.equipment[s] = null; }
+        }
+    }
+
+    // (0.66 Armoury) an older save's shirts and trousers moved from the chest and legs to their own slots.
+    sortClothing() {
+        for (const [from, to] of [['body', 'shirt'], ['legs', 'trousers']]) {
+            const id = this.equipment[from];
+            if (ITEMS[id]?.slot === to && !this.equipment[to]) { this.equipment[to] = id; this.equipment[from] = null; }
+        }
+        if (ITEMS[this.equipment.shirt]?.dress && this.equipment.trousers) this._returnEquippedToInventory('trousers');
+        this._gear = null;
+    }
+
+    // ── The Armoury (0.66, data/armoury.js): what the worn armour does, proficiency by family ─────────────
+    // Cached until the equipment, a proficiency level or an upgrade changes.
+    gear() {
+        if (this._gear) return this._gear;
+        const g = gearMods(this.equipment, ITEMS, f => this.armourLevel(f));
+        for (const id of Object.values(this.equipment)) { const L = id ? this.upgradeLevel(id) : 0; if (L && ITEMS[id]?.armour) g.armour += Math.round(ITEMS[id].armour * 0.1 * L); }
+        g.speedMult = Math.min(1.2, g.speedMult);
+        return (this._gear = g);
+    }
+    armourCeiling(family) { return Math.max(this.ceilingFor(family), this.armourTraining?.[family] ?? 0); }
+    armourLevel(family)   { return Math.min(levelOf(this.mastery.armour?.[family] ?? 0), this.armourCeiling(family)); }
+    /** A blow taken (kind 'hit') or a foe felled ('kill') in armour: each family worn learns by its share. */
+    gainArmourPoints(kind = 'hit') {
+        const share = this.gear().share, gain = kind === 'kill' ? PROF.KILL : PROF.HIT;
+        for (const [f, w] of Object.entries(share)) {
+            const before = this.armourLevel(f);
+            (this.mastery.armour ??= {})[f] = addPoints(this.mastery.armour[f] ?? 0, gain * w, this.armourCeiling(f));
+            const after = this.armourLevel(f);
+            if (after > before) { this._gear = null; this._masteryCallbacks.forEach(fn => fn('armour', f, after)); }
         }
     }
 
@@ -747,6 +783,7 @@ export class PlayerStats {
     gainWeaponPoints(type, gain) {
         const before = this.weaponLevel(type);
         this.mastery.weapons[type] = addPoints(this.mastery.weapons[type] ?? 0, gain, this.ceilingFor(type));
+        if (gain >= 1.2) this.gainArmourPoints('kill');   // (0.66: a kill — hitGain's ×6 — teaches the armour worn too)
         const after = this.weaponLevel(type);
         if (after > before) this._masteryCallbacks.forEach(fn => fn('weapon', type, after));
         return after;
@@ -824,6 +861,7 @@ export class PlayerStats {
         for (let i = 0; i < worn; i++) this._unapplyEquipStats(id);
         this.gearUpgrades ??= {};
         this.gearUpgrades[id] = level + 1;
+        this._gear = null;
         for (let i = 0; i < worn; i++) this._applyEquipStats(id);
         return { ok: true, level: level + 1 };
     }
@@ -948,10 +986,10 @@ export class PlayerStats {
         this.skillPoints = 0;
         this.attributePoints = 0;
         this.satchelTier = 1;
-        this.equipment = { head: null, body: null, arms: null, legs: null, feet: null, shoulders: null, back: null, weapon: null, offHand: null, accessory1: null, accessory2: null, quiver: null, neck: null, waist: null, wrist: null, ring1: null, ring2: null };   // one item per body part
+        this.equipment = { head: null, shirt: null, trousers: null, body: null, arms: null, legs: null, feet: null, shoulders: null, back: null, weapon: null, offHand: null, accessory1: null, accessory2: null, quiver: null, neck: null, waist: null, wrist: null, ring1: null, ring2: null };   // one item per body part
         this.moveSlots = { attack: null, second: null };   // Combat C1: null = the default move
         this.quiverLoad = [];                              // Combat C5: arrows ready, one { id, qty } per compartment
-        this.mastery = { weapons: {}, elements: {} };   // Combat C2: points, grown by use
+        this.mastery = { weapons: {}, elements: {}, armour: {} };   // Combat C2: points, grown by use (armour: by family, 0.66)
         this.styles = emptyStyles();                     // Combat C3
         this.spellLessons = {};                          // Combat C4
         this.spellLessonDay = {};

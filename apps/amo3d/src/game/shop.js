@@ -189,7 +189,7 @@ export function createShop({ stats, hud, save }) {
         if (!L) { lookBox.append(el('div', 'hint', 'Point at anything to see what it is; tap it to put it in the basket. Nothing changes hands until you confirm.')); return; }
         const { def } = L, top = el('div', 'top'), big = el('div', 'big'), nm = el('div');
         big.append(svg(itemIconSVG(def)));
-        const name = el('div', 'name', def.name); name.style.color = def.rarity && def.rarity !== 'common' ? { uncommon: '#2a7a1a', rare: '#1a5aa8', epic: '#7a2aa8', legendary: '#a8620a' }[def.rarity] ?? '' : '#3a1e0a';
+        const name = el('div', 'name', def.name); name.style.color = def.rarity && def.rarity !== 'common' ? { uncommon: '#2a7a1a', rare: '#1a5aa8', epic: '#7a2aa8', legendary: '#a8620a', unique: '#9a7a10' }[def.rarity] ?? '' : '#3a1e0a';
         nm.append(name, el('div', 'kind', kindOf(def)));
         top.append(big, nm); lookBox.append(top);
         if (def.description) lookBox.append(el('div', 'desc', def.description));

@@ -6,19 +6,22 @@
 import '@fontsource/im-fell-english/400.css';
 import { items as itemRules, weapons as weaponRules } from '@rules';
 import { itemIconSVG, glyphSVG, kindOf, groupOf } from './itemIcons.js';
+import { armoury } from '@rules';
 
 const { ITEMS } = itemRules;
 // The figure's slots: where each sits round it (grid column / row), and the shape shown while it is empty.
-const WORN = [   /* (0.66: neck, waist, wrist and two rings of their own; the two accessories for the rest) */
+const WORN = [   /* (0.66 Armoury: shirt and trousers under the armour; 20 slots) */
     ['shoulders', 'Shoulders', 1, 1, 'itm_leather_armor'], ['head', 'Head', 2, 1, 'itm_headgear_01'], ['back', 'Back', 3, 1, 'itm_leather_armor'],
     ['weapon', 'Right hand', 1, 2, 'sword'], ['neck', 'Neck', 2, 2, 'itm_necklace_01'], ['offHand', 'Left hand', 3, 2, 'shield'],
-    ['arms', 'Arms', 1, 3, 'itm_leather_armor'], ['body', 'Body', 2, 3, 'itm_leather_armor'], ['quiver', 'Quiver', 3, 3, 'ammo'],
-    ['wrist', 'Wrist', 1, 4, 'itm_ring_01'], ['waist', 'Waist', 2, 4, 'itm_pouch'], ['ring2', 'Ring', 3, 4, 'itm_ring_01'],
-    ['ring1', 'Ring', 1, 5, 'itm_ring_01'], ['legs', 'Legs', 2, 5, 'itm_leather_armor'], ['accessory1', 'Accessory', 3, 5, 'itm_necklace_01'],
-    ['accessory2', 'Accessory', 1, 6, 'itm_necklace_01'], ['feet', 'Feet', 2, 6, 'itm_leather_armor'],
+    ['arms', 'Arms', 1, 3, 'itm_leather_armor'], ['body', 'Chest', 2, 3, 'itm_leather_armor'], ['quiver', 'Quiver', 3, 3, 'ammo'],
+    ['wrist', 'Wrist', 1, 4, 'itm_ring_01'], ['shirt', 'Shirt', 2, 4, 'itm_leather_armor'], ['waist', 'Waist', 3, 4, 'itm_pouch'],
+    ['ring1', 'Ring', 1, 5, 'itm_ring_01'], ['legs', 'Legs', 2, 5, 'itm_leather_armor'], ['ring2', 'Ring', 3, 5, 'itm_ring_01'],
+    ['accessory1', 'Accessory', 1, 6, 'itm_necklace_01'], ['trousers', 'Trousers', 2, 6, 'itm_leather_armor'], ['accessory2', 'Accessory', 3, 6, 'itm_necklace_01'],
+    ['feet', 'Feet', 2, 7, 'itm_leather_armor'],
 ];
 const FILTERS = [['all', 'All'], ['weapons', 'Weapons'], ['wear', 'Wear'], ['use', 'Potions & food'], ['learning', 'Scrolls & books'], ['materials', 'Materials']];
-const STAT = { strength: 'STR', intelligence: 'INT', stamina: 'STA', agility: 'AGI', maxHealth: 'Health', maxMana: 'Mana', defense: 'Defence', speed: 'Speed' };
+const STAT = { strength: 'STR', intelligence: 'INT', stamina: 'STA', agility: 'AGI', maxHealth: 'Health', maxMana: 'Mana', defense: 'Defence', speed: 'Speed', vigor: 'Vigor', manaRegen: 'Mana regen', crit: 'Critical' };
+const PCT = new Set(['speed', 'manaRegen', 'crit']);   /* (0.66: the secondaries read as percentages) */
 
 const CSS = `
 #inv { position: fixed; inset: 0; z-index: 8; display: none; place-items: center; background: #05060ad0; font-family: 'IM Fell English', Georgia, serif; color: #f1e4c8; }
@@ -144,11 +147,24 @@ export function createInventory({ stats, hud, onDrop, hotbar = null }) {
             return box;
         }
         const top = el('div', 'top'), big = el('div', 'big'); big.append(svg(itemIconSVG(def)));
-        const nm = el('div'); nm.append(el('div', 'name', def.name), el('div', 'kind', kindOf(def)));
+        const nm = el('div'), nmT = el('div', 'name', def.name); if (def.rarity && def.rarity !== 'common') nmT.style.color = armoury.RARITY_COLOR[def.rarity]; nm.append(nmT, el('div', 'kind', kindOf(def)));
         top.append(big, nm); box.append(top);
         box.append(el('div', 'desc', def.description ?? ''));
         const st = Object.entries(def.stats ?? {}).filter(([, v]) => v);
-        if (st.length) { const s = el('div', 'stats'); for (const [k, v] of st) s.append(el('span', 'stat', `${v > 0 ? '+' : ''}${v} ${STAT[k] ?? k}`)); box.append(s); }
+        if (def.armour || st.length) {
+            const s = el('div', 'stats');
+            if (def.armour) s.append(el('span', 'stat', `${def.armour} Armour`));
+            for (const [k, v] of st) s.append(el('span', 'stat', PCT.has(k) ? `+${Math.round(v * 1000) / 10}% ${STAT[k]}` : `${v > 0 ? '+' : ''}${v} ${STAT[k] ?? k}`));
+            box.append(s);
+        }
+        { const F = armoury.FAMILIES[def.family];   /* (0.66 Armoury) the family, your proficiency, what it costs you */
+          if (F) {
+              const L = stats.armourLevel(def.family), off = Math.max(0, 1 - armoury.PROF.DRAW_OFF * (L - 1)), D = F.draw, bits = [];
+              if (D.speed) bits.push(`−${Math.round(D.speed * off * 100)}% speed`); if (D.cast) bits.push(`spells ${Math.round(D.cast * off * 100)}% slower`);
+              if (D.vigor) bits.push(`+${Math.round(D.vigor * off * 100)}% Vigor costs`); if (D.mana) bits.push(`−${Math.round(D.mana * off * 100)}% mana regen`);
+              box.append(el('div', 'worth', `${F.name} · proficiency ${L} / ${stats.armourCeiling(def.family)}${bits.length ? ` — in a full set: ${bits.join(', ')}` : ''}.`));
+          } else if (def.family === 'clothing') box.append(el('div', 'worth', def.dress ? 'Clothing, worn under armour — a dress: it fills the trousers too.' : 'Clothing, worn under armour.'));
+        }
         if (def.sellPrice) box.append(el('div', 'worth', `A merchant would give ${def.sellPrice} gold for it.`));
         const acts = el('div', 'acts'); box.append(acts);
         const act = (label, fn, ghost = false) => {

@@ -73,5 +73,26 @@ check(typeof rules.SaveManager.SaveManager.save === 'function', 'SaveManager.sav
   check(T.skinRoll(skins, 'perfect', 1, () => 0.99).length === 1, 'tradeSkills.skinRoll perfect');
   check(T.skinRoll(skins, 'miss', 1, () => 0.99).length === 0, 'tradeSkills.skinRoll miss'); }
 
+// 5. The Armoury (0.66): made ids resolve, rolls are stable, armour and drawbacks, proficiency, old saves' clothing.
+{ const A = rules.armoury, { ITEMS } = rules.items, P = rules.PlayerStats.PlayerStats;
+  check(A.allBases().length === 6 * 25 * 5 + 15 * 5 && A.allBases().every(id => ITEMS[id]?.name), 'every base resolves');
+  const r = A.rollId('a.leather.body.hooded_jerkin.3', 'rare', 'abc12');
+  check(ITEMS[r].rarity === 'rare' && JSON.stringify(ITEMS[r].stats) === JSON.stringify(A.resolveItem(r).stats) && / of the /.test(ITEMS[r].name), 'a roll: rare, stable, a suffix');
+  check(ITEMS['a.nope.body.x.1'] === undefined && !('a.nope.body.x.1' in ITEMS) && !Object.keys(ITEMS).includes(A.allBases()[0]), 'bad ids: nothing; made ids not listed');
+  check(A.suffixFor({ speed: 0.03 }) === 'of the Hare' && A.suffixFor({ armour: 8, stamina: 2 }) === 'of the Bear' && A.suffixFor({ intelligence: 3 }) === 'of the Owl', 'suffixes fit the stats');
+  const eq = Object.fromEntries(A.ARMOUR_SLOTS.map(s => [s, `a.heavy_plate.${s}.${A.MODELS.heavy_plate[s][0].id}.4`]));
+  const g1 = A.gearMods(eq, ITEMS), g10 = A.gearMods(eq, ITEMS, () => 10);
+  check(g1.armour > 100 && g1.speedMult < 0.95 && g1.castMult > 1.2 && g10.armour > g1.armour && g10.castMult < 1.05, 'heavy plate: armour, drawbacks; proficiency 10 lifts them');
+  check(A.afterArmour(30, g1.armour, 20) < 30 && A.afterArmour(30, 0, 20) === 30, 'armour cuts damage');
+  check(ITEMS.linen_shirt.slot === 'shirt' && ITEMS.wool_trousers.slot === 'trousers' && ITEMS.plate_cuirass.family === 'heavy_plate' && ITEMS.plate_cuirass.armour > 0, 'hand-made items classified');
+  const st = new P(); st.equipment.body = 'linen_shirt'; st.equipment.legs = 'wool_trousers'; st.sortClothing();
+  check(st.equipment.shirt === 'linen_shirt' && st.equipment.trousers === 'wool_trousers' && !st.equipment.body && !st.equipment.legs, 'an old save: clothing to its slots');
+  st.addItem('peasant_dress', 1); st.equipItem('peasant_dress');
+  check(st.equipment.shirt === 'peasant_dress' && !st.equipment.trousers, 'a dress fills the trousers slot');
+  st.addItem(r, 1); st.equipItem(r); check(st.equipment.body === r && st.gear().armour >= ITEMS[r].armour, 'a rolled piece worn');
+  st.setTalents({}); for (let i = 0; i < 2000; i++) st.gainArmourPoints('hit');
+  check(st.armourLevel('leather') === 3, 'proficiency capped untrained at 3');
+  st.gold = 10000; const t = A.trainArmour(st, 'leather', 6); check(!t.reason && st.armourLevel('leather') === 4, 'a trainer raises the ceiling'); }
+
 console.log(failed ? `rules: ${failed} problem(s)` : `rules: ${names.length} modules, ${seen.size} files, engine-free ✓`);
 process.exit(failed ? 1 : 0);

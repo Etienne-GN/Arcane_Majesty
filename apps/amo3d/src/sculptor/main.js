@@ -264,6 +264,8 @@ for (const [id, c] of Object.entries(CAST)) SUBJECTS[id] = { name: c.name, vers:
 // (0.66 Raiment P2) the user's character variations: the twenty looks, each a subject of its own
 // (2026-12-16, Raiment P6) ?shape=<body type>: the looks worn on that body type (its sex's types only) — the fit sheets
 const onShape = L => { const sh = new URLSearchParams(location.search).get('shape'), t = BODY_TYPE_LIST.find(b => b[0] === sh); if (t && (t[2] === 'female') === /female/.test(L.body.preset)) { L.body.shape = sh; L.body.preset = t[3]; } return L; };
+{ const lj = new URLSearchParams(location.search).get('look');   /* (0.66 Armoury) ?a=look_url&look=<json>: any look, for checks (tools/models/sheet.mjs) */
+  if (lj) SUBJECTS.look_url = { name: 'Look · from the link', vers: ['new'], look: () => onShape(JSON.parse(lj)) }; }
 for (const [k, A] of Object.entries(SHEET_ARCHETYPES)) SUBJECTS[`look_${k}`] = { name: `Look · ${A.label} (${/female/.test(A.look.body.preset) ? 'woman' : 'man'})`, vers: ['new'], look: () => onShape(JSON.parse(JSON.stringify(A.look))) };
 // The villagers, Thaloria's residents and the story's people (2026-12-09, the user: "I want them all editable"): each the
 // base, its body type and its own character layer (content/people/<id>.json: look.sculpt.points, body.shape…)

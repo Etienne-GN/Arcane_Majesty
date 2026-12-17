@@ -55,7 +55,7 @@ export const blowCost = (type, charge = 0, twoHanded = false) =>
 export function spendBlow(s, cost) {
     s._vigorIdleMs = 0;
     if (s.vigorWinded || s.vigor <= 0) return false;
-    s.vigor = Math.max(0, s.vigor - cost);
+    s.vigor = Math.max(0, s.vigor - cost * (s.gear?.().vigorMult ?? 1));   // (0.66: armour you are not trained in costs Vigor)
     if (s.vigor <= 0) s.vigorWinded = true;
     return true;
 }

@@ -1,4 +1,5 @@
 import { scrollItems } from './recipeScrolls.js';
+import { classifyItems, resolveItem } from './armoury.js';
 import { STYLES, STYLE_IDS } from './styles.js';
 import { SPELLS } from './spells.js';
 import { SCROLL_SPELLS, spellScrollId, scrollPrice, guildScrolls } from '../systems/spellLearning.js';
@@ -225,7 +226,7 @@ export const FARM_CATALOG = [
 ];
 export const CATALOGS = { cartographer: CARTOGRAPHER_CATALOG, guild: GUILD_CATALOG, armourer: ARMOURER_CATALOG, tailor: TAILOR_CATALOG, farm: FARM_CATALOG };
 
-export const ITEMS = {
+const ITEM_TABLE = {
     // ── Eldoria's Prophecy: the story's own things (never sold, never dropped) ──
     eldrins_journal: {
         id: 'eldrins_journal', name: "Eldrin's Journal", description: 'Years of notes on the erasure, and the coordinates the vision gave: where the Heartstone was hidden.',
@@ -2655,6 +2656,15 @@ export const ITEMS = {
         }
     },
 };
+// (0.66 Armoury, docs/3d/ITEMS_PLAN.md) the hand-made armour and clothing classified; the made ids (bases and rolls,
+// data/armoury.js) resolved on demand — not listed by Object.keys, found by ITEMS[id] and `id in ITEMS`.
+classifyItems(ITEM_TABLE);
+const MADE = new Map();
+const made = id => { if (typeof id !== 'string' || !/^[ac]\./.test(id)) return undefined; if (!MADE.has(id)) MADE.set(id, resolveItem(id) ?? undefined); return MADE.get(id); };
+export const ITEMS = new Proxy(ITEM_TABLE, {
+    get: (t, k) => (k in t ? t[k] : made(k)),
+    has: (t, k) => k in t || made(k) !== undefined,
+});
 
 // Potion brewing recipes — all require empty_bottle
 export const POTION_RECIPES = [

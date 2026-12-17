@@ -3,7 +3,7 @@
 import { weapons as weaponRules } from '@rules';
 
 const { typeOf, WEAPON_TYPES } = weaponRules;
-export const RARITY = { common: '#a49a86', uncommon: '#6ab84a', rare: '#4a9ae8', epic: '#b06ae8', legendary: '#f0a830' };
+export const RARITY = { common: '#a49a86', uncommon: '#6ab84a', rare: '#4a9ae8', epic: '#b06ae8', legendary: '#f0a830', unique: '#ffd860' };   /* (= armoury.RARITY_COLOR) */
 const hex = c => `#${(c ?? 0x8a7a6a).toString(16).padStart(6, '0')}`;
 const S = (k, w = 1.6) => `fill="none" stroke="${k}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
 
@@ -86,7 +86,7 @@ export function glyphKey(def) {
     if (def.slot === 'offHand') return 'shield';
     if (def.ammo || def.slot === 'quiver') return 'ammo';
     /* worn plate and mail by body part (they all named the cuirass's glyph) */
-    if (def.icon === 'itm_iron_armor' || def.icon === 'itm_leather_armor') { const P = { arms: 'itm_gauntlet', feet: 'itm_boots', legs: 'itm_greaves', shoulders: 'itm_pauldron', accessory: 'itm_gorget' }[def.slot]; if (P) return P; }
+    if (def.icon === 'itm_iron_armor' || def.icon === 'itm_leather_armor') { const P = { arms: 'itm_gauntlet', feet: 'itm_boots', legs: 'itm_greaves', trousers: 'itm_greaves', head: G.itm_headgear_01 ? 'itm_headgear_01' : null, shoulders: 'itm_pauldron', accessory: 'itm_gorget' }[def.slot]; if (P) return P; }
     return G[def.icon] ? def.icon : 'unknown';
 }
 // Just the glyph (for slot placeholders and the hero sheet), on a 24 grid.
@@ -95,6 +95,7 @@ export const glyphSVG = (key, ink = '#2a2014', colour = '#8a7a6a') => `<svg view
 export function itemIconSVG(def, { faded = false } = {}) {
     const r = RARITY[def?.rarity] ?? RARITY.common;
     return `<svg viewBox="0 0 24 24" class="iicon"><rect x="0.6" y="0.6" width="22.8" height="22.8" rx="4" fill="${faded ? '#0002' : '#1a120c'}" stroke="${r}" stroke-width="1.1"/>`
+        + (def?.rarity && def.rarity !== 'common' && !faded ? `<rect x="1.2" y="1.2" width="21.6" height="21.6" rx="3.6" fill="${r}" fill-opacity=".22"/>` : '')
         + `<rect x="1.6" y="1.6" width="20.8" height="20.8" rx="3" fill="url(#none)" stroke="${r}" stroke-opacity=".25" stroke-width=".6"/>`
         + `<g transform="translate(2.4 2.4) scale(.8)">${(G[glyphKey(def)] ?? G.unknown)('#f4e8d0', hex(def?.color))}</g></svg>`;
 }
@@ -103,7 +104,7 @@ export function kindOf(def) {
     if (!def) return '';
     const rar = def.rarity && def.rarity !== 'common' ? `${def.rarity[0].toUpperCase()}${def.rarity.slice(1)} · ` : '';
     if (def.slot === 'weapon') { const t = typeOf(def), W = WEAPON_TYPES[t]; return `${rar}${W?.label ?? t} · ${W?.hands === 2 ? 'both hands' : 'either hand'}`; }
-    const SL = { head: 'Worn on the head', body: 'Worn on the body', accessory: 'Accessory — ring or amulet', offHand: 'Left hand', quiver: 'Quiver', arms: 'Worn on the arms', legs: 'Worn on the legs', feet: 'Worn on the feet', shoulders: 'Worn on the shoulders', back: 'Worn on the back' };
+    const SL = { head: 'Worn on the head', body: 'Worn on the chest', shirt: 'Shirt — worn under armour', trousers: 'Trousers — worn under armour', accessory: 'Accessory — ring or amulet', offHand: 'Left hand', quiver: 'Quiver', arms: 'Worn on the arms', legs: 'Worn on the legs', feet: 'Worn on the feet', shoulders: 'Worn on the shoulders', back: 'Worn on the back' };
     if (def.slot) return `${rar}${SL[def.slot] ?? def.slot}`;
     if (def.spellOf) return `${rar}Spell scroll — read it to learn`;
     if (def.manualOf) return `${rar}Fighting manual — read it to learn`;

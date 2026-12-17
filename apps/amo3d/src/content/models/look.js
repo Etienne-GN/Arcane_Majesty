@@ -126,7 +126,8 @@ export function normalizeLook(lookIn = {}) {
         look.parts
     );
     applyOutfit(parts, look.outfit, look);
-    for (const [slot, w] of Object.entries(look.wear ?? {})) parts[slot] = { ...w, colors: { ...(w.colors ?? {}) } };   // worn items: one part each
+    for (const [slot, w] of Object.entries(look.wear ?? {})) if (slot !== 'under') parts[slot] = { ...w, colors: { ...(w.colors ?? {}) } };   // worn items: one part each
+    for (const [slot, w] of Object.entries(look.wear?.under ?? {})) if (parts[slot]) parts[slot].under = { id: w.id, colors: { ...(w.colors ?? {}) } };   /* (0.66) the clothing under the armour (v2 wardrobe) */
     if (look.finish && parts.torso) parts.torso.finish = look.finish;   /* a finish laid on whatever is worn on top (townsfolk) */
     if (look.hands) {
         for (const h of ['left', 'right']) {

@@ -33,8 +33,8 @@ export class SaveManager {
     // are never lowered; spells the new level allows are added.
     static migrateCombatC2(stats, d) {
         if (!stats?.mastery) return;
-        if (d?.mastery) { stats.mastery = { weapons: { ...d.mastery.weapons }, elements: { ...d.mastery.elements } }; return; }
-        stats.mastery = { weapons: {}, elements: {} };
+        if (d?.mastery) { stats.mastery = { weapons: { ...d.mastery.weapons }, elements: { ...d.mastery.elements }, armour: { ...(d.mastery.armour ?? {}) } }; return; }
+        stats.mastery = { weapons: {}, elements: {}, armour: {} };
         for (const [el, res] of Object.entries(d?.resonance ?? {})) {
             if (!(res > 0)) continue;
             // 5 points per resonance, but never below the level the old resonance's gates need
@@ -87,6 +87,7 @@ export class SaveManager {
             styles:        JSON.parse(JSON.stringify(stats.styles ?? emptyStyles())),
             combos:        JSON.parse(JSON.stringify(stats.combos ?? [])),          // (0.65) combat styles: saved combos
             comboTraining: { ...(stats.comboTraining ?? {}) },                     // (0.65) a trainer's levels, by weapon
+            armourTraining: { ...(stats.armourTraining ?? {}) },                   // (0.66) a trainer's ceiling, by armour family
             hiddenCombos:  JSON.parse(JSON.stringify(stats.hiddenCombos ?? {})),   // (0.65) secrets found: practice, revealed
             spellLessons:   { ...(stats.spellLessons ?? {}) },     // Combat C4
             spellLessonDay: { ...(stats.spellLessonDay ?? {}) },
@@ -156,7 +157,7 @@ export class SaveManager {
             stats.attributePoints = d.attributePoints ?? 0;
             stats.satchelTier     = d.satchelTier ?? 1;
             stats.inventory       = d.inventory ?? [];
-            if (d.equipment) { Object.assign(stats.equipment, d.equipment); stats.sortAccessories?.(); }
+            if (d.equipment) { Object.assign(stats.equipment, d.equipment); stats.sortAccessories?.(); stats.sortClothing?.(); }
             stats.moveSlots = { attack: null, second: null, ...d.moveSlots };
             Object.assign(stats.attributes, d.attributes);
             Object.entries(d.skills ?? {}).forEach(([k, v]) => {
@@ -170,6 +171,7 @@ export class SaveManager {
             stats.styles = { ...emptyStyles(), ...(d.styles ? JSON.parse(JSON.stringify(d.styles)) : {}) };   // Combat C3
             stats.combos = d.combos ? JSON.parse(JSON.stringify(d.combos)) : [];   // (0.65)
             stats.comboTraining = { ...(d.comboTraining ?? {}) };
+            stats.armourTraining = { ...(d.armourTraining ?? {}) };
             stats.hiddenCombos = d.hiddenCombos ? JSON.parse(JSON.stringify(d.hiddenCombos)) : {};
             stats.spellLessons = { ...(d.spellLessons ?? {}) };       // Combat C4 (a load always replaces them)
             stats.spellLessonDay = { ...(d.spellLessonDay ?? {}) };

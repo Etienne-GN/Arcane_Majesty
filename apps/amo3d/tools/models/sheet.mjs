@@ -2,7 +2,7 @@
 // three-quarter and side (framed to its size), then a contact sheet: tools/.out/models/sheet_<name>.png (labelled).
 // For a quick look over a batch of new creatures; the full five-side check per subject is still shots.mjs.
 import { spawnSync } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const app = fileURLToPath(new URL('../..', import.meta.url));
 const out = `${app}/tools/.out/models`;
@@ -16,8 +16,10 @@ const frame = (yaw, pitch, k, head = false) => `(() => { const m = __lab_models[
 const VIEWS = { f: [0, 0.12, 1.9], q: [0.7, 0.2, 1.9], b: [Math.PI, 0.12, 1.9], s: [Math.PI / 2, 0.06, 1.9], h: [0.1, 0.1, 0, true], j: [0.9, 0.15, 0, true], k: [Math.PI + 0.3, 0.15, 0, true] }   /* (h j k: the head close, front / three-quarter / back) */, want = [...(process.env.SHEET_VIEWS ?? 'qs')].filter(v => VIEWS[v]);
 const steps = [];
 for (const sub of subjects) {
-    const [sb, shp] = sub.split('@');   /* (look_x@male_fat: the look on that body type) */
-    steps.push(['nav', `http://localhost:5190/sculptor.html?a=${sb}:new&b=base_male:new${shp ? `&shape=${shp}` : ''}`], ['wait', 3500],
+    let [sb, shp] = sub.split('@');   /* (look_x@male_fat: the look on that body type) */
+    let lk = '';   /* (look:<name>: a look from the JSON file SHEET_LOOKS = { <name>: look }) */
+    if (sb.startsWith('look:')) { lk = `&look=${encodeURIComponent(JSON.stringify(JSON.parse(readFileSync(process.env.SHEET_LOOKS, 'utf8'))[sb.slice(5)]))}`; sb = 'look_url'; }
+    steps.push(['nav', `http://localhost:5190/sculptor.html?a=${sb}:new&b=base_male:new${shp ? `&shape=${shp}` : ''}${lk}`], ['wait', 3500],
         ['eval', `(() => { __lab.solo(0); __lab.setMode('idle'); for (const id of ['top', 'bar', 'labels', 'scLib', 'scPrev', 'scMenu', 'lnkGame', 'lnkForge']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; } return 1; })()`]);
     for (const [v, [yaw, pitch, k, hd]] of want.map(v => [v, VIEWS[v]])) steps.push(['eval', frame(yaw, pitch, k, !!hd)], ['wait', 400], ['shot', `sh_${sub}_${v}`]);
 }

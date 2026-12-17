@@ -5,7 +5,7 @@ import { settings } from '../engine/settings.js';
 // and hop come from amo's movementRules; the fireball from amo's SPELLS; getting hurt uses amo's
 // 800 ms invulnerability and the hop's i-frames.
 import * as THREE from 'three';
-import { movementRules, weapons, mastery, items as itemRules, styles as styleRules, statuses, combos as combosRules } from '@rules';
+import { movementRules, weapons, mastery, items as itemRules, styles as styleRules, statuses, combos as combosRules, armoury } from '@rules';
 
 const { STATUS_DEFS } = statuses;
 import { FIREBALL, CASTABLE, isBolt } from './fireball.js';
@@ -149,6 +149,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
             if (p.ward <= 0) { delete p.buffs.warded; hud.message('Your Aetheric Ward breaks.'); }
             if (dmg <= 0) { p.invuln = 0.3; return false; }
         }
+        { const g = stats.gear?.(); if (g?.armour) dmg = armoury.afterArmour(dmg, g.armour, stats.level); stats.gainArmourPoints?.('hit'); }   /* (0.66 Armoury: armour, and the armour learns) */
         stats.health = Math.max(0, stats.health - dmg);
         p.invuln = INVINCIBLE_S;
         p.sinceHurt = 0;
@@ -442,7 +443,8 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         const aim = toT && toT.lengthSq() > 0.01 ? toT.normalize() : settings.aim === 'facing' ? new THREE.Vector3(Math.sin(p.facing), 0, Math.cos(p.facing)) : cam.forward();
         // The big spells take an incantation: longer, rooted, the staff raised to the sky (Master takes a little longer).
         const tier = Math.max(1, stats.spells[sp.id] ?? 1), incant = INCANT.has(sp.id);
-        p.cast = { t: 0, fired: false, aim, spell: sp, incant, hand: hand ?? 'R', dur: incant ? 1.25 + 0.15 * (tier - 1) : CAST_TIME, release: incant ? 0.8 : CAST_RELEASE, target: target ? target.clone() : null };
+        const cm = stats.gear?.().castMult ?? 1;   /* (0.66: armour you are not trained in slows the casting) */
+        p.cast = { t: 0, fired: false, aim, spell: sp, incant, hand: hand ?? 'R', dur: (incant ? 1.25 + 0.15 * (tier - 1) : CAST_TIME) * cm, release: (incant ? 0.8 : CAST_RELEASE) * cm, target: target ? target.clone() : null };
         p.facing = Math.atan2(aim.x, aim.z);
     }
 
@@ -467,7 +469,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
             // amo CombatManager: base + Basic Strike (+3/lv) + Power Slash (+6/lv); a crit (8% + 1.2%/AGI + Keen Eye 5%/lv) hits ×1.6
             const sk = id => stats.skills?.[id]?.level ?? 0;
             const base = 8 + stats.attributes.strength * 2 + Math.floor(Math.random() * 6) - 2 + sk('basic_strike') * 3 + sk('power_slash') * 6;
-            const crit = Math.random() < 0.08 + stats.attributes.agility * 0.012 + sk('keen_eye') * 0.05;
+            const crit = Math.random() < 0.08 + stats.attributes.agility * 0.012 + sk('keen_eye') * 0.05 + (stats.gear?.().crit ?? 0);
             const dmg = Math.max(1, Math.floor(base * W.dmgMult * mastery.levelDamageMult(lvl) * buffMult('statsMult') * (crit ? 1.6 : 1) * (p.wolf ? 1.8 : 1) * (p.buffs.vanished ? 2 : 1) * (fin ? 1.6 : 1) * (1 + BLOW.CHARGE_DMG * ch) * (weak ? BLOW.WINDED_HIT : 1) * fxB.dmg * (cb?.mult ?? 1)));   // claws; out of a Vanish, double; a finisher
             if (crit) hud.floater(h.pos.clone().setY(h.pos.y + 2.3), 'Critical!', '#ffd76a');
             h.hit(dmg, p.pos, 0, ctx, cb?.status ?? (fxId ? { id: combosRules.EFFECTS[fxId].status, ms: 4000 } : null), fxId ? combosRules.EFFECTS[fxId].element : null);   /* a secret combo's effect first */
@@ -693,7 +695,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
                 const wading = !!m.wading?.(p.pos.x, p.pos.z);
                 const swimming = !!m.swimming?.(p.pos.x, p.pos.z);   // deep water: a slow swim, no sprint
                 // Analog sticks walk slower when pushed less; full tilt = amo's speed.
-                const speed = (moveSpeed(baseSpeed(), stats.fatigueFraction, swimming ? 0.42 : wading ? 0.6 : 1, swimming ? false : p.fast ? 'fast' : p.sprinting) / PX) * (p.cast ? (p.cast.incant && !p.cast.fired ? 0 : 0.45) : 1) * Math.max(0.35, push) * buffMult('speedMult') * (p.wolf ? 1.3 : 1) * (p.mounted?.kind === 'boat' ? (p.mounted.speed ?? 1.9 / 0.42) : p.mounted && !swimming ? 2.4 : 1);   // (a boat: rowing, faster than swimming)   // the wolf form runs faster; on horseback, far faster
+                const speed = (moveSpeed(baseSpeed(), stats.fatigueFraction, swimming ? 0.42 : wading ? 0.6 : 1, swimming ? false : p.fast ? 'fast' : p.sprinting) / PX) * (p.cast ? (p.cast.incant && !p.cast.fired ? 0 : 0.45) : 1) * Math.max(0.35, push) * buffMult('speedMult') * (stats.gear?.().speedMult ?? 1) * (p.wolf ? 1.3 : 1) * (p.mounted?.kind === 'boat' ? (p.mounted.speed ?? 1.9 / 0.42) : p.mounted && !swimming ? 2.4 : 1);   // (a boat: rowing, faster than swimming)   // the wolf form runs faster; on horseback, far faster
                 const heavyLand = p.landing?.heavy && p.landing.k < 0.7 ? 0.25 : 1;   /* (a heavy landing: a moment to get up) */
                 const want = moving ? tmpV.copy(dir).multiplyScalar(speed * heavyLand) : tmpV.set(0, 0, 0);
                 if (airborne) { if (moving) p.airV.lerp(want, Math.min(1, dt * 1.4)); else p.airV.multiplyScalar(Math.exp(-dt * 0.3)); } else p.airV.copy(want);   /* (no stick in the air: the way you were going carries on) */

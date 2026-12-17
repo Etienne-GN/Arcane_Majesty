@@ -21,6 +21,7 @@ export function wornLook(base, equipment, { ownOutfit = false } = {}) {   // own
     }
     // Nothing on the body: the linen under-things (shirt and three-quarter trousers).
     if (!body && ownOutfit) { /* their own clothes */ }
+    else if (!body && (ITEMS[equipment.shirt] || ITEMS[equipment.trousers])) { /* (0.66) clothing worn: its parts below */ }
     else if (!body) Object.assign(look.outfit, { style: 'linen', coat: '#d8ccb0', collar: '#c4b896', pants: '#cfc2a4', pantsDark: '#9a8e74', trim: '#c4b896' });
     else if (body.keepsLook) { /* an outfit that is the character's own (Eldrin's coat): the base look */ }
     else if (body) {
@@ -35,12 +36,15 @@ export function wornLook(base, equipment, { ownOutfit = false } = {}) {   // own
     }
     // Items made for the new body slots (and head/body items that name a part): `wear` is the part id it puts on,
     // `wearSlot` the part slot when it differs from the equipment slot; `colors` override the part's own.
-    const PART_OF = { head: 'headgear', body: 'torso', arms: 'arms', legs: 'legs', feet: 'feet', shoulders: 'shoulders', back: 'back', quiver: 'quiver' };
+    // (0.66 Armoury) the shirt and trousers first, the armour over them; `under` keeps the clothing for the layering.
+    const PART_OF = { shirt: 'torso', trousers: 'legs', head: 'headgear', body: 'torso', arms: 'arms', legs: 'legs', feet: 'feet', shoulders: 'shoulders', back: 'back', quiver: 'quiver' };
     for (const [slot, part] of Object.entries(PART_OF)) {
         const it = ITEMS[equipment[slot]];
         if (!it?.wear) continue;
         look.wear ??= {};
-        look.wear[it.wearSlot ?? part] = { id: it.wear, colors: it.wearColors ?? {} };
+        const at = it.wearSlot ?? part;
+        if ((slot === 'body' || slot === 'legs') && look.wear[at]) (look.wear.under ??= {})[at] = look.wear[at];
+        look.wear[at] = { id: it.wear, colors: it.wearColors ?? {} };
         if (part === 'headgear') { delete look.headgear; look.hood = false; }
     }
     for (const slot of ['neck', 'waist', 'wrist', 'ring1', 'ring2', 'accessory1', 'accessory2']) {   // (accessories name their part slot; the second ring on the other hand)
