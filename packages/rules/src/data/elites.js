@@ -28,7 +28,6 @@ export function eliteStats(s) {
         health:   Math.round(s.health * 2.5),
         damage:   Math.round(s.damage * 1.4),
         xpReward: Math.round(s.xpReward * 3),
-        goldDrop: Math.round(s.goldDrop * 3),
     };
 }
 

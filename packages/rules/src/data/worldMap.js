@@ -215,7 +215,7 @@ export const ENEMY_TYPES = {
     runic_turret: {
         spriteKey: 'spr_wisp', tint: 0x4422cc,
         health: 50, damage: 12, speed: 0, sightRange: 140, attackRange: 125, xpReward: 35, patrolRadius: 0,
-        stationary: true, keepDistance: true, minRange: 90, goldDrop: 2,
+        stationary: true, keepDistance: true, minRange: 90,
         lootTable: [{ id: 'mineral_ore', chance: 0.40 }, { id: 'ancient_scroll', chance: 0.15 }]
     },
 
@@ -245,7 +245,7 @@ export const ENEMY_TYPES = {
     plague_rat: {
         spriteKey: 'spr_wisp', tint: 0x886633,
         health: 12, damage: 5, speed: 95, sightRange: 80, attackRange: 22, xpReward: 8, patrolRadius: 56,
-        goldDrop: 0,
+        
         lootTable: [{ id: 'venom_sac', chance: 0.15 }]
     },
 
@@ -310,7 +310,7 @@ export const ENEMY_TYPES = {
     cave_bat: {
         spriteKey: 'spr_wisp', tint: 0x664422,
         health: 14, damage: 8, speed: 100, sightRange: 90, attackRange: 24, xpReward: 10, patrolRadius: 72,
-        goldDrop: 0, lootTable: []
+        lootTable: []
     },
     crystal_golem: {
         spriteKey: 'spr_treant', tint: 0x44aacc,
@@ -348,7 +348,7 @@ export const ENEMY_TYPES = {
     arcane_sentinel: {
         spriteKey: 'spr_wisp', tint: 0xcc44ff,
         health: 90, damage: 24, speed: 0, sightRange: 160, attackRange: 135, xpReward: 60, patrolRadius: 0,
-        stationary: true, keepDistance: true, minRange: 100, goldDrop: 5,
+        stationary: true, keepDistance: true, minRange: 100,
         lootTable: [{ id: 'corrupted_essence', chance: 0.50 }, { id: 'mana_potion', chance: 0.40 }, { id: 'ancient_scroll', chance: 0.20 }, { id: 'gilded_cuirass', chance: 0.03 }, { id: 'bronze_helm', chance: 0.05 }]
     },
     rift_walker: {
@@ -365,7 +365,7 @@ export const ENEMY_TYPES = {
     // ── Wildlife — passive, flee on sight ────────────────────────────────────
     boar: {
         spriteKey: 'spr_scout',        // placeholder sprite until boar asset added
-        health: 20, damage: 0, speed: 105, xpReward: 0, goldDrop: 0,
+        health: 20, damage: 0, speed: 105, xpReward: 0,
         patrolRadius: 96,
         passive: true, fleeRadius: 90,
         tint: 0xbb8855,
@@ -377,7 +377,7 @@ export const ENEMY_TYPES = {
     deer: {
         spriteKey: 'spr_deer_buck', animProfile: 'lpc_deer', tint: null,
         bodyConfig: { w: 20, h: 20, ox: 22, oy: 68 },
-        health: 14, damage: 0, speed: 120, xpReward: 0, goldDrop: 0,
+        health: 14, damage: 0, speed: 120, xpReward: 0,
         patrolRadius: 96,
         passive: true, fleeRadius: 110,
         lootTable: [
@@ -388,7 +388,7 @@ export const ENEMY_TYPES = {
     deer_doe: {
         spriteKey: 'spr_deer_doe', animProfile: 'lpc_deer', tint: null,
         bodyConfig: { w: 20, h: 20, ox: 22, oy: 68 },
-        health: 12, damage: 0, speed: 125, xpReward: 0, goldDrop: 0,
+        health: 12, damage: 0, speed: 125, xpReward: 0,
         patrolRadius: 96,
         passive: true, fleeRadius: 120,
         lootTable: [
@@ -399,7 +399,7 @@ export const ENEMY_TYPES = {
     forest_fox: {
         spriteKey: 'spr_fox', animProfile: 'lpc_fox', tint: null,
         bodyConfig: { w: 28, h: 14, ox: 18, oy: 44 },
-        health: 10, damage: 0, speed: 135, xpReward: 0, goldDrop: 0,
+        health: 10, damage: 0, speed: 135, xpReward: 0,
         patrolRadius: 88,
         passive: true, fleeRadius: 120,
         lootTable: [
@@ -407,12 +407,12 @@ export const ENEMY_TYPES = {
         ]
     },
     // (2026-11-27, 3D only — the user: squirrels, chipmunks, dogs like German shepherds, rats, snakes, crocodiles)
-    squirrel: { spriteKey: null, health: 6, damage: 0, speed: 150, xpReward: 0, goldDrop: 0, patrolRadius: 70, passive: true, fleeRadius: 130, lootTable: [{ id: 'forest_herb', chance: 0.2 }] },
-    chipmunk: { spriteKey: null, health: 4, damage: 0, speed: 150, xpReward: 0, goldDrop: 0, patrolRadius: 60, passive: true, fleeRadius: 120, lootTable: [{ id: 'forest_herb', chance: 0.2 }] },
-    rat: { spriteKey: null, health: 5, damage: 0, speed: 130, xpReward: 0, goldDrop: 0, patrolRadius: 60, passive: true, fleeRadius: 100, lootTable: [{ id: 'bone_fragment', chance: 0.2 }] },
-    dog: { spriteKey: null, health: 30, damage: 0, speed: 140, xpReward: 0, goldDrop: 0, patrolRadius: 80, passive: true, fleeRadius: 40, lootTable: [] },
-    snake: { spriteKey: null, health: 18, damage: 9, speed: 70, sightRange: 70, attackRange: 26, xpReward: 12, goldDrop: 0, patrolRadius: 50, lootTable: [{ id: 'venom_sac', chance: 0.5 }, { id: 'bone_fragment', chance: 0.2 }] },
-    crocodile: { spriteKey: null, health: 85, damage: 22, speed: 75, sightRange: 90, attackRange: 40, xpReward: 45, goldDrop: 0, patrolRadius: 50, lootTable: [{ id: 'boar_meat', chance: 0.6 }, { id: 'bone_fragment', chance: 0.4 }] },
+    squirrel: { spriteKey: null, health: 6, damage: 0, speed: 150, xpReward: 0, patrolRadius: 70, passive: true, fleeRadius: 130, lootTable: [{ id: 'forest_herb', chance: 0.2 }] },
+    chipmunk: { spriteKey: null, health: 4, damage: 0, speed: 150, xpReward: 0, patrolRadius: 60, passive: true, fleeRadius: 120, lootTable: [{ id: 'forest_herb', chance: 0.2 }] },
+    rat: { spriteKey: null, health: 5, damage: 0, speed: 130, xpReward: 0, patrolRadius: 60, passive: true, fleeRadius: 100, lootTable: [{ id: 'bone_fragment', chance: 0.2 }] },
+    dog: { spriteKey: null, health: 30, damage: 0, speed: 140, xpReward: 0, patrolRadius: 80, passive: true, fleeRadius: 40, lootTable: [] },
+    snake: { spriteKey: null, health: 18, damage: 9, speed: 70, sightRange: 70, attackRange: 26, xpReward: 12, patrolRadius: 50, lootTable: [{ id: 'venom_sac', chance: 0.5 }, { id: 'bone_fragment', chance: 0.2 }] },
+    crocodile: { spriteKey: null, health: 85, damage: 22, speed: 75, sightRange: 90, attackRange: 40, xpReward: 45, patrolRadius: 50, lootTable: [{ id: 'boar_meat', chance: 0.6 }, { id: 'bone_fragment', chance: 0.4 }] },
     grizzly_bear: {
         spriteKey: 'spr_bear_grizzly', animProfile: 'lpc_bear', tint: null,
         bodyConfig: { w: 30, h: 22, ox: 17, oy: 38 },
@@ -444,7 +444,7 @@ export const ENEMY_TYPES = {
     rabbit: {
         spriteKey: 'spr_rabbit', animProfile: 'lpc_rabbit', tint: null,
         bodyConfig: { w: 18, h: 14, ox: 27, oy: 44 },
-        health: 6, damage: 0, speed: 130, xpReward: 0, goldDrop: 0,
+        health: 6, damage: 0, speed: 130, xpReward: 0,
         patrolRadius: 64,
         passive: true, fleeRadius: 70,
         lootTable: [
@@ -456,12 +456,12 @@ export const ENEMY_TYPES = {
     // ── Regional wildlife — Ruins ─────────────────────────────────────────────
     crow: {
         spriteKey: 'spr_wisp', tint: 0x222222,
-        health: 8, damage: 0, speed: 140, xpReward: 0, goldDrop: 0, patrolRadius: 64,
+        health: 8, damage: 0, speed: 140, xpReward: 0, patrolRadius: 64,
         passive: true, fleeRadius: 80, lootTable: [{ id: 'feather', chance: 0.6 }]
     },
     stray_cat: {
         spriteKey: 'spr_wisp', tint: 0xaaaa88,
-        health: 10, damage: 0, speed: 120, xpReward: 0, goldDrop: 0, patrolRadius: 72,
+        health: 10, damage: 0, speed: 120, xpReward: 0, patrolRadius: 72,
         passive: true, fleeRadius: 90, lootTable: []
     },
     carrion_crow: {
@@ -479,14 +479,14 @@ export const ENEMY_TYPES = {
     dark_deer: {
         spriteKey: 'spr_deer_dark_buck', animProfile: 'lpc_deer', tint: null,
         bodyConfig: { w: 20, h: 20, ox: 22, oy: 68 },
-        health: 16, damage: 0, speed: 118, xpReward: 0, goldDrop: 0, patrolRadius: 96,
+        health: 16, damage: 0, speed: 118, xpReward: 0, patrolRadius: 96,
         passive: true, fleeRadius: 115,
         lootTable: [{ id: 'deer_meat', chance: 0.85 }, { id: 'deer_hide', chance: 0.55 }]
     },
     dark_deer_doe: {
         spriteKey: 'spr_deer_dark_doe', animProfile: 'lpc_deer', tint: null,
         bodyConfig: { w: 20, h: 20, ox: 22, oy: 68 },
-        health: 12, damage: 0, speed: 122, xpReward: 0, goldDrop: 0, patrolRadius: 96,
+        health: 12, damage: 0, speed: 122, xpReward: 0, patrolRadius: 96,
         passive: true, fleeRadius: 120,
         lootTable: [{ id: 'deer_meat', chance: 0.80 }, { id: 'deer_hide', chance: 0.45 }]
     },
@@ -505,14 +505,14 @@ export const ENEMY_TYPES = {
     field_mouse: {
         spriteKey: 'spr_mouse_gray', animProfile: 'lpc_mouse', tint: null,
         bodyConfig: { w: 14, h: 10, ox: 9, oy: 18 },
-        health: 4, damage: 0, speed: 110, xpReward: 0, goldDrop: 0, patrolRadius: 48,
+        health: 4, damage: 0, speed: 110, xpReward: 0, patrolRadius: 48,
         passive: true, fleeRadius: 60,
         lootTable: []
     },
     white_mouse: {
         spriteKey: 'spr_mouse_white', animProfile: 'lpc_mouse', tint: null,
         bodyConfig: { w: 14, h: 10, ox: 9, oy: 18 },
-        health: 4, damage: 0, speed: 110, xpReward: 0, goldDrop: 0, patrolRadius: 48,
+        health: 4, damage: 0, speed: 110, xpReward: 0, patrolRadius: 48,
         passive: true, fleeRadius: 60,
         lootTable: []
     },
@@ -531,21 +531,21 @@ export const ENEMY_TYPES = {
     shiba: {
         spriteKey: 'spr_shiba', animProfile: 'lpc_shiba', tint: null,
         bodyConfig: { w: 26, h: 16, ox: 11, oy: 28 },
-        health: 12, damage: 0, speed: 100, xpReward: 0, goldDrop: 0, patrolRadius: 64,
+        health: 12, damage: 0, speed: 100, xpReward: 0, patrolRadius: 64,
         passive: true, fleeRadius: 80,
         lootTable: []
     },
     goat: {
         spriteKey: 'spr_goat', animProfile: 'lpc_goat', tint: null,
         bodyConfig: { w: 28, h: 18, ox: 50, oy: 100 },
-        health: 14, damage: 0, speed: 90, xpReward: 0, goldDrop: 0, patrolRadius: 80,
+        health: 14, damage: 0, speed: 90, xpReward: 0, patrolRadius: 80,
         passive: true, fleeRadius: 90,
         lootTable: [{ id: 'deer_meat', chance: 0.60 }]
     },
     turkey: {
         spriteKey: 'spr_turkey', animProfile: 'lpc_goat', tint: null,
         bodyConfig: { w: 22, h: 18, ox: 53, oy: 104 },
-        health: 8, damage: 0, speed: 85, xpReward: 0, goldDrop: 0, patrolRadius: 64,
+        health: 8, damage: 0, speed: 85, xpReward: 0, patrolRadius: 64,
         passive: true, fleeRadius: 80,
         lootTable: [{ id: 'feather', chance: 0.6 }, { id: 'turkey_meat', chance: 0.80 }]
     },
@@ -553,35 +553,35 @@ export const ENEMY_TYPES = {
     cow: {
         spriteKey: 'spr_cow_walk', animProfile: 'lpc_cow', tint: null,
         bodyConfig: { w: 60, h: 26, ox: 34, oy: 90 },
-        health: 22, damage: 0, speed: 50, xpReward: 0, goldDrop: 0, patrolRadius: 80,
+        health: 22, damage: 0, speed: 50, xpReward: 0, patrolRadius: 80,
         passive: true, fleeRadius: 50, grazes: true,
         lootTable: [{ id: 'deer_meat', chance: 0.90 }, { id: 'deer_hide', chance: 0.50 }]
     },
     llama: {
         spriteKey: 'spr_llama_walk', animProfile: 'lpc_llama', tint: null,
         bodyConfig: { w: 56, h: 26, ox: 36, oy: 88 },
-        health: 18, damage: 0, speed: 70, xpReward: 0, goldDrop: 0, patrolRadius: 80,
+        health: 18, damage: 0, speed: 70, xpReward: 0, patrolRadius: 80,
         passive: true, fleeRadius: 70, grazes: true,
         lootTable: [{ id: 'deer_hide', chance: 0.70 }]
     },
     pig: {
         spriteKey: 'spr_pig_walk', animProfile: 'lpc_pig', tint: null,
         bodyConfig: { w: 70, h: 22, ox: 29, oy: 92 },
-        health: 16, damage: 0, speed: 80, xpReward: 0, goldDrop: 0, patrolRadius: 72,
+        health: 16, damage: 0, speed: 80, xpReward: 0, patrolRadius: 72,
         passive: true, fleeRadius: 75, grazes: true,
         lootTable: [{ id: 'boar_meat', chance: 0.90 }]
     },
     sheep: {
         spriteKey: 'spr_sheep_walk', animProfile: 'lpc_sheep', tint: null,
         bodyConfig: { w: 60, h: 22, ox: 34, oy: 92 },
-        health: 14, damage: 0, speed: 55, xpReward: 0, goldDrop: 0, patrolRadius: 72,
+        health: 14, damage: 0, speed: 55, xpReward: 0, patrolRadius: 72,
         passive: true, fleeRadius: 65, grazes: true,
         lootTable: [{ id: 'deer_hide', chance: 0.80 }, { id: 'forest_herb', chance: 0.30 }]
     },
     chicken: {
         spriteKey: 'spr_chicken_walk', animProfile: 'lpc_chicken', tint: null,
         bodyConfig: { w: 16, h: 10, ox: 8, oy: 20 },
-        health: 6, damage: 0, speed: 90, xpReward: 0, goldDrop: 0, patrolRadius: 56,
+        health: 6, damage: 0, speed: 90, xpReward: 0, patrolRadius: 56,
         passive: true, fleeRadius: 80, grazes: true,
         lootTable: [{ id: 'feather', chance: 0.6 }, { id: 'rabbit_meat', chance: 0.90 }, { id: 'forest_herb', chance: 0.20 }]
     },
@@ -596,7 +596,7 @@ export const ENEMY_TYPES = {
     arctic_fox: {
         spriteKey: 'spr_fox_arctic', animProfile: 'lpc_fox', tint: null,
         bodyConfig: { w: 28, h: 14, ox: 18, oy: 44 },
-        health: 10, damage: 0, speed: 140, xpReward: 0, goldDrop: 0, patrolRadius: 88,
+        health: 10, damage: 0, speed: 140, xpReward: 0, patrolRadius: 88,
         passive: true, fleeRadius: 130,
         lootTable: [{ id: 'wolf_pelt', chance: 0.25 }]
     },
@@ -608,25 +608,25 @@ export const ENEMY_TYPES = {
         lootTable: [{ id: 'deer_meat', chance: 0.50 }, { id: 'bone_fragment', chance: 0.60 }]
     },
     // ── Birds — ambient, passive, scatter across all zones ───────────────────
-    bird_bluejay:  { spriteKey: 'spr_bird_bluejay',  animProfile: 'lpc_bird', tint: null, bodyConfig: { w: 14, h: 10, ox: 9, oy: 18 }, health: 4, damage: 0, speed: 150, xpReward: 0, goldDrop: 0, patrolRadius: 80, passive: true, fleeRadius: 90, faceVelocity: true, lootTable: [] },
-    bird_sparrow:  { spriteKey: 'spr_bird_sparrow',  animProfile: 'lpc_bird', tint: null, bodyConfig: { w: 14, h: 10, ox: 9, oy: 18 }, health: 4, damage: 0, speed: 140, xpReward: 0, goldDrop: 0, patrolRadius: 72, passive: true, fleeRadius: 85, faceVelocity: true, lootTable: [] },
-    bird_robin:    { spriteKey: 'spr_bird_robin',    animProfile: 'lpc_bird', tint: null, bodyConfig: { w: 14, h: 10, ox: 9, oy: 18 }, health: 4, damage: 0, speed: 140, xpReward: 0, goldDrop: 0, patrolRadius: 72, passive: true, fleeRadius: 85, faceVelocity: true, lootTable: [] },
-    bird_cardinal: { spriteKey: 'spr_bird_cardinal', animProfile: 'lpc_bird', tint: null, bodyConfig: { w: 14, h: 10, ox: 9, oy: 18 }, health: 4, damage: 0, speed: 145, xpReward: 0, goldDrop: 0, patrolRadius: 80, passive: true, fleeRadius: 90, faceVelocity: true, lootTable: [] },
+    bird_bluejay:  { spriteKey: 'spr_bird_bluejay',  animProfile: 'lpc_bird', tint: null, bodyConfig: { w: 14, h: 10, ox: 9, oy: 18 }, health: 4, damage: 0, speed: 150, xpReward: 0, patrolRadius: 80, passive: true, fleeRadius: 90, faceVelocity: true, lootTable: [] },
+    bird_sparrow:  { spriteKey: 'spr_bird_sparrow',  animProfile: 'lpc_bird', tint: null, bodyConfig: { w: 14, h: 10, ox: 9, oy: 18 }, health: 4, damage: 0, speed: 140, xpReward: 0, patrolRadius: 72, passive: true, fleeRadius: 85, faceVelocity: true, lootTable: [] },
+    bird_robin:    { spriteKey: 'spr_bird_robin',    animProfile: 'lpc_bird', tint: null, bodyConfig: { w: 14, h: 10, ox: 9, oy: 18 }, health: 4, damage: 0, speed: 140, xpReward: 0, patrolRadius: 72, passive: true, fleeRadius: 85, faceVelocity: true, lootTable: [] },
+    bird_cardinal: { spriteKey: 'spr_bird_cardinal', animProfile: 'lpc_bird', tint: null, bodyConfig: { w: 14, h: 10, ox: 9, oy: 18 }, health: 4, damage: 0, speed: 145, xpReward: 0, patrolRadius: 80, passive: true, fleeRadius: 90, faceVelocity: true, lootTable: [] },
     bird_eagle:    { spriteKey: 'spr_bird_eagle',    animProfile: 'lpc_bird', tint: null, bodyConfig: { w: 18, h: 12, ox: 7, oy: 16 }, health: 18, damage: 8, speed: 130, sightRange: 160, attackRange: 28, xpReward: 12, patrolRadius: 120, faceVelocity: true, lootTable: [{ id: 'deer_hide', chance: 0.25 }] },
-    bird_brown:    { spriteKey: 'spr_bird_brown',    animProfile: 'lpc_bird', tint: null, bodyConfig: { w: 14, h: 10, ox: 9, oy: 18 }, health: 4, damage: 0, speed: 140, xpReward: 0, goldDrop: 0, patrolRadius: 72, passive: true, fleeRadius: 85, faceVelocity: true, lootTable: [] },
-    bird_black:    { spriteKey: 'spr_bird_black',    animProfile: 'lpc_bird', tint: null, bodyConfig: { w: 14, h: 10, ox: 9, oy: 18 }, health: 4, damage: 0, speed: 138, xpReward: 0, goldDrop: 0, patrolRadius: 72, passive: true, fleeRadius: 85, faceVelocity: true, lootTable: [] },
-    bird_blue:     { spriteKey: 'spr_bird_blue',     animProfile: 'lpc_bird', tint: null, bodyConfig: { w: 14, h: 10, ox: 9, oy: 18 }, health: 4, damage: 0, speed: 142, xpReward: 0, goldDrop: 0, patrolRadius: 76, passive: true, fleeRadius: 88, faceVelocity: true, lootTable: [] },
-    bird_white:    { spriteKey: 'spr_bird_white',    animProfile: 'lpc_bird', tint: null, bodyConfig: { w: 14, h: 10, ox: 9, oy: 18 }, health: 4, damage: 0, speed: 140, xpReward: 0, goldDrop: 0, patrolRadius: 72, passive: true, fleeRadius: 85, faceVelocity: true, lootTable: [] },
+    bird_brown:    { spriteKey: 'spr_bird_brown',    animProfile: 'lpc_bird', tint: null, bodyConfig: { w: 14, h: 10, ox: 9, oy: 18 }, health: 4, damage: 0, speed: 140, xpReward: 0, patrolRadius: 72, passive: true, fleeRadius: 85, faceVelocity: true, lootTable: [] },
+    bird_black:    { spriteKey: 'spr_bird_black',    animProfile: 'lpc_bird', tint: null, bodyConfig: { w: 14, h: 10, ox: 9, oy: 18 }, health: 4, damage: 0, speed: 138, xpReward: 0, patrolRadius: 72, passive: true, fleeRadius: 85, faceVelocity: true, lootTable: [] },
+    bird_blue:     { spriteKey: 'spr_bird_blue',     animProfile: 'lpc_bird', tint: null, bodyConfig: { w: 14, h: 10, ox: 9, oy: 18 }, health: 4, damage: 0, speed: 142, xpReward: 0, patrolRadius: 76, passive: true, fleeRadius: 88, faceVelocity: true, lootTable: [] },
+    bird_white:    { spriteKey: 'spr_bird_white',    animProfile: 'lpc_bird', tint: null, bodyConfig: { w: 14, h: 10, ox: 9, oy: 18 }, health: 4, damage: 0, speed: 140, xpReward: 0, patrolRadius: 72, passive: true, fleeRadius: 85, faceVelocity: true, lootTable: [] },
 
     // ── Regional wildlife — Swamp ─────────────────────────────────────────────
     heron: {
         spriteKey: 'spr_wisp', tint: 0xaaddcc,
-        health: 10, damage: 0, speed: 115, xpReward: 0, goldDrop: 0, patrolRadius: 80,
+        health: 10, damage: 0, speed: 115, xpReward: 0, patrolRadius: 80,
         passive: true, fleeRadius: 100, lootTable: [{ id: 'feather', chance: 0.6 }]
     },
     giant_frog: {
         spriteKey: 'spr_scout', tint: 0x44aa44,
-        health: 18, damage: 0, speed: 80, xpReward: 0, goldDrop: 0, patrolRadius: 64,
+        health: 18, damage: 0, speed: 80, xpReward: 0, patrolRadius: 64,
         passive: true, fleeRadius: 75, lootTable: [{ id: 'venom_sac', chance: 0.20 }]
     },
     plague_heron: {
@@ -643,12 +643,12 @@ export const ENEMY_TYPES = {
     // ── Regional wildlife — Volcanic ──────────────────────────────────────────
     fire_lizard: {
         spriteKey: 'spr_wisp', tint: 0xff8833,
-        health: 12, damage: 0, speed: 120, xpReward: 0, goldDrop: 0, patrolRadius: 72,
+        health: 12, damage: 0, speed: 120, xpReward: 0, patrolRadius: 72,
         passive: true, fleeRadius: 85, lootTable: [{ id: 'ember_stone', chance: 0.25 }]
     },
     vulture: {
         spriteKey: 'spr_wisp', tint: 0x886644,
-        health: 14, damage: 0, speed: 100, xpReward: 0, goldDrop: 0, patrolRadius: 80,
+        health: 14, damage: 0, speed: 100, xpReward: 0, patrolRadius: 80,
         passive: true, fleeRadius: 110, lootTable: [{ id: 'feather', chance: 0.6 }]
     },
     ember_lizard: {
@@ -665,12 +665,12 @@ export const ENEMY_TYPES = {
     // ── Regional wildlife — Tundra ────────────────────────────────────────────
     elk: {
         spriteKey: 'spr_scout', tint: 0xccaa88,
-        health: 22, damage: 0, speed: 125, xpReward: 0, goldDrop: 0, patrolRadius: 96,
+        health: 22, damage: 0, speed: 125, xpReward: 0, patrolRadius: 96,
         passive: true, fleeRadius: 110, lootTable: [{ id: 'deer_meat', chance: 0.80 }, { id: 'deer_hide', chance: 0.50 }]
     },
     arctic_fox: {
         spriteKey: 'spr_wisp', tint: 0xeeeeff,
-        health: 10, damage: 0, speed: 135, xpReward: 0, goldDrop: 0, patrolRadius: 80,
+        health: 10, damage: 0, speed: 135, xpReward: 0, patrolRadius: 80,
         passive: true, fleeRadius: 100, lootTable: [{ id: 'wolf_pelt', chance: 0.40 }, { id: 'rabbit_meat', chance: 0.50 }]
     },
     corrupted_elk: {
@@ -687,12 +687,12 @@ export const ENEMY_TYPES = {
     // ── Regional wildlife — Underground ───────────────────────────────────────
     cave_fish: {
         spriteKey: 'spr_wisp', tint: 0x336688,
-        health: 6, damage: 0, speed: 90, xpReward: 0, goldDrop: 0, patrolRadius: 48,
+        health: 6, damage: 0, speed: 90, xpReward: 0, patrolRadius: 48,
         passive: true, fleeRadius: 60, lootTable: []
     },
     glow_moth: {
         spriteKey: 'spr_wisp', tint: 0xaaffcc,
-        health: 5, damage: 0, speed: 110, xpReward: 0, goldDrop: 0, patrolRadius: 56,
+        health: 5, damage: 0, speed: 110, xpReward: 0, patrolRadius: 56,
         passive: true, fleeRadius: 70, lootTable: []
     },
     void_crawler: {

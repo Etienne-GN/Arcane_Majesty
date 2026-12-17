@@ -56,7 +56,7 @@ export function setLevelContext(fn) { levelCtx = fn; }
 export function createEnemyCore({ type, name, pos, rng = Math.random, respawnS = 20, def = null, elite = null }) {
     const BASE0 = def ?? ENEMY_TYPES[type], L = BASE0 && levelCtx ? levelCtx(pos.x, pos.z) : null;
     const BASE = L ? scaleToLevel(BASE0, Math.max(1, Math.min(50, L + Math.round((rng() - 0.5) * 2)))) : BASE0;   // (±1 round the land's level)   // def: a creature amo keeps outside ENEMY_TYPES (its boss)
-    const DEF = elite ? { ...BASE, ...EL.eliteStats({ health: BASE.health, damage: BASE.damage, xpReward: BASE.xpReward, goldDrop: BASE.goldDrop ?? 0 }) } : BASE;
+    const DEF = elite ? { ...BASE, ...EL.eliteStats({ health: BASE.health, damage: BASE.damage, xpReward: BASE.xpReward }) } : BASE;
     const family = affinityOf(type);
     const s = { hp: DEF.health, fx: {}, dead: false, deadT: 0, flash: 0, seen: false, engaged: false, by: new Set(), byMe: false };
     let lastCtx = null;

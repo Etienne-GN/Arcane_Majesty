@@ -81,7 +81,7 @@ export function bestiaryEntries({ killed = [], seen = [], killCounts = {}, band 
     const full = killed.map(type => {
         const def = ENEMY_TYPES[type] ?? {};
         const lore = BESTIARY_LORE[type];
-        const base = { health: def.health ?? 30, damage: def.damage ?? 8, xpReward: def.xpReward ?? 20, goldDrop: 0 };
+        const base = { health: def.health ?? 30, damage: def.damage ?? 8, xpReward: def.xpReward ?? 20};
         const lo = scaleEnemyStats(base, band.min), hi = scaleEnemyStats(base, band.max);
         const aff = affinityOf(type);
         const weak = Object.entries(aff.resist).filter(([, m]) => m > 1).map(([el, m]) => `${el} ×${m}`);

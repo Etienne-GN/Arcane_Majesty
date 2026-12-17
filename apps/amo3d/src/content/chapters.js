@@ -87,7 +87,7 @@ export function createChapters({ stats, hud, dialogue, quests, save, player, wor
     function fireGate(map) {
         const st = { phase: 'wait' };
         const oren = createDuelist({ scene: map.scene, map, at: { x: 2.5, z: -6, facing: Math.PI }, look: LOOKS.oren, name: 'Oren', reach: 1.5, speed: 3.6, windup: 0.35,
-            def: { id: 'oren', health: 260, damage: 12, xpReward: 0, goldDrop: 0, lootTable: [] }, lowAt: 0.45, onLow: () => endFight(), aura: 0x8a5aff });
+            def: { id: 'oren', health: 260, damage: 12, xpReward: 0, lootTable: [] }, lowAt: 0.45, onLow: () => endFight(), aura: 0x8a5aff });
         oren.hold(true); map.hittables.push(oren);
         function endFight() {
             if (st.phase !== 'fight') return;
@@ -247,7 +247,7 @@ export function createChapters({ stats, hud, dialogue, quests, save, player, wor
         const C = { x: 34, z: -34 };
         const st = { phase: 'wait', wallMsg: 0, counters: 0, warned: false, vulnerable: 0 };
         const xar = createDuelist({ scene: map.scene, map, at: { x: C.x, z: C.z - 2, facing: 0 }, look: LOOKS.xarathos, name: 'Xarathos, the Pyre-Lord', scale: 1.15, reach: 2.0, speed: 2.8,
-            def: { id: 'xarathos', health: 520, damage: 18, xpReward: 600, goldDrop: 60, lootTable: [{ id: 'ember_stone', chance: 1 }] }, aura: 0xff6a20,
+            def: { id: 'xarathos', health: 520, damage: 18, xpReward: 600, lootTable: [{ id: 'ember_stone', chance: 1 }] }, aura: 0xff6a20,
             takeMult: h => { if (st.vulnerable > 0) { h.label = null; return 2.2; } h.label = 'the fire takes it'; return 0.25; },
             channel: { every: 7, dur: 2.8, color: 0xffb040,
                 begin: () => { if (!st.warned) { st.warned = true; say([['Xarathos', 'You burn so brightly, keeper. Let me drink it. A light like yours would make a vessel the Stone could not refuse.'], 'A thread of gold light pulls out of your chest toward him. Your strength goes with it. — Turn it back: strike him with a spell while he drinks.']); } else hud.message('He drinks your light — strike him with a spell!'); },
@@ -299,7 +299,7 @@ export function createChapters({ stats, hud, dialogue, quests, save, player, wor
         let voraun = null, balrog = null, vorgos = null;
         function startVoraun() {
             voraun = createDuelist({ scene: map.scene, map, at: { x: 0, z: -30, facing: Math.PI }, look: LOOKS.voraun, name: 'Voraun, the Silent Executioner', scale: 1.08, reach: 1.9, speed: 3.4,
-                def: { id: 'voraun', health: 560, damage: 20, xpReward: 700, goldDrop: 80, lootTable: [] }, lowAt: 0.12, aura: 0x6a4aaa,
+                def: { id: 'voraun', health: 560, damage: 20, xpReward: 700, lootTable: [] }, lowAt: 0.12, aura: 0x6a4aaa,
                 onHit: h => { if (h.element) { h.label = 'turned back'; h.ctx?.hurtPlayer?.(Math.max(1, Math.round(h.dmg * 0.5)), voraun.pos); if (!st.reflectWarned) { st.reflectWarned = true; hud.message('Runic reflection — your spells come back at you. It will have to be steel.'); } } },
                 takeMult: h => (h.element ? 0 : 1),
                 onLow: () => { voraun.hold(true); st.voraun = 'end'; say([
@@ -316,7 +316,7 @@ export function createChapters({ stats, hud, dialogue, quests, save, player, wor
         }
         function startBalrog() {
             balrog = createDuelist({ scene: map.scene, map, at: { x: 0, z: -51, facing: Math.PI }, body: buildBalrog(), scale: 1.45, plateY: 11.5, name: 'The Shadow Balrog', reach: 5.6, speed: 2.6, windup: 0.85,
-                def: { id: 'shadow_balrog', health: 9999, damage: 26, xpReward: 900, goldDrop: 0, lootTable: [] },   // (no fire: it drinks the light — canon)
+                def: { id: 'shadow_balrog', health: 9999, damage: 26, xpReward: 900, lootTable: [] },   // (no fire: it drinks the light — canon)
                 takeMult: h => { st.absorbed++; h.label = 'taken, the way the floor takes a spill'; return 0; },
                 blow: d => Math.max(0, Math.min(d, stats.health - Math.ceil(stats.maxHealth * 0.15))) });   // its weight presses you down, never kills: placed, not fallen
             map.hittables.push(balrog);

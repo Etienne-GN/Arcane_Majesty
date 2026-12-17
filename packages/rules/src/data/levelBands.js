@@ -19,13 +19,12 @@ export function levelDamageMult(level) {
     return 1 + 0.10 * (Math.max(1, level) - 1);
 }
 
-// HP +15%, damage +10%, XP +12%, gold +10% per level above 1.
+// HP +15%, damage +10%, XP +12% per level above 1 (creatures drop no gold — the user, 2026-12-17).
 export function scaleEnemyStats(base, level) {
     const l = Math.max(1, level) - 1;
     return {
         health:   Math.round(base.health   * (1 + 0.15 * l)),
         damage:   Math.round(base.damage   * (1 + 0.10 * l)),
         xpReward: Math.round(base.xpReward * (1 + 0.12 * l)),
-        goldDrop: Math.round(base.goldDrop * (1 + 0.10 * l)),
     };
 }

@@ -12,7 +12,7 @@ import { createEnemyCore, PX, CORPSE_S } from './enemyCore.js';
 import { shapeInPlace } from '../models/v2/props.js';
 
 const CORRUPT = new Set(['void_stalker', 'shadow', 'root_wraith', 'blight_ent', 'corrupted_sentinel', 'mirror_shade', 'void_spawn']);
-const DEF = { health: 120, damage: 14, speed: 120, sightRange: 160, attackRange: 30, xpReward: 70, goldDrop: 0, lootTable: [{ id: 'wolf_pelt', chance: 0.5 }, { id: 'forest_herb', chance: 0.3 }] };
+const DEF = { health: 120, damage: 14, speed: 120, sightRange: 160, attackRange: 30, xpReward: 70, lootTable: [{ id: 'wolf_pelt', chance: 0.5 }, { id: 'forest_herb', chance: 0.3 }] };
 const COATS = [[0x6a6a6e, 0x4a4a50], [0x6a4e36, 0x4a3424], [0x2a2a2e, 0x1a1a1e], [0x8a8070, 0x5a5448]];
 
 export { body as werewolfBody, COATS as WEREWOLF_COATS };   // (the Sculptor wraps it: mob_werewolf, the alpha — mob_werewolf_pack, the others)

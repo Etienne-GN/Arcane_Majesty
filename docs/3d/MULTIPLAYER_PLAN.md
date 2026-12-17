@@ -31,7 +31,7 @@ headless Chrome at a time).
 ## Decided (the user, 2026-12-17)
 1. **Loot: a shared roll.** A kill's drops are rolled among everyone who took part (the party, or strangers who fought it):
    each item shown to all with *Need*, *Greed* or *Pass* (a short timer; Need beats Greed, the highest roll wins; a
-   piece nobody wants stays on the ground for anyone); gold split evenly. Alone, nothing changes.
+   piece nobody wants stays on the ground for anyone). (No gold: creatures drop none — the user, 2026-12-17.) Alone, nothing changes.
 2. **Party size: 4.**
 3. **Quests: objectives shared** — kill and gather steps count for every member near who has the quest; a quest can be
    offered to the party; dialogue, choices and story moments stay each player's own.
@@ -67,7 +67,7 @@ headless Chrome at a time).
   Elites and bosses fought by several take 1/(1 + 0.6·(n−1)) of each blow. A fallen party member lies on the ground;
   stand beside them 3 s and they rise with half their health (the server checks the party and the distance); while a
   member is near, the fallen wait 25 s before waking at their place of rest. The server no longer believes a blow
-  from further than 90 m. **Gold:** the 3D game pays no `goldDrop` yet — when it does, it is split the same way.
+  from further than 90 m. **Gold:** creatures never drop gold (the user, 2026-12-17: "I never saw anyone killing a wolf and getting gold out of it — if he gets the fur and sells it, OK"); the old `goldDrop` fields were removed from the rules. Gold comes from selling, quests, bounties and trading.
   `AMO3D_DEBUG=1 node server/index.js` logs each kill and its takers; `netbot.mjs --die S` tests the rising.
 - **M4 done (2026-12-17).** Kill objectives (and bounties) count for every taker of a kill (M3's credit fires each
   one's quest hook). A gather or a pickup is passed to the party members within 80 m on the same map, who advance
