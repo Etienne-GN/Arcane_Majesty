@@ -97,9 +97,10 @@ export function buildSailboat({ sail = 0xeee6d2, hull = 0x5a3e26, trim = 0x2a4a6
     const jib = new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 1.0, 4.8), new THREE.Vector3(0, 7.2, 0.7), new THREE.Vector3(0, 1.2, 0.8)]), S);
     jib.geometry.computeVertexNormals(); jib.castShadow = true; body.add(jib);
     let t = 0;
-    function update(dt, speed = 0) {
+    function update(dt, speed = 0, trim = null) {
         t += dt; const k = Math.min(1, speed / 6);
-        main.rotation.y = -0.25 - 0.3 * k; jib.rotation.y = -0.15 - 0.2 * k; boom.rotation.z = 0.25 + 0.3 * k;   // the sails filled
+        if (trim != null) { main.rotation.y = trim; jib.rotation.y = trim * 0.7; boom.rotation.z = 0.25; }   /* (0.68 H6: the sheets let out to the wind — main.js sail) */
+        else { main.rotation.y = -0.25 - 0.3 * k; jib.rotation.y = -0.15 - 0.2 * k; boom.rotation.z = 0.25 + 0.3 * k; }   // the sails filled
         body.rotation.z = Math.sin(t * 0.7) * 0.03 + k * 0.08; body.rotation.x = Math.sin(t * 1.1) * 0.02;
         body.position.y = Math.sin(t * 0.9) * 0.05;
     }

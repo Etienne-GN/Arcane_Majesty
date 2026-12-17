@@ -62,6 +62,7 @@ import { createStables } from './game/stables.js';
 import { createCart } from './game/cart.js';
 import { createRoadfolk } from './game/roadfolk.js';
 import { createUnderwater } from './game/underwater.js';
+import { createBoatmen } from './game/boatmen.js';
 import { horses as HORSES } from '@rules';
 import { createBountyBoard } from './game/bounty.js';
 import { createBook } from './game/book.js';
@@ -464,7 +465,7 @@ function cineCamera(dt) {
 }
 // Eldrin's horse (Phase 13, first pass): it waits where you left it (stats.flags.horse, in the open world); G beside it to
 // ride (2.4× as fast, not in deep water), G again to get down. The open world only.
-import('./content/models/horse.js').then(({ buildHorse, buildBoat, buildSailboat, SADDLE_Y }) => { horse.build = buildHorse; horse.model = buildHorse(horseLook()); horse.saddle = SADDLE_Y; boat.model = buildBoat(); sailboat.model = buildSailboat(); gladeBoat.model = buildBoat(); });
+import('./content/models/horse.js').then(({ buildHorse, buildBoat, buildSailboat, SADDLE_Y }) => { horse.build = buildHorse; horse.model = buildHorse(horseLook()); horse.saddle = SADDLE_Y; boat.model = buildBoat(); sailboat.model = buildSailboat(); gladeBoat.model = buildBoat(); hiredBoat.model = buildBoat(); });
 const horse = { model: null, saddle: 1.15, station: null, scene: null, build: null };
 // (0.68 H1) the horse you ride: Eldrin's bay or one bought at a stable — its coat on the model, its speed in the saddle
 const horseLook = () => { const C = HORSES.COATS[stables?.active()?.coat ?? 'bay'] ?? HORSES.COATS.bay; return { coat: C.coat, mane: C.mane }; };
@@ -479,7 +480,7 @@ function callHorse(at) {   // (a stable brings your horse round to its paddock)
     if (player.state.mounted && !player.state.mounted.kind) { player.state.mounted = null; }
     stats.flags.horse = { x: at.x, z: at.z }; if (horse.model && world.id === 'eldoria') horse.model.root.position.set(at.x, world.current.heightAt(at.x, at.z), at.z); save();
 }
-let stables = null, cart = null, roadfolk = null, underwater = null;
+let stables = null, cart = null, roadfolk = null, underwater = null, boatmen = null;
 // A rowboat on Lake Aethera (Phase 13, boats): G at its side to row (water only — G again at a shore to step off).
 const boat = { id: 'boat', model: null, station: null, scene: null, title: 'A rowboat', saddle: 1.35, speed: 1.9 / 0.42, y: -2.05,
     find: m => { const st = m.stamps?.find(s2 => s2.id === 'lake_aethera'); if (!st) return null; for (let a = 0; a < 6.28; a += 0.2) for (let r = 10; r < 120; r += 3) { const x = st.ox + Math.cos(a) * r, z = st.oz + Math.sin(a) * r, h = m.heightAt(x, z); if (h < -2.6 && h > -4) return { x, z }; } return null; } };
@@ -490,12 +491,17 @@ const sailboat = { id: 'sailboat', model: null, station: null, scene: null, titl
 const gladeBoat = { id: 'glade_boat', model: null, station: null, scene: null, title: "Eldrin's rowboat", saddle: 1.35, speed: 1.9 / 0.42, y: -2.05,
     yAt: (m, x, z) => (m.waterAt?.(x, z) ?? -2) - 0.05,   // (the lake sits above the world's sea)
     find: m => { const sp = m.spawns?.['outdoor:dock_boat']; return sp ? { x: sp.x, z: sp.z } : null; } };
-const VESSELS = [boat, sailboat, gladeBoat];
+// (0.68 H6) a rowboat hired from a boatman (game/boatmen.js): on the water by him until you step ashore, then back to him.
+const hiredBoat = { id: 'hired_boat', model: null, station: null, scene: null, title: 'A hired rowboat', saddle: 1.35, speed: 1.9 / 0.42, y: -2.05, hired: true,
+    yAt: (m, x, z) => (m.waterAt?.(x, z) ?? -2) - 0.05, find: () => null };
+function returnHired() { const flags = (stats.flags.vessels ??= {}); delete flags.hired_boat; const m = world.current, i = m.stations.indexOf(hiredBoat.station); if (i >= 0) m.stations.splice(i, 1); hiredBoat.station = null; if (hiredBoat.model) hiredBoat.model.root.visible = false; hud.message('The rowboat drifts back to the boatman'); }
+const VESSELS = [boat, sailboat, gladeBoat, hiredBoat];
 const vesselY = (v, m, x, z) => v.yAt ? v.yAt(m, x, z) : v.y;
 function placeBoat(v = boat) {
     const m = world.current; if (!v.model || world.id !== 'eldoria') return;
     const flags = (stats.flags.vessels ??= {}); if (v.id === 'boat' && stats.flags.boat && !flags.boat) flags.boat = stats.flags.boat;
-    if (!flags[v.id]) { const at = v.find(m); if (!at) return; flags[v.id] = at; }
+    if (!flags[v.id]) { const at = v.find(m); if (!at) { v.model.root.visible = false; return; } flags[v.id] = at; }
+    v.model.root.visible = true;
     if (v.scene !== m.scene) { v.scene?.remove(v.model.root); m.scene.add(v.model.root); v.scene = m.scene; }
     if (player.state.mounted?.id !== v.id) {
         const at = flags[v.id]; v.model.root.position.set(at.x, vesselY(v, m, at.x, at.z), at.z);
@@ -518,14 +524,14 @@ function toggleBoat(on, id = 'boat') {
     else if (!on && p.mounted?.kind === 'boat') {
         let shore = null; for (let a = 0; a < 6.28 && !shore; a += 0.4) for (let r = 2; r < 9; r += 1) { const x = p.pos.x + Math.cos(a) * r, z = p.pos.z + Math.sin(a) * r; if (m.heightAt(x, z) > -1.4 || m.groundAt(x, z) > (m.waterAt?.(x, z) ?? -2) + 0.2) { shore = { x, z }; break; } /* (land, or a dock's planks) */ }
         if (!shore) { hud.message('Steer to a shore to step off'); return; }
-        flags[v.id] = { x: p.pos.x, z: p.pos.z }; p.mounted = null; p.pos.set(shore.x, m.groundAt(shore.x, shore.z), shore.z); placeBoat(v); save();
+        flags[v.id] = { x: p.pos.x, z: p.pos.z }; p.mounted = null; p.pos.set(shore.x, m.groundAt(shore.x, shore.z), shore.z); placeBoat(v); if (v.hired) returnHired(); save();
     }
 }
 // Out of the saddle or the boat without a shore (0.68 H0): a door, a journey, a fall — the horse or the boat waits where you were.
 function leaveMount() {
     const p = player.state; if (!p.mounted) return;
     if (p.mounted.kind === 'wagon') { roadfolk?.end(); return; }
-    if (p.mounted.kind === 'boat') { const v = VESSELS.find(q => q.id === p.mounted.id) ?? boat; (stats.flags.vessels ??= {})[v.id] = { x: p.pos.x, z: p.pos.z }; p.mounted = null; placeBoat(v); }
+    if (p.mounted.kind === 'boat') { const v = VESSELS.find(q => q.id === p.mounted.id) ?? boat; (stats.flags.vessels ??= {})[v.id] = { x: p.pos.x, z: p.pos.z }; p.mounted = null; placeBoat(v); if (v.hired) returnHired(); }
     else { p.mounted = null; stats.flags.horse = { x: p.pos.x, z: p.pos.z }; placeHorse(); }
 }
 function toggleMount(on) {
@@ -564,8 +570,26 @@ function updateHorse(dt) {
     horse.model.update(dt, p.mounted && !p.mounted.kind ? p.speed : run);
     roadfolk?.update(world.current, p.pos, dt, world.id === 'eldoria');
     underwater?.update(world.current, dt, world.id === 'eldoria');
-    for (const v of VESSELS) { if (!v.model) continue; placeBoat(v); const mine = p.mounted?.id === v.id; if (mine) { v.model.root.position.set(p.pos.x, vesselY(v, world.current, p.pos.x, p.pos.z), p.pos.z); v.model.root.rotation.y = p.facing; } v.model.update(dt, mine ? p.speed : 0); }
+    boatmen?.update(world.current, p.pos, dt, world.id === 'eldoria');
+    let trim = null;
+    if (p.mounted?.id === 'sailboat') {   /* (0.68 H6) sailing: the boat's speed by its point of sail; the sails trimmed; the vane */
+        const wt = windTo(), off = Math.atan2(Math.sin(p.facing - wt), Math.cos(p.facing - wt)), pull = sailPull(off), d = Math.abs(off) * 180 / Math.PI;
+        p.mounted.sailK = Math.max(0.12, pull * windK(clock().weather));
+        trim = -Math.sign(off || 1) * (0.25 + 1.1 * (1 - Math.min(1, d / 150)));   /* (the sail out to leeward: far out running, close in close-hauled) */
+        const rel = (wt - p.facing) * 180 / Math.PI;
+        vane.style.display = 'block'; vane.innerHTML = `<div style="font-size:22px;transform:rotate(${(-rel).toFixed(0)}deg)">↑</div>${d < 40 ? 'Running before the wind' : d < 105 ? 'Wind abeam' : d < 138 ? 'Close-hauled' : 'In irons — bear away'}`;
+    } else vane.style.display = 'none';
+    for (const v of VESSELS) { if (!v.model) continue; placeBoat(v); const mine = p.mounted?.id === v.id; if (mine) { v.model.root.position.set(p.pos.x, vesselY(v, world.current, p.pos.x, p.pos.z), p.pos.z); v.model.root.rotation.y = p.facing; } v.model.update(dt, mine ? p.speed : 0, mine ? trim : null); }
 }
+/* (0.68 H6) the wind: its direction (where it blows TO) wanders with the clock; a storm blows harder, fog barely.
+   A sail's pull by the point of sail: running 0.8, a broad reach 1.05, abeam 1, close-hauled 0.55, in irons (within
+   ~40° of where it comes from) next to nothing. */
+const windTo = () => { const t = (stats.gameMinutes ?? 0); return 2.2 + Math.sin(t / 700) * 1.6 + Math.sin(t / 233 + 1) * 0.7; };
+const windK = w => (/storm|thunder/.test(w ?? '') ? 1.3 : /rain/.test(w ?? '') ? 1.1 : /fog|mist/.test(w ?? '') ? 0.6 : 1);
+const SAIL = [[0, 0.8], [45, 1.0], [90, 1.0], [120, 0.85], [135, 0.55], [142, 0.15], [180, 0.12]];
+function sailPull(off) { const d = Math.abs(off) * 180 / Math.PI; for (let i = 1; i < SAIL.length; i++) if (d <= SAIL[i][0]) { const [a, va] = SAIL[i - 1], [b, vb] = SAIL[i]; return va + (vb - va) * (d - a) / (b - a); } return 0.12; }
+const vane = document.createElement('div'); vane.style.cssText = 'position:fixed;left:50%;top:19%;margin-left:-70px;width:140px;text-align:center;font:600 12px var(--font, serif);color:#e8f4f8;text-shadow:0 1px 2px #000;pointer-events:none;z-index:6;display:none';
+document.body.append(vane);
 let uwShown = false; const uw = document.createElement('div');
 uw.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at 50% 40%, #2c8a9855, #0a3a44cc);opacity:0;transition:opacity .4s';
 document.body.append(uw);
@@ -723,6 +747,7 @@ const dialogue = createDialogue({
 });
 stables = createStables({ stats, hud, dialogue, save: () => save(), buildHorse: o => horse.build?.(o) ?? null, isEldrin: () => !CUSTOM, moreChoices: (at, id, hasHorse) => [...(hasHorse ? cart?.stableChoices(at) ?? [] : []), ...(roadfolk?.carterChoices({ id, gate: at }, stables.gates()) ?? [])], onHorseChanged: () => { setHorseLook(); if (horse.station) horse.station.title = stables.active()?.name ?? 'Your horse'; }, callHere: callHorse });
 roadfolk = createRoadfolk({ stats, hud, dialogue, player, save: () => save(), buildHorse: o => horse.build?.(o) ?? null, saddleY: () => horse.saddle, townName: id => stables.townName(id) });   /* (0.68 H4) */
+boatmen = createBoatmen({ stats, hud, dialogue, save: () => save(), onHire: at => { const f = (stats.flags.vessels ??= {}); f.hired_boat = { x: at.x, z: at.z }; if (hiredBoat.station) { const i = world.current.stations.indexOf(hiredBoat.station); if (i >= 0) world.current.stations.splice(i, 1); hiredBoat.station = null; } placeBoat(hiredBoat); } });   /* (0.68 H6) */
 underwater = createUnderwater({ stats, hud, player, hurtPlayer: (d, from) => player.hurt(d, from), onSpots: () => gathering.setMap(world.current), sfx });   /* (0.68 H5) */
 cart = createCart({ stats, hud, dialogue, chests, save: () => save(), horseRoot: () => horse.model?.root ?? null, horseName: () => stables.active()?.name ?? 'your horse', isMounted: () => !!player.state.mounted,
     onHitch: (on, at) => { if (on && at) { stats.flags.horse = { x: at.x, z: at.z }; horse.coming = false; if (horse.model) horse.model.root.rotation.y = at.facing; placeHorse(); } } });   /* (0.68 H3) */
@@ -1091,6 +1116,7 @@ function tick(dt) {
         else if (station?.mode === 'mount') toggleMount(true);
         else if (station?.mode === 'stable') stables.use(station);
         else if (station?.mode === 'cart') cart.use();
+        else if (station?.mode === 'boatman') boatmen.use(station);
         else if (station?.mode === 'boat') toggleBoat(true, station.vessel);
         else if (station?.mode === 'cairn') { stats.respawnPoint = { map: map.id, spawn: station.key }; hud.banner('A cairn — if you fall, you will come back here'); save(); }
         else if (station?.mode === 'bed') {   // Eldrin's bed (2026-11-28): sleep until 7 in the morning, rested
@@ -1213,7 +1239,7 @@ window.__poc = {
     player: player.state, stats, input, cam, quality, save, skills, playerApi: player, quests,
     advance: s => loop.advance(s), renderer, camera, tickOnly: dt => tick(dt), showWeapons: () => showWeapons(), coreOf, debugMagic,
     hurtPlayer: player.hurt,
-    mounts: { toggleMount: on => toggleMount(on), toggleBoat: (on, id) => toggleBoat(on, id), horse, VESSELS, get stables() { return stables; }, get cart() { return cart; }, get roadfolk() { return roadfolk; }, get underwater() { return underwater; }, dialogue },   /* (tests: riding and boats) */
+    mounts: { toggleMount: on => toggleMount(on), toggleBoat: (on, id) => toggleBoat(on, id), horse, VESSELS, get stables() { return stables; }, get cart() { return cart; }, get roadfolk() { return roadfolk; }, get underwater() { return underwater; }, get boatmen() { return boatmen; }, hiredBoat, dialogue },   /* (tests: riding and boats) */
     keys: input.keys,
     get maps() { return world.maps; },
     get map() { return world.current; },

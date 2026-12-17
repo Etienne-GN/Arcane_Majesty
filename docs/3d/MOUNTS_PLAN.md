@@ -87,3 +87,9 @@ together (online, after 0.67); swimming and diving with something to find under 
   +2 s a Swimming level (time spent under, up to +30 s), +60 s for five minutes on a Water-Breathing potion (3 seaweed,
   a shell, a bottle). A breath bar while under; deeper is darker; a school of fish round you. New: Smelt Sea-Iron
   (3 → 2 iron ingots), Tan Eel Skin, Grilled Eel, the Black Pearl Ring.
+- **H6** (2026-12-17): boats. The wind blows where the clock takes it (a storm harder, fog barely); the sailing boat's
+  speed follows its point of sail — running 0.8, abeam 1.0, close-hauled 0.55, in irons (within ~40° of the wind's
+  eye) 0.12 — and its sails swing out to leeward; a small vane over the screen shows the wind against your heading
+  and the point of sail. Boatmen on the shore at Port Silver and Lake Aethera hire out a rowboat for the day (5 gold):
+  it waits on the water beside them, and when you step ashore (or a door or a journey takes you) it goes back to them.
+  The boats you own stay moored where you leave them (H0). Seen by others online: H7.
