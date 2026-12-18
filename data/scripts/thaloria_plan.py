@@ -25,7 +25,7 @@ def _n(x, z):   # a little value noise (deterministic)
     def h(i, j): v = math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - math.floor(v)
     i, j = math.floor(x), math.floor(z); fx, fz = x - i, z - j; ux, uz = fx * fx * (3 - 2 * fx), fz * fz * (3 - 2 * fz)
     return (h(i, j) * (1 - ux) + h(i + 1, j) * ux) * (1 - uz) + (h(i, j + 1) * (1 - ux) + h(i + 1, j + 1) * ux) * uz
-def ground(x, z):
+def hill(x, z):
     """The city's hill (metres above its lowest street): the crown (the college) high above the gorge, the temple's
     knoll west of it with a hollow between, the land falling south and east toward the Lower Town and the river."""
     d = math.hypot(x - CROWN[0], (z - CROWN[1]) * 0.8)
@@ -36,6 +36,23 @@ def ground(x, z):
     h += (_n(x * 0.035, z * 0.035) - 0.5) * 3.0                                                 # the ground's own unevenness
     h -= max(0.0, (x - 60) * 0.03) + max(0.0, (z - 150) * 0.05)                                # falling away east and south
     return h + 2.0
+
+# (0.69, 2026-12-18 — docs/3d/WORLD_LOOK_PLAN.md) the hill stepped into terraces: its own contours quantised into four
+# levels with steep risers (stone-faced cliffs) between them, the terraces nearly flat (a quarter of the hill's slope
+# kept, so streets still run down toward the water); the old hill again by the wall, so the city meets the land outside.
+TERRACES = [(30.0, 34.0), (22.0, 26.0), (14.0, 18.0), (-99.0, 10.0)]   # (the band's lower bound, the terrace's level)
+RISER = 0.35                                                          # half the band of the hill's height a riser takes
+def _sm(a, b, v):
+    t = max(0.0, min(1.0, (v - a) / (b - a))); return t * t * (3 - 2 * t)
+def terraced(h):
+    out = TERRACES[-1][1] + (h - TERRACES[-1][1]) * 0.25
+    for lo, lv in reversed(TERRACES[:-1]):
+        out += (lv + (h - lv) * 0.25 - out) * _sm(lo - RISER, lo + RISER, h)
+    return out
+def ground(x, z):
+    h = hill(x, z)
+    a = math.atan2(z - C[1], x - C[0]); d_in = ring_r(a) - math.hypot(x - C[0], z - C[1])
+    return h + (terraced(h) - h) * _sm(4.0, 20.0, d_in)
 
 def ring_r(a):
     """The wall's radius at angle a (radians, from C): an ellipse that wanders, flattened along the gorge (north)."""
@@ -80,6 +97,28 @@ LANDMARKS = [
     ('barracks', 'barracks', gates['north']['x'] - 36, gates['north']['z'] + 26, 26, 12, math.pi / 2 + 0.3, 'thaloria_barracks'),
     ('inn', 'inn', 112, 108, 20, 14, math.pi, 'thaloria_inn'),                       # by the East Gate: travellers
 ]
+
+# ---------- the stream (0.69): from the aqueduct's basin under the north wall, south through the city, falling off each
+# terrace, out through the south-east wall to the Silverrun (eldoria.js carries it on to the river) ----------
+STREAM_KEYS = [(66, -40), (68, 0), (70, 40), (66, 80), (68, 120), (80, 160), (95, 200), (108, 238), (116, 266), (120, 300), (121, 340), (120, 372), (119, 394)]   # (past the wall: the Lower Town's canal to the Silverrun)
+def _catmull(pts, step=3.0):
+    out = []
+    for i in range(len(pts) - 1):
+        p0, p1, p2, p3 = pts[max(0, i - 1)], pts[i], pts[i + 1], pts[min(len(pts) - 1, i + 2)]
+        n = max(1, int(math.ceil(math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / step)))
+        for k in range(n):
+            t = k / n; t2, t3 = t * t, t * t * t
+            f = lambda a, b, c, d: 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3)
+            out.append((f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])))
+    out.append(pts[-1]); return out
+STREAM = _catmull(STREAM_KEYS)
+def stream_dist(x, z):
+    best = 1e9
+    for i in range(len(STREAM) - 1):
+        (ax, az), (bx, bz) = STREAM[i], STREAM[i + 1]; dx, dz = bx - ax, bz - az; L2 = dx * dx + dz * dz or 1
+        t = max(0, min(1, ((x - ax) * dx + (z - az) * dz) / L2)); best = min(best, math.hypot(x - ax - dx * t, z - az - dz * t))
+    return best
+STREAM_KEEP = 9.0   # houses and lanes keep this far from the stream's middle (the water ~4.5 m each side, then a quay)
 
 # ---------- streets ----------
 def bez(p0, p1, p2, p3, n=24):
@@ -131,7 +170,7 @@ for s0 in list(STREETS):
         dx, dz = q[0] - x, q[1] - z; L = math.hypot(dx, dz); off = R.uniform(-0.18, 0.18) * L
         c1 = (x + dx / 3 - dz / L * off, z + dz / 3 + dx / L * off); c2 = (x + 2 * dx / 3 - dz / L * off, z + 2 * dz / 3 + dx / L * off)
         path = bez((x, z), c1, c2, q, 12)
-        if any(blocked(px, pz) or not inside(px, pz, 10) for px, pz in path[1:-1]): continue
+        if any(blocked(px, pz) or not inside(px, pz, 10) or stream_dist(px, pz) < STREAM_KEEP for px, pz in path[1:-1]): continue
         lanes_mid.append((mx, mz)); street(path, R.choice([2.6, 3, 3.4]), 'lane')
 
 # infill: wherever a spot lies more than 32 m from any street, a lane through it joins the streets on either side
@@ -141,7 +180,7 @@ for _ in range(40):
     best = None
     for gx in range(-170, 175, 10):
         for gz in range(-45, 250, 10):
-            if not inside(gx, gz, 14) or blocked(gx, gz): continue
+            if not inside(gx, gz, 14) or blocked(gx, gz) or stream_dist(gx, gz) < STREAM_KEEP + 6: continue
             d = sdist(gx, gz)
             if d > 32 and (not best or d > best[0]): best = (d, gx, gz)
     if not best: break
@@ -151,7 +190,7 @@ for _ in range(40):
     B = next((h[0][1] for h in hits[1:] if abs(math.atan2(math.sin(math.atan2(h[0][1][1] - z, h[0][1][0] - x) - aA), math.cos(math.atan2(h[0][1][1] - z, h[0][1][0] - x) - aA))) > 2.0), None)
     if not B: BLOCKERS.append((x, z, 20)); continue
     path = bez(A, ((A[0] + x) / 2 + R.uniform(-6, 6), (A[1] + z) / 2 + R.uniform(-6, 6)), ((B[0] + x) / 2 + R.uniform(-6, 6), (B[1] + z) / 2 + R.uniform(-6, 6)), B, 14)
-    if any(blocked(px, pz) for px, pz in path[2:-2]): BLOCKERS.append((x, z, 20)); continue
+    if any(blocked(px, pz) or stream_dist(px, pz) < STREAM_KEEP for px, pz in path[2:-2]): BLOCKERS.append((x, z, 20)); continue
     street(path, R.choice([2.6, 3, 3.4]), 'lane')
 
 # ---------- plots: houses terraced along every street ----------
@@ -211,7 +250,8 @@ for s in STREETS:
                     x, z = cx + nx * (half + 0.4 + d / 2), cz + nz * (half + 0.4 + d / 2)
                     a = math.atan2(-nz, -nx)   # its front faces the street
                     q = corners(x, z, w, d, a)
-                    if all(inside(px, pz, 6) for px, pz in q) and street_dist(x, z) > d / 2 - 0.9 and not clashes(q, x, z):
+                    gs = [ground(px, pz) for px, pz in q]
+                    if all(inside(px, pz, 6) for px, pz in q) and street_dist(x, z) > d / 2 - 0.9 and min(stream_dist(px, pz) for px, pz in q) > STREAM_KEEP - 1.5 and max(gs) - min(gs) < 3.5 and not clashes(q, x, z):
                         take(q); qt = quarter(x, z); placed = True
                         PLOTS.append({'x': round(x, 1), 'z': round(z, 1), 'w': round(w, 1), 'd': round(d, 1), 'a': round(a, 3), 'storeys': R.choice([2, 2, 3, 3, 3, 4] if qt in ('scholars', 'market') else [2, 2, 2, 3]), 'quarter': qt})
                         break
@@ -234,10 +274,29 @@ for st_ in STREETS:
         st_['bed'] = [round(v, 2) for v in h]; st_['stairs'] = []
     else:   # lanes and streets: where they climb steeper than 14%, stairs (per segment)
         st_['stairs'] = [i for i in range(len(p) - 1) if abs(ground(*p[i + 1]) - ground(*p[i])) / seg[i] > 0.14]
+# bridges (0.69): wherever a street crosses the stream, an arched stone bridge — its deck the street's bed there
+def _cross(a, b, c, d):
+    (x1, z1), (x2, z2), (x3, z3), (x4, z4) = a, b, c, d
+    den = (x2 - x1) * (z4 - z3) - (z2 - z1) * (x4 - x3)
+    if abs(den) < 1e-9: return None
+    t = ((x3 - x1) * (z4 - z3) - (z3 - z1) * (x4 - x3)) / den; u = ((x3 - x1) * (z2 - z1) - (z3 - z1) * (x2 - x1)) / den
+    return (t, x1 + (x2 - x1) * t, z1 + (z2 - z1) * t) if 0 <= t <= 1 and 0 <= u <= 1 else None
+BRIDGES = []
+for si, st_ in enumerate(STREETS):
+    p = st_['pts']
+    for i in range(len(p) - 1):
+        for k in range(len(STREAM) - 1):
+            c = _cross(p[i], p[i + 1], STREAM[k], STREAM[k + 1])
+            if not c: continue
+            t, x, z = c
+            if any(math.hypot(x - b['x'], z - b['z']) < 12 for b in BRIDGES): continue
+            h = (st_['bed'][i] + (st_['bed'][i + 1] - st_['bed'][i]) * t) if st_.get('bed') else ground(x, z)
+            a_ = math.atan2(p[i + 1][1] - p[i][1], p[i + 1][0] - p[i][0])
+            BRIDGES.append({'x': round(x, 1), 'z': round(z, 1), 'a': round(a_, 3), 'w': round(st_['w'] + 1.6, 1), 'len': 2 * STREAM_KEEP + 2, 'h': round(h, 2), 'street': si, 'grand': st_['kind'] in ('high', 'main')})
 plan = {'about': 'Thaloria city plan (data/scripts/thaloria_plan.py); local metres, x east, z south', 'crown': CROWN, 'hill': {'h': HILL_H, 'r': HILL_R},
         'wall': [(round(x, 1), round(z, 1)) for x, z in WALL], 'towers': [(round(x, 1), round(z, 1)) for x, z in towers], 'gates': gates,
         'squares': SQUARES, 'streets': STREETS, 'landmarks': [{'kind': k, 'id': i, 'x': x, 'z': z, 'w': w, 'd': d, 'a': round(a, 3), 'interior': it} for k, i, x, z, w, d, a, it in LANDMARKS],
-        'plots': PLOTS}
+        'plots': PLOTS, 'stream': [(round(x, 1), round(z, 1)) for x, z in STREAM], 'bridges': BRIDGES}
 json.dump(plan, open(os.path.join(ROOT, 'apps/amo3d/src/content/world/thaloria_plan.json'), 'w'))
 
 # ---------- the plan, drawn for review ----------
@@ -259,6 +318,9 @@ for s in STREETS:
     for i in s.get('stairs', []):   # stairs: hatched across the street
         (ax, az), (bx, bz) = s['pts'][i], s['pts'][i + 1]; L = math.hypot(bx - ax, bz - az) or 1; nx, nz = -(bz - az) / L * s['w'] / 2, (bx - ax) / L * s['w'] / 2
         for k in range(0, 5): t = k / 4; cx, cz = ax + (bx - ax) * t, az + (bz - az) * t; g.line([P(cx + nx, cz + nz), P(cx - nx, cz - nz)], fill=(90, 70, 50), width=1)
+g.line([P(*p) for p in STREAM], fill=(60, 190, 200), width=int(9 * S))
+for b_ in BRIDGES:
+    dx, dz = math.cos(b_['a']) * b_['len'] / 2, math.sin(b_['a']) * b_['len'] / 2; g.line([P(b_['x'] - dx, b_['z'] - dz), P(b_['x'] + dx, b_['z'] + dz)], fill=(225, 215, 190), width=int(b_['w'] * S))
 for sq in SQUARES: g.ellipse([P(sq['x'] - sq['r'], sq['z'] - sq['r']), P(sq['x'] + sq['r'], sq['z'] + sq['r'])], fill=(214, 200, 166))
 QC = {'scholars': (120, 124, 140), 'market': (150, 120, 96), 'temple': (130, 110, 130), 'gate': (140, 126, 104), 'crafts': (128, 112, 92), 'town': (136, 128, 116)}
 for p in PLOTS:
@@ -273,4 +335,4 @@ for k, v in gates.items():
     g.rectangle([P(v['x'] - 5, v['z'] - 5), P(v['x'] + 5, v['z'] + 5)], fill=(160, 60, 40)); g.text(P(v['x'] + 7, v['z'] - 4), f'{k} gate', fill=(120, 30, 20))
 g.text((PAD, H_ - 30), f"Thaloria — plan T1 · relief {min(ground(x, z) for x, z in WALL):.0f}–{max(ground(p['x'], p['z']) for p in PLOTS):.0f} m (contour 2 m; dark every 10 m; hatched: stairs) · {len(PLOTS)} houses · {len(plan['landmarks'])} landmarks · {len(towers)} towers · grid 1 px = {1 / S:.2f} m · red dot: a house you can enter", fill=(40, 30, 20))
 img.save(os.path.join(ROOT, 'docs/3d/world/thaloria_plan.png'))
-print('houses', len(PLOTS), 'streets', len(STREETS), 'towers', len(towers), 'quarters', {q: sum(1 for p in PLOTS if p['quarter'] == q) for q in QC})
+print('bridges', [(b['x'], b['z'], b['grand']) for b in BRIDGES]); print('houses', len(PLOTS), 'streets', len(STREETS), 'towers', len(towers), 'quarters', {q: sum(1 for p in PLOTS if p['quarter'] == q) for q in QC})

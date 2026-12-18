@@ -15,7 +15,7 @@ import LAYOUT from './eldoria_layout.json';
 import ROUTED from './roads_routed.json';   // (the roads' courses found by tools/route_roads.mjs: round hills, along valleys — 0.61)
 import { fbm } from '../../engine/lib.js';
 import { createStreamWorld, prepStamp, stampHeights, edgeDist, naturalGround } from '../../engine/stream.js';
-import { createThaloriaCity, cityGround } from '../thaloriaCity.js';
+import { createThaloriaCity, cityGround, buildThaloriaCanal, thaloriaCanalCut } from '../thaloriaCity.js';
 import { createOutdoor } from '../glade.js';
 import { createEastRoad, EAST_ROAD_OUTER, EAST_ROAD_SCALE } from '../eastRoad.js';
 import { createMountain } from '../mountain.js';
@@ -242,6 +242,7 @@ function coastX(z) {
 // landforms.js riverProfiles).
 setNaturalLand((x, z) => landHeight(x, z), (x, z) => riverDist(x, z));   // (the Summit's road is laid on the land as it stands: summit.js)
 export function eldoriaHeight(x, z) { const h = landHeight(x, z); return mainChannel(carveRivers(riverProfiles(landHeight), h, x, z), x, z); }
+const ROAD_D = (x, z) => { try { return roadDist(x, z); } catch { return Infinity; } };   /* (0.69: the canal passes under the roads) */
 // The main river's channel (Plan B): its control points' width and banks along a smooth course (the west part, from the
 // lake to the junction, as wide), cut after every landform so nothing refills it: a deep bed (navigable), the banks
 // rising at each side's own steepness — sheer where the cover has cliffs, a soft valley on the plains.
@@ -755,7 +756,8 @@ function lateStreams(base) {
         return Math.min(h, r.s - 0.1 + (r.d - r.w) * 0.9);   // its banks
     };
 }
-export function worldHeights(stamps) { return lateStreams(graded(stampHeights(eldoriaHeight, stamps, 60, keepWater, (x, z) => Math.max(mainForce(x, z), bluffForce(x, z), 1 - smooth(TRAIL_HALF + 1, TRAIL_HALF + 7, nearTrail(x, z, 12)?.d ?? 99))), stamps)); }   // (the Summit's road keeps its own height right out of the Approach)
+export function worldHeights(stamps) { const H = worldHeights0(stamps); return (x, z) => thaloriaCanalCut(H(x, z), x, z, ROAD_D); }   /* (the Lower Town's canal cut last: past the places' blending and the roads) */
+function worldHeights0(stamps) { return lateStreams(graded(stampHeights(eldoriaHeight, stamps, 60, keepWater, (x, z) => Math.max(mainForce(x, z), bluffForce(x, z), 1 - smooth(TRAIL_HALF + 1, TRAIL_HALF + 7, nearTrail(x, z, 12)?.d ?? 99))), stamps)); }   // (the Summit's road keeps its own height right out of the Approach)
 // The roads' places (wayside.js), set on the land as it stands; pushed onto stamps (also tools/node_world.mjs wayside)
 export function roadLife(stamps, heightAt) {
     const solid = stamps.filter(st => !st.overlay);
@@ -1017,6 +1019,7 @@ export function createEldoriaWorld({ quality } = {}) {
       world.triggers.push(vaultDoor);
       world.spawns.sanguine_vaults = { x: V.x, z: V.z + 4, facing: Math.PI };   // (back up from the Vaults: before the gatehouse)
     }
+    world.scene.add(buildThaloriaCanal((x, z) => world.heightAt(x, z), c => world.addWall?.(c), CITY.x, CITY.z, ROAD_D));   /* (0.69) Thaloria's canal: the city's stream past its wall, to the Silverrun */
     // ---------- the highland rivers' water and their waterfalls (landforms.js; 2026-12-06, the user: "rivers with waterfalls") ----------
     // Each river above the sea carries its own water: a ribbon along its course at its surface, flowing downstream; where
     // the surface falls off a cliff the ribbon falls with it — a waterfall (white water on the steep, mist at its foot).

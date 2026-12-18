@@ -10,6 +10,8 @@ import { createCharacter } from '../content/models/character.js';
 import { ARCHETYPES } from '../content/models/archetypes.js';
 import { edgeDist } from '../engine/stream.js';
 import { ROAD_CURVES, WATER } from '../content/world/eldoria.js';
+import { CANAL_LINE } from '../content/thaloriaCity.js';
+import { CITY as CITY_AT } from '../content/world/thaloriaGorge.js';
 
 const SHOW_R = 340;   // (built and drawn within this; hidden beyond)
 const TOWN_NAME = { thaloria: 'Thaloria', the_crossroads: 'the Crossroads', emerald_fields: 'the Emerald Fields', duskmeet: 'Duskmeet',
@@ -24,6 +26,7 @@ function findSite(m, st) {
         for (const s of [1, -1]) for (const off of [22, 30, 40]) {
             const px = x + nx * s * off, pz = z + nz * s * off;
             if (edgeDist(st, px, pz) < 18) continue;
+            if (st.id === 'thaloria_lower' || st.id === 'thaloria') { const cx = px - CITY_AT.x, cz = pz - CITY_AT.z; if (CANAL_LINE.some(([qx, qz]) => Math.hypot(qx - cx, qz - cz) < 30)) continue; }   /* (0.69: Thaloria's canal) */
             let free = true; for (const o of m.stamps ?? []) { if (px < o.X0 - 40 || px > o.X1 + 40 || pz < o.Z0 - 40 || pz > o.Z1 + 40) continue; if (edgeDist(o, px, pz) < 22) { free = false; break; } }   /* (never inside another place: the Lower Town, a farm) */
             if (!free) continue;
             const hs = []; for (const a of [-12, -6, 0, 6, 12]) for (const b of [-16, -8, 0, 8]) hs.push(m.heightAt(px + a, pz + b));

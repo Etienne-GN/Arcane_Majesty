@@ -27,8 +27,8 @@ function vnoise(x, z) {   // the plan's value noise (thaloria_plan.py _n), so th
     const i = Math.floor(x), j = Math.floor(z), fx = x - i, fz = z - j, ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
     return (h(i, j) * (1 - ux) + h(i + 1, j) * ux) * (1 - uz) + (h(i, j + 1) * (1 - ux) + h(i + 1, j + 1) * ux) * uz;
 }
-// The hill (thaloria_plan.py ground()).
-export function cityGround(x, z) {
+// The hill (thaloria_plan.py hill()).
+function hill(x, z) {
     const d = Math.hypot(x - CROWN[0], (z - CROWN[1]) * 0.8);
     let h = PLAN.hill.h * Math.max(0, 1 - Math.pow(d / PLAN.hill.r, 1.35));
     h += 9 * Math.exp(-((x - KNOLL[0]) ** 2 + (z - KNOLL[1]) ** 2) / 45 ** 2);
@@ -37,6 +37,17 @@ export function cityGround(x, z) {
     h += (vnoise(x * 0.035, z * 0.035) - 0.5) * 3.0;
     h -= Math.max(0, (x - 60) * 0.03) + Math.max(0, (z - 150) * 0.05);
     return h + 2.0;
+}
+// (0.69) the hill stepped into terraces, the old hill again by the wall (thaloria_plan.py terraced(), ground())
+const TERRACES = [[30, 34], [22, 26], [14, 18], [-99, 10]], RISER = 0.35;
+function terraced(h) {
+    let out = TERRACES[3][1] + (h - TERRACES[3][1]) * 0.25;
+    for (let i = 2; i >= 0; i--) { const [lo, lv] = TERRACES[i]; out += (lv + (h - lv) * 0.25 - out) * sm(lo - RISER, lo + RISER, h); }
+    return out;
+}
+export function cityGround(x, z) {
+    const h = hill(x, z), w = ringR(x, z);
+    return h + (terraced(h) - h) * sm(4, 20, w.r - w.d);
 }
 
 // ---------- streets: a grid of segments for fast lookups ----------
@@ -113,6 +124,94 @@ function gorge(x, z, h) {   // (2026-12-10, after the cover) the canyon, the hea
 }
 const BRIDGE = { x: BRIDGE_X, z0: NORTH + 2, z1: NORTH - GW - 2, h: cityGround(BRIDGE_X, NORTH + 6) };
 
+// ---------- the stream (0.69, docs/3d/WORLD_LOOK_PLAN.md): fed by the aqueduct's basin under the north wall, down
+// through the city, falling off each terrace, out by the south-east wall toward the Silverrun. Its surface: the
+// terraced ground along its middle less 3.5 m, never rising downstream (a waterfall wherever a terrace ends) ----------
+const STREAM = PLAN.stream ?? [], BRIDGES = PLAN.bridges ?? [];
+const WATER_DROP = 3.5, HALF_W = 4.6, QUAY = 5.4, CANAL = -0.7, ROAD_KEEP = 4.5;   /* (CANAL: the canal's water, local metres — the Lower Town's plain lies at 0: sunk into it, its quays flush) */
+let SPROF = null;   // [x, z, level] every ~3 m
+function streamProfile() {
+    if (SPROF) return SPROF;
+    const k0 = Math.max(0, STREAM.findIndex(([x, z]) => { const w = ringR(x, z); return w.r - w.d > 22; }));   /* (from where the terraces are whole: the wall's own ground left out) */
+    /* past the wall it is the Lower Town's canal: stone-walled, its water held 0.4 m over the plain, falling into the Silverrun at the bank */
+    let lv = cityGround(...STREAM[k0]) - WATER_DROP; SPROF = STREAM.map(([x, z], i) => { if (i > k0) { const w = ringR(x, z); lv = i === STREAM.length - 1 ? RIVER + 2 : Math.max(CANAL, Math.min(lv, w.r - w.d > 0 ? cityGround(x, z) - WATER_DROP : CANAL)); } return [x, z, lv]; });
+    return SPROF;
+}
+const STG = new Map(), STC = 12;
+STREAM.forEach((p, i) => { if (i === STREAM.length - 1) return; const q = STREAM[i + 1]; for (let a = Math.floor((Math.min(p[0], q[0]) - QUAY - 1) / STC); a <= Math.floor((Math.max(p[0], q[0]) + QUAY + 1) / STC); a++) for (let b = Math.floor((Math.min(p[1], q[1]) - QUAY - 1) / STC); b <= Math.floor((Math.max(p[1], q[1]) + QUAY + 1) / STC); b++) { const k = a + ',' + b; (STG.get(k) ?? STG.set(k, []).get(k)).push(i); } });
+export const CANAL_LINE = STREAM.filter(([, z]) => z > 240);   /* (local metres: the canal past the south-east wall — the stable keeps off it) */
+export function streamAt(x, z) {   // → { d (from its middle), level (its surface) } or null when farther than its quays
+    const list = STG.get(Math.floor(x / STC) + ',' + Math.floor(z / STC)); if (!list) return null;
+    const P = streamProfile(); let best = null;
+    for (const i of list) {
+        const [ax, az, la] = P[i], [bx, bz, lb] = P[i + 1], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2));
+        const d = Math.hypot(x - ax - dx * t, z - az - dz * t);
+        if (!best || d < best.d) best = { d, level: la - (la - lb > 1 ? (t > 0.5 ? la - lb : 0) : (la - lb) * t) };
+    }
+    return best && best.d < QUAY + 1 ? best : null;
+}
+// The canal's cut into the open world's land (eldoria.js eldoriaHeight): its bed and quays, past the city's edge; not
+// under a road (the road's bridge carries it over: buildThaloriaCanal)
+export function thaloriaCanalCut(h, wx, wz, roadD) {
+    const x = wx - GC.x, z = wz - GC.z; if (z < 250 || z > 420 || x < 80 || x > 160) return h;
+    const st = streamAt(x, z); if (!st || st.d > QUAY) return h;
+    if (roadD(wx, wz) < ROAD_KEEP + 1) return h;
+    const bed = st.level + 2 - 1.3;
+    return Math.min(h, st.d < HALF_W ? bed : bed + (h - bed) * sm(HALF_W, QUAY, st.d));
+}
+// The Lower Town's canal (0.69), past the city's edge: built into the open world (a place's own meshes are clipped to its
+// outline) — stone walls standing 0.7 m over its water, the plain's own ground for its outer faces, the water falling
+// into the Silverrun at the bank. World metres (the city stands 2 m up: its local heights + 2).
+export function buildThaloriaCanal(groundAt, addWall, CX, CZ, roadD = () => Infinity) {
+    const P = streamProfile(), i0 = Math.max(0, P.findIndex(p => p[1] >= 258) - 1), pts = P.slice(i0).map(([x, z, l]) => [CX + x, CZ + z, l + 2]);
+    const g = new THREE.Group(), v = [], c = [], WALLC = new THREE.Color('#8c8274'), CAPC = new THREE.Color('#a39a8a'), BEDC = new THREE.Color('#6a6458');
+    const quad = (a, b, cc, d, colr) => { v.push(...a, ...b, ...cc, ...a, ...cc, ...d); for (let k = 0; k < 6; k++) c.push(colr.r, colr.g, colr.b); };
+    const box3 = (x, y, z, w, h, d, ry, colr) => { const b = new THREE.BoxGeometry(w, h, d).toNonIndexed(); b.rotateY(ry); b.translate(x, y + h / 2, z); const p = b.attributes.position.array; for (let i = 0; i < p.length; i += 3) { v.push(p[i], p[i + 1], p[i + 2]); c.push(colr.r, colr.g, colr.b); } };
+    const last = pts.length - 1;
+    const sec = pts.map(([x, z, y], i) => {
+        const [px, pz] = pts[Math.max(0, i - 1)], [qx, qz] = pts[Math.min(last, i + 1)], a2 = Math.atan2(qz - pz, qx - px), nx = -Math.sin(a2), nz = Math.cos(a2);
+        const yw = i === last ? pts[last - 1][2] : y, road = roadD(x, z) < ROAD_KEEP + 1;
+        return { road, a2, sides: [1, -1].map(sd => { const at = d => [x + nx * d * sd, z + nz * d * sd], top = Math.max(groundAt(...at(QUAY + 1.5)), yw + 0.5) + 0.12, P2 = (d, yy) => { const [ax, az] = at(d); return [ax, yy, az]; };
+            return { bed: P2(0, yw - 1.3), wb: P2(HALF_W, yw - 1.3), wt: P2(HALF_W, top), ct: P2(QUAY + 0.4, top), cb: P2(QUAY + 0.4, top - 1.2), top }; }) };
+    });
+    for (let i = 0; i < last; i++) for (const k of [0, 1]) {
+        const A = sec[i].sides[k], B2 = sec[i + 1].sides[k], fl = k ? (p, q, r, t, col) => quad(p, t, r, q, col) : quad;
+        fl(A.bed, B2.bed, B2.wb, A.wb, BEDC); fl(A.wb, B2.wb, B2.wt, A.wt, WALLC); fl(A.wt, B2.wt, B2.ct, A.ct, CAPC); fl(A.ct, B2.ct, B2.cb, A.cb, WALLC);
+        if (!sec[i].road && !sec[i + 1].road) addWall?.({ ax: A.wt[0], az: A.wt[2], bx: B2.wt[0], bz: B2.wt[2], r: 0.3, kind: 'wall', y0: A.bed[1] - 1, y1: A.top + 0.6, top: A.top + 0.6 });   /* (a kerb at the quay's edge: nobody walks into it by mistake) */
+        if (k === 0 && i % 2 === 0) box3((A.wt[0] + B2.wt[0]) / 2, A.top, (A.wt[2] + B2.wt[2]) / 2, 0.3, 0.6, Math.hypot(B2.wt[0] - A.wt[0], B2.wt[2] - A.wt[2]) * 2 + 0.1, -sec[i].a2 + Math.PI / 2, CAPC);
+    }
+    // where a road crosses: an arched stone bridge — the road's own ground carries it (the cut stops under it); its arch
+    // faces on either side, parapets
+    for (let i = 1; i < last; i++) {
+        if (!sec[i].road || sec[i - 1].road) continue;
+        let j = i; while (j < last && sec[j].road) j++;
+        const m = sec[Math.floor((i + j - 1) / 2)], [x, , z] = [(m.sides[0].wt[0] + m.sides[1].wt[0]) / 2, 0, (m.sides[0].wt[2] + m.sides[1].wt[2]) / 2];
+        const deck = groundAt(x, z), y = pts[i][2], ang = m.a2, span = HALF_W * 2;
+        for (const e of [-1, 1]) {   /* each face: an arch of blocks from quay to quay */
+            const fx = x + Math.cos(ang) * e * (ROAD_KEEP + 0.5), fz = z + Math.sin(ang) * e * (ROAD_KEEP + 0.5);
+            for (let k = 0; k <= 8; k++) { const t = k / 8, off = -span / 2 + t * span, ay = y - 1.3 + 1.0 + Math.sin(t * Math.PI) * (deck - y - 0.4); box3(fx - Math.sin(ang) * off, ay, fz + Math.cos(ang) * off, 0.9, deck + 0.05 - ay, span / 8 + 0.1, -ang, WALLC); }
+            box3(fx, deck, fz, 0.6, 0.9, span + 2.2, -ang, CAPC);   /* the parapet */
+        }
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); geo.computeVertexNormals();
+    const walls = new THREE.Mesh(geo, flat(0xffffff, { vertexColors: true, side: THREE.DoubleSide })); walls.receiveShadow = walls.castShadow = true; g.add(walls);
+    const wv = [], wi = []; pts.slice(0, last).forEach(([, , y], i) => { const L = sec[i].sides[0].wb, R = sec[i].sides[1].wb; wv.push(L[0], y, L[2], R[0], y, R[2]); if (i) { const k = i * 2; wi.push(k - 2, k, k - 1, k - 1, k, k + 1); } });
+    const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wv, 3)); wg.setIndex(wi); wg.computeVertexNormals();
+    const water = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: 0x3fc4c0, emissive: 0x0a3a3c, emissiveIntensity: 0.4, roughness: 0.15, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide })); water.renderOrder = 1; g.add(water);
+    {   const [ax, az, ay] = pts[last - 1], [bx, bz, by] = pts[last], drop = ay - by, ang = Math.atan2(bz - az, bx - ax);   /* into the Silverrun */
+        const f = new THREE.Mesh(new THREE.PlaneGeometry(HALF_W * 2, drop + 0.3), new THREE.MeshStandardMaterial({ color: 0xeaf6f8, emissive: 0x9ccad4, emissiveIntensity: 0.3, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }));
+        f.position.set(bx, by + drop / 2, bz); f.rotation.y = -ang + Math.PI / 2; g.add(f);
+        const foam = new THREE.Mesh(new THREE.CircleGeometry(HALF_W * 1.3, 14).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf4fbff, transparent: true, opacity: 0.6, depthWrite: false })); foam.position.set(bx + Math.cos(ang) * 3, by + 0.06, bz + Math.sin(ang) * 3); g.add(foam); }
+    return g;
+}
+function bridgeAt(x, z) {   // a bridge's deck height under (x, z), or null
+    for (const B of BRIDGES) {
+        const dx = x - B.x, dz = z - B.z, ca = Math.cos(B.a), sa = Math.sin(B.a), along = dx * ca + dz * sa, across = -dx * sa + dz * ca;
+        if (Math.abs(along) < B.len / 2 && Math.abs(across) < B.w / 2) return B.h;
+    }
+    return null;
+}
+
 export function createThaloriaCity({ quality }) {
     const scene = new THREE.Scene();
     const shell = createOutdoorShell(scene, { quality, mood: { fog: '#c4ccd2', fogNear: 90, fogFar: 520, fogMix: 0.5 } });
@@ -134,11 +233,17 @@ export function createThaloriaCity({ quality }) {
             if (n.d < 0.2) kind = 1;
         }
         for (const q of PLAN.squares) { const d = Math.hypot(x - q.x, z - q.z); if (d < q.r) { kind = 2; h = h + (cityGround(q.x, q.z) - h) * sm(q.r, q.r * 0.5, d); } }
+        const st = streamAt(x, z);
+        if (st) {   /* the stream's channel: a flat bed 1.3 m under its water, stone quays standing straight up to the street */
+            const bed = st.level - 1.3;
+            if (st.d < HALF_W) { h = bed; kind = 4; } else if (st.d < QUAY) { h = bed + (h - bed) * sm(HALF_W, QUAY, st.d); kind = 4; }
+        }
         return { h: gorge(x, z, h), kind };
     };
     for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) { const r = raw(X0 + i * STEP, Z0 + j * STEP); HF[j * (NX + 1) + i] = r.h; KIND[j * (NX + 1) + i] = r.kind; }
     function heightAt(x, z) {
-        if (Math.abs(x - BRIDGE.x) < 2.6 && z < BRIDGE.z0 && z > BRIDGE.z1) return BRIDGE.h;   // the bridge's deck (2026-12-10: walked on, no longer a wall of ground under it — the canyon shows between its piers)
+        if (Math.abs(x - BRIDGE.x) < 2.6 && z < BRIDGE.z0 && z > BRIDGE.z1) return BRIDGE.h;
+        { const bh = bridgeAt(x, z); if (bh !== null) return bh; }   /* the stream's bridges: their decks */   // the bridge's deck (2026-12-10: walked on, no longer a wall of ground under it — the canyon shows between its piers)
         const fx = (x - X0) / STEP, fz = (z - Z0) / STEP;
         if (fx < 0 || fz < 0 || fx >= NX || fz >= NZ) return gorge(x, z, cityGround(x, z));
         const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, k = j * (NX + 1) + i;
@@ -151,12 +256,15 @@ export function createThaloriaCity({ quality }) {
     {
         const geo = new THREE.PlaneGeometry(X1 - X0, Z1 - Z0, NX, NZ).rotateX(-Math.PI / 2).translate((X0 + X1) / 2, 0, (Z0 + Z1) / 2);
         const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color();
-        const GRASS = new THREE.Color('#5e7a3e'), YARD = new THREE.Color('#6a6a48'), COB = new THREE.Color('#7e7a74'), PAVE = new THREE.Color('#9a958c'), ROCK = new THREE.Color('#6e6a64'), RIVERBANK = new THREE.Color('#5a554e');
+        const QUAYC = new THREE.Color('#8c8274'), RISERC = new THREE.Color('#a09482'), GRASS = new THREE.Color('#5e7a3e'), YARD = new THREE.Color('#6a6a48'), COB = new THREE.Color('#8a8072'), PAVE = new THREE.Color('#9a958c'), ROCK = new THREE.Color('#6e6a64'), RIVERBANK = new THREE.Color('#5a554e');
         for (let k = 0; k < pos.count; k++) {
             const i = k % (NX + 1), j = Math.floor(k / (NX + 1)), x = X0 + i * STEP, z = Z0 + j * STEP, h = HF[k];
             pos.setY(k, h);
             const kind = KIND[k], n = vnoise(x * 0.4, z * 0.4);
-            if (kind === 1 || kind === 3) c.copy(COB).multiplyScalar(0.9 + n * 0.2);
+            const slope = i > 0 && i < NX && j > 0 && j < NZ ? Math.hypot(HF[k + 1] - HF[k - 1], HF[k + NX + 1] - HF[k - NX - 1]) / (2 * STEP) : 0;
+            if (kind === 4) c.copy(QUAYC).multiplyScalar(0.9 + n * 0.15);   /* the stream's quays and bed */
+            else if (slope > 0.9 && insideWall(x, z, 2)) c.copy(RISERC).multiplyScalar(0.86 + ((Math.floor(h * 1.4) % 2) * 0.08) + n * 0.1);   /* a terrace's riser: stone-faced, in courses */
+            else if (kind === 1 || kind === 3) c.copy(COB).multiplyScalar(0.9 + n * 0.2);
             else if (kind === 2) c.copy(PAVE).multiplyScalar(0.92 + ((Math.floor(x) + Math.floor(z)) % 2) * 0.06);
             else if (z < NORTH - 1) { if (!thaloriaColor(x + GC.x, z + GC.z, h + 2, () => Math.hypot(HF[j * (NX + 1) + Math.min(NX, i + 1)] - HF[j * (NX + 1) + Math.max(0, i - 1)], HF[Math.min(NZ, j + 1) * (NX + 1) + i] - HF[Math.max(0, j - 1) * (NX + 1) + i]) / (2 * STEP), c)) c.copy(h < RIVER + 2 ? RIVERBANK : GRASS).multiplyScalar(0.85 + n * 0.25); }   // the canyon's sandstone (world/thaloriaGorge.js)
             else if (insideWall(x, z, 2)) c.copy(YARD).lerp(GRASS, n);
@@ -164,11 +272,16 @@ export function createThaloriaCity({ quality }) {
             col.set([c.r, c.g, c.b], k * 3);
         }
         geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
+        {   /* (0.69) the stream's channel is its own mesh (built below, finer than this grid): the ground's triangles over it left out */
+            const near = new Uint8Array(pos.count); for (let k = 0; k < pos.count; k++) { const st = streamAt(pos.getX(k), pos.getZ(k)); near[k] = st && st.d < QUAY + 0.5 ? 1 : 0; }
+            const I = geo.index.array, keep = []; for (let t = 0; t < I.length; t += 3) if (!near[I[t]] && !near[I[t + 1]] && !near[I[t + 2]]) keep.push(I[t], I[t + 1], I[t + 2]);
+            geo.setIndex(keep);
+        }
         const ground = new THREE.Mesh(geo, flat(0xffffff, { vertexColors: true })); ground.receiveShadow = true; ground.userData.ground = true; scene.add(ground);
     }
 
     // ---------- buildings: merged per material ----------
-    const parts = { stone: [], ashlar: [], plaster: [], timber: [], slate: [], tile: [], window: [], door: [], dark: [], lead: [], wood: [], awningR: [], awningB: [], awningY: [], lamp: [], banner: [] };
+    const parts = { plasterW: [], plasterO: [], tile2: [], flowerR: [], flowerP: [], flowerY: [], flowerW: [], stone: [], ashlar: [], plaster: [], timber: [], slate: [], tile: [], window: [], door: [], dark: [], lead: [], wood: [], awningR: [], awningB: [], awningY: [], lamp: [], banner: [] };
     const tmpM = new THREE.Matrix4(), q4 = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), sc = new THREE.Vector3(), pv = new THREE.Vector3();
     // a box in a building's frame: (lx along its front, ly up, lz into it from its front) → world
     function box(list, B, lx, ly, lz, w, h, d, extraRy = 0) {
@@ -218,31 +331,34 @@ export function createThaloriaCity({ quality }) {
     }
     // the plinth: stone down to the lowest ground under it (the hill steps under the houses)
     function plinth(B) { let lo = B.h; for (const [x, z] of corners(B.x, B.z, B.w, B.d, B.a)) lo = Math.min(lo, cityGround(x, z)); if (B.h - lo > 0.2) box(parts.stone, { ...B, h: lo - 0.3 }, 0, 0, B.d / 2, B.w, B.h - lo + 0.3, B.d); }
-    let lit = 0; const chimneys = [];
+    let lit = 0; const chimneys = [], FLOWERS = [parts.flowerR, parts.flowerP, parts.flowerY, parts.flowerW, parts.flowerR];
     for (const P of PLAN.plots) {
         const B = { x: P.x, z: P.z, w: P.w - 0.05, d: P.d, a: P.a, h: P.h };
         footprint(B); plinth(B);
         const scholars = P.quarter === 'scholars', storeys = P.storeys, FH = 2.9;
+        const plaster = scholars ? null : [parts.plaster, parts.plasterW, parts.plasterO][Math.floor(rng() * 3)];   /* (0.69) warm plasters, cream to ochre */
         // ground floor: stone; upper floors: stone in the scholars' quarter, else timber-framed plaster jutting 0.35 m a floor
         box(parts.stone, B, 0, 0, B.d / 2, B.w, FH, B.d);
         for (let s = 1; s < storeys; s++) {
             const jut = scholars ? 0 : 0.35 * s;
-            box(scholars ? parts.ashlar : parts.plaster, B, 0, s * FH, (B.d + jut) / 2 - jut, B.w, FH, B.d + jut);
+            box(scholars ? parts.ashlar : plaster, B, 0, s * FH, (B.d + jut) / 2 - jut, B.w, FH, B.d + jut);
             if (!scholars) {   // the timber frame on the front: a sill beam, posts at the corners and the middle, a brace
                 box(parts.timber, B, 0, s * FH, -jut - 0.04, B.w, 0.18, 0.12);
-                for (const px of [-B.w / 2 + 0.1, 0, B.w / 2 - 0.1]) box(parts.timber, B, px, s * FH, -jut - 0.04, 0.16, FH, 0.12);
+                for (const px of [-B.w / 2 + 0.1, -B.w / 4, 0, B.w / 4, B.w / 2 - 0.1]) box(parts.timber, B, px, s * FH, -jut - 0.04, 0.16, FH, 0.12);
+                box(parts.timber, B, 0, s * FH + 2.25, -jut - 0.04, B.w, 0.14, 0.12);   /* the rail over the windows */
             }
         }
         // windows: two or three a floor (the upper ones lit at dusk), a door at the street
         const top = storeys * FH, jutTop = scholars ? 0 : 0.35 * (storeys - 1);
         for (let s = 0; s < storeys; s++) {
             const jut = scholars || s === 0 ? 0 : 0.35 * s, n = B.w > 6.8 ? 3 : 2;
-            for (let k = 0; k < n; k++) { const lx = (k - (n - 1) / 2) * (B.w / n); if (s === 0 && Math.abs(lx) < 0.9) continue; box(s > 0 && (lit++ % 3 === 0) ? parts.window : parts.dark, B, lx, s * FH + 0.95, -jut - 0.06, 0.8, 1.15, 0.1); }
+            for (let k = 0; k < n; k++) { const lx = (k - (n - 1) / 2) * (B.w / n); if (s === 0 && Math.abs(lx) < 0.9) continue; box(s > 0 && (lit++ % 3 === 0) ? parts.window : parts.dark, B, lx, s * FH + 0.95, -jut - 0.06, 0.8, 1.15, 0.1);
+                if (s > 0 && !scholars && rng() < 0.55) { box(parts.wood, B, lx, s * FH + 0.72, -jut - 0.2, 0.95, 0.22, 0.3); box(FLOWERS[Math.floor(rng() * FLOWERS.length)], B, lx, s * FH + 0.94, -jut - 0.2, 0.85, 0.2, 0.24); } }   /* flower boxes */
         }
         box(parts.door, B, 0, 0, -0.06, 1.1, 2.1, 0.12);
         // the roof: steep, its ridge along the street or a gable facing it; a chimney
         const alongFront = P.w > 6.8 || rng() < 0.5, rise = (alongFront ? B.d + jutTop : B.w) * 0.62;
-        gableRoof(!scholars && rng() < 0.2 ? parts.tile : parts.slate, B, 0, top, (B.d - jutTop) / 2 - jutTop / 2, B.w, B.d + jutTop, rise, alongFront); standRoof(B, top, rise, (B.d - jutTop) / 2 - jutTop / 2, (alongFront ? B.d + jutTop : B.w) / 2 + 0.35, alongFront);
+        gableRoof(scholars ? parts.slate : rng() < 0.3 ? parts.tile2 : parts.tile, B, 0, top, (B.d - jutTop) / 2 - jutTop / 2, B.w, B.d + jutTop, rise, alongFront); standRoof(B, top, rise, (B.d - jutTop) / 2 - jutTop / 2, (alongFront ? B.d + jutTop : B.w) / 2 + 0.35, alongFront);
         { const lx = (rng() - 0.5) * B.w * 0.6, lz = B.d * (0.3 + rng() * 0.4), ch = rise * 0.8 + 0.8;
           box(parts.stone, B, lx, top + rise * 0.5, lz, 0.7, ch, 0.7);
           const fx = Math.cos(B.a), fz = Math.sin(B.a); chimneys.push([B.x - fz * lx - fx * (lz - B.d / 2), B.h + top + rise * 0.5 + ch, B.z + fx * lx - fz * (lz - B.d / 2)]); }
@@ -302,12 +418,79 @@ export function createThaloriaCity({ quality }) {
         g.translate(B.x + rx * lx - fx * (lz - B.d / 2), B.h + ly + h / 2, B.z + rz * lx - fz * (lz - B.d / 2)); list.push(g);
     }
 
+    // ---------- the stream (0.69): stone quays, its bridges, the water gates, the basin and the aqueduct ----------
+    const SP = streamProfile();
+    {   // the channel (0.69): across it, from its middle out — the bed, a quay wall straight up, a low parapet, the quayside
+        // paving out to where the ground's grid takes over; one vertex-coloured mesh. Colliders: the parapets.
+        const v = [], c = [], BEDC = new THREE.Color('#6a6458'), WALLC = new THREE.Color('#8c8274'), CAPC = new THREE.Color('#a39a8a'), PAVC = new THREE.Color('#8a8072');
+        const OUT = QUAY + 4.6, quad = (a, b, cc, d, colr) => { v.push(...a, ...b, ...cc, ...a, ...cc, ...d); for (let k = 0; k < 6; k++) c.push(colr.r, colr.g, colr.b); };
+        const sec = SP.map(([x, z, lv], i) => {
+            const [px, pz] = SP[Math.max(0, i - 1)], [qx, qz] = SP[Math.min(SP.length - 1, i + 1)], a2 = Math.atan2(qz - pz, qx - px), nx = -Math.sin(a2), nz = Math.cos(a2);
+            const wr = ringR(x, z), outside = wr.r - wr.d < -6;   /* (outside the wall: the canal — walls standing 0.7 m over the water, their outer face down into the plain) */
+            const side = sd => { const at = d => [x + nx * d * sd, z + nz * d * sd], top = outside ? lv + 0.7 : Math.max(lv + 1.0, cityGround(...at(QUAY + 1.2))), far = outside ? null : cityGround(...at(OUT));
+                const P2 = (d, y) => { const [ax, az] = at(d); return [ax, y, az]; };
+                return outside ? { bed: P2(0, lv - 1.3), wb: P2(HALF_W, lv - 1.3), wt: P2(HALF_W, top), ct: P2(HALF_W + 0.7, top), cb: P2(HALF_W + 0.7, -0.6), far: P2(HALF_W + 0.71, -0.6), top } : { bed: P2(0, lv - 1.3), wb: P2(HALF_W, lv - 1.3), wt: P2(HALF_W, top + 0.55), ct: P2(HALF_W + 0.55, top + 0.55), cb: P2(HALF_W + 0.55, top), far: P2(OUT, far), top }; };
+            return [side(1), side(-1)];
+        });
+        for (let i = 0; i < sec.length - 1; i++) for (const k of [0, 1]) {
+            const A = sec[i][k], B2 = sec[i + 1][k], fl = k ? (p, q, r, t, col) => quad(p, t, r, q, col) : quad;   /* (each side wound to face outward) */
+            fl(A.bed, B2.bed, B2.wb, A.wb, BEDC); fl(A.wb, B2.wb, B2.wt, A.wt, WALLC); fl(A.wt, B2.wt, B2.ct, A.ct, CAPC); fl(A.ct, B2.ct, B2.cb, A.cb, WALLC); fl(A.cb, B2.cb, B2.far, A.far, PAVC);
+            const [ax, , az] = A.ct, [bx, , bz] = B2.ct; wallSeg(ax, az, bx, bz, Math.min(A.bed[1], B2.bed[1]) - 1, Math.max(A.top, B2.top) + 0.55, 0.35); colliders.at(-1).top = Math.max(A.top, B2.top) + 0.55;
+        }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals();
+        const m = new THREE.Mesh(g, flat(0xffffff, { vertexColors: true, side: THREE.DoubleSide })); m.receiveShadow = true; m.userData.ground = true; scene.add(m);
+    }
+    const streamBridgeColl = [];
+    for (const Bd of BRIDGES) {   // arched stone bridges: a deck, an arch of voussoirs under it, parapets; the grand one with pillars and lanterns
+        const ca = Math.cos(Bd.a), sa = Math.sin(Bd.a), st = streamAt(Bd.x, Bd.z), water = st ? st.level : Bd.h - WATER_DROP;
+        const B = { x: Bd.x, z: Bd.z, w: Bd.w, d: Bd.len, a: Bd.a, h: Bd.h - 0.9 };   /* frame: lx across the deck, lz along it */
+        box(parts.ashlar, B, 0, 0, B.d / 2, Bd.w, 0.9, Bd.len);
+        const span = HALF_W * 2 + 1.4, rise = Math.max(1.2, Bd.h - 0.9 - water - 0.6);
+        for (let k = 0; k <= 10; k++) {   /* the arch's underside: a half-round of blocks from quay to quay */
+            const t = k / 10, lz = Bd.len / 2 - span / 2 + t * span, y = Math.sin(t * Math.PI) * rise;
+            box(parts.stone, { ...B, h: water - 0.4 }, 0, 0, lz, Bd.w - 0.2, y + 0.6, span / 10 + 0.05);
+            box(parts.ashlar, { ...B, h: water - 0.4 + y + 0.6 }, 0, 0, lz, Bd.w - 0.1, Bd.h - 0.9 - (water - 0.4 + y + 0.6), span / 10 + 0.05);
+        }
+        for (const sd of [-1, 1]) {
+            box(parts.ashlar, B, sd * (Bd.w / 2 - 0.2), 0.9, B.d / 2, 0.4, 1.0, Bd.len);
+            const px = Bd.x - sa * sd * (Bd.w / 2 - 0.2), pz = Bd.z + ca * sd * (Bd.w / 2 - 0.2);
+            wallSeg(px - ca * Bd.len / 2, pz - sa * Bd.len / 2, px + ca * Bd.len / 2, pz + sa * Bd.len / 2, Bd.h - 1, Bd.h + 1.0, 0.25); colliders.at(-1).top = Bd.h + 1.0;
+            if (Bd.grand) for (const e of [-1, 1]) { box(parts.ashlar, B, sd * (Bd.w / 2 - 0.2), 0, B.d / 2 + e * (Bd.len / 2 - 0.5), 0.9, 2.6, 0.9); box(parts.dark, B, sd * (Bd.w / 2 - 0.2), 2.6, B.d / 2 + e * (Bd.len / 2 - 0.5), 0.12, 1.2, 0.12); box(parts.lamp, B, sd * (Bd.w / 2 - 0.2), 3.8, B.d / 2 + e * (Bd.len / 2 - 0.5), 0.36, 0.45, 0.36); }
+        }
+        streamBridgeColl.push(Bd);
+    }
+    const waterGates = [];   // where the stream passes the wall: no wall there, an arch over the water
+    for (const [gx, gz] of [STREAM[0], ...STREAM]) { const w = ringR(gx, gz); if (Math.abs(w.r - w.d) < 2.5 && !waterGates.some(g => Math.hypot(g[0] - gx, g[1] - gz) < 10)) waterGates.push([gx, gz]); }
+    // the basin under the north wall (the aqueduct's end, the stream's head): a stone cistern brimming over
+    const [s0x, s0z, s0l] = SP[0] ?? [66, -40, 30], BASIN = { x: s0x, z: s0z - 5, w: 14, d: 10, a: -Math.PI / 2, h: s0l - 1.6 };
+    box(parts.ashlar, BASIN, 0, 0, BASIN.d / 2, BASIN.w, 2.4, BASIN.d);
+    // the aqueduct (2026-12-18: the stream's water, from a spring high in the north range, carried over the canyon on
+    // two tiers of arches into the basin): a stone channel on piers every 8 m, the lower tier's arches across the canyon
+    const AQ_KEYS = [[-180, -282], [-110, -222], [-30, -176], [36, -146], [60, -104], [s0x, s0z - 9]], AQ_TOP = [44, 43.2, 42.4, 41.6, 40.8, s0l + 1.2];
+    const aqPts = []; for (let i = 0; i < AQ_KEYS.length - 1; i++) { const [ax, az] = AQ_KEYS[i], [bx, bz] = AQ_KEYS[i + 1], n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 8)); for (let k = 0; k < n; k++) aqPts.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n, AQ_TOP[i] + (AQ_TOP[i + 1] - AQ_TOP[i]) * k / n]); } aqPts.push([AQ_KEYS.at(-1)[0], AQ_KEYS.at(-1)[1], AQ_TOP.at(-1)]);
+    const aqWater = [];
+    for (let i = 0; i < aqPts.length - 1; i++) {
+        const [ax, az, ay] = aqPts[i], [bx, bz, by] = aqPts[i + 1], L2 = Math.hypot(bx - ax, bz - az), ang = Math.atan2(bz - az, bx - ax);
+        const B = { x: (ax + bx) / 2, z: (az + bz) / 2, w: 2.6, d: L2 + 0.05, a: ang, h: (ay + by) / 2 - 2.2 };
+        box(parts.ashlar, B, 0, 0, B.d / 2, 2.6, 1.0, B.d);   /* the channel's floor and walls */
+        for (const sd of [-1, 1]) box(parts.ashlar, B, sd * 1.1, 1.0, B.d / 2, 0.4, 1.0, B.d);
+        aqWater.push([ax, az, ay - 1.25, bx, bz, by - 1.25]);
+        const Bp = { x: ax, z: az, w: 2.4, d: 2.2, a: ang, h: -12 };   /* a pier down to the bedrock, and its arch's springing */
+        const pierTop = ay - 2.2, deep = pierTop > 20 && az > -128 && az < -52;   /* (across the canyon: tall, a second tier of arches halfway) */
+        box(parts.stone, Bp, 0, 0, 1.1, 2.4, pierTop + 12, 2.2);
+        const arch = (top, rise, mat) => { for (let k = 0; k < 8; k++) { const t = (k + 0.5) / 8, y = top - rise + Math.sin(t * Math.PI) * rise; box(mat, { ...B, h: y }, 0, 0, B.d * (k / 8) + B.d / 16, 2.4, top - y, B.d / 8 + 0.04); } };   /* a half-round arch from this pier to the next: its spandrels filled up to the deck */
+        arch(pierTop, Math.min(L2 * 0.5, Math.max(1, pierTop + 2)), parts.ashlar);
+        if (deep) { const mid = pierTop * 0.5; box(parts.stone, { ...B, h: mid - 0.4 }, 0, 0, B.d / 2, 2.8, 0.8, B.d); arch(mid - 0.4, Math.min(L2 * 0.5, 4), parts.stone); }
+        if (az > -126) colliders.push({ x: ax, z: az, r: 1.4, kind: 'wall', y0: -14, y1: pierTop });
+    }
+
     // ---------- the wall, its towers and gatehouses ----------
     const WH = 8.5, gateNear = (x, z) => Object.values(PLAN.gates).some(g => Math.hypot(g.x - x, g.z - z) < 6);
     const wall = PLAN.wall;
     for (let i = 0; i < wall.length; i++) {
         const [ax, az] = wall[i], [bx, bz] = wall[(i + 1) % wall.length], mx = (ax + bx) / 2, mz = (az + bz) / 2;
         if (gateNear(mx, mz)) continue;
+        if (waterGates.some(g => Math.hypot(g[0] - mx, g[1] - mz) < 7)) { const L3 = Math.hypot(bx - ax, bz - az), h3 = Math.min(cityGround(ax, az), cityGround(bx, bz)) - 1.5; box(parts.stone, { x: mx, z: mz, w: L3 + 0.3, d: 2.4, a: Math.atan2(bz - az, bx - ax) - Math.PI / 2, h: h3 + 4.5 }, 0, 0, 1.2, L3 + 0.3, WH - 3, 2.4); continue; }   /* a water gate: the wall arches over the stream */
         const L2 = Math.hypot(bx - ax, bz - az), h = Math.min(cityGround(ax, az), cityGround(bx, bz), mz < NORTH + 4 ? 99 : 99) - 1.5;
         const B = { x: mx, z: mz, w: L2 + 0.3, d: 2.4, a: Math.atan2(bz - az, bx - ax) - Math.PI / 2, h };
         box(parts.stone, B, 0, 0, 1.2, B.w, WH + 1.5, 2.4);
@@ -315,6 +498,7 @@ export function createThaloriaCity({ quality }) {
         wallSeg(ax, az, bx, bz, h - 1, h + WH + 3, 1.2); colliders.at(-1).top = h + WH + 2.5;
     }
     for (const [tx, tz] of PLAN.towers) {
+        if (waterGates.some(g => Math.hypot(g[0] - tx, g[1] - tz) < 9)) continue;
         const h = cityGround(tx, tz) - 1.5, g = new THREE.CylinderGeometry(4, 4.4, WH + 6, 10).translate(tx, h + (WH + 6) / 2, tz); parts.stone.push(g);
         parts.slate.push(new THREE.ConeGeometry(4.8, 6, 10).translate(tx, h + WH + 9, tz));
         colliders.push({ x: tx, z: tz, r: 4.2, kind: 'wall', y0: h - 1, y1: h + WH + 12, top: h + WH + 8 });
@@ -392,9 +576,45 @@ export function createThaloriaCity({ quality }) {
         const foam = new THREE.Mesh(new THREE.CircleGeometry(w * 0.9, 12).rotateX(-Math.PI / 2), foamMat); foam.position.set(x, RIVER + 4.2, zc + 3); foam.userData.foamOf = f2; foam.userData.dynamic = true; scene.add(foam); falls.push(foam);
     }
 
+    // the stream's water (0.69): a turquoise ribbon on each terrace's reach, streaks scrolling downstream; a fall wherever
+    // it drops off a terrace (the same streaked sheet as the old cliff falls), foam where it lands; the aqueduct's water
+    const flowTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d'); g.fillStyle = 'rgb(196,222,222)'; g.fillRect(0, 0, 64, 128);
+        for (let i = 0; i < 46; i++) { const x = (i * 23) % 64, y = (i * 41) % 128, l = 6 + (i * 13) % 22; g.fillStyle = `rgba(255,255,255,${0.35 + (i % 4) * 0.15})`; g.fillRect(x, y, 1 + (i % 2), l); g.fillRect(x, y - 128, 1 + (i % 2), l); }
+        const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
+    const streamMat = new THREE.MeshStandardMaterial({ color: 0x3fc4c0, map: flowTex, emissive: 0x0a3a3c, emissiveIntensity: 0.4, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.88, depthWrite: false, side: THREE.DoubleSide });
+    {   const v = [], uv = [], idx = []; let acc = 0;
+        const ribbon = (pts, half) => {
+            const base = v.length / 3;
+            pts.forEach(([x, z, y], i) => {
+                const [px, pz] = pts[Math.max(0, i - 1)], [qx, qz] = pts[Math.min(pts.length - 1, i + 1)], a2 = Math.atan2(qz - pz, qx - px), nx = -Math.sin(a2), nz = Math.cos(a2);
+                if (i) acc += Math.hypot(x - pts[i - 1][0], z - pts[i - 1][1]);
+                v.push(x - nx * half, y, z - nz * half, x + nx * half, y, z + nz * half); uv.push(0, acc / 12, 1, acc / 12);
+                if (i) { const k = base + i * 2; idx.push(k - 2, k, k - 1, k - 1, k, k + 1); }
+            });
+        };
+        let run = [];
+        for (let i = 0; i < SP.length; i++) {   /* a reach: until the surface drops more than a metre (a fall) */
+            if (run.length && run.at(-1)[2] - SP[i][2] > 1) { ribbon(run, HALF_W + 0.2); run = []; }
+            run.push(SP[i]);
+        }
+        if (run.length > 1) ribbon(run, HALF_W + 0.2);
+        const aq = aqWater.flatMap(([ax, az, ay, bx, bz, by], i) => i ? [[bx, bz, by]] : [[ax, az, ay], [bx, bz, by]]); acc = 0; ribbon(aq, 0.85);
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+        const m = new THREE.Mesh(g, streamMat); m.receiveShadow = true; m.renderOrder = 1; scene.add(m);
+    }
+    for (let i = 1; i < SP.length; i++) {
+        const drop = SP[i - 1][2] - SP[i][2]; if (drop <= 1) continue;
+        const [ax, az, top] = SP[i - 1], [bx, bz, bot] = SP[i], x = (ax + bx) / 2, z = (az + bz) / 2, ang = Math.atan2(bz - az, bx - ax), w = HALF_W * 2;
+        const f2 = new THREE.Mesh(new THREE.PlaneGeometry(w, drop + 0.4, 1, 4), fallMat); f2.position.set(x, bot + drop / 2, z); f2.rotation.y = -ang + Math.PI / 2; f2.rotateX(-0.12); f2.userData.dynamic = true; scene.add(f2);
+        const foam = new THREE.Mesh(new THREE.CircleGeometry(w * 0.6, 12).rotateX(-Math.PI / 2), foamMat); foam.position.set(bx + Math.cos(ang) * 2, bot + 0.06, bz + Math.sin(ang) * 2); foam.userData.dynamic = true; scene.add(foam); falls.push(foam);
+    }
+    {   const f2 = new THREE.Mesh(new THREE.PlaneGeometry(HALF_W * 1.6, 1.8, 1, 2), fallMat);   /* the basin brimming over into the stream */
+        f2.position.set(s0x, s0l + 0.5, s0z - 0.2); f2.userData.dynamic = true; scene.add(f2); }
+
     // the materials (windows warm at dusk), and the merged meshes
     const M = {
-        stone: flat(0x7a776f), ashlar: flat(0x9a968c), plaster: flat(0xd8d0bc), timber: flat(0x4a3424), slate: flat(0x5e6874), tile: flat(0x8a4a32),
+        stone: flat(0x8a8272), ashlar: flat(0xa8a090), plaster: flat(0xe4dcc6), plasterW: flat(0xe8d6ac), plasterO: flat(0xd8b88a), timber: flat(0x4a3424), slate: flat(0x5e6874), tile: flat(0xb4552e), tile2: flat(0xc26a3a),
+        flowerR: flat(0xd8343a), flowerP: flat(0xe070b0), flowerY: flat(0xf0c040), flowerW: flat(0xf2eee0),
         window: new THREE.MeshStandardMaterial({ color: 0x2a2a30, emissive: 0xffb050, emissiveIntensity: 0, flatShading: true }), dark: flat(0x26262c), door: flat(0x4a3020), lead: flat(0x5a6068),
         wood: flat(0x6a4a2c), awningR: flat(0xa83a2a), awningB: flat(0x3a5a8a), awningY: flat(0xc8a040), banner: flat(0x2a4a8a),
         lamp: new THREE.MeshStandardMaterial({ color: 0x3a3428, emissive: 0xffc070, emissiveIntensity: 0, flatShading: true }),
@@ -426,7 +646,7 @@ export function createThaloriaCity({ quality }) {
       for (let k = 0; k < 2600 && pts.length < 170; k++) {
           const x = -175 + rng() * 350, z = -40 + rng() * 290;
           if (!insideWall(x, z, 6)) continue;
-          const n = nearestSeg(x, z); if (n && n.d < 3) continue;
+          const n = nearestSeg(x, z); if ((n && n.d < 3) || streamAt(x, z)) continue;
           if (padsNear(x, z).some(p => inQuad(p.q, x, z) || Math.hypot(p.x - x, p.z - z) < p.r * 0.6)) continue;
           if (PLAN.squares.some(q => Math.hypot(q.x - x, q.z - z) < q.r + 2)) continue;
           pts.push([x, z, heightAt(x, z), 0.55 + rng() * 0.35, rng() * 6.28]);
@@ -545,7 +765,7 @@ export function createThaloriaCity({ quality }) {
         groundNormal: () => new THREE.Vector3(0, 1, 0),
         weatherDef: { id: 'thaloria', biome: 'temperate' },
         town,
-        update(t, dt, ctx) { const S = shell.update(dt, ctx), n = S?.night ?? 0; fallTex.offset.y += dt * 0.9; winMat.emissiveIntensity = n * 1.3; M.lamp.emissiveIntensity = n * 2.4; town.update(dt, ctx);
+        update(t, dt, ctx) { const S = shell.update(dt, ctx), n = S?.night ?? 0; fallTex.offset.y += dt * 0.9; flowTex.offset.y -= dt * 0.35; winMat.emissiveIntensity = n * 1.3; M.lamp.emissiveIntensity = n * 2.4; town.update(dt, ctx);
             const PG = ctx.player.pos;
             for (const gd of guards) {   // a slow round of the wall, a pause now and then to look out
                 if (gd.pause > 0) { gd.pause -= dt; gd.m.update(dt, { speed: 0, sprinting: false, hopK: null }); continue; }
