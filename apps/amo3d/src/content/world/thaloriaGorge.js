@@ -62,7 +62,7 @@ const HEAD = { x: 1250, z: -1676, rx: 74, rz: 50 };
 export const CITADEL_ROAD = [[1205, -1878], [1160, -1830], [1145, -1770], [1160, -1720], [1200, -1692]];   // (the West Gate → the terrace's west end)
 // the ridge follows the road's own smooth curve (as eldoria.js's curve() draws it), climbing evenly from the city's edge
 // (~12 m) to the terrace — the road then lies on its back, never cutting its shoulders
-const RIDGE = (() => {
+export const RIDGE = (() => {
     const pts = [...CITADEL_ROAD, [1240, -1680]], out = [];
     for (let i = 0; i < pts.length - 1; i++) {
         const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)], n = Math.max(1, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 4));

@@ -16,6 +16,7 @@ import ROUTED from './roads_routed.json';   // (the roads' courses found by tool
 import { fbm } from '../../engine/lib.js';
 import { createStreamWorld, prepStamp, stampHeights, edgeDist, naturalGround } from '../../engine/stream.js';
 import { createThaloriaCity, cityGround, buildThaloriaCanal, thaloriaCanalCut } from '../thaloriaCity.js';
+import { viaductCut, buildViaduct } from './thaloriaViaduct.js';
 import { createOutdoor } from '../glade.js';
 import { createEastRoad, EAST_ROAD_OUTER, EAST_ROAD_SCALE } from '../eastRoad.js';
 import { createMountain } from '../mountain.js';
@@ -756,7 +757,7 @@ function lateStreams(base) {
         return Math.min(h, r.s - 0.1 + (r.d - r.w) * 0.9);   // its banks
     };
 }
-export function worldHeights(stamps) { const H = worldHeights0(stamps); return (x, z) => thaloriaCanalCut(H(x, z), x, z, ROAD_D); }   /* (the Lower Town's canal cut last: past the places' blending and the roads) */
+export function worldHeights(stamps) { const H = worldHeights0(stamps); return (x, z) => thaloriaCanalCut(viaductCut(H(x, z), x, z, H, ROAD_D), x, z, ROAD_D); }   /* (the Lower Town's canal cut last: past the places' blending and the roads) */
 function worldHeights0(stamps) { return lateStreams(graded(stampHeights(eldoriaHeight, stamps, 60, keepWater, (x, z) => Math.max(mainForce(x, z), bluffForce(x, z), 1 - smooth(TRAIL_HALF + 1, TRAIL_HALF + 7, nearTrail(x, z, 12)?.d ?? 99))), stamps)); }   // (the Summit's road keeps its own height right out of the Approach)
 // The roads' places (wayside.js), set on the land as it stands; pushed onto stamps (also tools/node_world.mjs wayside)
 export function roadLife(stamps, heightAt) {
@@ -1019,6 +1020,7 @@ export function createEldoriaWorld({ quality } = {}) {
       world.triggers.push(vaultDoor);
       world.spawns.sanguine_vaults = { x: V.x, z: V.z + 4, facing: Math.PI };   // (back up from the Vaults: before the gatehouse)
     }
+    world.scene.add(buildViaduct((x, z) => world.heightAt(x, z), c => world.addWall?.(c)));
     world.scene.add(buildThaloriaCanal((x, z) => world.heightAt(x, z), c => world.addWall?.(c), CITY.x, CITY.z, ROAD_D));   /* (0.69) Thaloria's canal: the city's stream past its wall, to the Silverrun */
     // ---------- the highland rivers' water and their waterfalls (landforms.js; 2026-12-06, the user: "rivers with waterfalls") ----------
     // Each river above the sea carries its own water: a ribbon along its course at its surface, flowing downstream; where
