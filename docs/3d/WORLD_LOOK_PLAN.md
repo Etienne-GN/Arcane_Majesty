@@ -41,6 +41,39 @@ its cliff, the Lower Town as the port):
 - **The castle** — massive, fortified, on the hillside above everything; green rolling mountains behind.
 - **The sky** — sunlit, fluffy cumulus.
 
+## Thaloria — the steps (draft 2026-12-18, to approve with the user)
+What the city is now (survey 2026-12-18): a ring-walled city of ~330 houses on a gentle round hill (8–36 m), blue-grey
+slate roofs, the north canyon's river skirting it outside the wall, the Silverrun further south, the Citadel on its
+headland west. Nothing of the picture's tiers, falls, turquoise water, arched bridges or terracotta.
+
+**Decided with the user (2026-12-18):** the **north stream** (the canyon's, now skirting the wall) is turned to run down
+through the city, falling at each tier, into the Silverrun at the Lower Town port; **half-timbered houses, terracotta
+roofs and flower boxes** everywhere, the **college and the scholars' quarter stay grey stone and slate** on the crown;
+the **Citadel keeps its headland** (Plan B, the cover view), a viaduct and the aqueduct climbing to it from the upper
+tier; the plan drawn from the text (no image).
+
+- **R1 — the plan**: a to-scale top-down plan from the picture (feedback: draw it before building) — the tiers, the
+  river's course through the city with its falls, the bridges, the aqueduct and viaducts, the castle, the districts
+  and the main streets; reviewed with the user before any building.
+  **R1 draft (2026-12-18): docs/3d/world/thaloria_069_plan.png** — the city's three tiers stepping down north → south
+  (upper ~34–38 m: the college and the scholars' quarter in stone and slate; middle ~22–26 m: the market, temple, guild
+  hall; lower ~10–14 m: inns and crafts by the South Gate), cliffs between them; the north stream leaving the canyon
+  east of the North Gate and running through the middle of the city, three falls (36→24, 22→12, 10→2 into the port);
+  three arched bridges (the middle one the grand bridge by the market); the aqueduct from the north-east heights on
+  arches over the stream to the college; the canyon's west reach fed by its own snowmelt spring; a viaduct from the
+  West Gate along the ridge to the Citadel's terrace; the Lower Town as the port on the Silverrun.
+- **R2 — the land**: the hill recut as terraces with cliffs between them; the river's channel through the city, its
+  falls between the tiers, out to the Silverrun at the port (a source and an outlet); turquoise rushing water.
+- **R3 — streets and houses**: the street plan regenerated on the tiers (thaloria_plan.py), wide cobbled streets
+  sloping to the water, stairs between tiers; houses half-timbered on stone foundations, terracotta roofs, flower boxes.
+- **R4 — bridges and the castle**: grand arched stone bridges over the river, the aqueduct, the viaducts climbing to
+  the castle; the castle massive and fortified above everything.
+- **R5 — life**: the bakery's striped awning, the produce stand, hanging inn and smith signs, docks and boats on the
+  river, a covered wagon (0.68), adventurers, townsfolk on routines (work, market, tavern, home), birds overhead.
+- **R6 — sky and light**: sunlit, fluffy cumulus, green rolling mountains behind.
+- **R7 — the port**: interiors' doors, quests and story positions moved; chart and minimap; the map rebaked; the frame
+  budget on the S8 at Medium (perf_survey, q=low and medium).
+
 ## Then the world everywhere (to list with the user)
 Light and colour grading, sky and clouds, water (rivers, falls, the sea), ground and its detail near the eye, trees and
 foliage, rocks and cliffs, roads, villages, distant views (the horizon, what is seen from a height) — each tuned on the
