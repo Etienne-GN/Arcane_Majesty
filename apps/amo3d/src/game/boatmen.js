@@ -6,7 +6,7 @@ import { createCharacter } from '../content/models/character.js';
 import { ARCHETYPES } from '../content/models/archetypes.js';
 
 export const HIRE_PRICE = 5;
-const PLACES = ['port_silver', 'lake_aethera'];
+const PLACES = ['port_silver', 'lake_aethera', 'thaloria_lower'];   /* (0.69: Thaloria's port, on the Silverrun) */
 
 /** A shore spot with rowable water just beside it, near a place. */
 function findSite(m, st) {

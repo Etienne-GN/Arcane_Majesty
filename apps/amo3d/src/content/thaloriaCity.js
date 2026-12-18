@@ -557,6 +557,35 @@ export function createThaloriaCity({ quality }) {
             put(parts.dark, x, z, 0.12, 3.2, 0.12); put(parts.lamp, x, z, 0.32, 0.42, 0.32, 3.2); put(parts.dark, x, z, 0.42, 0.08, 0.42, 3.62);
         }
     }
+    // the shopfronts (0.69 R5, the user's picture: the bakery's striped awning, the produce stand): striped awnings over
+    // doors round the market and in the crafts' and gate quarters, a stand of produce under some; hanging signs on
+    // brackets — the bakery's loaf, the inn's tankard, the smith's anvil
+    const STRIPE = [[parts.awningR, parts.plasterW], [parts.awningB, parts.plasterW], [parts.awningY, parts.awningR]], PRODUCE = [parts.flowerR, parts.flowerY, parts.awningR, parts.flowerP];
+    const hangSign = (x, z, fx, fz, y0, emblem, ec) => {   /* a bracket from the wall at (x, z) facing (fx, fz), a board hanging from it, an emblem on the board */
+        const ry = Math.atan2(fx, fz), px = -fz, pz = fx, bx = x + fx * 0.8, bz = z + fz * 0.8;
+        put(parts.dark, x + fx * 0.45, z + fz * 0.45, 0.08, 0.08, 1.0, y0, ry);
+        put(parts.dark, x + fx * 0.15, z + fz * 0.15, 0.06, 0.5, 0.06, y0 - 0.45, ry);
+        put(parts.wood, bx, bz, 0.06, 0.7, 0.9, y0 - 0.85, ry + Math.PI / 2 * 0);
+        const [w, h, d, dy] = emblem; put(ec, bx + px * 0.04, bz + pz * 0.04, d, h, w, y0 - 0.85 + dy, ry); put(ec, bx - px * 0.04, bz - pz * 0.04, d, h, w, y0 - 0.85 + dy, ry);
+    };
+    {   const mk = PLAN.squares[0], shops = PLAN.plots.filter(P => !P.interior && (P.quarter === 'market' || P.quarter === 'crafts' || P.quarter === 'gate') && Math.hypot(P.x - mk.x, P.z - mk.z) < 120)
+            .sort((A, B) => Math.hypot(A.x - mk.x, A.z - mk.z) - Math.hypot(B.x - mk.x, B.z - mk.z));
+        let bakery = null;
+        shops.forEach((P, k) => {
+            if (k % 3) return;
+            const fx = Math.cos(P.a), fz = Math.sin(P.a), dx = P.x + fx * P.d / 2, dz = P.z + fz * P.d / 2, px = -fz, pz = fx, ry = Math.atan2(fx, fz), W = Math.min(P.w - 1.2, 4.2), [c1, c2] = STRIPE[(k / 3) % 3];
+            if (streamAt(dx + fx * 1.5, dz + fz * 1.5)?.d < QUAY + 1) return;
+            const n = 6; for (let i = 0; i < n; i++) { const u = (i + 0.5) / n - 0.5, x = dx + fx * 0.75 + px * u * W, z = dz + fz * 0.75 + pz * u * W, g = new THREE.BoxGeometry(W / n + 0.01, 0.06, 1.6); g.rotateX(0.32); g.rotateY(ry); g.translate(x, P.h + 2.55, z); (i % 2 ? c2 : c1).push(g); }
+            if (!bakery) { bakery = P; hangSign(dx + px * (W / 2 + 0.4), dz + pz * (W / 2 + 0.4), fx, fz, P.h + 3.3 - heightAt(dx, dz), [0.55, 0.22, 0.14, 0.0], parts.awningY); return; }   /* (the bakery: its loaf) */
+            if ((k / 3) % 2 === 1) {   /* a produce stand under the awning: a table, crates heaped with fruit and greens */
+                const sx = dx + fx * 1.0, sz = dz + fz * 1.0; put(parts.wood, sx, sz, 0.8, 0.75, W * 0.7, 0, ry + Math.PI / 2 * 0);
+                for (let c = 0; c < 3; c++) { const u = (c - 1) * W * 0.22, x = sx + px * u, z = sz + pz * u; put(parts.wood, x, z, 0.55, 0.2, 0.55 * 1, 0.75, ry); put(PRODUCE[(k + c) % PRODUCE.length], x, z, 0.45, 0.14, 0.45, 0.95, ry); }
+                colliders.push({ x: sx, z: sz, r: 0.9, kind: 'wall', y0: heightAt(sx, sz) - 1, y1: heightAt(sx, sz) + 1.2 });
+            }
+        });
+        const inn = L.inn; if (inn) { const fx = Math.cos(inn.a + Math.PI), fz = Math.sin(inn.a + Math.PI), x = inn.x + fx * (inn.d / 2) + -fz * 4, z = inn.z + fz * (inn.d / 2) + fx * 4; hangSign(x, z, fx, fz, 3.6, [0.3, 0.38, 0.14, 0.02], parts.awningY); }   /* (the inn: a tankard) */
+        { const x = mk.x - 8 - 3.2, z = mk.z - 10.5 - 2.6; put(parts.dark, x, z, 0.14, 3.6, 0.14); hangSign(x, z, 0, -1, 3.4, [0.5, 0.2, 0.14, 0.05], parts.dark); }   /* (the smith: an anvil, on a post by the forge) */
+    }
     // banners on the gatehouses (the city's colours: blue and silver)
     for (const gt of Object.values(PLAN.gates)) {
         const tx = -Math.sin(gt.a), tz = Math.cos(gt.a), h = cityGround(gt.x, gt.z) - 1;
