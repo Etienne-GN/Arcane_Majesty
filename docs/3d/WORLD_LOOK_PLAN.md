@@ -1,4 +1,9 @@
-# 0.69 A refined world — plan (draft, 2026-12-17)
+# 0.69 A refined and living world — plan (draft, 2026-12-17)
+
+**2026-12-18, the user: "69 and 71 should go together"** — A living world (was 0.71) is part of this milestone: townsfolk
+with daily routines (work, market, tavern, home at night), people on the roads, animals and birds, the sounds of places;
+and the models left from the Sculptor part 2 (every NPC and creature checked on the new bodies, the buffed and werewolf
+body types to their sheets, hair edited on the body). The world is made beautiful and alive together, place by place.
 
 The user (2026-12-17): *"I'd like a point in the roadmap where we try to add details and fine tune the overall look of
 the world, I want it refined, its far from what I want now. If we can make this run on a S8 at Medium now, I am

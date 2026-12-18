@@ -35,7 +35,7 @@ headless Chrome at a time).
 2. **Party size: 4.**
 3. **Quests: objectives shared** — kill and gather steps count for every member near who has the quest; a quest can be
    offered to the party; dialogue, choices and story moments stay each player's own.
-4. **The server: LAN now** (your PC, the dev server's machine), a public host decided in 0.76 Ready to share (0.75 before 2026-12-17's new 0.69). M6 is
+4. **The server: LAN now** (your PC, the dev server's machine), a public host decided in 0.75 Ready to share (renumbered 2026-12-17 and 2026-12-18). M6 is
    reduced to: the server as a service on your PC, rejoining after a dropped connection, a zone handed to another host.
 5. **No duels** for now.
 

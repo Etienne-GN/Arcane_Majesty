@@ -39,7 +39,7 @@ Left:
 3. [x] The hero's other animations reviewed on sheets and fixed (the dodge a low duck-and-dash — a somersault fails in the long coat; the cast drawn in and pushed out with both hands; Cleave, Sweep and Sidelong play the library's flat cuts; Raise and Channel hold the staff the right way up): style moves, finishers, cast, block, roll, jump, swim,
    death, idle, walk (A1–A3 finished there).
 4. [x] A4 Work: the pickaxe lands low on the ore, the axe chops, the sickle reaps low (its own move), the rod is cast (back over the shoulder, flicked out, the tip up); the anvil and the cauldron wait — a station's menu pauses the game, nothing would show (later, if crafting moves out of the menu). The Sculptor's Work group shows them all.
-5. [x] A7 NPCs: the townsfolk get the new idle and walk (they share the hero's rig: idle and fidgets, walk, limp; work gestures at their posts wait for 0.71, A living world).
+5. [x] A7 NPCs: the townsfolk get the new idle and walk (they share the hero's rig: idle and fidgets, walk, limp; work gestures at their posts wait for 0.69, A refined and living world).
 6. [x] Close (2026-12-13): the plan ticked, build, headless check, release notes (no tag until asked).
 
 Release notes (0.64 "Motions" — never tagged, shipped in 0.65.0; motions to be revisited later):
