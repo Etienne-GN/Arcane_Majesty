@@ -60,7 +60,7 @@ const REF = {
     // (2026-12-07: each sex its own sheet — the whole figure, hair and ponytail included, +12 px; noarms: the side without arms)
     male: { front: [[18, 80, 359, 608], [113, 75, 263, 230]], side: [[377, 79, 542, 608], [384, 74, 534, 229]], back: [[549, 80, 890, 607], [644, 75, 794, 230]], noarms: [[635, 666, 800, 1157], [642, 661, 792, 816]] },
     /* (2026-12-14: the user's updated female sheets, 864×1157, with and without hair — the bodies in the same places; their own layout, the female body types keep the old one) */
-    female: { front: [[10, 98, 349, 590], [105, 99, 255, 254]], side: [[358, 99, 523, 587], [366, 100, 516, 255]], back: [[524, 98, 862, 585], [617, 99, 767, 254]], noarms: [[356, 642, 521, 1108], [366, 643, 516, 798]] },
+    female: { front: [[10, 98, 349, 590], [105, 99, 255, 254]], side: [[358, 99, 523, 587], [366, 100, 516, 255]], back: [[524, 98, 862, 585], [617, 99, 767, 254]], noarms: [[356, 642, 521, 1122], [366, 643, 516, 798]] },
     // body-variant sheets (same 896x1200 layout as the base sheets; boxes start at base values — tune with Fit)
     male_elder: { front: [[18, 80, 359, 608], [113, 75, 263, 230]], side: [[377, 79, 542, 608], [384, 74, 534, 229]], back: [[549, 80, 890, 607], [644, 75, 794, 230]], noarms: [[635, 666, 800, 1157], [642, 661, 792, 816]] },
     male_elder_fat: { front: [[18, 80, 359, 608], [113, 75, 263, 230]], side: [[377, 79, 542, 608], [384, 74, 534, 229]], back: [[549, 80, 890, 607], [644, 75, 794, 230]], noarms: [[635, 666, 800, 1157], [642, 661, 792, 816]] },
