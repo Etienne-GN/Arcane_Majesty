@@ -729,10 +729,13 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     // Fit (2026-11-27): each sheet figure's head top, sole and centre line (sheet px; with and without hair) — the view is
     // turned square to the reference's view and moved so the model's top, feet and middle land on the figure's
     const FIG = {
+        /* (2026-12-17, the user: the female sheet's side with and without arms did not align) her no-arms figure is drawn at the side
+           view's scale (same head, shoulders, hips) but stops above the ankles: its soles are where the side's would be, 458 px
+           under the head (1118, below the drawing), not the legs' cut-off end (1093) — that squashed her 5.5% in that view */
         /* (2026-12-14, the user: the female drawn left of her figure — re-measured: her front's centre 186.0, not 185.5; a 4th value,
            the head's own centre on the sheet, for the head's framing: the sheets' heads sit up to 1.5 px off their bodies' line) */
-        hair: { male: { front: [92, 596, 188.5, 188.0], side: [91, 596, 459.5], back: [92, 595, 719.5, 720.5], noarms: [679, 1147, 717.5] }, female: { front: [116, 578, 179.5, 179.5], side: [117, 575, 441.0], back: [116, 573, 692.5, 692.0], noarms: [660, 1093, 438.5] }, female_v1: { front: [110, 599, 186.0, 187.0], side: [111, 596, 458], back: [106, 595, 718.5, 717.0], noarms: [672, 1134, 458.6] } },
-        bald: { male: { front: [95, 596, 188.5, 188.5], side: [95, 596, 459.5], back: [96, 595, 719.5, 720.0], noarms: [682, 1147, 717.5] }, female: { front: [116, 578, 179.5, 179.5], side: [117, 575, 441.0], back: [116, 573, 692.5, 692.0], noarms: [660, 1093, 438.5] }, female_v1: { front: [122, 599, 186.0, 186.5], side: [123, 596, 458], back: [122, 595, 718.5, 718.0], noarms: [684, 1134, 458.6] } },
+        hair: { male: { front: [92, 596, 188.5, 188.0], side: [91, 596, 459.5], back: [92, 595, 719.5, 720.5], noarms: [679, 1147, 717.5] }, female: { front: [116, 578, 179.5, 179.5], side: [117, 575, 441.0], back: [116, 573, 692.5, 692.0], noarms: [660, 1118, 438.5] }, female_v1: { front: [110, 599, 186.0, 187.0], side: [111, 596, 458], back: [106, 595, 718.5, 717.0], noarms: [672, 1134, 458.6] } },
+        bald: { male: { front: [95, 596, 188.5, 188.5], side: [95, 596, 459.5], back: [96, 595, 719.5, 720.0], noarms: [682, 1147, 717.5] }, female: { front: [116, 578, 179.5, 179.5], side: [117, 575, 441.0], back: [116, 573, 692.5, 692.0], noarms: [660, 1118, 438.5] }, female_v1: { front: [122, 599, 186.0, 186.5], side: [123, 596, 458], back: [122, 595, 718.5, 718.0], noarms: [684, 1134, 458.6] } },
     };
     const cxOf = fig => (region === 'head' && fig[3] != null ? fig[3] : fig[2]);   /* (the centre line: the head's own when the head is framed) */
     const figKey = () => { const k = rk(); if (FIG.hair[k]) return k; if (/^male_/.test(k)) return 'male'; if (/^female_/.test(k)) return 'female_v1'; if (FIG.hair[sex]) return sex; return k; };   /* (the female body types: the old sheet's layout) */
