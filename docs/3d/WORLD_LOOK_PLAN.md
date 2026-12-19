@@ -98,8 +98,11 @@ tier; the plan drawn from the text (no image).
 - Living world: birds over the open land everywhere (buildWildBirds); the sounds of places — wind, water near you,
   birdsong by day, crickets by night (engine/ambience.js). People on the roads (roadfolk) and the wild animals were
   already there.
-- Left: trees and foliage, rocks and cliffs, roads, distant views; townsfolk routines outside Thaloria; the NPC and
-  creature model checks — and the S8 at Medium for all of it.
+- The village day (villagers.js): the working folk walk home at night and come back out in the morning.
+- Looked over: trees, cliffs, roads and the view from a height read well in the shots (Whisper-Wood dark on purpose);
+  left for the user's eye on the phone. Frame budget on low after all of it: Thaloria 338 calls, Duskmeet 93, Lake
+  Aethera 91 (no flag).
+- Left: the NPC and creature model checks (with the user's sheets, in the Sculptor), and the S8 at Medium.
 Light and colour grading, sky and clouds, water (rivers, falls, the sea), ground and its detail near the eye, trees and
 foliage, rocks and cliffs, roads, villages, distant views (the horizon, what is seen from a height) — each tuned on the
 phone at Medium, before/after shots side by side.
