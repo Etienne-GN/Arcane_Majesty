@@ -928,7 +928,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     // ---- the layers and versions (the top bar's selects) ----
     function showLayers() {
         layerSel.replaceChildren(); for (const n of stackOf()) { const o = make('option', '', layerSel, `→ ${LAYER_LABEL[n] ?? n}`); o.value = n; }
-        if (B?.pieces?.length) { const g = make('optgroup', '', layerSel); g.label = 'Its pieces'; for (const [at, label] of B.pieces) { const o = make('option', '', g, label); o.value = `piece:${at}`; } }   /* (an armour set: every piece it wears) */
+        if (B?.pieces?.length) { const g = make('optgroup', '', layerSel); g.label = 'Its parts'; for (const [at, label] of B.pieces) { const o = make('option', '', g, label); o.value = `piece:${at}`; } }   /* (an armour set: every piece it wears) */
         layerSel.value = layer;
         verSel.replaceChildren();
         const noVer = !B || layer === 'override'; verSel.style.display = verMenu.style.display = noVer ? 'none' : '';

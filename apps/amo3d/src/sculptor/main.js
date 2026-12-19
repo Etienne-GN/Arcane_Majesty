@@ -15,6 +15,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createPointEditor } from './pointEditor.js';
 import { createDressTab, lookDiff } from './dressTab.js';
 import { bare as bareLook, worn } from './dressItems.js';
+import { loadSettings, applySettings, createSettingsPanel, rememberLast, lastPlace } from './settings.js';
 import { BODY_TYPES as BODY_TYPE_LIST } from '../content/models/v2/bodyTypes.js';
 import { normalizeLook, DEFAULT_LOOK } from '../content/models/look.js';
 import { SHEET_ARCHETYPES, ARCHETYPES, ARCHETYPE_ORDER, BUILTIN_ROLES } from '../content/models/archetypes.js';
@@ -46,9 +47,10 @@ const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setPixel
 renderer.outputColorSpace = THREE.SRGBColorSpace; document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x24272e);
 const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-scene.add(new THREE.HemisphereLight(0xdedcf0, 0x404048, 1.3));
+const hemiL = new THREE.HemisphereLight(0xdedcf0, 0x404048, 1.3); scene.add(hemiL);
 const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(2, 4, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; scene.add(sun);   // (the bias as in the game: without it the flat faces striped themselves — shadow acne)
 const floor = new THREE.Mesh(new THREE.CircleGeometry(6, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x343842, roughness: 1, transparent: true, alphaMap: (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 8, 64, 64, 64); r.addColorStop(0, '#fff'); r.addColorStop(0.55, '#ddd'); r.addColorStop(1, '#000'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })() })); floor.receiveShadow = true; scene.add(floor);
+applySettings(loadSettings(), { scene, floor, lights: [hemiL, sun] });   /* (the Sculptor's settings: settings.js) */
 
 const HAIRLESS = Q.get('hair') === '0';   // ?hair=0: the base bodies without hair
 const DRESS = Object.hasOwn(DRESSES, Q.get('dress') ?? '') ? Q.get('dress') : null;
@@ -179,6 +181,13 @@ for (const c of LIBRARY) {
         garment(`garment_${slot}_${d.id}`, `Garment · ${d.label} (clone)`, slot, d.id);
         if (slot === 'torso' && GARMENT_KINDS.skirted.includes(d.cloneOf)) garment(`garment_skirt_${d.id}`, `Garment · ${d.label} (clone) — skirt`, slot, d.id);
     }
+    /* (2026-12-19) a torso piece and its skirt or coat tails are one entry: each lists the other in the editor's "Its parts" */
+    for (const [id, S] of Object.entries(SUBJECTS)) {
+        const m = id.match(/^garment_skirt_(.+)$/), T = m && SUBJECTS[`garment_torso_${m[1]}`]; if (!T) continue;
+        const parts = () => [['torso', `${T.name.replace(/^Garment · /, '')}`], ['skirt', 'Its skirt or coat tails']];
+        const to = (i, k) => go({ a: `garment_${k}_${m[1]}:new`, edit: '0', layer: null, alt0: null });
+        Object.assign(T, { piecesOf: parts, onPiece: to }); Object.assign(S, { piecesOf: parts, onPiece: to });
+    }
 }
 // Every mob (2026-11-27, the user: "continue adding all the mobs to the sculptor"): built as the game builds it (the same
 // create functions as the Bestiary, on a flat stand-in ground), still on the stage. The ones already on a v2 body (the
@@ -265,7 +274,7 @@ for (const [id, c] of Object.entries(CAST)) SUBJECTS[id] = { name: c.name, vers:
     };
     const NONE = Object.fromEntries([...Object.keys(PART_CATALOG), 'right', 'left'].map(k => [k, { id: 'none' }]));
     for (const [k, [name, parts]] of Object.entries(SETS)) for (const [sex, preset] of [['male', 'adult_male'], ['female', 'adult_female']])
-        SUBJECTS[`armour_${k}_${sex}`] = { name: `Armour · ${name} (${sex})`, vers: ['new'], pieces: true, look: () => ({ body: { preset, race: 'human', skin: '#e2b590' }, hair: { style: 'short', color: '#4a3020' }, facialHair: { style: 'none' },
+        SUBJECTS[`armour_${k}_${sex}`] = { name: `Armour · ${name} (${sex})`, vers: ['new'], pieces: true, piecesOf() { return worn(this.look()).map(w => [w.at, `${w.label}: ${w.name}`]); }, onPiece: (i, at) => armourPiece(i, at), look: () => ({ body: { preset, race: 'human', skin: '#e2b590' }, hair: { style: 'short', color: '#4a3020' }, facialHair: { style: 'none' },
             parts: { ...NONE, ...Object.fromEntries(Object.entries(parts).map(([slot, v]) => [slot, Array.isArray(v) ? { id: v[0], colors: v[1] } : { id: v }])) } }) };   /* (a piece in its own colours: [id, colors]) */
 }
 // (0.66 Raiment P2) the user's character variations: the twenty looks, each a subject of its own
@@ -282,7 +291,15 @@ for (const k of ARCHETYPE_ORDER) { const A = ARCHETYPES[k]; SUBJECTS[`role_${k}`
 for (const p of npcCast()) SUBJECTS[`person_${p.id}`] = { name: `${p.name} (${p.group})`, person: p.id, base: p.base ?? null, vers: ['new'], look: () => JSON.parse(JSON.stringify(p.look)) };
 const verTag = () => '';   // (2026-11-27, the user: no 'v2' in the models' names; the classic ones gone in 0.66)
 const parseSlot = v => { const [id, ver] = (v ?? '').split(':'); const S = SUBJECTS[id]; return S ? { id, ver: S.vers.includes(ver) ? ver : S.vers.at(-1) } : null; };
+/* (2026-12-19, SCULPTOR_REVIEW_PLAN) two rooms: the Sculptor works on 3D models only; the Dressing Room (?room=dress) on
+   characters — the heroes, the cast, the looks (and the armour sets) — a model wearing everything, each piece edited or replaced */
+const ROOM = Q.get('room') === 'dress';
+if (!Q.get('a') && !ROOM && loadSettings().startLast && lastPlace() && lastPlace() !== location.search) location.replace(`${location.pathname}${lastPlace()}`);   /* (Settings › Open on the last model) */
+const isCharacter = id => !!(CAST[id] || /^(person|look|role|armour)_/.test(id ?? ''));
 const legacy = Q.get('who'), slots = [parseSlot(Q.get('a')), parseSlot(Q.get('b'))];
+if (ROOM && !isCharacter(slots[0]?.id)) slots[0] = parseSlot(Object.keys(SUBJECTS).find(id => CAST[id]) + ':new');
+if (Q.get('a') && !ROOM) rememberLast(location.search);
+if (!ROOM) { if (isCharacter(slots[0]?.id)) { const u = new URL(location.href); u.searchParams.set('room', 'dress'); location.replace(u); } if (isCharacter(slots[1]?.id)) slots[1] = parseSlot('base_female:new'); }
 if (!slots[0] || !slots[1]) {
     const L = legacy && legacy !== 'base' && SUBJECTS[legacy] ? [`${legacy}:new`, 'base_male:new'] : ['base_male:new', 'base_female:new'];
     slots.forEach((sl, i) => { if (!sl) slots[i] = parseSlot(L[i]); });
@@ -357,6 +374,9 @@ let mode = BASE ? 'apose' : 'idle', spin = !BASE, yaw = BASE ? 0 : 0.35;
 #top { position: fixed; top: 0; left: 0; right: 0; height: 52px; display: flex; align-items: center; gap: 6px; padding: 0 10px; background: var(--panel);
     border-bottom: 1px solid var(--line2); box-shadow: 0 6px 24px #0006; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font: 13px var(--font); color: var(--dim); z-index: 9; box-sizing: border-box; }
 #top .sc-brand { display: flex; align-items: center; gap: 8px; margin-right: 8px; font: 600 12px var(--font); letter-spacing: .28em; color: var(--text); white-space: nowrap; }
+#top .sc-rooms { display: flex; border: 1px solid var(--line2); border-radius: 9px; overflow: hidden; margin-right: 8px; flex: none; }
+#top .sc-rooms button { border: 0; background: var(--btn); color: var(--dim); font: 500 12px var(--font); padding: 0 10px; height: 30px; cursor: pointer; }
+#top .sc-rooms button.on { background: var(--on); color: #fff; }
 #top .sc-brand i { width: 10px; height: 10px; transform: rotate(45deg); border-radius: 2px; background: linear-gradient(135deg, var(--hi), var(--accent)); box-shadow: 0 0 10px var(--accent); }
 #top .sc-cur { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; max-width: 40vw; height: 40px; justify-content: center; padding: 0 12px; border-radius: 9px; border: 1px solid var(--line2);
     background: var(--btn); color: var(--text); cursor: pointer; font: 600 13px var(--font); text-align: left; }
@@ -451,21 +471,33 @@ const ICON = {
 };
 const sbtn = (parent, html, fn, { cls = '', title = '' } = {}) => { const b = el('button', `sc-b ${cls}`.trim(), parent, html); b.title = title; b.onclick = fn; return b; };
 // (2026-12-09, the user: "I'd like it alpha sorted … and I want a search there to find my things"; "all weapons together")
-// every subject by category (the bodies first), A to Z inside each
-const GEAR = new Set(['Accessory', 'Arms', 'Back', 'Cape', 'Ears', 'Feet', 'Headgear', 'Legs', 'Neck', 'Shoulders', 'Torso', 'Waist']);
-const PLURAL = { Role: 'Roles', Weapon: 'Weapons', Prop: 'Props', Tree: 'Trees', House: 'Houses', Mob: 'Mobs', Garment: 'Garments', Beard: 'Beards', Hair: 'Hair' };
+// (2026-12-19, SCULPTOR_REVIEW_PLAN) the Sculptor's models by kind, the gear by the body's slots (a torso piece with its
+// skirt and straps); the Dressing Room's characters by class: Heroes, Cast, Looks
+const SLOT_CAT = { headgear: 'Head', accessory: 'Face', ears: 'Ears', neck: 'Neck', shoulders: 'Shoulders', shoulder: 'Shoulders', shoulder_l: 'Shoulders', shoulder_r: 'Shoulders',
+    back: 'Back', cape: 'Back', torso: 'Torso', arms: 'Arms', wrist: 'Wrist', wrist_l: 'Wrist', wrist_r: 'Wrist', ring: 'Rings', waist: 'Waist', legs: 'Legs', feet: 'Feet', quiver: 'Weapons' };
+const CAT_ORDER = ['Bodies', 'Animals', 'Mobs', 'Props', 'Head', 'Face', 'Ears', 'Hair', 'Beards', 'Neck', 'Shoulders', 'Back', 'Torso', 'Arms', 'Wrist', 'Rings', 'Waist', 'Legs', 'Feet', 'Weapons',
+    'Heroes', 'Cast', 'Looks'];
 const catOf = (id, S) => {
-    const p = S.name.match(/^([^·]+?) · /)?.[1];
-    if (p) return GEAR.has(p) ? 'Gear' : CAST[p.toLowerCase()] ? 'Heroes' : PLURAL[p] ?? p;   /* (Nychtoros · rags: with the heroes) */
-    if (id.startsWith('person_')) return 'People';
     if (CAST[id]) return 'Heroes';
+    if (id.startsWith('person_')) return 'Cast';
+    if (/^(look|role|armour)_/.test(id)) return 'Looks';
+    if (id === 'nychtoros_rags') return 'Torso';
+    if (/^garment_skirt_/.test(id)) return null;   /* (folded into its torso piece: the editor's "Its parts") */
+    let m = id.match(/^garment_(torso|legs|feet|arms)_/); if (m) return SLOT_CAT[m[1]];
+    m = id.match(/^piece_(.+?)_[a-z0-9]/); if (m && SLOT_CAT[m[1]]) return SLOT_CAT[m[1]];
+    if (/^ears_/.test(id)) return 'Ears';
+    if (/^(hair_|hairf_)/.test(id)) return 'Hair';
+    if (/^beard_/.test(id)) return 'Beards';
+    if (/^weapon_/.test(id)) return 'Weapons';
+    if (/^(prop|tree|house)_/.test(id)) return 'Props';
     if (CREATURES[id]) return 'Animals';
-    if (MOBS[id] || id === 'shadow_soldier') return 'Mobs';
+    if (MOBS[id] || id === 'shadow_soldier' || /^mob_/.test(id)) return 'Mobs';
     if (S.look && S.sex) return 'Bodies';
-    return S.cloneAs?.cls?.[1] ?? 'Other';
+    const c = S.cloneAs?.cls?.[1]; return c === 'Garments' ? 'Torso' : c === 'Creatures' ? 'Animals' : c ?? 'Other';
 };
 const byName = (x, y) => x.localeCompare(y, undefined, { numeric: true, sensitivity: 'base' });
-const ALL_SUBJ = Object.entries(SUBJECTS).flatMap(([id, S]) => S.vers.map(ver => ({ v: `${id}:${ver}`, t: `${S.name}${verTag(ver)}`, id, c: catOf(id, S) }))).sort((x, y) => (y.c === 'Bodies') - (x.c === 'Bodies') || byName(x.c, y.c) || byName(x.t, y.t));   /* (the bodies first: 2026-12-09, the user) */
+const catRank = c => { const k = CAT_ORDER.indexOf(c); return k < 0 ? 99 : k; };
+const ALL_SUBJ = Object.entries(SUBJECTS).flatMap(([id, S]) => S.vers.map(ver => ({ v: `${id}:${ver}`, t: `${S.name}${verTag(ver)}`, id, c: catOf(id, S) }))).filter(o => o.c && isCharacter(o.id) === ROOM).sort((x, y) => catRank(x.c) - catRank(y.c) || byName(x.c, y.c) || byName(x.t, y.t));   /* (the bodies first: 2026-12-09, the user) */
 const CATS = [...new Set(ALL_SUBJ.map(o => o.c))];
 const slotV = i => `${slots[i].id}:${slots[i].ver}`;
 const IS_PHONE = () => innerWidth < 760;
@@ -473,16 +505,23 @@ const panelPref = (k, dflt) => { const v = localStorage.getItem(`sculptor.${k}`)
 // ---- the header ----
 const top = el('div', '', document.body); top.id = 'top';
 { const brand = el('div', 'sc-brand', top, `<i></i><span>${WS_LIVE ? 'WORKSHOP · LIVE' : globalThis.__workshop ? 'WORKSHOP' : 'SCULPTOR'}</span>`); brand.title = 'Home: the Sculptor as it opens'; brand.style.cursor = 'pointer'; brand.onclick = () => { sessionStorage.removeItem('sculptor.outfit'); location.href = location.pathname; }; }   /* (2026-12-17, the user: no way home from a piece) */
+/* (2026-12-19) the two rooms: Models (the Sculptor) and the Dressing Room (characters) */
+{ const seg = el('div', 'sc-rooms', top);
+  for (const [r, t] of [[false, 'Models'], [true, 'Dressing Room']]) { const b = el('button', r === ROOM ? 'on' : '', seg); b.textContent = t; b.onclick = () => { if (r === ROOM) return; const u = new URL(location.href); for (const k of [...u.searchParams.keys()]) u.searchParams.delete(k); if (r) u.searchParams.set('room', 'dress'); location.href = u; }; } }
 const cur = el('button', 'sc-cur', top); cur.title = 'The model on stage — choose another in the Library';
+if (ROOM) cur.title = 'The character on stage — choose another (heroes, cast, looks)';
 const curName = () => { const o = ALL_SUBJ.find(x => x.v === slotV(0)); cur.innerHTML = `<small>${o?.c ?? 'Model'}</small><span>${slotName(slots[0])} ▾</span>`; };
 el('div', 'sc-grow', top);
-const libBtn = sbtn(top, ICON.lib, () => showPanel('lib', !isOpen('lib')), { cls: 'icon', title: 'The Library: every model, by category' });
+const libBtn = sbtn(top, ICON.lib, () => showPanel('lib', !isOpen('lib')), { cls: 'icon', title: 'The Library: every model, by category' }); libBtn.style.display = 'none';   /* (2026-12-19: the model's own button opens the Library) */
 const prevBtn = sbtn(top, ICON.prev, () => showPanel('prev', !isOpen('prev')), { cls: 'icon', title: 'Preview: pose, animation, hands, dress, compare' });
-const newBtn = LINEUP ? null : sbtn(top, `${ICON.plus}<b>New</b>`, async () => { const name = prompt('The new character\'s name:'); if (!name?.trim()) return; const r = await newCharacter(name, DEFAULT_LOOK); if (!r.ok) alert(`Not made: ${r.error}`); }, { cls: 'sc-new', title: 'A new character (a base body, its own layer)' });
+const newBtn = LINEUP || !ROOM ? null : sbtn(top, `${ICON.plus}<b>New</b>`, async () => { const name = prompt('The new character\'s name:'); if (!name?.trim()) return; const r = await newCharacter(name, DEFAULT_LOOK); if (!r.ok) alert(`Not made: ${r.error}`); }, { cls: 'sc-new', title: 'A new character (a base body, its own layer)' });
+const setBtn = sbtn(top, '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>', e => { e.stopPropagation(); settingsUI.toggle(); setBtn.classList.toggle('on', settingsUI.el.classList.contains('on')); }, { cls: 'icon', title: 'Settings: accent colour, size, stage, editing' });
 const menuBtn = sbtn(top, ICON.menu, e => { e.stopPropagation(); menu.classList.toggle('on'); }, { cls: 'icon', title: 'Menu' });
 cur.onclick = () => showPanel('lib', !isOpen('lib') || !IS_PHONE());
 // ---- the menu: updates, About (and the dev pages, on the PC) ----
 const menu = el('div', '', document.body); menu.id = 'scMenu';
+const settingsUI = createSettingsPanel({ el, onChange: S2 => applySettings(S2, { scene, floor, lights: [hemiL, sun] }), getUnsaved: () => { try { return editor?.unsaved ?? 0; } catch { return 0; } } });
+addEventListener('click', e => { if (e.target.isConnected && !settingsUI.el.contains(e.target) && !setBtn.contains(e.target)) { settingsUI.toggle(false); setBtn.classList.remove('on'); } });
 addEventListener('click', e => { if (!menu.contains(e.target)) menu.classList.remove('on'); });
 const toast = (t, ms = 3200) => { let x = document.getElementById('scToast'); if (!x) { x = el('div', '', document.body); x.id = 'scToast'; } x.textContent = t; x.style.display = 'block'; clearTimeout(x._t); x._t = setTimeout(() => { x.style.display = 'none'; }, ms); };
 const mItem = (icon, t, fn) => { const b = el('button', '', menu, `${icon}<span>${t}</span>`); b.onclick = () => { menu.classList.remove('on'); fn(); }; return b; };
@@ -528,7 +567,7 @@ if (!LINEUP) {
         list.replaceChildren(); let c0 = null;
         for (const o of shown) {
             if (o.c !== c0) { c0 = o.c; el('div', 'sc-cat', list).textContent = o.c; }
-            const b = el('button', 'sc-item', list); b.textContent = o.t;
+            const b = el('button', 'sc-item', list); b.textContent = o.t.replace(/^(Garment|Hair|Beard|Weapon|Prop|Headgear|Accessory|Neck|Shoulders|Shoulder L|Shoulder R|Back|Cape|Waist|Ring|Wrist|Wrist L|Wrist R|Quiver|Ears|Look|Role) · /, '');
             b.classList.toggle('cur', o.v === slotV(0)); b.classList.toggle('cmp', cmpOn && o.v === slotV(1));
             b.onclick = () => { if (o.v === slotV(0)) { if (IS_PHONE()) showPanel('lib', false); return; } go({ a: o.v, edit: null, alt0: null }); };
         }
@@ -789,7 +828,7 @@ function outfitBack(go = true) {
 const editor = EDITABLE.length && !LINEUP ? createPointEditor({ bodyTypes: BODY_TYPES, onDress: i => openDress(i), onCompare: (i, v, dress) => swapSide(i, v, dress), refAlias: { ...Object.fromEntries(LIBRARY.filter(c => c.base && CLONE_LAYER_OF[c.base]).map(c => [c.id, CLONE_LAYER_OF[c.base]])), ...BODY_REF_ALIAS }, THREE, scene, hairless: HAIRLESS, camera, renderer, bodies: EDITABLE, alts: ALTS,
     dresses: Object.entries(DRESSES).map(([id, d]) => [id, d.label]), dressOf, slotOf: i => `${slots[i].id}:${slots[i].ver}`,
     subjects: Object.entries(SUBJECTS).flatMap(([id, S]) => S.vers.map(ver => [`${id}:${ver}`, `${S.name}${verTag(ver)}`])),
-    getBody: i => { cmpIdx = 1 - i; const eb = EDITABLE.find(b => b.id === i), cast = eb?.cast, S = SUBJECTS[slots[i].id]; return { pieces: S.pieces ? worn(S.look()).map(w => [w.at, `${w.label}: ${w.name}`]) : null, onPiece: at => armourPiece(i, at), table: posedTable(i), mesh: bodyMesh(i), alt: altOf[i], io: cast ? castIO(cast) : eb?.person ? personIO(eb.person) : null, slotKey: i ? 'b' : 'a', refKey: slots[i].id,
+    getBody: i => { cmpIdx = 1 - i; const eb = EDITABLE.find(b => b.id === i), cast = eb?.cast, S = SUBJECTS[slots[i].id]; return { pieces: S.piecesOf?.() ?? null, onPiece: key => S.onPiece?.(i, key), table: posedTable(i), mesh: bodyMesh(i), alt: altOf[i], io: cast ? castIO(cast) : eb?.person ? personIO(eb.person) : null, slotKey: i ? 'b' : 'a', refKey: slots[i].id,
         clone: S.cloneAs && (S.cloneAs.body || bodyMesh(i)?.userData.layers?.length === 1) ? { ...S.cloneAs, sculpt: S.cloneSrc ?? slots[i].id, name: S.creature?.name ?? S.name.replace(/ \(body\)$/, '') } : null,   /* (Save as a clone: a one-layer body — a creature, a mob, an object, a piece — or a base body: a new body shape) */ live: async layer => (layer === 'override' ? charLive(i) : altOf[i]?.layer === layer ? false : (await liveLayer(layer)) && (editor.enter(i, layer, true), true)),
         reshape: async v => { patchLook(i, lk => { lk.body = { ...(lk.body ?? {}) }; if (v) lk.body.shape = v; else delete lk.body.shape; }); await rebuildSide(i); editor.enter(i, 'override', true); return true; },   /* (a character's body type: rebuilt live, 2026-12-09) */ liveAlt: async (layer, name) => { if (altOf[i]?.layer !== layer || altOf[i].name !== name) return false; const d = await fetch(`/api/v2layer?layer=${layer}&alt=${name}`).then(r => (r.ok ? r.json() : null)).catch(() => null); if (!d) return false; altData[i] = d; await rebuildSide(i); editor.enter(i, layer, true); return true; },   /* (a save into a work version: shown live, 2026-12-09) */
         weapons: WEAPON_LIST, held: () => models[i].mainType ?? '', hold: type => { const m = models[i]; if (!m.setWeapons) return false; m.setWeapons(type ? { type } : false, null); editor.enter(i, null, true); return true; },   /* (the editor's Hold: a weapon in the right hand, 2026-12-13) */
@@ -802,7 +841,7 @@ if (editor) {
     /* (2026-12-19, the user: "I want to edit the leather armour, and I get the male base") an armour set is worn on a base:
        its Edit goes straight into its chest piece, the others in the editor's layer menu (armourPiece) — never the body under them */
     const enterOrPieces = (id, layer) => { const S = SUBJECTS[slots[id]?.id]; if (S?.pieces) { if (!(layer && /^garment_/.test(layer))) { armourPiece(id, 'torso'); return; } editLayerOf[id] = layer; } editor.enter(id, layer); };   /* (back from the work version's reload: its piece again) */
-    for (const b of EDITABLE) topBtn(`${ICON.edit} Edit ${b.name}`, () => enterOrPieces(b.id), true).dataset.side = b.id;   /* (the hair switch: gone from here, 2026-12-16 — the editor's Show › Hair) */
+    if (!ROOM) for (const b of EDITABLE) topBtn(`${ICON.edit} Edit ${b.name}`, () => enterOrPieces(b.id), true).dataset.side = b.id;   /* (the hair switch: gone from here, 2026-12-16 — the editor's Show › Hair) */
     const want = Q.get('edit'), wb = EDITABLE.find(b => String(b.id) === want) ?? EDITABLE.find(b => b.sex === want);
     if (wb) setTimeout(() => enterOrPieces(wb.id, Q.get('layer')), 50);
 }
@@ -891,7 +930,7 @@ async function editPiece(i, w, lk, dirty) {
     if (!SUBJECTS[subj]) { dressTab.say(`${w.name}: it has no model of its own to shape here (${subj}).`); return; }
     /* (an unsaved outfit is kept in this tab for the way back: no question asked) */
     sessionStorage.setItem('sculptor.outfit', JSON.stringify({ back: location.href, side: i, look: lk, dirty, name: SUBJECTS[slots[i].id].name, piece: w.name }));
-    go({ a: `${subj}:new`, b: null, edit: '0', tab: null, layer: null, alt0: null, alt1: null });
+    go({ a: `${subj}:new`, b: null, edit: '0', tab: null, layer: null, alt0: null, alt1: null, room: null });   /* (a model: in the Sculptor's room) */
 }
 let dressSeq = 0;
 async function putModel(i, lk) {   // (the side's model rebuilt dressed so, where it stood)
@@ -925,6 +964,7 @@ async function saveDress(i, lk, who = {}) {
 // the model framed in what the panel leaves (beside it on a desktop, above it on a phone), the top bar kept clear of it
 const phoneDress = () => innerWidth <= 700;
 function dressView(on) {
+    for (const b of document.querySelectorAll('.sc-dressbtn')) b.style.display = on ? 'none' : '';
     top.style.right = on && !phoneDress() ? '372px' : '12px';
     for (const id of ['labels', 'scLib', 'scPrev', ...(phoneDress() ? ['top', 'bar', 'lnkGame', 'lnkForge'] : [])]) { const e = document.getElementById(id); if (e) e.style.display = on ? 'none' : ''; }
     if (!on) { camera.clearViewOffset(); return; }
@@ -983,7 +1023,7 @@ function openDress(i, resume = null, wasDirty = false) {
             why: d.model ? 'Dress it, then keep it as a new character.' : 'Their name and role come from the game (the region\'s or the town\'s file) — their look is theirs here.', notesId: d.cast ? `cast_${d.cast}` : d.person, onNew: (name, lk) => newCharacter(name, lk, S.name) },
         onClose: () => { putModel(i, S.look()); models[i].root.position.x = x0; models[1 - i].root.visible = true; dressView(false); const v = new URL(location.href); v.searchParams.delete('tab'); history.replaceState(null, '', v); } });
 }
-for (const i of [0, 1]) if (dressable(i)) topBtn(`Outfit · ${SUBJECTS[slots[i].id].name}`, () => openDress(i)).dataset.side = i;
+if (ROOM && dressable(0)) { const ob = topBtn(`Dress ${SUBJECTS[slots[0].id].name}`, () => openDress(0), true); ob.dataset.side = 0; ob.classList.add('sc-dressbtn'); }   /* (2026-12-19: the Outfit button gone — dressing is the Dressing Room's; this reopens its panel) */
 // a clone on stage: deletable here too (2026-12-09, the user: "if I clone a weapon I can't delete it") — its Library entry goes
 // (as the Library's Delete does; its layer file stays, and git has it), the side then shows what it was cloned from
 for (const i of [0, 1]) {
@@ -1002,7 +1042,7 @@ sideUi();
     const o = (() => { try { return JSON.parse(sessionStorage.getItem('sculptor.outfit') ?? 'null'); } catch { return null; } })();
     if (o && Q.get('tab') !== 'dress' && !LINEUP) topBtn(`← Back to the outfit (${o.name})`, () => outfitBack(), true);
     if (o?.resume && Q.get('tab') === 'dress') { sessionStorage.removeItem('sculptor.outfit'); const i = +(Q.get('edit') ?? 0); if (dressable(i)) setTimeout(() => openDress(i, o.look, o.dirty), 80); }
-    else if (Q.get('tab') === 'dress') { const i = dressable(+(Q.get('edit') ?? 0)) ? +(Q.get('edit') ?? 0) : 0; setTimeout(() => openDress(i), 80); }
+    else if (Q.get('tab') === 'dress' || (ROOM && !o && !Q.get('layer'))) { const i = dressable(+(Q.get('edit') ?? 0)) ? +(Q.get('edit') ?? 0) : 0; setTimeout(() => openDress(i), 80); }
 }
 window.__dress = { open: openDress, tab: dressTab, get models() { return models; } };
 let last = performance.now(), st = 0;
