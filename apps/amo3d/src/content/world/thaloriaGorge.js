@@ -59,6 +59,9 @@ function rimHalf(n, x) {   // the canyon's half-width, never past the city's nor
 // up it at ~10 % (eldoria.js: CITADEL_ROAD); green on top and on the ridge, bare rock on its flanks ----------
 export const CITADEL = { x: 1250, z: -1677, top: 38 };   // the keep's middle (the region's prop at its local z -10)
 const HEAD = { x: 1250, z: -1676, rx: 74, rz: 50 };
+/* (2026-12-20, the user: "the city's entrance doesn't fit the village's paths") the South Gate's road, after the city's own
+   ramp down along the wall (thaloriaCity.js): its last metres into the Lower Town's high street */
+export const LOWER_ROAD = [[1415, -1750], [1415, -1740], [1415, -1730]];
 export const CITADEL_ROAD = [[1205, -1878], [1160, -1830], [1145, -1770], [1160, -1720], [1200, -1692]];   // (the West Gate → the terrace's west end)
 // the ridge follows the road's own smooth curve (as eldoria.js's curve() draws it), climbing evenly from the city's edge
 // (~15 m) to the terrace — the road then lies on its back, never cutting its shoulders

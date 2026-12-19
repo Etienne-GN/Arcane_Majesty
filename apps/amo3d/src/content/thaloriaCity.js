@@ -61,6 +61,9 @@ function outsideRamp(x, z, h) {
 }
 
 // ---------- streets: a grid of segments for fast lookups ----------
+/* (2026-12-20, the user: "the city's entrance doesn't fit the village's paths") out of the South Gate, a road down along the
+   foot of the wall to the east, into the Lower Town's high street (world road LOWER_ROAD carries it on) */
+PLAN.streets.push({ pts: [[-18, 244.7], [-16, 252], [-6, 256], [10, 257.5], [26, 258.5], [40, 259.5]], w: 5, kind: 'main', bed: [9.17, 8.4, 7.2, 5.5, 3.9, 2.6], stairs: [] });
 const SEGS = [];   // { ax, az, bx, bz, w, kind, ha, hb (bed heights or null), stair }
 PLAN.streets.forEach(s => { const p = s.pts; for (let i = 0; i < p.length - 1; i++) SEGS.push({ ax: p[i][0], az: p[i][1], bx: p[i + 1][0], bz: p[i + 1][1], w: s.w, kind: s.kind, ha: s.bed ? s.bed[i] : null, hb: s.bed ? s.bed[i + 1] : null, stair: s.stairs?.includes(i) }); });
 const SG = new Map(), SC = 10;

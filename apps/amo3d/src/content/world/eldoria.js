@@ -33,7 +33,7 @@ import { buildRegion, buildRegionSteps, regionHeight, buildArch } from '../../en
 import { settings } from '../../engine/settings.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { thaloriaLand, thaloriaColor, gorgeSteep, GORGE_PTS, CITADEL as CIT, CITADEL_ROAD, bluffForce, bluffLand, BLUFF, onCliffs } from './thaloriaGorge.js';
+import { thaloriaLand, thaloriaColor, gorgeSteep, GORGE_PTS, CITADEL as CIT, CITADEL_ROAD, LOWER_ROAD, bluffForce, bluffLand, BLUFF, onCliffs } from './thaloriaGorge.js';
 import { summitLand, summitColor, nearTrail, setNaturalLand, TRAIL_HALF, PASS as SUMMIT_PASS } from './summit.js';
 import { shapeLands, landColor, riverProfiles, carveRivers, nearestRiver, VILLAGE, VILLAGE_ROAD, HIGHLANDS } from './landforms.js';
 // A region joins the open world without the square wall of hills that hid its old map's edge (its terrain.rim).
@@ -117,7 +117,7 @@ const HAND_ROUTES = {
     'Graywatch → New Ravenspire (the south-west gate)': [[1100, 2118], [1140, 2074], [1165, 2030], [1240, 1974], [1350, 1912], [1460, 1854], [1525, 1780], [1600, 1660], [1660, 1554], [1700, 1480], [1760, 1438], [1815, 1414]],
     'New Ravenspire (the east gate) → the Obsidian Gate': [[2079, 1292], [2140, 1302], [2240, 1328], [2330, 1292], [2440, 1302], [2540, 1290], [2640, 1252], [2760, 1318], [2900, 1350], [2990, 1410], [3050, 1540], [3150, 1598], [3250, 1560], [3300, 1568]],
 };
-const COAST = LAYOUT.features.coast.world, ROADS = [...LAYOUT.features.roads.map(r => /glade's pass/.test(r.what) ? GLADE_ROAD_B : HAND_ROUTES[r.what] ?? ROUTED[r.what] ?? r.world), VILLAGE_ROAD, CITADEL_ROAD];   /* (+ the Citadel's road: the West Gate → up its ridge → the terrace, Plan B) */   // (a road routed by tools/route_roads.mjs takes its found course; the others keep the layout's)   // (+ the way up to the highland village: landforms.js)
+const COAST = LAYOUT.features.coast.world, ROADS = [...LAYOUT.features.roads.map(r => /glade's pass/.test(r.what) ? GLADE_ROAD_B : HAND_ROUTES[r.what] ?? ROUTED[r.what] ?? r.world), VILLAGE_ROAD, CITADEL_ROAD, LOWER_ROAD];   /* (+ the Citadel's road: the West Gate → up its ridge → the terrace, Plan B) */   // (a road routed by tools/route_roads.mjs takes its found course; the others keep the layout's)   // (+ the way up to the highland village: landforms.js)
 const SANCT = place('Sylvan Sanctuary'), CITY = place('Thaloria'), CITADEL = place('The Citadel of Thaloria'), GLADE = place("Thaloria Glade (Eldrin's Tower's vale)"), PASS = place('Summit of Despair'), FIRE = place('Fire Gate');
 // The glade's range (offsets from the vale, metres): [x, z, height, radius]. The city lies north-west (~870 m); the road
 // leaves south.
