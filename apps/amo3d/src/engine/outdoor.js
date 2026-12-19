@@ -62,6 +62,30 @@ export function createOutdoorShell(scene, { quality, mood = {} }) {
         crows.group.userData.dynamic = true; shellAdd(crows.group);
     }
     if (umbral) { hemi.color.setHex(0xb8bed4); hemi.groundColor.setHex(0x2a2830); }   // a cold, colourless light
+    // Cumulus (0.69, the user's picture of Thaloria: "sunlit, fluffy cumulus"): heaped clouds round the horizon,
+    // billboards on a ring that follows the camera like the dome, drifting slowly; lit by the hour (white by day, gold
+    // at dusk, dark at night) and greyed by bad weather. Not on the Umbral Plane.
+    let clouds = null;
+    if (!umbral && M.clouds !== false) {
+        const tex = (seed) => {   /* a heap of soft lobes, a flatter, shaded base */
+            const W = 256, H = 128, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+            let k = seed * 9301 + 49297; const rnd = () => ((k = (k * 9301 + 49297) % 233280) / 233280);
+            const lobes = []; for (let i = 0; i < 9; i++) { const u = 0.18 + rnd() * 0.64, r = 18 + rnd() * 26 * (1 - Math.abs(u - 0.5)); lobes.push([u * W, H * 0.72 - r * (0.5 + rnd() * 0.6), r]); }
+            for (const [pass, col] of [[0, 'rgba(170,180,195,1)'], [1, 'rgba(255,255,255,1)']]) for (const [x, y, r] of lobes) {
+                const gr = g.createRadialGradient(x, y - pass * r * 0.18, r * 0.2, x, y, r * (pass ? 0.92 : 1.02)); gr.addColorStop(0, col); gr.addColorStop(0.75, col.replace(',1)', ',0.85)')); gr.addColorStop(1, col.replace(',1)', ',0)'));
+                g.fillStyle = gr; g.beginPath(); g.arc(x, y - pass * r * 0.12, r * (pass ? 0.92 : 1.02), 0, Math.PI * 2); g.fill(); }
+            const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+        };
+        const texs = [1, 2, 3, 4].map(tex), N = Math.round(12 + 14 * Math.min(1, quality.particles ?? 1));
+        clouds = { group: new THREE.Group(), list: [] };
+        for (let i = 0; i < N; i++) {
+            const m = new THREE.SpriteMaterial({ map: texs[i % 4], transparent: true, depthWrite: false, fog: false, opacity: 0.95 });
+            const sp = new THREE.Sprite(m), w = 260 + ((i * 37) % 70) * 2.6; sp.scale.set(w, w * 0.5, 1); sp.renderOrder = -1;
+            clouds.group.add(sp); clouds.list.push({ sp, a: i / N * Math.PI * 2 + Math.sin(i * 5.1) * 0.15, el: 0.07 + ((i * 29) % 17) / 17 * 0.2, d: 1060 + ((i * 53) % 80) });   /* (out by the camera's far plane: the land stands in front of them) */
+        }
+        clouds.group.userData.dynamic = true; shellAdd(clouds.group);
+    }
+    const cloudCol = new THREE.Color();
     let tt = 0;
 
     return {
@@ -85,6 +109,11 @@ export function createOutdoorShell(scene, { quality, mood = {} }) {
             sky.material.uniforms.top.value.copy(S.top).lerp(fogCol, (M.fogMix ?? 0.6) * 0.5);
             sky.material.uniforms.bottom.value.copy(scene.fog.color);
             sky.position.copy(ctx.camera.position);
+            if (clouds) {   /* the ring round the camera, turning slowly with the wind; its colour from the sky */
+                const c = ctx.camera.position, wet = ctx.weather === 'rain' || ctx.weather === 'storm' ? 1 : ctx.weather === 'fog' || ctx.weather === 'snow' ? 0.6 : 0;
+                cloudCol.setRGB(1, 1, 1).lerp(S.sun, 0.35 * (1 - S.day) + 0.12).multiplyScalar(0.22 + 0.78 * Math.min(1, (S.day - 0.12) / 0.6)).lerp(scene.fog.color, 0.25 + 0.35 * wet);
+                for (const q of clouds.list) { const a = q.a + tt * 0.0025; q.sp.position.set(c.x + Math.cos(a) * q.d * Math.cos(q.el), c.y + Math.sin(q.el) * q.d, c.z + Math.sin(a) * q.d * Math.cos(q.el)); q.sp.material.color.copy(cloudCol); q.sp.material.opacity = 0.95 - 0.25 * wet; }
+            }
             const texel = (2 * SR) / quality.shadowMap;
             sun.target.position.set(Math.round(ctx.player.pos.x / texel) * texel, ctx.player.pos.y, Math.round(ctx.player.pos.z / texel) * texel);
             sun.position.copy(sun.target.position).addScaledVector(S.dir.clone().normalize(), 140);
