@@ -31,7 +31,10 @@ features = {
               {'what': 'the Crossroads → Port Silver', 'db': [[700, 550], [1100, 560], [1500, 550]]},
               {'what': 'the Crossroads → round the south of Lake Aethera → the Emerald Fields', 'db': [[700, 550], [560, 640], [420, 680], [300, 670], [200, 650]]},
               {'what': 'the Crossroads → Graywatch', 'db': [[700, 550], [900, 780], [1050, 950]]},
-              {'what': 'the Crossroads → Duskmeet', 'db': [[700, 550], [550, 780], [400, 950]]}],
+              {'what': 'the Crossroads → Duskmeet', 'db': [[700, 550], [550, 780], [400, 950]]},
+              # (0.69, 2026-12-18: New Ravenspire had no road at all) its south-west gate from Graywatch, its east gate on to the Obsidian Gate
+              {'what': 'Graywatch → New Ravenspire (the south-west gate)', 'db': [[1050, 950], [1072, 925], [1110, 868], [1180, 822]]},
+              {'what': 'New Ravenspire (the east gate) → the Obsidian Gate', 'db': [[1228, 800], [1340, 820], [1450, 850]]}],
 }
 for group in ('ranges', 'rivers', 'roads'):
     for f in features[group]: f['world'] = [W(x, y) for x, y in f['db']]

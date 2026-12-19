@@ -111,7 +111,13 @@ function riverDist(x, z) {
     for (const i of list) { const [ax, az] = RIVER[i], [bx, bz] = RIVER[i + 1], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t)); }
     return best;
 }
-const COAST = LAYOUT.features.coast.world, ROADS = [...LAYOUT.features.roads.map(r => /glade's pass/.test(r.what) ? GLADE_ROAD_B : ROUTED[r.what] ?? r.world), VILLAGE_ROAD, CITADEL_ROAD];   /* (+ the Citadel's road: the West Gate → up its ridge → the terrace, Plan B) */   // (a road routed by tools/route_roads.mjs takes its found course; the others keep the layout's)   // (+ the way up to the highland village: landforms.js)
+// (0.69) New Ravenspire's two roads, drawn by hand along the router's course (its least-cost path zigzagged on its 20 m
+// grid over the Scarlands' flats, and turned back into the town)
+const HAND_ROUTES = {
+    'Graywatch → New Ravenspire (the south-west gate)': [[1100, 2118], [1140, 2074], [1165, 2030], [1240, 1974], [1350, 1912], [1460, 1854], [1525, 1780], [1600, 1660], [1660, 1554], [1700, 1480], [1760, 1438], [1815, 1414]],
+    'New Ravenspire (the east gate) → the Obsidian Gate': [[2079, 1292], [2140, 1302], [2240, 1328], [2330, 1292], [2440, 1302], [2540, 1290], [2640, 1252], [2760, 1318], [2900, 1350], [2990, 1410], [3050, 1540], [3150, 1598], [3250, 1560], [3300, 1568]],
+};
+const COAST = LAYOUT.features.coast.world, ROADS = [...LAYOUT.features.roads.map(r => /glade's pass/.test(r.what) ? GLADE_ROAD_B : HAND_ROUTES[r.what] ?? ROUTED[r.what] ?? r.world), VILLAGE_ROAD, CITADEL_ROAD];   /* (+ the Citadel's road: the West Gate → up its ridge → the terrace, Plan B) */   // (a road routed by tools/route_roads.mjs takes its found course; the others keep the layout's)   // (+ the way up to the highland village: landforms.js)
 const SANCT = place('Sylvan Sanctuary'), CITY = place('Thaloria'), CITADEL = place('The Citadel of Thaloria'), GLADE = place("Thaloria Glade (Eldrin's Tower's vale)"), PASS = place('Summit of Despair'), FIRE = place('Fire Gate');
 // The glade's range (offsets from the vale, metres): [x, z, height, radius]. The city lies north-west (~870 m); the road
 // leaves south.
@@ -758,8 +764,8 @@ function lateStreams(base) {
         return Math.min(h, r.s - 0.1 + (r.d - r.w) * 0.9);   // its banks
     };
 }
-export function worldHeights(stamps) { const H = worldHeights0(stamps); return (x, z) => thaloriaCanalCut(portFill(viaductCut(H(x, z), x, z, H, ROAD_D), x, z), x, z, ROAD_D); }   /* (the Lower Town's canal cut last: past the places' blending and the roads) */
-function worldHeights0(stamps) { return lateStreams(graded(stampHeights(eldoriaHeight, stamps, 60, keepWater, (x, z) => Math.max(mainForce(x, z), bluffForce(x, z), 1 - smooth(TRAIL_HALF + 1, TRAIL_HALF + 7, nearTrail(x, z, 12)?.d ?? 99))), stamps)); }   // (the Summit's road keeps its own height right out of the Approach)
+export function worldHeights(stamps) { const H = worldHeights0(stamps); const f = (x, z) => thaloriaCanalCut(portFill(viaductCut(H(x, z), x, z, H, ROAD_D), x, z), x, z, ROAD_D); f.beds = H.beds; return f; }   /* (the Lower Town's canal cut last: past the places' blending and the roads) */
+function worldHeights0(stamps) { const g = graded(stampHeights(eldoriaHeight, stamps, 60, keepWater, (x, z) => Math.max(mainForce(x, z), bluffForce(x, z), 1 - smooth(TRAIL_HALF + 1, TRAIL_HALF + 7, nearTrail(x, z, 12)?.d ?? 99))), stamps), L = lateStreams(g); L.beds = g.beds; return L; }   // (the Summit's road keeps its own height right out of the Approach; .beds for tools/node_world.mjs)
 // The roads' places (wayside.js), set on the land as it stands; pushed onto stamps (also tools/node_world.mjs wayside)
 export function roadLife(stamps, heightAt) {
     const solid = stamps.filter(st => !st.overlay);

@@ -18,12 +18,16 @@ const TOWN_NAME = { thaloria: 'Thaloria', the_crossroads: 'the Crossroads', emer
     port_silver: 'Port Silver', graywatch: 'Graywatch', new_ravenspire: 'New Ravenspire', coldhearth: 'Coldhearth' };
 
 /** Where a town's stable stands: beside a road coming in, just out of the town, on ground level enough for its yard. */
-function findSite(m, st) {
+function findSite(m, st, far = false) {   /* far: the second try (0.69: New Ravenspire's roads come in from far off) — any road point out to 400 m, farther off the road */
+    if (!far) return findSite0(m, st, false) ?? findSite0(m, st, true);
+    return findSite0(m, st, true);
+}
+function findSite0(m, st, far) {
     let best = null;
     for (const c of ROAD_CURVES) for (let i = 1; i < c.length - 1; i++) {
-        const [x, z] = c[i], d = edgeDist(st, x, z); if (d < 14 || d > 160) continue;
+        const [x, z] = c[i], d = edgeDist(st, x, z); if (d < (far ? 6 : 14) || d > (far ? 400 : 160)) continue;
         const dx = c[i + 1][0] - c[i - 1][0], dz = c[i + 1][1] - c[i - 1][1], L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L;
-        for (const s of [1, -1]) for (const off of [22, 30, 40]) {
+        for (const s of [1, -1]) for (const off of far ? [22, 30, 40, 55, 70] : [22, 30, 40]) {
             const px = x + nx * s * off, pz = z + nz * s * off;
             if (edgeDist(st, px, pz) < 18) continue;
             if (st.id === 'thaloria_lower' || st.id === 'thaloria') { const cx = px - CITY_AT.x, cz = pz - CITY_AT.z; if (CANAL_LINE.some(([qx, qz]) => Math.hypot(qx - cx, qz - cz) < 30)) continue; }   /* (0.69: Thaloria's canal) */

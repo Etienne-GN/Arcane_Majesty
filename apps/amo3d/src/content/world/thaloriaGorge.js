@@ -61,7 +61,8 @@ export const CITADEL = { x: 1250, z: -1677, top: 38 };   // the keep's middle (t
 const HEAD = { x: 1250, z: -1676, rx: 74, rz: 50 };
 export const CITADEL_ROAD = [[1205, -1878], [1160, -1830], [1145, -1770], [1160, -1720], [1200, -1692]];   // (the West Gate → the terrace's west end)
 // the ridge follows the road's own smooth curve (as eldoria.js's curve() draws it), climbing evenly from the city's edge
-// (~12 m) to the terrace — the road then lies on its back, never cutting its shoulders
+// (~15 m) to the terrace — the road then lies on its back, never cutting its shoulders
+const RIDGE0 = 15.2;   /* (0.69: the city's ground at the West Gate, on its terraces — 12 before) */
 export const RIDGE = (() => {
     const pts = [...CITADEL_ROAD, [1240, -1680]], out = [];
     for (let i = 0; i < pts.length - 1; i++) {
@@ -70,7 +71,7 @@ export const RIDGE = (() => {
     }
     out.push(pts[pts.length - 1]);
     let L = 0; const acc = out.map((p, i) => (L += i ? Math.hypot(p[0] - out[i - 1][0], p[1] - out[i - 1][1]) : 0));
-    return out.map((p, i) => [p[0], p[1], 12 + (CITADEL.top - 12) * Math.min(1, acc[i] / (L - 30))]);
+    return out.map((p, i) => [p[0], p[1], RIDGE0 + (CITADEL.top - RIDGE0) * Math.min(1, acc[i] / (L - 30))]);
 })();
 function headEdge(x, z) {   // metres outside (+) / inside (−) its wobbling outline
     const dx = (x - HEAD.x) / HEAD.rx, dz = (z - HEAD.z) / HEAD.rz, a = Math.atan2(dz, dx);

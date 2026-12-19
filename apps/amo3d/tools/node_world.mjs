@@ -44,6 +44,11 @@ try {
         }
         console.log(`${st.id.padEnd(20)} jump ${jump.v.toFixed(1).padStart(5)} m @${jump.at}   steepest 1 m step ${step.v.toFixed(1).padStart(5)} m @${step.at}`);
     }
+    else if (cmd === 'near-roads') {   // the roads' points near a place: how far outside its edge (stables, wayside)
+        const st = stamps.find(s => s.id === args[0]); let n = 0;
+        E.ROAD_CURVES.forEach((c, ri) => { let lo = Infinity, at = null; for (const [x, z] of c) { const d = edgeDist(st, x, z); if (d < lo) { lo = d; at = [x, z]; } } if (lo < 600) { n++; console.log(`road ${ri}: nearest ${lo.toFixed(0)} m from the edge @${at.map(Math.round)}`); } });
+        console.log(n, 'roads within 600 m');
+    }
     else if (cmd === 'houses-roads') {   // (0.69, the user: "no houses in the roads in villages") every place's buildings against its own roads and the world's
         const fs = await import('node:fs'), segD = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / L2)); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
         const lineD = (x, z, pts) => { let m = Infinity; for (let i = 0; i < pts.length - 1; i++) m = Math.min(m, segD(x, z, pts[i], pts[i + 1])); return m; };

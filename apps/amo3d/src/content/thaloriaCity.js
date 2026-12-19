@@ -15,7 +15,7 @@ import { createOutdoorShell } from '../engine/outdoor.js';
 import { createTownsfolk, lookFor } from './actors/townsfolk.js';
 import { createCharacter } from './models/character.js';
 import { INTERIOR_IDS } from './thaloria.js';
-import { thaloriaLand, thaloriaColor, CITY as GC } from './world/thaloriaGorge.js';
+import { thaloriaLand, thaloriaColor, CITY as GC, RIDGE } from './world/thaloriaGorge.js';
 import DOORS from '../../../../packages/rules/src/data/maps/interiors/doors.json';
 import { thaloriaMap, bounties as BOUNTIES } from '@rules';
 import { buildCraftStation } from './craftStations.js';
@@ -47,7 +47,17 @@ function terraced(h) {
 }
 export function cityGround(x, z) {
     const h = hill(x, z), w = ringR(x, z);
-    return h + (terraced(h) - h) * sm(4, 20, w.r - w.d);
+    return outsideRamp(x, z, h + (terraced(h) - h) * sm(4, 20, w.r - w.d));
+}
+// Out of the West Gate (0.69): the ground between the wall and the city's edge carries the Citadel road's ridge on from
+// the gate (the old hill fell away there, a dip before the ridge picked the road up)
+const RIDGE_L = RIDGE.slice(0, 14).map(([x, z, h]) => [x - GC.x, z - GC.z, h - 2]);
+function outsideRamp(x, z, h) {
+    if (x > -130 || z < 90 || z > 270) return h;
+    let best = Infinity, bh = 0;
+    for (let i = 0; i < RIDGE_L.length - 1; i++) { const [ax, az, ah] = RIDGE_L[i], [bx, bz, bh2] = RIDGE_L[i + 1], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)), d = Math.hypot(x - ax - dx * t, z - az - dz * t); if (d < best) { best = d; bh = ah + (bh2 - ah) * t; } }
+    if (best > 40) return h;
+    return Math.max(h, bh - Math.max(0, best - 8) * 0.35);
 }
 
 // ---------- streets: a grid of segments for fast lookups ----------
