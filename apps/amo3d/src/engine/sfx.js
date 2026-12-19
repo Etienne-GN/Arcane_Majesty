@@ -17,6 +17,8 @@ function ac() {
     master.gain.value = 0.5 * (settings.sfx ?? 1);
     return ctx;
 }
+/** (0.69) the shared context for the place sounds (engine/ambience.js); null before a gesture or with effects at 0. */
+export function audioCore() { if (!ctx || (settings.sfx ?? 1) <= 0) return null; ac(); return { c: ctx, master, noiseBuf }; }
 // The app sent to the background (Android): every sound stops; brought back, it resumes.
 export function suspendAudio(on) { if (!ctx) return; if (on) ctx.suspend?.(); else ctx.resume?.(); }
 // Browsers only allow sound after a gesture: wake the context on the first one.

@@ -13,6 +13,7 @@ import { createOptions } from './game/options.js';
 import { createPadNav } from './engine/padnav.js';
 import { createNet } from './game/net.js';
 import { sfx } from './engine/sfx.js';
+import { updateAmbience } from './engine/ambience.js';
 // Every button in every menu clicks.
 addEventListener('click', e => { if (e.target.closest?.('button, #tmenu button, .tool')) sfx.click(); }, true);
 import { createRenderer } from './engine/renderer.js';
@@ -1190,6 +1191,7 @@ function tick(dt) {
     const booting = !document.body.classList.contains('booted');
     map.update(simT, dt, booting ? { ...ctx, player: { pos: p.pos, dead: true, speed: 0 }, hurtPlayer: () => false } : ctx);
     chapters?.update(dt, { ...ctx, t: simT });
+    updateAmbience(dt, { outdoor: !booting && !!world.current?.terrain && !p.dead, umbral: map.plane === 'nythoria' || map.mood?.plane === 'nythoria', x: p.pos.x, y: p.pos.y, z: p.pos.z, hour: ctx.hour, weather: ctx.weather, wet: map.wading, swimming: !!map.swimming?.(p.pos.x, p.pos.z) });
     if (!CUSTOM) prologue?.update(dt, { ...ctx, t: simT });
     updateEnemyMagic(dt, ctx);
     updateTorch(simT);   // enemy bolts in flight, their wards and the Void Aegis
