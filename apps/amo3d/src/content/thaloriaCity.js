@@ -631,11 +631,14 @@ export function createThaloriaCity({ quality }) {
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
         const m = new THREE.Mesh(g, streamMat); m.receiveShadow = true; m.renderOrder = 1; scene.add(m);
     }
-    for (let i = 1; i < SP.length; i++) {
-        const drop = SP[i - 1][2] - SP[i][2]; if (drop <= 1) continue;
-        const [ax, az, top] = SP[i - 1], [bx, bz, bot] = SP[i], x = (ax + bx) / 2, z = (az + bz) / 2, ang = Math.atan2(bz - az, bx - ax), w = HALF_W * 2;
-        const f2 = new THREE.Mesh(new THREE.PlaneGeometry(w, drop + 0.4, 1, 4), fallMat); f2.position.set(x, bot + drop / 2, z); f2.rotation.y = -ang + Math.PI / 2; f2.rotateX(-0.12); f2.userData.dynamic = true; scene.add(f2);
-        const foam = new THREE.Mesh(new THREE.CircleGeometry(w * 0.6, 12).rotateX(-Math.PI / 2), foamMat); foam.position.set(bx + Math.cos(ang) * 2, bot + 0.06, bz + Math.sin(ang) * 2); foam.userData.dynamic = true; scene.add(foam); falls.push(foam);
+    {   const fg = [], og = [], o = new THREE.Object3D();   /* (every fall's sheet in one mesh, every foam in another: two draws) */
+        for (let i = 1; i < SP.length; i++) {
+            const drop = SP[i - 1][2] - SP[i][2]; if (drop <= 1) continue;
+            const [ax, az] = SP[i - 1], [bx, bz, bot] = SP[i], x = (ax + bx) / 2, z = (az + bz) / 2, ang = Math.atan2(bz - az, bx - ax), w = HALF_W * 2;
+            o.position.set(x, bot + drop / 2, z); o.rotation.set(0, -ang + Math.PI / 2, 0); o.rotateX(-0.12); o.updateMatrix(); fg.push(new THREE.PlaneGeometry(w, drop + 0.4, 1, 4).applyMatrix4(o.matrix));
+            og.push(new THREE.CircleGeometry(w * 0.6, 12).rotateX(-Math.PI / 2).translate(bx + Math.cos(ang) * 2, bot + 0.06, bz + Math.sin(ang) * 2));
+        }
+        if (fg.length) { const f2 = new THREE.Mesh(mergeGeometries(fg), fallMat); f2.userData.dynamic = true; scene.add(f2); const foam = new THREE.Mesh(mergeGeometries(og), foamMat); foam.userData.dynamic = true; scene.add(foam); falls.push(foam); }
     }
     {   const f2 = new THREE.Mesh(new THREE.PlaneGeometry(HALF_W * 1.6, 1.8, 1, 2), fallMat);   /* the basin brimming over into the stream */
         f2.position.set(s0x, s0l + 0.5, s0z - 0.2); f2.userData.dynamic = true; scene.add(f2); }
@@ -739,17 +742,17 @@ export function createThaloriaCity({ quality }) {
         let sx = 0, sz = 0, sw = 0;
         for (const [[ox, oz], [nx, nz]] of anchors) { const w = 1 / ((x - ox) ** 2 + (z - oz) ** 2 + 16); const [bx, bz] = base(ox, oz); sx += w * (nx - bx); sz += w * (nz - bz); sw += w; }
         let [px, pz] = base(x, z); px += sx / sw; pz += sz / sw;
-        if (moving || padsNear(px, pz).some(p => inQuad(p.q, px, pz))) [px, pz] = onStreet(px, pz);   // walking, or inside a house: on the street
+        if (moving || padsNear(px, pz).some(p => inQuad(p.q, px, pz)) || (streamAt(px, pz)?.d ?? 99) < QUAY + 1) [px, pz] = onStreet(px, pz);   // walking, inside a house or in the stream (0.69): on the street
         return [px, pz];
     }
     const segGrid = new Map();   // the walls (segment colliders) in 20 m cells — the townsfolk check only their own cell's
     for (const c of colliders) if (c.ax !== undefined) for (const [x, z] of [[c.ax, c.az], [c.bx, c.bz]]) { const k = Math.floor(x / 20) + ',' + Math.floor(z / 20); const l = segGrid.get(k) ?? segGrid.set(k, []).get(k); if (!l.includes(c)) l.push(c); }
     const town = createTownsfolk({ scene, W: 128, H: 112, resolve: (pos, r) => pushOut(segGrid.get(Math.floor(pos.x / 20) + ',' + Math.floor(pos.z / 20)) ?? [], pos, r), remap, heightAt, route });
 
-    // chimney smoke: a slow grey column from two dozen chimneys (a few sprites each, cycling)
+    // chimney smoke: a slow grey column from eight chimneys (a few sprites each, cycling)
     const smokeTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 30); gr.addColorStop(0, 'rgba(200,200,205,0.55)'); gr.addColorStop(1, 'rgba(200,200,205,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
     const smoke = [];
-    for (let k = 0; k < chimneys.length; k += Math.max(1, Math.floor(chimneys.length / 14))) {
+    for (let k = 0; k < chimneys.length; k += Math.max(1, Math.floor(chimneys.length / 8))   /* (0.69: 8 chimneys, not 14 — each puff is a draw) */) {
         const [x, y, z] = chimneys[k];
         for (let i = 0; i < 3; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, transparent: true, depthWrite: false })); sp.userData.dynamic = true; scene.add(sp); smoke.push({ sp, x, y, z, t: i / 3 }); }
     }

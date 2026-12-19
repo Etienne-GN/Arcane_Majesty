@@ -233,6 +233,8 @@ def quarter(x, z):
     if x > 70: return 'gate'
     if z > 160: return 'crafts'
     return 'town'
+GATE_WAYS = [((g['x'], g['z']), (g['x'] - math.cos(g['a']) * 26, g['z'] - math.sin(g['a']) * 26)) for g in gates.values()]   # (0.69: each gate's way in kept clear, 26 m deep)
+def gate_clear(q, x, z): return all(seg_dist(px, pz, A, B) > 5.5 for A, B in GATE_WAYS for px, pz in q + [(x, z)])
 PLOTS = []
 for s in STREETS:
     pts = s['pts']; half = s['w'] / 2
@@ -251,7 +253,7 @@ for s in STREETS:
                     a = math.atan2(-nz, -nx)   # its front faces the street
                     q = corners(x, z, w, d, a)
                     gs = [ground(px, pz) for px, pz in q]
-                    if all(inside(px, pz, 6) for px, pz in q) and street_dist(x, z) > d / 2 - 0.9 and min(stream_dist(px, pz) for px, pz in q) > STREAM_KEEP - 1.5 and max(gs) - min(gs) < 3.5 and not clashes(q, x, z):
+                    if all(inside(px, pz, 6) for px, pz in q) and street_dist(x, z) > d / 2 - 0.9 and min(stream_dist(px, pz) for px, pz in q) > STREAM_KEEP - 1.5 and max(gs) - min(gs) < 3.5 and gate_clear(q, x, z) and not clashes(q, x, z):
                         take(q); qt = quarter(x, z); placed = True
                         PLOTS.append({'x': round(x, 1), 'z': round(z, 1), 'w': round(w, 1), 'd': round(d, 1), 'a': round(a, 3), 'storeys': R.choice([2, 2, 3, 3, 3, 4] if qt in ('scholars', 'market') else [2, 2, 2, 3]), 'quarter': qt})
                         break

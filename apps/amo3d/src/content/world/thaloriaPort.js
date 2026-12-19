@@ -6,6 +6,25 @@ import * as THREE from 'three';
 import { flat } from '../../engine/lib.js';
 import { buildBoat, buildSailboat } from '../models/horse.js';
 import { buildCart } from '../../game/cart.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+// Every mesh under root, in root's parent frame, its material's colour baked into vertex colours: one mesh, one draw
+// (the moored boats and the wagon: ~60 parts drawn as one)
+function mergeColoured(root) {
+    root.updateMatrixWorld(true); const geos = [];
+    root.traverse(o => {
+        if (!o.isMesh || !o.visible) return;
+        let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+        for (const k of Object.keys(g.attributes)) if (k !== 'position') g.deleteAttribute(k);
+        g.applyMatrix4(o.matrixWorld);
+        const col = o.material.color ?? new THREE.Color(1, 1, 1), src = o.geometry.attributes.color, n = g.attributes.position.count, a = new Float32Array(n * 3);
+        const srcN = src ? (o.geometry.index ? o.geometry.toNonIndexed().attributes.color : src) : null;
+        for (let i = 0; i < n; i++) { if (srcN) a.set([srcN.getX(i) * col.r, srcN.getY(i) * col.g, srcN.getZ(i) * col.b], i * 3); else a.set([col.r, col.g, col.b], i * 3); }
+        g.setAttribute('color', new THREE.BufferAttribute(a, 3)); geos.push(g);
+    });
+    const m = new THREE.Mesh(mergeGeometries(geos), flat(0xffffff, { vertexColors: true, side: THREE.DoubleSide })); m.geometry.computeVertexNormals(); m.castShadow = m.receiveShadow = true;
+    return m;
+}
 
 const X0 = 1384, X1 = 1458, BACK = -1648, FRONT = -1630, TOP = 2.35, WATER = -2;   /* (world metres: the wharf's ends, its back on the bank, its face on the river; its top at the Lower Town's plain) */
 
@@ -54,16 +73,16 @@ export function buildThaloriaPort(H, addWall) {
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); geo.computeVertexNormals();
     const mesh = new THREE.Mesh(geo, flat(0xffffff, { vertexColors: true })); mesh.castShadow = mesh.receiveShadow = true; g.add(mesh);
     // the boats, moored: rowboats beside the jetties, two sailing boats off the wharf; they ride the water gently
-    const boats = [];
-    const moor = (b, x, z, ry) => { b.root.position.set(x, WATER + 0.05, z); b.root.rotation.y = ry; g.add(b.root); boats.push({ b, x, z, ph: x * 0.37 + z * 0.11 }); };
+    const fleet = new THREE.Group();
+    const moor = (b, x, z, ry) => { b.root.position.set(x, WATER + 0.05, z); b.root.rotation.y = ry; b.update?.(0, 0); fleet.add(b.root); };
     moor(buildBoat(), JET[0] + 3.0, FRONT + 9, 0.05); moor(buildBoat(), JET[1] - 3.0, FRONT + 12, -0.08); moor(buildBoat(), JET[2] + 3.0, FRONT + 6, 0.1);
     moor(buildSailboat({ sail: 0xe8dcc0, trim: 0x8a3a2a }), JET[1] + 4.6, FRONT + 11, 0.02); moor(buildSailboat({ sail: 0xd8d0c0, trim: 0x2a4a6a }), X1 + 6, FRONT + 6, Math.PI / 2 + 0.1);
-    let t = 0;
-    mesh.onBeforeRender = () => { const now = performance.now() / 1000, dt = Math.min(0.1, now - (t || now)); t = now; for (const q of boats) { q.b.update?.(dt, 0); q.b.root.position.y = WATER + 0.05 + Math.sin(now * 0.8 + q.ph) * 0.06; q.b.root.rotation.z = Math.sin(now * 0.6 + q.ph) * 0.025; } };
+    const moored = mergeColoured(fleet); g.add(moored);
+    moored.onBeforeRender = () => { const t = performance.now() / 1000; moored.position.y = Math.sin(t * 0.8) * 0.05; };   /* (they ride the water together, gently) */
     // the covered wagon on the wharf, unloading (its canvas on hoops over the cart's bed)
     { const W = buildCart(), x = X0 + 44, z = FRONT - 8, y = H(x, z); W.root.position.set(x, y, z); W.root.rotation.y = -Math.PI / 2 + 0.2;
       const canvas = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 2.4, 10, 1, true, -Math.PI / 2, Math.PI), new THREE.MeshStandardMaterial({ color: CLOTH, side: THREE.DoubleSide, flatShading: true }));
-      canvas.rotation.x = Math.PI / 2; canvas.position.set(0, 1.05, -0.15); canvas.castShadow = true; W.root.add(canvas); g.add(W.root);
+      canvas.rotation.x = Math.PI / 2; canvas.position.set(0, 1.05, -0.15); W.root.add(canvas); const wg = new THREE.Group(); wg.add(W.root); g.add(mergeColoured(wg));
       addWall?.({ x, z, r: 1.7, kind: 'wall', y0: y - 1, y1: y + 2.4 }); }
     return g;
 }
