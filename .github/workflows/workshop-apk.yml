@@ -28,17 +28,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: apps/amo3d/package-lock.json
+          # (no cache, 2026-12-18: a tag's build can read only its own tag's caches and main's, so each tag saved
+          # ~460 MB nobody could ever read again — 11 GB of them filled the Actions storage)
 
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
-          cache: gradle
-          cache-dependency-path: |
-            apps/amo3d/workshop/android/**/*.gradle*
-            apps/amo3d/workshop/android/**/gradle-wrapper.properties
 
       - name: Version from the tag
         run: |
