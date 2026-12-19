@@ -338,7 +338,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     for (const b of bodies) { const o = make('option', '', bodySel, b.name); o.value = String(b.id); }
     bodySel.onchange = () => load(bodies.find(b => String(b.id) === bodySel.value)?.id ?? who);
     const layerSel = make('select', '', bar); layerSel.title = 'Save into this layer (only the difference from the others is written)';
-    layerSel.onchange = () => { layer = layerSel.value; showLayers(); describe(); showFace(); toWork(); };
+    layerSel.onchange = () => { if (layerSel.value.startsWith('piece:')) { const at = layerSel.value.slice(6); layerSel.value = layer; B?.onPiece?.(at); return; } layer = layerSel.value; showLayers(); describe(); showFace(); toWork(); };
     const verSel = make('select', '', bar); verSel.title = 'The version of the layer: the active one, or an alternate';
     verSel.onchange = () => { if (verSel.value && !/^(game|was_active)_/.test(verSel.value)) try { localStorage.setItem(`sculptor.wip.${layer}`, verSel.value); } catch {} B.go({ alt: verSel.value ? `${layer}:${verSel.value}` : null, edit: who, layer, view: verSel.value ? null : layer }); };
     const verMenu = button(bar, UI.more, () => versionMenu(), 'Versions: save as new, make active, delete');
@@ -928,6 +928,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     // ---- the layers and versions (the top bar's selects) ----
     function showLayers() {
         layerSel.replaceChildren(); for (const n of stackOf()) { const o = make('option', '', layerSel, `→ ${LAYER_LABEL[n] ?? n}`); o.value = n; }
+        if (B?.pieces?.length) { const g = make('optgroup', '', layerSel); g.label = 'Its pieces'; for (const [at, label] of B.pieces) { const o = make('option', '', g, label); o.value = `piece:${at}`; } }   /* (an armour set: every piece it wears) */
         layerSel.value = layer;
         verSel.replaceChildren();
         const noVer = !B || layer === 'override'; verSel.style.display = verMenu.style.display = noVer ? 'none' : '';

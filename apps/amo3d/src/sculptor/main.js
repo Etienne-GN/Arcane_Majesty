@@ -14,7 +14,7 @@ import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createPointEditor } from './pointEditor.js';
 import { createDressTab, lookDiff } from './dressTab.js';
-import { bare as bareLook } from './dressItems.js';
+import { bare as bareLook, worn } from './dressItems.js';
 import { BODY_TYPES as BODY_TYPE_LIST } from '../content/models/v2/bodyTypes.js';
 import { normalizeLook, DEFAULT_LOOK } from '../content/models/look.js';
 import { SHEET_ARCHETYPES, ARCHETYPES, ARCHETYPE_ORDER, BUILTIN_ROLES } from '../content/models/archetypes.js';
@@ -789,7 +789,7 @@ function outfitBack(go = true) {
 const editor = EDITABLE.length && !LINEUP ? createPointEditor({ bodyTypes: BODY_TYPES, onDress: i => openDress(i), onCompare: (i, v, dress) => swapSide(i, v, dress), refAlias: { ...Object.fromEntries(LIBRARY.filter(c => c.base && CLONE_LAYER_OF[c.base]).map(c => [c.id, CLONE_LAYER_OF[c.base]])), ...BODY_REF_ALIAS }, THREE, scene, hairless: HAIRLESS, camera, renderer, bodies: EDITABLE, alts: ALTS,
     dresses: Object.entries(DRESSES).map(([id, d]) => [id, d.label]), dressOf, slotOf: i => `${slots[i].id}:${slots[i].ver}`,
     subjects: Object.entries(SUBJECTS).flatMap(([id, S]) => S.vers.map(ver => [`${id}:${ver}`, `${S.name}${verTag(ver)}`])),
-    getBody: i => { cmpIdx = 1 - i; const eb = EDITABLE.find(b => b.id === i), cast = eb?.cast, S = SUBJECTS[slots[i].id]; return { table: posedTable(i), mesh: bodyMesh(i), alt: altOf[i], io: cast ? castIO(cast) : eb?.person ? personIO(eb.person) : null, slotKey: i ? 'b' : 'a', refKey: slots[i].id,
+    getBody: i => { cmpIdx = 1 - i; const eb = EDITABLE.find(b => b.id === i), cast = eb?.cast, S = SUBJECTS[slots[i].id]; return { pieces: S.pieces ? worn(S.look()).map(w => [w.at, `${w.label}: ${w.name}`]) : null, onPiece: at => armourPiece(i, at), table: posedTable(i), mesh: bodyMesh(i), alt: altOf[i], io: cast ? castIO(cast) : eb?.person ? personIO(eb.person) : null, slotKey: i ? 'b' : 'a', refKey: slots[i].id,
         clone: S.cloneAs && (S.cloneAs.body || bodyMesh(i)?.userData.layers?.length === 1) ? { ...S.cloneAs, sculpt: S.cloneSrc ?? slots[i].id, name: S.creature?.name ?? S.name.replace(/ \(body\)$/, '') } : null,   /* (Save as a clone: a one-layer body — a creature, a mob, an object, a piece — or a base body: a new body shape) */ live: async layer => (layer === 'override' ? charLive(i) : altOf[i]?.layer === layer ? false : (await liveLayer(layer)) && (editor.enter(i, layer, true), true)),
         reshape: async v => { patchLook(i, lk => { lk.body = { ...(lk.body ?? {}) }; if (v) lk.body.shape = v; else delete lk.body.shape; }); await rebuildSide(i); editor.enter(i, 'override', true); return true; },   /* (a character's body type: rebuilt live, 2026-12-09) */ liveAlt: async (layer, name) => { if (altOf[i]?.layer !== layer || altOf[i].name !== name) return false; const d = await fetch(`/api/v2layer?layer=${layer}&alt=${name}`).then(r => (r.ok ? r.json() : null)).catch(() => null); if (!d) return false; altData[i] = d; await rebuildSide(i); editor.enter(i, layer, true); return true; },   /* (a save into a work version: shown live, 2026-12-09) */
         weapons: WEAPON_LIST, held: () => models[i].mainType ?? '', hold: type => { const m = models[i]; if (!m.setWeapons) return false; m.setWeapons(type ? { type } : false, null); editor.enter(i, null, true); return true; },   /* (the editor's Hold: a weapon in the right hand, 2026-12-13) */
@@ -800,8 +800,8 @@ const editor = EDITABLE.length && !LINEUP ? createPointEditor({ bodyTypes: BODY_
     onExit: () => { if (outfitBack(editor.unsaved === 0)) return; if (backToOutfit) { const b = backToOutfit; backToOutfit = null; sessionStorage.removeItem('sculptor.dressEdit'); editLayerOf[b.i] = null; SUBJECTS[slots[b.i].id].look = b.prev; setTimeout(() => openDress(b.i, b.look, b.dirty), 0); } models.forEach((m, j) => { m.root.visible = j !== 1 || cmpOn; }); stageSig = ''; floor.visible = true; for (const id of ['bar', 'labels', 'blender', 'top', 'lnkGame', 'lnkForge', 'wsBtn', 'wsPanel', 'scLib', 'scPrev', 'scMenu']) { const e = document.getElementById(id); if (e) e.style.display = ''; } resize(); } }) : null;
 if (editor) {
     /* (2026-12-19, the user: "I want to edit the leather armour, and I get the male base") an armour set is worn on a base:
-       its Edit opens the pieces it wears (Outfit › Worn, an Edit beside each) — never the body under them */
-    const enterOrPieces = (id, layer) => { const S = SUBJECTS[slots[id]?.id]; if (S?.pieces && !layer && dressable(id)) { openDress(id); dressTab.say('Choose the piece to shape: Edit beside it in Worn.'); return; } editor.enter(id, layer); };
+       its Edit goes straight into its chest piece, the others in the editor's layer menu (armourPiece) — never the body under them */
+    const enterOrPieces = (id, layer) => { const S = SUBJECTS[slots[id]?.id]; if (S?.pieces) { if (!(layer && /^garment_/.test(layer))) { armourPiece(id, 'torso'); return; } editLayerOf[id] = layer; } editor.enter(id, layer); };   /* (back from the work version's reload: its piece again) */
     for (const b of EDITABLE) topBtn(`${ICON.edit} Edit ${b.name}`, () => enterOrPieces(b.id), true).dataset.side = b.id;   /* (the hair switch: gone from here, 2026-12-16 — the editor's Show › Hair) */
     const want = Q.get('edit'), wb = EDITABLE.find(b => String(b.id) === want) ?? EDITABLE.find(b => b.sex === want);
     if (wb) setTimeout(() => enterOrPieces(wb.id, Q.get('layer')), 50);
@@ -859,15 +859,29 @@ let backToOutfit = resumeEdit;   // (D2: the outfit to come back to once a worn 
 // (D2) Edit, on a piece of the Worn list: a garment shaped where it is worn (the dressed model stays on stage); a rigid
 // piece or a weapon on its own, as before — the outfit kept in the tab's session, and a Back to the outfit on that page
 const GARMENT_SLOT = { torso: 'torso', legs: 'legs', feet: 'feet', arms: 'arms', arm_l: 'arms', arm_r: 'arms' };
+/* the garment layer a worn piece really has on the model: armour is its own part, garment_<slot>_<id>_plate (v2/base.js
+   garmentLayer) — the plate arms have no plain layer, the plain legs are the cloth under the plate */
+function garmentLayerOn(i, w) {
+    const base = `garment_${GARMENT_SLOT[w.at]}_${w.id}`, on = new Set();
+    models[i].root.traverse(o => { const e = o.userData?.editSex; if (o.isSkinnedMesh && typeof e === 'string' && (e === base || e.startsWith(base + '_'))) on.add(e); });
+    return on.has(base + '_plate') ? base + '_plate' : on.has(base) ? base : [...on][0] ?? base;
+}
+/* (2026-12-19) an armour set's piece edited in place: a garment in the editor on the set, a rigid piece on its own page */
+function armourPiece(i, at) {
+    const S = SUBJECTS[slots[i].id], list = worn(S.look()), w = list.find(x => x.at === at) ?? list.find(x => x.kind === 'garment') ?? list[0];
+    if (!w) { editor.enter(i); return; }
+    if (w.kind !== 'garment') { editPiece(i, w, S.look(), false); return; }
+    editLayerOf[i] = garmentLayerOn(i, w);
+    const u = new URL(location.href); u.searchParams.set('layer', editLayerOf[i]); u.searchParams.delete('tab'); history.replaceState(null, '', u);
+    if (editor.on) editor.exit();   /* (its own view: the last piece's is not carried over) */
+    editor.enter(i, editLayerOf[i]);
+}
 async function editPiece(i, w, lk, dirty) {
     if (w.kind === 'garment' && editor) {
         const base = `garment_${GARMENT_SLOT[w.at]}_${w.id}`;
         const S = SUBJECTS[slots[i].id], prev = S.look;
         dressTab.close(true); S.look = () => JSON.parse(JSON.stringify(lk)); await rebuildSide(i);
-        /* (2026-12-19, the user: editing armour didn't work) armour is its own garment part, garment_<slot>_<id>_plate (v2/base.js
-           garmentLayer): the arms' plate has no plain layer at all, the legs' plain one is the cloth under it — edit the plate */
-        const on = new Set(); models[i].root.traverse(o => { const e = o.userData?.editSex; if (o.isSkinnedMesh && typeof e === 'string' && (e === base || e.startsWith(base + '_'))) on.add(e); });
-        const layer = on.has(base + '_plate') ? base + '_plate' : on.has(base) ? base : [...on][0] ?? base;
+        const layer = garmentLayerOn(i, w); void base;
         editLayerOf[i] = layer; backToOutfit = { i, look: lk, dirty, prev };
         try { sessionStorage.setItem('sculptor.dressEdit', JSON.stringify({ side: i, subj: slots[i].id, look: lk, layer, dirty })); } catch { /* (storage blocked) */ }
         if (!bodyMesh(i)) { editLayerOf[i] = null; backToOutfit = null; S.look = prev; openDress(i, lk, dirty); dressTab.say(`${w.name}: nothing of its own to shape on this model.`); return; }
