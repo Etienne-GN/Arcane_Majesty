@@ -858,9 +858,13 @@ let backToOutfit = resumeEdit;   // (D2: the outfit to come back to once a worn 
 const GARMENT_SLOT = { torso: 'torso', legs: 'legs', feet: 'feet', arms: 'arms', arm_l: 'arms', arm_r: 'arms' };
 async function editPiece(i, w, lk, dirty) {
     if (w.kind === 'garment' && editor) {
-        const layer = `garment_${GARMENT_SLOT[w.at]}_${w.id}`;
+        const base = `garment_${GARMENT_SLOT[w.at]}_${w.id}`;
         const S = SUBJECTS[slots[i].id], prev = S.look;
         dressTab.close(true); S.look = () => JSON.parse(JSON.stringify(lk)); await rebuildSide(i);
+        /* (2026-12-19, the user: editing armour didn't work) armour is its own garment part, garment_<slot>_<id>_plate (v2/base.js
+           garmentLayer): the arms' plate has no plain layer at all, the legs' plain one is the cloth under it — edit the plate */
+        const on = new Set(); models[i].root.traverse(o => { const e = o.userData?.editSex; if (o.isSkinnedMesh && typeof e === 'string' && (e === base || e.startsWith(base + '_'))) on.add(e); });
+        const layer = on.has(base + '_plate') ? base + '_plate' : on.has(base) ? base : [...on][0] ?? base;
         editLayerOf[i] = layer; backToOutfit = { i, look: lk, dirty, prev };
         try { sessionStorage.setItem('sculptor.dressEdit', JSON.stringify({ side: i, subj: slots[i].id, look: lk, layer, dirty })); } catch { /* (storage blocked) */ }
         if (!bodyMesh(i)) { editLayerOf[i] = null; backToOutfit = null; S.look = prev; openDress(i, lk, dirty); dressTab.say(`${w.name}: nothing of its own to shape on this model.`); return; }
