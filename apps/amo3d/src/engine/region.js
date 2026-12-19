@@ -456,7 +456,7 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
     };
 
     yield 'r419';
-    if (def.people?.length) map.town = yield* createVillagersSteps({ scene, map, people: def.people, rng });   // townsfolk: merchants, innkeepers, villagers
+    if (def.people?.length) map.town = yield* createVillagersSteps({ scene, map, people: def.people, rng, buildings: def.buildings });   // townsfolk: merchants, innkeepers, villagers
     map.update = (t, dt, ctx) => {
         map.town?.update?.(dt, ctx);
         for (const h of map.hittables) h.update(dt, ctx);

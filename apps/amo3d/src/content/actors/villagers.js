@@ -33,7 +33,27 @@ export function* createVillagersSteps(args) {
     return v;
 }
 
-export function createVillagers({ scene, map, people: defs, rng = Math.random, defer = false }) {
+/* (0.69, a living world) the village day: the working folk walk home at night (to the door of the house nearest their
+   post) and come back out in the morning — children at 20:00–7:00, the others 22:00–6:00, each a little apart. Guards,
+   soldiers, innkeepers and merchants keep their posts. */
+const GOES_HOME = { villager: [22, 6], farmer: [22, 6], miner: [22, 6], fisher: [21.5, 5.5], child: [20, 7] };
+function doorOf(buildings, x, z) {
+    let best = null, bd = 40;
+    for (const b of buildings ?? []) {
+        const c = Math.cos(-(b.ry ?? 0)), s = Math.sin(-(b.ry ?? 0)), lx = (x - b.x) * c - (z - b.z) * s, lz = (x - b.x) * s + (z - b.z) * c;
+        const hw = (b.w ?? 6) / 2, hd = (b.d ?? 5) / 2, d = Math.hypot(Math.max(Math.abs(lx) - hw, 0), Math.max(Math.abs(lz) - hd, 0));
+        if (d >= bd) continue;
+        let px = Math.max(-hw, Math.min(hw, lx)), pz = Math.max(-hd, Math.min(hd, lz));
+        if (Math.abs(lx) <= hw && Math.abs(lz) <= hd) { if (hw - Math.abs(lx) < hd - Math.abs(lz)) px = Math.sign(lx || 1) * hw; else pz = Math.sign(lz || 1) * hd; }
+        const ox = Math.sign(px) * (Math.abs(px) >= hw - 1e-6 ? 0.5 : 0), oz = Math.sign(pz) * (Math.abs(pz) >= hd - 1e-6 ? 0.5 : 0);
+        const wx = px + ox, wz = pz + oz, ci = Math.cos(b.ry ?? 0), si = Math.sin(b.ry ?? 0);
+        bd = d; best = { x: b.x + wx * ci - wz * si, z: b.z + wx * si + wz * ci };
+    }
+    return best;
+}
+const inHours = (h, [a, b]) => a < b ? h >= a && h < b : h >= a || h < b;
+
+export function createVillagers({ scene, map, people: defs, rng = Math.random, defer = false, buildings = null }) {
     const people = [];
     const lookOf = (d, i) => personLook(villagerId(map.id, defs, i), lookFor(d, i));   /* (their own layer, if they have one: content/people.js) */
     const makePerson = (d, i, model = createCharacter(lookOf(d, i))) => {
@@ -46,6 +66,7 @@ export function createVillagers({ scene, map, people: defs, rng = Math.random, d
         const person = {
             model, pos: model.root.position, height: 2.2, shown: true, activity: 'work',
             home: { x: d.x, z: d.z, facing: d.facing ?? 0 }, wander: d.wander ?? 0, target: null, wait: rng() * 4, line: 0,
+            night: GOES_HOME[d.role ?? 'villager'] && !d.catalog ? { hours: GOES_HOME[d.role ?? 'villager'].map(h => h + (rng() - 0.5) * 1.2), door: doorOf(buildings, d.x, d.z), state: 'out' } : null,
             r: { id, role: d.role ?? 'villager', npc },
         };
         // Quests first, whatever the role: talking counts for 'talk' steps, and a quest this person gives is offered
@@ -98,7 +119,19 @@ export function createVillagers({ scene, map, people: defs, rng = Math.random, d
                 const gearOn = d < 30;
                 if (gearOn !== p.gearOn && p.gear.length) { p.gearOn = gearOn; for (const o of p.gear) o.visible = gearOn; }
                 let speed = 0;
-                if (p.wander > 0) {
+                const N = p.night, h = ctx?.hour;
+                if (N?.door && h != null) {
+                    const night = inHours(h, N.hours);
+                    if (night && N.state === 'out') { N.state = 'going'; p.target = { ...N.door }; }
+                    else if (!night && N.state !== 'out') { if (N.state === 'in') { p.pos.set(N.door.x, map.heightAt(N.door.x, N.door.z), N.door.z); p.model.root.visible = p.shown = true; } N.state = 'out'; p.target = { x: p.home.x, z: p.home.z }; }
+                    if (N.state === 'in') continue;
+                    if (N.state === 'going' && !p.target) { N.state = 'in'; p.model.root.visible = p.shown = false; continue; }
+                }
+                if (p.target && N && N.state !== 'out' || p.target && p.wander <= 0) {   /* (the walk home and back: no wandering on the way) */
+                    const dx = p.target.x - p.pos.x, dz = p.target.z - p.pos.z, dd = Math.hypot(dx, dz);
+                    if (dd < 0.4 || map.blockedAt(p.pos.x + dx / dd * 0.4, p.pos.z + dz / dd * 0.4, 0.3) === 'wall') { if (dd >= 0.4 && N?.state === 'out') p.pos.set(p.target.x, map.heightAt(p.target.x, p.target.z), p.target.z); p.target = null; if (!N || N.state === 'out') p.model.root.rotation.y = p.home.facing; }
+                    else { speed = 1.2; p.pos.x += dx / dd * speed * dt; p.pos.z += dz / dd * speed * dt; p.model.root.rotation.y = Math.atan2(dx, dz); p.pos.y = map.heightAt(p.pos.x, p.pos.z); }
+                } else if (p.wander > 0) {
                     if (!p.target && (p.wait -= dt) <= 0) { const a = rng() * 6.28, r = rng() * p.wander; p.target = { x: p.home.x + Math.cos(a) * r, z: p.home.z + Math.sin(a) * r }; }
                     if (p.target) {
                         const dx = p.target.x - p.pos.x, dz = p.target.z - p.pos.z, d = Math.hypot(dx, dz);
@@ -110,6 +143,6 @@ export function createVillagers({ scene, map, people: defs, rng = Math.random, d
             }
         },
         setVisible(v) { for (const p of people) p.model.root.visible = v; },
-        nearestPerson(pos, within = 2.6) { let best = null, bd = within; for (const p of people) { const d = Math.hypot(p.pos.x - pos.x, p.pos.z - pos.z); if (d < bd) { bd = d; best = p; } } return best; },
+        nearestPerson(pos, within = 2.6) { let best = null, bd = within; for (const p of people) { if (p.shown === false) continue; const d = Math.hypot(p.pos.x - pos.x, p.pos.z - pos.z); if (d < bd) { bd = d; best = p; } } return best; },
     };
 }
