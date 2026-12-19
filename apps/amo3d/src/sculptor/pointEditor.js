@@ -214,9 +214,9 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     @media (hover: hover) { .pe-b:hover:not(:disabled) { background: var(--btn-h); border-color: var(--line2); } }
     .pe-b:active:not(:disabled) { background: var(--btn-a); }
     .pe-b:focus-visible { outline: 2px solid var(--hi); outline-offset: 1px; }
-    .pe-b.on { background: var(--on); border-color: var(--accent); color: #ffffff; box-shadow: inset 0 0 0 1px #b9afff33; }
-    .pe-b.primary { background: linear-gradient(#9b8cff, #7462f0); border-color: #b9afffaa; color: #ffffff; font-weight: 650; box-shadow: 0 2px 10px #7462f055; }
-    @media (hover: hover) { .pe-b.primary:hover:not(:disabled) { background: linear-gradient(#ab9eff, #8272ff); } }
+    .pe-b.on { background: var(--on); border-color: var(--accent); color: #ffffff; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hi) 20%, transparent); }
+    .pe-b.primary { background: linear-gradient(color-mix(in srgb, var(--accent) 85%, #fff), color-mix(in srgb, var(--accent) 85%, #000)); border-color: color-mix(in srgb, var(--hi) 66%, transparent); color: #ffffff; font-weight: 650; box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 33%, transparent); }
+    @media (hover: hover) { .pe-b.primary:hover:not(:disabled) { background: linear-gradient(color-mix(in srgb, var(--accent) 72%, #fff), var(--accent)); } }
     .pe-b.danger { color: var(--danger); border-color: #ff8f8055; }
     .pe-b:disabled { opacity: .4; cursor: default; }
     .pe-b svg { flex: none; pointer-events: none; }
@@ -275,7 +275,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
     /* a toggle: its state as a small switch at its end */
     .pe-sw { justify-content: space-between !important; }
     .pe-sw::after { content: ''; flex: none; width: 22px; height: 12px; border-radius: 6px; background: #00000066 radial-gradient(circle at 6px 50%, var(--dim) 3.5px, transparent 4px); border: 1px solid var(--line2); }
-    .pe-b.pe-sw.on { background: #262a3a; border-color: #8b7bff66; box-shadow: none; }
+    .pe-b.pe-sw.on { background: #262a3a; border-color: color-mix(in srgb, var(--accent) 40%, transparent); box-shadow: none; }
     .pe-sw.on::after { background: var(--accent) radial-gradient(circle at 15px 50%, #ffffff 3.5px, transparent 4px); border-color: var(--hi); }
     .pe-slider { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--dim); margin-top: 4px; }
     .pe-slider b { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }

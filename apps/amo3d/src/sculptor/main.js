@@ -390,11 +390,11 @@ let mode = BASE ? 'apose' : 'idle', spin = !BASE, yaw = BASE ? 0 : 0.35;
 .sc-b:active { background: var(--btn-a); }
 .sc-b.on { background: var(--on); border-color: var(--accent); color: #fff; }
 .sc-b.icon { padding: 0; width: 38px; }
-.sc-b.primary { background: linear-gradient(#9b8cff, #7462f0); border-color: #b9afffaa; color: #fff; font-weight: 600; box-shadow: 0 4px 16px #7462f066; }
-@media (hover: hover) { .sc-b.primary:hover { background: linear-gradient(#ab9eff, #8272ff); } }
+.sc-b.primary { background: linear-gradient(color-mix(in srgb, var(--accent) 85%, #fff), color-mix(in srgb, var(--accent) 85%, #000)); border-color: color-mix(in srgb, var(--hi) 66%, transparent); color: #fff; font-weight: 600; box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 40%, transparent); }
+@media (hover: hover) { .sc-b.primary:hover { background: linear-gradient(color-mix(in srgb, var(--accent) 72%, #fff), var(--accent)); } }
 .sc-b.danger { color: var(--danger); }
 .sc-in { font: 13px var(--font); height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line2); background: var(--btn); color: var(--text); outline: none; box-sizing: border-box; min-width: 0; width: 100%; }
-.sc-in:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #8b7bff33; }
+.sc-in:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
 .sc-in option, .sc-in optgroup { background: var(--bg2); color: var(--text); }
 .sc-find { padding-left: 32px; background: var(--btn) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%239aa1b0' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='6' cy='6' r='4.5'/%3E%3Cpath d='M9.5 9.5 13 13'/%3E%3C/svg%3E") no-repeat 11px 50%; }
 .sc-panel { position: fixed; top: 62px; bottom: 12px; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line2); border-radius: 14px;
@@ -1015,7 +1015,8 @@ function openDress(i, resume = null, wasDirty = false) {
     dressView(true);
     if (resume) putModel(i, resume);
     const start = d.model && !S.pieces ? bareLook(S.look(), Object.keys(PART_CATALOG)) : S.look();   /* (an armour set: worn, to edit its pieces) */   /* (a model of the Sculptor: dressed from nothing) */
-    dressTab.open({ name: S.name, look: start, resume, resumeDirty: wasDirty, hint: d.cast ? 'A hero: saved in its cast file.' : d.person ? 'Saved in their own character layer — only what you change.' : d.role ? 'A role: saved in the roles file (the townsfolk who have it follow).' : 'A model of the Sculptor: keep the outfit as a new character (Who).',
+    dressTab.open({ characters: ROOM ? ALL_SUBJ.map(o => ({ v: o.v, c: o.c, t: o.t.replace(/^(Role|Look) · /, '') })) : null, current: slotV(i), onPick: v => go({ a: v, b: null, tab: null, edit: null, layer: null, alt0: null, alt1: null }), noClose: ROOM,
+        name: S.name, look: start, resume, resumeDirty: wasDirty, hint: d.cast ? 'A hero: saved in its cast file.' : d.person ? 'Saved in their own character layer — only what you change.' : d.role ? 'A role: saved in the roles file (the townsfolk who have it follow).' : 'A model of the Sculptor: keep the outfit as a new character (Who).',
         bodyShapes: () => LIBRARY.filter(c => c.body), rebuild: lk => putModel(i, lk), save: d.model ? null : (lk, who) => saveDress(i, lk, who),
         editPiece: (w, lk, dirty) => editPiece(i, w, lk, dirty),
         identity: { name: d.cast ? CAST[d.cast].name ?? S.name : d.role ? ARCHETYPES[d.role].label : S.name.replace(/ \([^)]*\)$/, ''), lore: d.cast ? CAST[d.cast].lore ?? '' : d.role ? ARCHETYPES[d.role].lore ?? '' : '', editable: !!(d.cast || d.role),

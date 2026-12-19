@@ -62,7 +62,18 @@ const CSS = `
 #dressTab .dt-tools input, #dressTab .dt-tools select { font: 13px var(--font); height: 30px; border-radius: 7px; border: 1px solid var(--line2); background: var(--btn); color: var(--text); padding: 0 8px; }
 #dressTab .dt-tools input { flex: 1; min-width: 120px; }
 @media (max-width: 700px) { #dressTab { top: auto; left: 0; width: auto; height: 52vh; border-left: 0; border-top: 1px solid var(--line2); } }
-` + DRESSER_CSS;
+` + DRESSER_CSS + `
+/* (2026-12-19, the user: the buttons don't follow the theme) the Forge's panels in the Sculptor's colours and accent */
+#dressTab input[type=text], #dressTab input[type=search], #dressTab textarea, #dressTab select { font: 13px var(--font); background: var(--btn); color: var(--text); border: 1px solid var(--line2); border-radius: 7px; padding: 5px 8px; }
+#dressTab input[type=range] { accent-color: var(--accent); }
+#dressTab .chip { font: 12.5px var(--font); border-color: var(--line2); background: var(--btn); color: var(--dim); }
+#dressTab .chip.on { border-color: var(--accent); background: var(--on); color: #fff; }
+#dressTab .card { font-family: var(--font); background: var(--btn); color: var(--text); border-color: var(--line2); }
+#dressTab .card.on { border-color: var(--accent); background: var(--on); }
+#dressTab button.act { font: 500 13px var(--font); height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line2); background: var(--btn); color: var(--text); }
+#dressTab button.act.main { border-color: var(--accent); background: var(--accent); color: #fff; }
+#dressTab .dt-head b { font-family: var(--font); }
+#dressTab .dt-pick { display: flex; gap: 6px; margin-top: 6px; } #dressTab .dt-pick select { flex: 1; min-width: 0; height: 32px; }`;
 
 /**
  * opts: { name, look: the look to start from (cast: the cast file's; a person: as the game dresses them),
@@ -106,7 +117,7 @@ export function createDressTab() {
             frag.append(el('h2', {}, 'Notes for Claude'));
             const list = el('div');
             const drawNotes = () => { list.replaceChildren(); for (const [i, n] of (notes?.notes ?? []).entries()) {
-                const d = el('div', { className: 'note' }); d.style.cssText = `opacity:${n.status === 'done' ? 0.55 : 1};margin:6px 0;border-left:2px solid ${n.status === 'done' ? '#7a9a5a' : '#8b7bff'};padding-left:8px`;
+                const d = el('div', { className: 'note' }); d.style.cssText = `opacity:${n.status === 'done' ? 0.55 : 1};margin:6px 0;border-left:2px solid ${n.status === 'done' ? '#7a9a5a' : 'var(--accent)'};padding-left:8px`;
                 d.append(el('div', {}, n.text)); if (n.reply) d.append(el('div', { className: 'hint' }, `↳ ${n.reply}`));
                 const x = el('a', { href: '#' }, 'delete'); x.style.cssText = 'font-size:11px;color:var(--dim)'; x.onclick = ev => { ev.preventDefault(); notes.notes.splice(i, 1); saveNotes(); drawNotes(); }; d.append(x); list.append(d);
             } };
@@ -215,7 +226,7 @@ export function createDressTab() {
         const name = prompt('The preset\'s name (a look the townsfolk can wear too):', ''); if (!name?.trim()) return; msg.textContent = 'Saving the preset…';
         const r = await I.onNewRole(name.trim(), normalizeLook(clone(look))).catch(e => ({ ok: false, error: e.message })); if (r && r.ok === false) msg.textContent = `Not saved: ${r.error ?? 'refused'}`; });
     btn('Undo changes', () => { look = normalizeLook(clone(O.look)); dirty = false; msg.textContent = ''; rebuildSoon(); draw(); });
-    btn('Close', () => { if (dirty && !confirm('Close without saving the dress?')) return; close(); });
+    const closeBtn = btn('Close', () => { if (dirty && !confirm('Close without saving the dress?')) return; close(); });
     foot.append(msg);
     function close() { const o = O; root.classList.remove('on'); O = null; o?.onClose?.(!dirty); }
     return {
@@ -223,6 +234,15 @@ export function createDressTab() {
             ident = { name: opts.identity?.name ?? opts.name, lore: opts.identity?.lore ?? '' }; notes = null;
             if (opts.identity?.notesId) notes = (await fetch('/api/npcnotes').then(r => r.json()).catch(() => [])).find(n => n.id === opts.identity.notesId) ?? null;
             head.replaceChildren(el('b', {}, `DRESS — ${String(opts.name).toUpperCase()}`), el('div', { className: 'hint' }, opts.hint ?? ''));
+            /* (2026-12-19, the user: "nowhere to select another existing character") every character, by class */
+            if (opts.characters?.length) {
+                const row = el('div', { className: 'dt-pick' }), sel = el('select'); sel.title = 'Another character: the heroes, the cast, the looks';
+                const groups = {}; for (const c of opts.characters) (groups[c.c] ??= []).push(c);
+                for (const [g, list] of Object.entries(groups)) { const og = document.createElement('optgroup'); og.label = g; for (const c of list) og.append(el('option', { value: c.v, selected: c.v === opts.current }, c.t)); sel.append(og); }
+                sel.onchange = () => { if (dirty && !confirm('Leave this character without saving?')) { sel.value = opts.current; return; } dirty = false; opts.onPick?.(sel.value); };
+                row.append(sel); head.append(row);
+            }
+            closeBtn.style.display = opts.noClose ? 'none' : '';
             draw(); root.classList.add('on'); },
         get on() { return !!O; },
         say(t) { msg.textContent = t; },
