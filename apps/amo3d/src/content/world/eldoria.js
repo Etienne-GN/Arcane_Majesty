@@ -17,7 +17,7 @@ import { fbm } from '../../engine/lib.js';
 import { createStreamWorld, prepStamp, stampHeights, edgeDist, naturalGround } from '../../engine/stream.js';
 import { createThaloriaCity, cityGround, buildThaloriaCanal, thaloriaCanalCut } from '../thaloriaCity.js';
 import { viaductCut, buildViaduct } from './thaloriaViaduct.js';
-import { portFill, buildThaloriaPort, buildCityBirds } from './thaloriaPort.js';
+import { portFill, buildThaloriaPort, buildCityBirds, buildWildBirds } from './thaloriaPort.js';
 import { createOutdoor } from '../glade.js';
 import { createEastRoad, EAST_ROAD_OUTER, EAST_ROAD_SCALE } from '../eastRoad.js';
 import { createMountain } from '../mountain.js';
@@ -1028,6 +1028,7 @@ export function createEldoriaWorld({ quality } = {}) {
       world.spawns.sanguine_vaults = { x: V.x, z: V.z + 4, facing: Math.PI };   // (back up from the Vaults: before the gatehouse)
     }
     world.scene.add(buildCityBirds(CITY.x, CITY.z, 36));
+    world.scene.add(buildWildBirds((x, z) => world.heightAt(x, z), (x, z) => Math.hypot(x - CITY.x, z - CITY.z) < 500));   /* (the city has its own) */
     world.scene.add(buildThaloriaPort((x, z) => world.heightAt(x, z), c => world.addWall?.(c)));
     world.scene.add(buildViaduct((x, z) => world.heightAt(x, z), c => world.addWall?.(c)));
     world.scene.add(buildThaloriaCanal((x, z) => world.heightAt(x, z), c => world.addWall?.(c), CITY.x, CITY.z, ROAD_D));   /* (0.69) Thaloria's canal: the city's stream past its wall, to the Silverrun */

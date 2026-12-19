@@ -89,18 +89,17 @@ export function buildThaloriaPort(H, addWall) {
 
 // Birds over Thaloria (0.69 R5): a few flocks wheeling high over the city and the river, wings beating, now and then
 // gliding. One mesh per flock (the wings' vertices moved), drawn only within sight.
-export function buildCityBirds(cx, cz, baseY) {
+function buildFlocks(defs, reanchor) {
     const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: 0x2a2a30, side: THREE.DoubleSide });
-    const flocks = [];
-    for (let f = 0; f < 4; f++) {
-        const n = 5 + f * 2, pos = new Float32Array(n * 9), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const flocks = defs.map((d, f) => {
+        const n = d.n, pos = new Float32Array(n * 9), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
         const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; g.add(m);
-        flocks.push({ m, pos, n, r: 60 + f * 35, h: baseY + 45 + f * 12, w: (f % 2 ? -1 : 1) * (0.12 - f * 0.015), ph: f * 1.7, ox: cx + (f - 1.5) * 40, oz: cz + 80 - f * 30,
-            birds: Array.from({ length: n }, (_, i) => ({ dx: (Math.sin(i * 12.9) * 0.5) * 9, dz: (Math.cos(i * 7.3) * 0.5) * 9, dy: Math.sin(i * 3.1) * 2, fl: i * 0.9 })) });
-    }
-    flocks[0].m.onBeforeRender = () => {
+        return { ...d, m, pos, ph: f * 1.7, birds: Array.from({ length: n }, (_, i) => ({ dx: (Math.sin(i * 12.9) * 0.5) * 9, dz: (Math.cos(i * 7.3) * 0.5) * 9, dy: Math.sin(i * 3.1) * 2, fl: i * 0.9 })) };
+    });
+    flocks[0].m.onBeforeRender = (r, sc, cam) => {
         const t = performance.now() / 1000;
         for (const F of flocks) {
+            reanchor?.(F, cam.position);
             const a = F.ph + t * F.w, x0 = F.ox + Math.cos(a) * F.r, z0 = F.oz + Math.sin(a) * F.r, hx = -Math.sin(a) * Math.sign(F.w), hz = Math.cos(a) * Math.sign(F.w), px = -hz, pz = hx;
             F.birds.forEach((b, i) => {
                 const glide = Math.sin(t * 0.4 + b.fl) > 0.3, flap = glide ? 0.15 : Math.sin(t * 9 + b.fl * 3), x = x0 + b.dx, y = F.h + b.dy + Math.sin(t * 0.7 + b.fl) * 1.5, z = z0 + b.dz, s = 0.55, k = i * 9;
@@ -110,4 +109,17 @@ export function buildCityBirds(cx, cz, baseY) {
         }
     };
     return g;
+}
+export function buildCityBirds(cx, cz, baseY) {
+    return buildFlocks([0, 1, 2, 3].map(f => ({ n: 5 + f * 2, r: 60 + f * 35, h: baseY + 45 + f * 12, w: (f % 2 ? -1 : 1) * (0.12 - f * 0.015), ox: cx + (f - 1.5) * 40, oz: cz + 80 - f * 30 })));
+}
+/** (0.69, the living world) birds over the open land anywhere: three small flocks circling somewhere near you; a flock
+    that falls far behind (> 420 m, past seeing) settles again 150–320 m away, over the ground there. */
+export function buildWildBirds(heightAt, skip) {
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    return buildFlocks([0, 1, 2].map(f => ({ n: 4 + f * 2, r: 50 + f * 30, h: -999, w: (f % 2 ? -1 : 1) * (0.1 - f * 0.015), ox: 1e9, oz: 1e9 })), (F, cam) => {
+        if (Math.hypot(F.ox - cam.x, F.oz - cam.z) < 420) return;
+        const a = rnd() * Math.PI * 2, d = 150 + rnd() * 170, x = cam.x + Math.cos(a) * d, z = cam.z + Math.sin(a) * d;
+        F.ox = x; F.oz = z; F.h = skip?.(x, z) ? -999 : Math.max(heightAt(x, z), -2) + 30 + rnd() * 25;
+    });
 }
