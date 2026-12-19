@@ -36,6 +36,19 @@ export const flat = (color, extra = {}) => {
     return new THREE.MeshLambertMaterial({ color, flatShading: true, ...rest });
 };
 
+/* A grass tuft / fern: a three-sided cone whose normals lean up, drawn smooth, so its side away from the sun reads as
+   grass in shade, not a black spike (2026-12-18). */
+export function tuftGeometry(r, h, y) {
+    const g = new THREE.ConeGeometry(r, h, 3).translate(0, y, 0);
+    const n = g.attributes.normal;
+    for (let i = 0; i < n.count; i++) {
+        const x = n.getX(i) * 0.35, ny = n.getY(i) * 0.35 + 0.65, z = n.getZ(i) * 0.35, l = Math.hypot(x, ny, z) || 1;
+        n.setXYZ(i, x / l, ny / l, z / l);
+    }
+    return g;
+}
+export const tuftMaterial = () => flat(0xffffff, { flatShading: false });
+
 export function mulberry32(seed) {
     return () => {
         seed |= 0; seed = (seed + 0x6d2b79f5) | 0;

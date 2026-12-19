@@ -5,7 +5,7 @@
 // (the vocabulary of amo's movementRules.hopLanding).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { flat, mulberry32, colliderAt, pushOut, fbm, smoothstep, NO_DECOR, DECOR, collGrid } from '../engine/lib.js';
+import { flat, tuftGeometry, tuftMaterial, mulberry32, colliderAt, pushOut, fbm, smoothstep, NO_DECOR, DECOR, collGrid } from '../engine/lib.js';
 import { valeHeight, valeReserved, valeColor, valeTreeOK, bridgeDeck, inStream, buildEldrin, STAIR_BASE, ELDRIN, toWorld, toLocal } from './eldrinVale.js';
 import { buildProp } from './models/buildings.js';
 import { createDeer } from './actors/deer.js';
@@ -354,7 +354,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         tufts.push({ x, z, h });
     }
     const grass = new THREE.InstancedMesh(
-        new THREE.ConeGeometry(0.06, 0.32, 3).translate(0, 0.14, 0), flat(0xffffff), tufts.length);
+        tuftGeometry(0.06, 0.32, 0.14), tuftMaterial(), tufts.length);
     tufts.forEach((g, i) => {
         q.setFromEuler(new THREE.Euler((rng() - 0.5) * 0.5, rng() * 6, (rng() - 0.5) * 0.5));
         m4.compose(v.set(g.x, g.h, g.z), q, sc.setScalar(0.7 + rng() * 0.9));

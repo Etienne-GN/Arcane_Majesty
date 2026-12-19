@@ -3,7 +3,7 @@
 // neighbouring regions; the builder returns the same map interface the glade has (heightAt,
 // colliders, nav, mapInfo, spawns, triggers, update with sky and weather…).
 import * as THREE from 'three';
-import { flat, mulberry32, colliderAt, pushOut, fbm, smoothstep, radialTexture, NO_DECOR, DECOR, collGrid } from './lib.js';
+import { flat, tuftGeometry, tuftMaterial, mulberry32, colliderAt, pushOut, fbm, smoothstep, radialTexture, NO_DECOR, DECOR, collGrid } from './lib.js';
 import { createOutdoorShell } from './outdoor.js';
 import { createNav, createNavSteps } from './nav.js';
 import { bakeStatic, bakeStaticSteps } from './batch.js';
@@ -300,7 +300,7 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
         if (h < WATER + 0.3 || h > 6 || (trailDist(x, z) < TRAIL_W) || roadInfo(def, x, z) || indexOf(def).buildings(x, z).some(b => rectDist(b, x, z) < 0.6)) continue;   // nothing growing through roads, paving or floors
         ferns.push([x, h, z]);
     }
-    const fern = new THREE.InstancedMesh(new THREE.ConeGeometry(0.09, 0.4, 3).translate(0, 0.18, 0), flat(0xffffff), Math.max(1, ferns.length));
+    const fern = new THREE.InstancedMesh(tuftGeometry(0.09, 0.4, 0.18), tuftMaterial(), Math.max(1, ferns.length));
     fern.userData.small = true;   /* (drawn only near: stream.js) */
     ferns.forEach(([x, h, z], i) => {
         q.setFromEuler(new THREE.Euler((rng() - 0.5) * 0.6, rng() * 6, (rng() - 0.5) * 0.6));
