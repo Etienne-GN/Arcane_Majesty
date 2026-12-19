@@ -1,5 +1,9 @@
 # Thaloria — what the city should be (design, 2026-11-20)
 
+> **0.69 (2026-12-18):** the city rebuilt to the user's picture — three terraces, the north stream through it fed by
+> the aqueduct, terracotta outside the slate college quarter, the Citadel's viaduct, the port below the Lower Town.
+> See docs/3d/WORLD_LOOK_PLAN.md (Thaloria — the steps) and docs/3d/world/thaloria_069_plan.png.
+
 ## What the lore says
 - Lore DB: "the scholarly kingdom of libraries and archives"; the region "known for libraries, archives, and magical study".
 - The book (canon/locations.md, ch01–ch04): "the scholar-city on a hill above Silverrun"; a **scholars' quarter**; the

@@ -128,8 +128,8 @@
  ],
  "buildings": [
   {
-   "x": -50,
-   "z": -28,
+   "x": -51.2,
+   "z": -26.8,
    "w": 5,
    "d": 4,
    "h": 2.6,
@@ -138,7 +138,8 @@
    "roof": "#4a5a3a",
    "timber": 5913122,
    "chimney": true,
-   "name": "The Hidden Cabin", "interior": "house"
+   "name": "The Hidden Cabin",
+   "interior": "house"
   },
   {
    "x": 50,
@@ -151,7 +152,8 @@
    "roof": "#6a2e22",
    "wall": "#d8ccb0",
    "timber": "#4a3220",
-   "name": "The inn", "interior": "inn",
+   "name": "The inn",
+   "interior": "inn",
    "tag": "village"
   },
   {
@@ -165,7 +167,8 @@
    "roof": "#7a3a2a",
    "wall": "#d8ccb0",
    "timber": "#4a3220",
-   "name": "The general store", "interior": "shop",
+   "name": "The general store",
+   "interior": "shop",
    "tag": "village"
   },
   {
@@ -196,7 +199,8 @@
   },
   {
    "x": 62,
-   "z": 32, "interior": "house",
+   "z": 32,
+   "interior": "house",
    "w": 7,
    "d": 5,
    "h": 3.2,
@@ -209,7 +213,8 @@
   },
   {
    "x": 56,
-   "z": 40, "interior": "house",
+   "z": 40,
+   "interior": "house",
    "w": 6,
    "d": 5,
    "h": 3.0,
@@ -566,12 +571,12 @@
   {
    "x": -45.5,
    "z": -29,
-   "text": "Carved small into the door frame, two names worn almost smooth: K \u00b7 A. The cabin is swept, as if someone still comes back."
+   "text": "Carved small into the door frame, two names worn almost smooth: K · A. The cabin is swept, as if someone still comes back."
   },
   {
    "x": 56,
    "z": 0,
-   "text": "THE FIELDS' VILLAGE \u2014 rest at the inn, gear at the store and the smithy, practice at the training yard. North: the road to the Crossroads. West: the Weeping Stones (let them be).",
+   "text": "THE FIELDS' VILLAGE — rest at the inn, gear at the store and the smithy, practice at the training yard. North: the road to the Crossroads. West: the Weeping Stones (let them be).",
    "tag": "village"
   }
  ],
@@ -688,7 +693,7 @@
    "x": 50,
    "z": 11.6,
    "facing": 3.1416,
-   "greeting": "Welcome, traveller \u2014 first night's half price for anyone new to the Fields. Rest up; the road wants you fresh.",
+   "greeting": "Welcome, traveller — first night's half price for anyone new to the Fields. Rest up; the road wants you fresh.",
    "tag": "village"
   },
   {
@@ -718,7 +723,7 @@
    "z": -1,
    "facing": 3.1416,
    "lines": [
-    "Every adventurer starts here. Strike the posts, learn your stance \u2014 your style grows with every blow you land.",
+    "Every adventurer starts here. Strike the posts, learn your stance — your style grows with every blow you land.",
     "Two hands, two tools: a blade and a shield, a staff and a spell, a bow and a quiver. Try them all before you choose.",
     "When the posts bore you, the wolves in the eastern woods won't. Go carefully past the lake.",
     "The road north leads to the Crossroads and the wider world. Come back when you've earned a few scars."
@@ -733,9 +738,9 @@
    "facing": -1.5708,
    "lines": [
     "New to the Fields? Then listen: the stones in the circle west of here weep for something old. Don't disturb them.",
-    "A cabin stands alone in the north-west, swept clean though nobody lives there. Leave it be \u2014 some stories are not ours.",
+    "A cabin stands alone in the north-west, swept clean though nobody lives there. Leave it be — some stories are not ours.",
     "Farmers need help with the beasts that come at night. Ask around; there's always work for willing hands.",
-    "When you're ready, the Monolith by the Fields' gate will carry you further \u2014 once you've touched it."
+    "When you're ready, the Monolith by the Fields' gate will carry you further — once you've touched it."
    ],
    "tag": "village"
   },
@@ -760,7 +765,7 @@
    "facing": 0,
    "wander": 4,
    "lines": [
-    "The Guardians of the Wild keep the woods. Don't mistake them for beasts \u2014 and don't let them mistake you."
+    "The Guardians of the Wild keep the woods. Don't mistake them for beasts — and don't let them mistake you."
    ],
    "tag": "village"
   }

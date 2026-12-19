@@ -544,6 +544,16 @@ function toggleMount(on) {
 }
 /* (0.68 H2) the whistle: G with nothing to use, standing still, the horse far — it runs to you; from farther than ~200 m it
    comes in from out of sight behind you */
+// The whistle's hint (0.69, the user: "way too much present"): G whistles whenever it can, but the words show only
+// when the horse is far (120 m+), for 5 s, at most once in 5 min
+const WHISTLE_TEXT = 'G — Whistle for your horse';
+let whistleShowUntil = 0, whistleNextAt = 0;
+function whistleHint(p) {
+    const now = performance.now(), at = stats.flags.horse;
+    if (now < whistleShowUntil) return true;
+    if (now < whistleNextAt || !at || Math.hypot(at.x - p.pos.x, at.z - p.pos.z) < 120) return false;
+    whistleShowUntil = now + 5000; whistleNextAt = now + 300000; return true;
+}
 function whistleOk() { const p = player.state, at = stats.flags.horse; return !!(horse.model && at && world.id === 'eldoria' && !p.mounted && !p.drift && !p.diving && !world.current.swimming?.(p.pos.x, p.pos.z) && !horse.coming && (p.stillT ?? 0) > 1.2 && Math.hypot(at.x - p.pos.x, at.z - p.pos.z) > 25); }
 function whistle() {
     const p = player.state, at = stats.flags.horse, m = world.current;
@@ -1111,7 +1121,7 @@ function tick(dt) {
       const facingFish = gathering.nearType === 'fishing' && np && stats.countItem('fishing_rod') > 0 && Math.cos(Math.atan2(np.x - pp.x, np.z - pp.z) - fa) > 0.5;
       if (gatherPrompt && (gathering.fishing || gathering.busy || facingFish || gathering.nearDist < Math.min(station ? Math.hypot(station.pos.x - pp.x, station.pos.z - pp.z) : Infinity, person ? Math.hypot(person.pos.x - pp.x, person.pos.z - pp.z) : Infinity))) { station = null; person = null; } }
     const rideWith = !station && !person && !gatherPrompt ? net.rideOffer(pp) : null;   /* (0.68 H7: a seat in another's boat or cart) */
-    const gatherText = fishFromBoat ? gatherPrompt : player.state.mounted ? (player.state.mounted.kind === 'boat' ? 'G — Step ashore' : player.state.mounted.kind === 'wagon' ? 'G — Speak to the carter' : player.state.mounted.kind === 'passenger' ? 'G — Step off' : 'G — Get down') : station ? STATION_PROMPT[station.mode] : person ? `G — Talk${personName ? ` to the ${personName}` : ''}` : gatherPrompt ?? (aloft ? null : rideWith ? `G — Ride with ${rideWith.name}` : whistleOk() ? 'G — Whistle for your horse' : null);
+    const gatherText = fishFromBoat ? gatherPrompt : player.state.mounted ? (player.state.mounted.kind === 'boat' ? 'G — Step ashore' : player.state.mounted.kind === 'wagon' ? 'G — Speak to the carter' : player.state.mounted.kind === 'passenger' ? 'G — Step off' : 'G — Get down') : station ? STATION_PROMPT[station.mode] : person ? `G — Talk${personName ? ` to the ${personName}` : ''}` : gatherPrompt ?? (aloft ? null : rideWith ? `G — Ride with ${rideWith.name}` : whistleOk() ? WHISTLE_TEXT : null);
     if (gatherText && (act.gather || (act.hop && input.device === 'gamepad'))) {
         if (station?.mode === 'chest') { seedChest(station); chests.toggle(station.key, station.title); }
         else if (station?.mode === 'sign') { dialogue.start([{ speaker: '', text: station.text }]); quests.manager.onReadSign(station.id ?? null); station.onUse?.({ quests, stats }); }
@@ -1170,7 +1180,7 @@ function tick(dt) {
     if (cam.firstPerson !== fpShown) { fpShown = cam.firstPerson; hero.root.visible = !fpShown && !player.state.dead; }   // first person: Eldrin's own body out of the way
     const ceil = map.cameraCeiling?.(p.pos.x, p.pos.z, p.pos.y);   // under a cave roof: pull in below it
     if (ceil != null && camera.position.y > ceil) { const t = cam.target; camera.position.lerpVectors(t, camera.position, Math.max(0.2, (ceil - t.y) / (camera.position.y - t.y))); camera.lookAt(t); }
-    if (gatherText && !hud.ui.prompt.textContent) { hud.ui.prompt.textContent = gatherText; hud.ui.prompt.style.opacity = 1; }
+    if (gatherText && !hud.ui.prompt.textContent && (gatherText !== WHISTLE_TEXT || whistleHint(p))) { hud.ui.prompt.textContent = gatherText; hud.ui.prompt.style.opacity = 1; }
     if (map.levelName && !p.hop && p.vy === 0) {
         const lv = map.levelName(p.pos.y);
         if (lv !== lastLevel) { hud.banner(`${map.name} — ${lv}`); lastLevel = lv; }

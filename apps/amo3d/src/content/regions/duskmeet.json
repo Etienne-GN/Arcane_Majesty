@@ -98,8 +98,8 @@
       "interior": "house"
     },
     {
-      "x": -4,
-      "z": -10,
+      "x": -6.7,
+      "z": -8.1,
       "w": 9,
       "d": 6,
       "h": 3.4,
@@ -111,7 +111,7 @@
       "lantern": true,
       "stone": true,
       "sign": "The Last Lamp",
-      "signText": "THE LAST LAMP \u2014 a hearth, a bed, a bolted door. Keep your lantern lit; the wood is close.",
+      "signText": "THE LAST LAMP — a hearth, a bed, a bolted door. Keep your lantern lit; the wood is close.",
       "name": "The Last Lamp (inn)",
       "interior": "inn"
     },
@@ -156,8 +156,8 @@
       "lantern": true
     },
     {
-      "x": 2,
-      "z": 10,
+      "x": 5.2,
+      "z": 12.6,
       "w": 6,
       "d": 4.5,
       "h": 2.9,
@@ -277,7 +277,7 @@
     {
       "x": 3.5,
       "z": 5.6,
-      "text": "DUSKMEET \u2014 keep a lamp burning till dawn. South: Whisper-Wood. North: the road beyond the trees. Iron over every door; no one asks why."
+      "text": "DUSKMEET — keep a lamp burning till dawn. South: Whisper-Wood. North: the road beyond the trees. Iron over every door; no one asks why."
     }
   ],
   "trees": {
@@ -298,7 +298,12 @@
     }
   },
   "rocks": 50,
-  "gather": {"mushroom": 6, "herb": 4, "wood": 5, "web": 3},
+  "gather": {
+    "mushroom": 6,
+    "herb": 4,
+    "wood": 5,
+    "web": 3
+  },
   "gates": [
     {
       "id": "duskmeet_monolith",
@@ -352,8 +357,8 @@
       "role": "innkeeper",
       "price": 8,
       "greeting": "Last lamp before the dark. A bed, a bolted door, and the lantern stays lit. 8 gold.",
-      "x": -4,
-      "z": -5.4,
+      "x": -6.7,
+      "z": -3.5,
       "facing": 0
     },
     {

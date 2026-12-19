@@ -224,6 +224,7 @@ def clashes(q, x, z):
     gx, gz = int(x // 20), int(z // 20)
     return any(overlap(q, T) for dx in (-2, -1, 0, 1, 2) for dz in (-2, -1, 0, 1, 2) for T in grid.get((gx + dx, gz + dz), ()))
 for k, i, x, z, w, d, a, _ in LANDMARKS: take(corners(x, z, w + 4, d + 4, a))
+for k, i, x, z, w, d, a, _ in LANDMARKS: take(corners(x + math.cos(a) * (d / 2 + 5), z + math.sin(a) * (d / 2 + 5), 9, 10, a))   # (0.69: a forecourt before each one's door, no house in it)
 for sq in SQUARES:
     for k in range(8): take(corners(sq['x'], sq['z'], sq['r'] * 2, sq['r'] * 2, k * math.pi / 8))   # (round: eight turned boxes)
 def quarter(x, z):
@@ -247,13 +248,13 @@ for s in STREETS:
             t = carry
             while t < L:
                 w = R.uniform(5, 8.5); placed = False
-                for d in (R.uniform(11, 15), 9.5, 7.5):   # deep plots where there is room, shallower where there is not
+                for d in (R.uniform(11, 15), 9.5, 7.5, 6.0):   # deep plots where there is room, shallower where there is not
                     cx, cz = ax + ux * (t + w / 2), az + uz * (t + w / 2)
                     x, z = cx + nx * (half + 0.4 + d / 2), cz + nz * (half + 0.4 + d / 2)
                     a = math.atan2(-nz, -nx)   # its front faces the street
                     q = corners(x, z, w, d, a)
                     gs = [ground(px, pz) for px, pz in q]
-                    if all(inside(px, pz, 6) for px, pz in q) and street_dist(x, z) > d / 2 - 0.9 and min(stream_dist(px, pz) for px, pz in q) > STREAM_KEEP - 1.5 and max(gs) - min(gs) < 3.5 and gate_clear(q, x, z) and not clashes(q, x, z):
+                    if all(inside(px, pz, 6) for px, pz in q) and min(street_dist(px, pz) for px, pz in q + [((q[i][0] * (4 - k) + q[(i + 1) % 4][0] * k) / 4, (q[i][1] * (4 - k) + q[(i + 1) % 4][1] * k) / 4) for i in range(4) for k in (1, 2, 3)] + [(x, z)]) > 0.05 and min(stream_dist(px, pz) for px, pz in q) > STREAM_KEEP - 1.5 and max(gs) - min(gs) < 3.5 and gate_clear(q, x, z) and not clashes(q, x, z):
                         take(q); qt = quarter(x, z); placed = True
                         PLOTS.append({'x': round(x, 1), 'z': round(z, 1), 'w': round(w, 1), 'd': round(d, 1), 'a': round(a, 3), 'storeys': R.choice([2, 2, 3, 3, 3, 4] if qt in ('scholars', 'market') else [2, 2, 2, 3]), 'quarter': qt})
                         break

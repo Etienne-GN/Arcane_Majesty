@@ -108,6 +108,13 @@ def build(mode):
                 (ax, az), (bx, bz) = p[i], p[i + 1]; dx, dz = bx - ax, bz - az; L2 = dx * dx + dz * dz or 1; t = max(0, min(1, ((x - ax) * dx + (z - az) * dz) / L2))
                 best = min(best, math.hypot(x - ax - dx * t, z - az - dz * t) - s['w'] / 2)
         return best
+    def clear_of_streets(x, z, w, d, a):
+        q = corners(x, z, w, d, a)
+        return min(street_dist(px, pz) for px, pz in q + [((q[i][0] * (4 - k) + q[(i + 1) % 4][0] * k) / 4, (q[i][1] * (4 - k) + q[(i + 1) % 4][1] * k) / 4) for i in range(4) for k in (1, 2, 3)] + [(x, z)]) > 0.4
+    for j, (k, n, x, z, w, d, a) in enumerate(LM):   # (0.69, the user: no house in a road) a named hall a street runs through: the nearest clear spot round where it was meant to stand
+        if k == 'palace' or clear_of_streets(x, z, w, d, a): continue
+        spot = next(((round(x + r * math.cos(t / 16 * 2 * math.pi), 1), round(z + r * math.sin(t / 16 * 2 * math.pi), 1)) for r in range(1, 40) for t in range(16) if clear_of_streets(x + r * math.cos(t / 16 * 2 * math.pi), z + r * math.sin(t / 16 * 2 * math.pi), w, d, a)), (x, z))
+        LM[j] = (k, n, spot[0], spot[1], w, d, a)
     for k, n, x, z, w, d, a in LM: take(corners(x, z, w + 4, d + 4, a))
     for sq in SQUARES:
         for k in range(8): take(corners(sq['x'], sq['z'], sq['r'] * 2, sq['r'] * 2, k * math.pi / 8))
@@ -122,10 +129,10 @@ def build(mode):
                 ux, uz = (bx - ax) / L, (bz - az) / L; nx, nz = -uz * side, ux * side; t = carry
                 while t < L:
                     w = R.uniform(5.5, 9); placed = False
-                    for d in (R.uniform(11, 15), 9.5, 7.5):
+                    for d in (R.uniform(11, 15), 9.5, 7.5, 6.0):
                         cx, cz = ax + ux * (t + w / 2), az + uz * (t + w / 2); x, z = cx + nx * (half + 0.4 + d / 2), cz + nz * (half + 0.4 + d / 2); a = math.atan2(-nz, -nx)
                         q = corners(x, z, w, d, a)
-                        if all(inside(px, pz, 6) for px, pz in q) and street_dist(x, z) > d / 2 - 0.9 and not clashes(q, x, z):
+                        if all(inside(px, pz, 6) for px, pz in q) and min(street_dist(px, pz) for px, pz in q + [((q[i][0] * (4 - k) + q[(i + 1) % 4][0] * k) / 4, (q[i][1] * (4 - k) + q[(i + 1) % 4][1] * k) / 4) for i in range(4) for k in (1, 2, 3)] + [(x, z)]) > 0.05 and not clashes(q, x, z):
                             take(q); placed = True; near = math.hypot(x - CROWN[0], z - CROWN[1]) < 90
                             PLOTS.append({'x': round(x, 1), 'z': round(z, 1), 'w': round(w, 1), 'd': round(d, 1), 'a': a, 'storeys': R.choice([3, 3, 4, 4] if near else [2, 2, 3, 3])}); break
                     t += (w if placed else 2.0) + (R.choice([0, 0, 0, 0, 0.6]) if placed else 0)

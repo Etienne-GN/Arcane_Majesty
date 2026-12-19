@@ -789,7 +789,7 @@ export function createEldoriaWorld({ quality } = {}) {
     const cobbleAt = (() => { const C = new Map(); return (x, z) => { const k = Math.floor(x / 64) + ',' + Math.floor(z / 64); let v = C.get(k); if (v === undefined) { v = nearTown(Math.floor(x / 64) * 64 + 32, Math.floor(z / 64) * 64 + 32, 260); C.set(k, v); } return v; }; })();
     const biomeAt = makeBiomes(stamps);
     const BUILT_HERE = new Set(['The Obsidian Gate', 'The Great Rift']);   // (built as features, not stamped places: no marker)
-    const BUILT_IN_FIELDS = { 'The Hidden Cabin': [-50, -28], 'The Weeping Stones': [8, 40] };   // (built inside the Emerald Fields' map: their labels on them)
+    const BUILT_IN_FIELDS = { 'The Hidden Cabin': [-51.2, -26.8], 'The Weeping Stones': [8, 40] };   // (built inside the Emerald Fields' map: their labels on them)
     const FIELDS_AT = place('The Emerald Fields');
     BUILT_HERE.add('The Sunken Temple'); BUILT_HERE.add('Sanguine Vaults');
     const places = LAYOUT.places.map(p => { const f = BUILT_IN_FIELDS[p.name]; return { name: p.name, x: f ? FIELDS_AT.x + f[0] : p.world[0], z: f ? FIELDS_AT.z + f[1] : p.world[1], noMarker: BUILT_HERE.has(p.name) }; });

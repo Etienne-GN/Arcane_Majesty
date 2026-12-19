@@ -1,7 +1,7 @@
 {
   "id": "thaloria_lower",
   "name": "The Lower Town of Thaloria",
-  "lore": "The district that grew outside Thaloria's south wall when the city ran out of room: scribes' houses, booksellers, an inn for scholars and pilgrims \u2014 Thaloria is the scholarly kingdom of libraries and archives (lore DB: Thaloria). Game-only district (origin: game).",
+  "lore": "The district that grew outside Thaloria's south wall when the city ran out of room: scribes' houses, booksellers, an inn for scholars and pilgrims — Thaloria is the scholarly kingdom of libraries and archives (lore DB: Thaloria). Game-only district (origin: game).",
   "seed": 15151,
   "half": 70,
   "water": -3,
@@ -119,7 +119,7 @@
       "chimney": false,
       "name": "The Inkwell (inn)",
       "sign": "The Inkwell",
-      "signText": "THE INKWELL \u2014 beds for scholars, pilgrims and anyone who pays",
+      "signText": "THE INKWELL — beds for scholars, pilgrims and anyone who pays",
       "stone": true,
       "interior": "inn"
     },
@@ -134,14 +134,14 @@
       "roof": "#7a4a2a",
       "timber": "#4a3220",
       "chimney": true,
-      "name": "Booksellers\u2019 Row",
+      "name": "Booksellers’ Row",
       "sign": "Books",
-      "signText": "BOOKS BOUGHT AND SOLD \u2014 copies made to order",
+      "signText": "BOOKS BOUGHT AND SOLD — copies made to order",
       "interior": "shop"
     },
     {
-      "x": -9,
-      "z": -26,
+      "x": -9.2,
+      "z": -28.9,
       "w": 5,
       "d": 5,
       "h": 3.6,
@@ -152,8 +152,8 @@
       "chimney": false
     },
     {
-      "x": 9,
-      "z": -26,
+      "x": 8.4,
+      "z": -29.9,
       "w": 7,
       "d": 5,
       "h": 4.2,
@@ -212,8 +212,8 @@
       "chimney": true
     },
     {
-      "x": -9,
-      "z": 19,
+      "x": -8.5,
+      "z": 18.1,
       "w": 7,
       "d": 5,
       "h": 3.6,
@@ -236,8 +236,8 @@
       "chimney": false
     },
     {
-      "x": -9,
-      "z": 28,
+      "x": -9.6,
+      "z": 28.9,
       "w": 5,
       "d": 5,
       "h": 4.2,
@@ -248,8 +248,8 @@
       "chimney": false
     },
     {
-      "x": 9,
-      "z": 28,
+      "x": 9.9,
+      "z": 29.4,
       "w": 6,
       "d": 5,
       "h": 3.6,
@@ -392,7 +392,7 @@
       "chimney": true,
       "name": "The tailor",
       "sign": "Tailor",
-      "signText": "CLOTH, CLOAKS AND MAIL \u2014 fitted while you wait",
+      "signText": "CLOTH, CLOAKS AND MAIL — fitted while you wait",
       "interior": "shop"
     },
     {
@@ -755,7 +755,7 @@
     {
       "x": 3.5,
       "z": -51.4,
-      "text": "THE LOWER TOWN \u2014 north: the South Gate and the city; the market square ahead; Booksellers' Row and the Inkwell on the main street."
+      "text": "THE LOWER TOWN — north: the South Gate and the city; the market square ahead; Booksellers' Row and the Inkwell on the main street."
     }
   ],
   "trees": {
@@ -785,7 +785,7 @@
     {
       "name": "Bookseller",
       "role": "merchant",
-      "greeting": "Herbals, star-charts, a primer of the old runes, and a copy of anything in the Library \u2014 for a price, and a wait.",
+      "greeting": "Herbals, star-charts, a primer of the old runes, and a copy of anything in the Library — for a price, and a wait.",
       "x": 4.8,
       "z": -35,
       "facing": -1.5708
@@ -794,7 +794,7 @@
       "name": "Tailor",
       "role": "merchant",
       "catalog": "armourer",
-      "greeting": "Cloaks, gowns, a good gambeson \u2014 and mail for the ones who walk the roads.",
+      "greeting": "Cloaks, gowns, a good gambeson — and mail for the ones who walk the roads.",
       "x": 24,
       "z": -26.8,
       "facing": 0
@@ -852,7 +852,7 @@
       "facing": 1.6,
       "wander": 8,
       "lines": [
-        "Up at dusk, down at dawn. The Citadel windows light themselves \u2014 I do the rest."
+        "Up at dusk, down at dawn. The Citadel windows light themselves — I do the rest."
       ]
     }
   ],
@@ -878,7 +878,7 @@
   ],
   "links": [
     {
-      "label": "North \u2014 the South Gate of Thaloria",
+      "label": "North — the South Gate of Thaloria",
       "x": 0,
       "z": -64,
       "facing": 0,

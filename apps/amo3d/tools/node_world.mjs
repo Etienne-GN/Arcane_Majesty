@@ -44,6 +44,26 @@ try {
         }
         console.log(`${st.id.padEnd(20)} jump ${jump.v.toFixed(1).padStart(5)} m @${jump.at}   steepest 1 m step ${step.v.toFixed(1).padStart(5)} m @${step.at}`);
     }
+    else if (cmd === 'houses-roads') {   // (0.69, the user: "no houses in the roads in villages") every place's buildings against its own roads and the world's
+        const fs = await import('node:fs'), segD = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / L2)); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
+        const lineD = (x, z, pts) => { let m = Infinity; for (let i = 0; i < pts.length - 1; i++) m = Math.min(m, segD(x, z, pts[i], pts[i + 1])); return m; };
+        let bad = 0;
+        for (const st of stamps) {
+            const f = `src/content/regions/${st.id}.json`; if (!fs.existsSync(f)) continue;
+            const def = JSON.parse(fs.readFileSync(f, 'utf8')), roads = (def.roads ?? []).concat(def.path?.length ? [{ pts: def.path, w: 3 }] : []);
+            for (const b of def.buildings ?? []) {
+                const c = Math.cos(b.ry ?? 0), s2 = Math.sin(b.ry ?? 0), w = b.w ?? 6, d = b.d ?? 5, pts = [];
+                for (let u = -0.5; u <= 0.5; u += 0.25) for (let v = -0.5; v <= 0.5; v += 0.25) pts.push([b.x + u * w * c + v * d * s2, b.z - u * w * s2 + v * d * c]);
+                let own = Infinity; for (const r of roads) for (const [x, z] of pts) own = Math.min(own, lineD(x, z, r.pts) - (r.w ?? 4) / 2);
+                let world = Infinity; for (const C of E.ROAD_CURVES) for (const [x, z] of pts) if (edgeDist(st, x + st.ox, z + st.oz) > -2) world = Math.min(world, lineD(x + st.ox, z + st.oz, C) - 4);   /* (inside a place its own ground is drawn: the world's road shows only at its edge) */
+                if (own < -0.3 || world < -0.3) { bad++; console.log(`${st.id.padEnd(18)} house @${b.x},${b.z} ${w}x${d}${b.name ? ' (' + b.name + ')' : ''}  own road ${own.toFixed(1)}  world road ${world.toFixed(1)}`); }
+            }
+        }
+        const { added } = E.roadLife(stamps, H);   // the roads' own places: an inn's house, a farmstead's house and barn, a lodge — none within reach of a road
+        for (const st of added) { const r = /^inn_/.test(st.id) ? 9 : /^farm_/.test(st.id) ? 24 : /^(lodge|hut)_/.test(st.id) ? 5 : 0; if (!r) continue;
+            let m = Infinity; for (const C of E.ROAD_CURVES) m = Math.min(m, lineD(st.ox, st.oz, C) - 4 - r); if (m < 0) { bad++; console.log(`${st.id.padEnd(18)} @${Math.round(st.ox)},${Math.round(st.oz)}  within ${(-m).toFixed(1)} m of a road`); } }
+        console.log(`${bad} houses on roads`);
+    }
     else if (cmd === 'river') { const [a, b] = (args[0] ?? '-1e9,1e9').split(',').map(Number); console.log(E.RIVER_COURSE.filter(([x]) => x >= a && x <= b).filter((_, i) => i % 6 === 0).map(([x, z]) => `${x.toFixed(0)},${z.toFixed(0)}`).join(' ')); }
     else if (cmd === 'trail') {   // the Summit's trail (summit.js): its length, and the steepest ground on it (the open world's limit is 1.1)
         const SU = await vite.ssrLoadModule('/src/content/world/summit.js'), T = SU.trail(); let L = 0, worst = { k: 0 }, n = 0;

@@ -74,6 +74,21 @@ tier; the plan drawn from the text (no image).
 - **R7 — the port**: interiors' doors, quests and story positions moved; chart and minimap; the map rebaked; the frame
   budget on the S8 at Medium (perf_survey, q=low and medium).
 
+**Progress (2026-12-18, the user: "Proceed"):**
+- R1 plan approved; R2–R4 built (commit 79c2b2e2): three terraces with stone risers; the north stream through the city
+  (quays, falls, three arched bridges) into a canal sunk in the Lower Town's plain, under the road on an arched bridge,
+  to the Silverrun. **Its source is the aqueduct** (the canyon's water lies ~40 m below the city's top: it can't feed
+  it), from the north range over the canyon into a basin at the stream's head. Terracotta, plaster, timber and flower
+  boxes outside the slate college quarter.
+- The Citadel's viaduct (67a20a3f): the West Gate road on an arcaded causeway, battered stone flanks, parapets.
+- R5 (421104bd): the port (stone wharf, three jetties, moored boats, a crane, cargo, a covered wagon, a boatman for
+  hire), striped awnings and produce stands round the market, hanging signs (bakery, inn, smith), birds over the city.
+  Townsfolk routines were already there (their spots moved into the new city, never in the stream).
+- R6 (5ff30c16): cumulus round the horizon in every open-air map.
+- R7 (90d0de9a): gates' ways in kept clear, all 16 doors and 26 spawns checked; frame budget on low: Thaloria 337
+  calls / 249k tris, the Citadel 300 / 275k (no flag); land and map rebaked.
+- Left for the phone: Medium on the S8, and the user's look.
+
 ## Then the world everywhere (to list with the user)
 Light and colour grading, sky and clouds, water (rivers, falls, the sea), ground and its detail near the eye, trees and
 foliage, rocks and cliffs, roads, villages, distant views (the horizon, what is seen from a height) — each tuned on the
