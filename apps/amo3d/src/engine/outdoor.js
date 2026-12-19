@@ -25,7 +25,7 @@ export function createOutdoorShell(scene, { quality, mood = {} }) {
     sky.renderOrder = -1;
     sky.userData.dynamic = true;
     shellAdd(sky);
-    const hemi = new THREE.HemisphereLight(0xbfd8ff, 0x3a3020, 1);
+    const hemi = new THREE.HemisphereLight(0xbfd8ff, 0x5c4e36, 1);   /* (0.69: the ground bounce lighter, shade no longer near black) */
     shellAdd(hemi);
     const sun = new THREE.DirectionalLight(0xfff0d0, 2.5);
     const SR = quality.shadowRange ?? 48;

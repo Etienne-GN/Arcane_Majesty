@@ -189,8 +189,26 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     /* (2026-12-13, the user: "roads defined") each road a strip of its own on the near tiles (engine/roadStrips.js) */
     const roadStrips = roads ? createRoadStrips({ ...roads, TILE, half, skip: (x, z, h) => h < WATER + 0.8 || stamps.some(st => inShape(st, x, z, 1)) || !!roads.skip?.(x, z, h) }) : null;   /* (none on water, none in a place: it has its own streets) */
     const cGrassA = new THREE.Color('#4d7a35'), cGrassB = new THREE.Color('#7aa04a'), cRock = new THREE.Color('#77726b'), cSand = new THREE.Color('#9a8a62'), cSnow = new THREE.Color('#e8ecf0'), col = new THREE.Color();
-    const water = new THREE.Mesh(new THREE.PlaneGeometry(VIEWQ * TILE * 2.4, VIEWQ * TILE * 2.4).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2c8a98, emissive: 0x0c3a44, emissiveIntensity: 0.6, transparent: true, opacity: 0.84, roughness: 0.12, metalness: 0.15 })   /* Eldoria's rivers: turquoise, as on the cover */);
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(VIEWQ * TILE * 2.4, VIEWQ * TILE * 2.4).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2c8a98, emissive: 0x0c3a44, emissiveIntensity: 0.45, transparent: true, opacity: 0.84, roughness: 0.22, metalness: 0.15 })   /* Eldoria's rivers: turquoise, as on the cover */);
     water.position.y = WATER; water.userData.dynamic = true; scene.add(water);
+    /* (0.69) ripples: the normal bent by a few moving waves in world space, so the sun glints and the sky shades across
+       the water instead of one flat slab; same material, no texture. */
+    const waterTime = { value: 0 };
+    water.material.onBeforeCompile = (sh) => {
+        sh.uniforms.uWT = waterTime;
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWW;')
+            .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWW; uniform float uWT;')
+            .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+            { vec2 p = vWW.xz; float t = uWT;
+              vec2 g = vec2(cos(p.x * 0.31 + t * 1.1 + p.y * 0.12), cos(p.y * 0.27 - t * 0.9 + p.x * 0.08)) * 0.2
+                     + vec2(cos(p.x * 0.93 - p.y * 0.71 + t * 1.9), cos(p.y * 1.07 + p.x * 0.53 - t * 1.6)) * 0.12
+                     + vec2(cos(p.x * 2.3 + p.y * 1.7 - t * 2.6), cos(p.y * 2.6 - p.x * 1.3 + t * 2.2)) * 0.06;
+              vec3 wn = normalize(vec3(-g.x, 1.0, -g.y));
+              normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz);
+              diffuseColor.rgb *= 0.9 + 0.9 * (g.x + g.y); }`);
+    };
+    water.material.customProgramCacheKey = () => 'eldoria-water-ripples';
     const stats = { built: 0, lastMs: 0, maxMs: 0 };
     // Place markers (W2.1): a tall pale stone with a glow where each place will be built; its name when you are near.
     const markerMat = new THREE.MeshStandardMaterial({ color: 0xe8e0c8, emissive: 0xb8a060, emissiveIntensity: 0.6, flatShading: true });
@@ -895,7 +913,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             else if (r.value === 'wait') { if (queue.length && !bakeWaiting(queue[0].t)) { queue.push({ t: active.t, lod: active.lod, d: 99 }); active = null; continue; } break; }   /* (waiting on its baked block: let a tile whose block is here go first, else stop this frame) */
         } while (performance.now() - s0 < (map.sliceMs ?? SLICE_MS));   /* (map.sliceMs: more while nobody plays — the title, a teleport's black: main.js) */
         { const ms = performance.now() - s0; if (ms > 2) hev('tiles', null, Math.round(ms)); }
-        water.position.set(px, WATER, pz);
+        water.position.set(px, WATER, pz); waterTime.value = performance.now() / 1000 % 10000;
     }
 
     // Colliders near a point: only the 3×3 tiles round it (thousands of trees are loaded; a check touches ~a hundred).
