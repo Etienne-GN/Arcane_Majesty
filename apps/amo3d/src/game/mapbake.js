@@ -26,7 +26,7 @@ export async function bakeWorldMap(map, id = map.id, log = () => {}, { limit = I
     let done = 0;
     // the places: every one built first (a lazy place has no chart until it is), then drawn over the land of each tile
     for (const st of info.stamps ?? []) if (!st.overlay && !st.built) map.ensureStamp?.(st.id);
-    const places = (info.stamps ?? []).filter(st => !st.overlay && st.built && st.map?.mapInfo);
+    const places = (info.stamps ?? []).filter(st => !st.overlay && st.built && st.map?.mapInfo), mis = new Map(places.map(st => [st, st.map.mapInfo]));   /* (kept: a far place can unload while the bake runs) */
     const outline = st => { const pts = [];   // where edgeDist is 0, every 5° (as the map view cut them)
         for (let a = 0; a < Math.PI * 2; a += Math.PI / 36) { let lo = 0, hi = Math.max(st.ha, st.hb) * 2; for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2; if (edgeDist(st, st.cx + Math.cos(a) * m, st.cz + Math.sin(a) * m) > 0) hi = m; else lo = m; } pts.push([st.cx + Math.cos(a) * lo, st.cz + Math.sin(a) * lo]); }
         return pts; };
@@ -35,7 +35,7 @@ export async function bakeWorldMap(map, id = map.id, log = () => {}, { limit = I
         const span = size / ppm, f = Math.max(0.6, ppm / 2);   // (marks a little smaller at 1 px/m than at 2)
         for (const st of places) {
             if (!touches(st, X0, Z0, span)) continue;
-            const mi = st.map.mapInfo, P = (x, z) => [(x + st.ox - X0) * ppm, (z + st.oz - Z0) * ppm];   // (a place's own metres → the tile's pixels)
+            const mi = mis.get(st), P = (x, z) => [(x + st.ox - X0) * ppm, (z + st.oz - Z0) * ppm];   // (a place's own metres → the tile's pixels)
             if (mi.groundAt) {   // its own ground: roads, paving, rock
                 const a = Math.max(0, Math.floor((st.X0 - X0) * ppm)), b = Math.max(0, Math.floor((st.Z0 - Z0) * ppm)), c = Math.min(size, Math.ceil((st.X1 - X0) * ppm)), d = Math.min(size, Math.ceil((st.Z1 - Z0) * ppm));
                 if (c > a && d > b) {

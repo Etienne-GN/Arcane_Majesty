@@ -90,6 +90,16 @@ tier; the plan drawn from the text (no image).
 - Left for the phone: Medium on the S8, and the user's look.
 
 ## Then the world everywhere (to list with the user)
+**Progress (2026-12-18, the user: "Do 2, 3, 4"):**
+- Grass tufts and ferns no longer black spikes (smooth shading, normals leaning up: engine/lib.js tuftGeometry).
+- Daylight shade lifted: sky fill 1.1 → 1.4, sun 2.8 → 2.6, a lighter ground bounce (engine/sky.js, outdoor.js).
+- Water ripples: the world's water (rivers, lakes, sea) bends its normal and tint with a few moving waves — sun glints,
+  no flat slab (engine/stream.js).
+- Living world: birds over the open land everywhere (buildWildBirds); the sounds of places — wind, water near you,
+  birdsong by day, crickets by night (engine/ambience.js). People on the roads (roadfolk) and the wild animals were
+  already there.
+- Left: trees and foliage, rocks and cliffs, roads, distant views; townsfolk routines outside Thaloria; the NPC and
+  creature model checks — and the S8 at Medium for all of it.
 Light and colour grading, sky and clouds, water (rivers, falls, the sea), ground and its detail near the eye, trees and
 foliage, rocks and cliffs, roads, villages, distant views (the horizon, what is seen from a height) — each tuned on the
 phone at Medium, before/after shots side by side.

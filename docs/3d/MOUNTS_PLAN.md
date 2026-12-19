@@ -54,8 +54,8 @@ together (online, after 0.67); swimming and diving with something to find under 
   6 horses). A stable outside each town on flat ground beside a road coming in, clear of every place (src/game/stables.js):
   a six-stall barn on a stone footing, a fenced paddock, the town's horses in the stalls and loose, the stable master at
   the gate (G: bring your horse here, buy, ride another of yours, rename). The horse you ride takes its coat and its
-  gallop (×2.1 … ×2.7). The yard is cleared of trees at run time (stream.js `addClearing`). New Ravenspire has no stable
-  site yet (no road point in range). Still to do: riding in the places' own maps (H2 with the seat).
+  gallop (×2.1 … ×2.7). The yard is cleared of trees at run time (stream.js `addClearing`). New Ravenspire had no stable
+  site (no road point in range) until its roads came, 2026-12-18. Still to do: riding in the places' own maps (H2 with the seat).
 
 - **H2** (2026-12-17): riding better. A canter by default (×0.7 of the breed's gallop: ~9.8 m/s on Eldrin's bay);
   Sprint (or the Sprint skill's toggle) gallops (~14.5 m/s) on the horse's own wind — its breed's stamina in seconds,
@@ -103,4 +103,4 @@ together (online, after 0.67); swimming and diving with something to find under 
   driver received the passenger's seat.
 - **H8** (2026-12-17): the manual's *Horses, carts and boats* chapter (tools/gen_manual.mjs), release notes
   (docs/release_notes/0.68.0.md), tagged amo3d-v0.68.0. Near the Crossroads with the travellers out: 95 calls, 16.5k
-  triangles. **Still to do:** the gallop on the S8 (it was locked behind its PIN all day); a stable for New Ravenspire.
+  triangles. **Still to do:** the gallop on the S8 (it was locked behind its PIN all day); a stable for New Ravenspire (done 2026-12-18: its roads to Graywatch and the Obsidian Gate, its stable by the east road).
