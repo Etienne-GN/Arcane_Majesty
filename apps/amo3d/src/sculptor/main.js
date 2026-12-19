@@ -265,7 +265,7 @@ for (const [id, c] of Object.entries(CAST)) SUBJECTS[id] = { name: c.name, vers:
     };
     const NONE = Object.fromEntries([...Object.keys(PART_CATALOG), 'right', 'left'].map(k => [k, { id: 'none' }]));
     for (const [k, [name, parts]] of Object.entries(SETS)) for (const [sex, preset] of [['male', 'adult_male'], ['female', 'adult_female']])
-        SUBJECTS[`armour_${k}_${sex}`] = { name: `Armour · ${name} (${sex})`, vers: ['new'], look: () => ({ body: { preset, race: 'human', skin: '#e2b590' }, hair: { style: 'short', color: '#4a3020' }, facialHair: { style: 'none' },
+        SUBJECTS[`armour_${k}_${sex}`] = { name: `Armour · ${name} (${sex})`, vers: ['new'], pieces: true, look: () => ({ body: { preset, race: 'human', skin: '#e2b590' }, hair: { style: 'short', color: '#4a3020' }, facialHair: { style: 'none' },
             parts: { ...NONE, ...Object.fromEntries(Object.entries(parts).map(([slot, v]) => [slot, Array.isArray(v) ? { id: v[0], colors: v[1] } : { id: v }])) } }) };   /* (a piece in its own colours: [id, colors]) */
 }
 // (0.66 Raiment P2) the user's character variations: the twenty looks, each a subject of its own
@@ -799,9 +799,12 @@ const editor = EDITABLE.length && !LINEUP ? createPointEditor({ bodyTypes: BODY_
     onEnter: () => { models.forEach(m => { m.root.visible = false; }); floor.visible = false; for (const id of ['bar', 'labels', 'blender', 'top', 'lnkGame', 'lnkForge', 'wsBtn', 'wsPanel', 'scLib', 'scPrev', 'scMenu']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; } },
     onExit: () => { if (outfitBack(editor.unsaved === 0)) return; if (backToOutfit) { const b = backToOutfit; backToOutfit = null; sessionStorage.removeItem('sculptor.dressEdit'); editLayerOf[b.i] = null; SUBJECTS[slots[b.i].id].look = b.prev; setTimeout(() => openDress(b.i, b.look, b.dirty), 0); } models.forEach((m, j) => { m.root.visible = j !== 1 || cmpOn; }); stageSig = ''; floor.visible = true; for (const id of ['bar', 'labels', 'blender', 'top', 'lnkGame', 'lnkForge', 'wsBtn', 'wsPanel', 'scLib', 'scPrev', 'scMenu']) { const e = document.getElementById(id); if (e) e.style.display = ''; } resize(); } }) : null;
 if (editor) {
-    for (const b of EDITABLE) topBtn(`${ICON.edit} Edit ${b.name}`, () => editor.enter(b.id), true).dataset.side = b.id;   /* (the hair switch: gone from here, 2026-12-16 — the editor's Show › Hair) */
+    /* (2026-12-19, the user: "I want to edit the leather armour, and I get the male base") an armour set is worn on a base:
+       its Edit opens the pieces it wears (Outfit › Worn, an Edit beside each) — never the body under them */
+    const enterOrPieces = (id, layer) => { const S = SUBJECTS[slots[id]?.id]; if (S?.pieces && !layer && dressable(id)) { openDress(id); dressTab.say('Choose the piece to shape: Edit beside it in Worn.'); return; } editor.enter(id, layer); };
+    for (const b of EDITABLE) topBtn(`${ICON.edit} Edit ${b.name}`, () => enterOrPieces(b.id), true).dataset.side = b.id;   /* (the hair switch: gone from here, 2026-12-16 — the editor's Show › Hair) */
     const want = Q.get('edit'), wb = EDITABLE.find(b => String(b.id) === want) ?? EDITABLE.find(b => b.sex === want);
-    if (wb) setTimeout(() => editor.enter(wb.id, Q.get('layer')), 50);
+    if (wb) setTimeout(() => enterOrPieces(wb.id, Q.get('layer')), 50);
 }
 const cmpLabel = document.createElement('div');
 cmpLabel.style.cssText = 'position:fixed;top:14px;left:50%;right:0;text-align:center;letter-spacing:.34em;color:var(--text);pointer-events:none;display:none;font:600 13px var(--font)';
@@ -957,7 +960,7 @@ function openDress(i, resume = null, wasDirty = false) {
     const u = new URL(location.href); u.searchParams.set('tab', 'dress'); u.searchParams.set('edit', String(i)); history.replaceState(null, '', u);   // (a reload — Vite's, when a person's first file appears — comes back here)
     dressView(true);
     if (resume) putModel(i, resume);
-    const start = d.model ? bareLook(S.look(), Object.keys(PART_CATALOG)) : S.look();   /* (a model of the Sculptor: dressed from nothing) */
+    const start = d.model && !S.pieces ? bareLook(S.look(), Object.keys(PART_CATALOG)) : S.look();   /* (an armour set: worn, to edit its pieces) */   /* (a model of the Sculptor: dressed from nothing) */
     dressTab.open({ name: S.name, look: start, resume, resumeDirty: wasDirty, hint: d.cast ? 'A hero: saved in its cast file.' : d.person ? 'Saved in their own character layer — only what you change.' : d.role ? 'A role: saved in the roles file (the townsfolk who have it follow).' : 'A model of the Sculptor: keep the outfit as a new character (Who).',
         bodyShapes: () => LIBRARY.filter(c => c.body), rebuild: lk => putModel(i, lk), save: d.model ? null : (lk, who) => saveDress(i, lk, who),
         editPiece: (w, lk, dirty) => editPiece(i, w, lk, dirty),
