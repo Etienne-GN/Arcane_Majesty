@@ -88,6 +88,7 @@ function indexOf(def) {
     IDX.set(def, I); return I;
 }
 const roadInfo = (def, x, z) => indexOf(def).road(x, z);
+const FOOTING = flat(0x6e685e);   /* (the houses' stone footings: one material, so they batch) */
 function rectDist(b, x, z) {   // distance from a point to a building's (rotated) footprint
     const c = Math.cos(-(b.ry ?? 0)), s = Math.sin(-(b.ry ?? 0)), lx = (x - b.x) * c - (z - b.z) * s, lz = (x - b.x) * s + (z - b.z) * c;
     return Math.hypot(Math.max(Math.abs(lx) - (b.w ?? 6) / 2, 0), Math.max(Math.abs(lz) - (b.d ?? 5) / 2, 0));
@@ -380,6 +381,10 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
         const g = buildHouse(b), y = heightAt(b.x, b.z);
         g.position.set(b.x, y, b.z); g.rotation.y = b.ry ?? 0; scene.add(g);
         const c = Math.cos(b.ry ?? 0), sn = Math.sin(b.ry ?? 0), hw = (b.w ?? 6) / 2, hd = (b.d ?? 5) / 2;
+        /* (2026-12-19, the user: "the buildings half float in the air … check it everywhere") on a slope, a stone footing down
+           to the lowest ground under it (its floor stays at its middle's height) */
+        { let lo = y; for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) { const lx = (i / 4 - 0.5) * 2 * hw, lz = (j / 4 - 0.5) * 2 * hd; lo = Math.min(lo, heightAt(b.x + lx * c + lz * sn, b.z - lx * sn + lz * c)); }
+          if (y - lo > 0.12) { const fh = y - lo + 0.4, f = new THREE.Mesh(new THREE.BoxGeometry(hw * 2 + 0.1, fh, hd * 2 + 0.1), FOOTING); f.position.y = -fh / 2 + 0.05; f.castShadow = f.receiveShadow = true; g.add(f); } }
         const corner = (lx, lz) => [b.x + lx * c + lz * sn, b.z - lx * sn + lz * c];
         const k = [corner(-hw, -hd), corner(hw, -hd), corner(hw, hd), corner(-hw, hd)];
         for (let i = 0; i < 4; i++) { const [ax, az] = k[i], [bx, bz] = k[(i + 1) % 4]; colliders.push({ ax, az, bx, bz, r: 0.2, kind: 'wall', y0: y - 1, y1: y + (b.h ?? 3.2) + 3, top: y + (b.h ?? 3.2) + 1.5 }); }   /* (top: what the Aether Drift meets — the roof, not the walkers' guard) */

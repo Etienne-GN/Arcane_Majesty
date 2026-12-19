@@ -251,13 +251,17 @@ export function createThaloriaCity({ quality }) {
         return { h: gorge(x, z, h), kind };
     };
     for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) { const r = raw(X0 + i * STEP, Z0 + j * STEP); HF[j * (NX + 1) + i] = r.h; KIND[j * (NX + 1) + i] = r.kind; }
+    function gridAt(fx, fz) { const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, k = j * (NX + 1) + i;
+        return (HF[k] * (1 - u) + HF[k + 1] * u) * (1 - v) + (HF[k + NX + 1] * (1 - u) + HF[k + NX + 2] * u) * v; }
+    function groundAt(x, z) {   /* the ground without the houses' floors (what shows round a house) */
+        const fx = (x - X0) / STEP, fz = (z - Z0) / STEP;
+        return fx < 0 || fz < 0 || fx >= NX || fz >= NZ ? gorge(x, z, cityGround(x, z)) : gridAt(fx, fz); }
     function heightAt(x, z) {
         if (Math.abs(x - BRIDGE.x) < 2.6 && z < BRIDGE.z0 && z > BRIDGE.z1) return BRIDGE.h;
         { const bh = bridgeAt(x, z); if (bh !== null) return bh; }   /* the stream's bridges: their decks */   // the bridge's deck (2026-12-10: walked on, no longer a wall of ground under it — the canyon shows between its piers)
         const fx = (x - X0) / STEP, fz = (z - Z0) / STEP;
         if (fx < 0 || fz < 0 || fx >= NX || fz >= NZ) return gorge(x, z, cityGround(x, z));
-        const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, k = j * (NX + 1) + i;
-        let h = (HF[k] * (1 - u) + HF[k + 1] * u) * (1 - v) + (HF[k + NX + 1] * (1 - u) + HF[k + NX + 2] * u) * v;
+        let h = gridAt(fx, fz);
         const pc = padGrid.get(Math.floor(x / 16) + ',' + Math.floor(z / 16));   // inside a building: its floor (its own cell is enough — pads are small)
         if (pc) for (const p of pc) if (inQuad(p.q, x, z)) { h = p.h; break; }
         return h;
@@ -340,7 +344,10 @@ export function createThaloriaCity({ quality }) {
         return best;
     }
     // the plinth: stone down to the lowest ground under it (the hill steps under the houses)
-    function plinth(B) { let lo = B.h; for (const [x, z] of corners(B.x, B.z, B.w, B.d, B.a)) lo = Math.min(lo, cityGround(x, z)); if (B.h - lo > 0.2) box(parts.stone, { ...B, h: lo - 0.3 }, 0, 0, B.d / 2, B.w, B.h - lo + 0.3, B.d); }
+    /* (2026-12-19, the user: "many buildings half float in the air") the lowest ground anywhere under it — its corners, its
+       sides and its middle, on the ground as walked (streets cut, the terraces' risers, the stream's quays) — not its corners only */
+    function plinth(B) { let lo = B.h; const fx = Math.cos(B.a), fz = Math.sin(B.a), rx = -fz, rz = fx;
+        for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) { const u = (i / 8 - 0.5) * (B.w + 1.2), v = (j / 8 - 0.5) * (B.d + 1.2), x = B.x + rx * u + fx * v, z = B.z + rz * u + fz * v; lo = Math.min(lo, groundAt(x, z)); } if (B.h - lo > 0.2) box(parts.stone, { ...B, h: lo - 0.3 }, 0, 0, B.d / 2, B.w, B.h - lo + 0.3, B.d); }
     let lit = 0; const chimneys = [], FLOWERS = [parts.flowerR, parts.flowerP, parts.flowerY, parts.flowerW, parts.flowerR];
     for (const P of PLAN.plots) {
         const B = { x: P.x, z: P.z, w: P.w - 0.05, d: P.d, a: P.a, h: P.h };
