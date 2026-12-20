@@ -843,7 +843,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         if (t.mesh) { scene.remove(t.mesh); t.mesh.geometry.dispose(); }
         t.sample = tileSampler(geo, t.tx * TILE - half, t.tz * TILE - half, LOD(lod), TILE / LOD(lod));   /* (the road strips lie on it) */
         dropRoads(t);
-        if (roadStrips && lod <= 1) { yield 'r'; t.roads = roadStrips.build(t.tx, t.tz, groundSample); for (const m of t.roads) { scene.add(m); m.updateMatrixWorld(true); } }
+        if (roadStrips && lod <= 2) {   /* (2026-12-20, the user: "the road changes too much and too fast": the strip ran out ~130 m ahead into a thin painted trail — now to the trees' reach) */  yield 'r'; t.roads = roadStrips.build(t.tx, t.tz, groundSample); for (const m of t.roads) { scene.add(m); m.updateMatrixWorld(true); } }
         t.mesh = new THREE.Mesh(geo, terrainMat);
         t.mesh.receiveShadow = lod <= 1; t.mesh.userData.dynamic = true;
         scene.add(t.mesh); freeze(t.mesh);

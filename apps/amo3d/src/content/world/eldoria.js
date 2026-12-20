@@ -792,7 +792,10 @@ export function createEldoriaWorld({ quality } = {}) {
     try { stamps.push(...summitStamps({ quality, H: heightAt, prepStamp })); } catch (e) { console.warn('[eldoria] the Summit\'s places failed', e); }
     // and the life of the roads (wayside.js): bridges, milestones, signposts, shrines, an inn, bandit camps, farmsteads…
     const { nearTown, fieldAt } = roadLife(stamps, heightAt);
-    const cobbleAt = (() => { const C = new Map(); return (x, z) => { const k = Math.floor(x / 64) + ',' + Math.floor(z / 64); let v = C.get(k); if (v === undefined) { v = nearTown(Math.floor(x / 64) * 64 + 32, Math.floor(z / 64) * 64 + 32, 260); C.set(k, v); } return v; }; })();
+    /* cobbles only near the towns, within 140 m of their edge, by the 8 m (2026-12-20, the user: "the road changes too much and
+       too fast": every inn, farm, camp and hamlet made a 260 m square of cobbles, in 64 m steps — the road flipped cobble/earth all along) */
+    const TOWNS = new Set(['thaloria', 'thaloria_lower', 'citadel_plateau', 'duskmeet', 'graywatch', 'port_silver', 'new_ravenspire', 'coldhearth']), townSt = stamps.filter(st => TOWNS.has(st.id));
+    const cobbleAt = (() => { const C = new Map(); return (x, z) => { const k = Math.floor(x / 8) + ',' + Math.floor(z / 8); let v = C.get(k); if (v === undefined) { const cx = Math.floor(x / 8) * 8 + 4, cz = Math.floor(z / 8) * 8 + 4; v = townSt.some(st => Math.hypot(Math.max(st.X0 - cx, 0, cx - st.X1), Math.max(st.Z0 - cz, 0, cz - st.Z1)) < 140); C.set(k, v); } return v; }; })();
     const biomeAt = makeBiomes(stamps);
     const BUILT_HERE = new Set(['The Obsidian Gate', 'The Great Rift']);   // (built as features, not stamped places: no marker)
     const BUILT_IN_FIELDS = { 'The Hidden Cabin': [-51.2, -26.8], 'The Weeping Stones': [8, 40] };   // (built inside the Emerald Fields' map: their labels on them)

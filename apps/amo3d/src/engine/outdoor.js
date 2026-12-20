@@ -79,12 +79,12 @@ export function createOutdoorShell(scene, { quality, mood = {} }) {
             g.restore();
         }
         const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-        const N = Math.round(12 + 14 * Math.min(1, quality.particles ?? 1)), pos = new Float32Array(N * 12), uv = new Float32Array(N * 8), idx = [];
+        const N = Math.round(8 + 8 * Math.min(1, quality.particles ?? 1)), pos = new Float32Array(N * 12), uv = new Float32Array(N * 8), idx = [];
         for (let i = 0; i < N; i++) { const u0 = (i % 2) * 0.5, v0 = ((i >> 1) % 2) * 0.5; uv.set([u0, 1 - v0 - 0.5, u0 + 0.5, 1 - v0 - 0.5, u0 + 0.5, 1 - v0, u0, 1 - v0], i * 8); const b = i * 4; idx.push(b, b + 1, b + 2, b, b + 2, b + 3); }
         const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx);
         const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, fog: false, opacity: 0.95, side: THREE.DoubleSide }));
         mesh.frustumCulled = false; mesh.renderOrder = -1;
-        clouds = { group: mesh, pos, list: Array.from({ length: N }, (_, i) => ({ w: 260 + ((i * 37) % 70) * 2.6, a: i / N * Math.PI * 2 + Math.sin(i * 5.1) * 0.15, el: 0.07 + ((i * 29) % 17) / 17 * 0.2, d: 1060 + ((i * 53) % 80) })) };   /* (out by the camera's far plane: the land stands in front of them) */
+        clouds = { group: mesh, pos, list: Array.from({ length: N }, (_, i) => ({ w: 220 + ((i * 37) % 70) * 2.0, a: i / N * Math.PI * 2 + Math.sin(i * 5.1) * 0.15, el: 0.05 + ((i * 29) % 17) / 17 * 0.12, d: 1060 + ((i * 53) % 80) })) };   /* (out by the camera's far plane: the land stands in front of them) */
         clouds.group.userData.dynamic = true; shellAdd(clouds.group);
     }
     const cloudCol = new THREE.Color();
@@ -113,8 +113,8 @@ export function createOutdoorShell(scene, { quality, mood = {} }) {
             sky.position.copy(ctx.camera.position);
             if (clouds) {   /* the ring round the camera, turning slowly with the wind; its colour from the sky */
                 const c = ctx.camera.position, wet = ctx.weather === 'rain' || ctx.weather === 'storm' ? 1 : ctx.weather === 'fog' || ctx.weather === 'snow' ? 0.6 : 0;
-                cloudCol.setRGB(1, 1, 1).lerp(S.sun, 0.35 * (1 - S.day) + 0.12).multiplyScalar(0.22 + 0.78 * Math.min(1, (S.day - 0.12) / 0.6)).lerp(scene.fog.color, 0.25 + 0.35 * wet);
-                const m = clouds.group.material; m.color.copy(cloudCol); m.opacity = 0.95 - 0.25 * wet;
+                cloudCol.setRGB(1, 1, 1).lerp(S.sun, 0.35 * (1 - S.day) + 0.12).multiplyScalar(0.22 + 0.78 * Math.min(1, (S.day - 0.12) / 0.6)).lerp(scene.fog.color, 0.5 + 0.3 * wet);   /* (2026-12-20, the user: the clouds "jump to the eye": fewer, lower, hazier, fainter) */
+                const m = clouds.group.material; m.color.copy(cloudCol); m.opacity = 0.55 - 0.15 * wet;
                 clouds.list.forEach((q, i) => {   /* each quad faced to the camera (its right and up from where it stands) */
                     const a = q.a + tt * 0.0025, ca = Math.cos(a), sa = Math.sin(a), ce = Math.cos(q.el), x = c.x + ca * q.d * ce, y = c.y + Math.sin(q.el) * q.d, z = c.z + sa * q.d * ce, rx = -sa * q.w / 2, rz = ca * q.w / 2, h = q.w / 4;
                     clouds.pos.set([x - rx, y - h, z - rz, x + rx, y - h, z + rz, x + rx, y + h, z + rz, x - rx, y + h, z - rz], i * 12);
