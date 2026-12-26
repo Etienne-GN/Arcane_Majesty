@@ -20,6 +20,7 @@ import { splitBigSteps } from './batch.js';
 import { treeKinds, treeLods } from '../content/models/flora.js';
 import { coreOf, registerCore, CORPSE_S } from '../content/actors/enemyCore.js';
 import { createRoadStrips, tileSampler } from './roadStrips.js';
+import { look } from './look.js';
 
 const TILE = 128, VIEW = 6, SLICE_MS = 6, WATER = -2, SWIM_DEPTH = 1.35, NOSLOPE = { k: 0, dx: 0, dz: 0 };
 const KIND_ORDER = ['pine', 'broad', 'birch', 'dead', 'palm', 'banana', 'cactus', 'bush'];   // (the tree kinds a biome may grow: content/models/flora.js)
@@ -1080,6 +1081,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
                 curFog.lerp(b.fogC, k);
                 shell.setMood({ ...cur, fog: '#' + curFog.getHexString() });
             }
+            { const g = stamps.find(s2 => s2.id === 'outdoor'); look.k = g ? 1 - sm(0, 90, edgeDist(g, P.x, P.z)) : 0; }   /* (the refined look: the glade only, fading out over the land round it) */
             shell.update(dt, ctx);
             fpsT += dt; fpsN++; worst = Math.max(worst * 0.98, dt * 1000);
             if (fpsT >= 1) { fps = Math.round(fpsN / fpsT); fpsT = 0; fpsN = 0; }

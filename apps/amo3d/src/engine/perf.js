@@ -21,7 +21,35 @@ export function createPerf(renderer, quality) {
         w.onclick = () => w.remove(); document.body.append(w); setTimeout(() => w.remove(), 20000);
     }, 3000);
 
+    // The frame's cost (2026-12-26): the game's own work, and the graphics card's (its clock, where the browser gives it —
+    // else, only while sampling, the draw timed until the card is done). Nothing is timed while the bar is off.
+    const gl = renderer.getContext(), timer = gl.getExtension('EXT_disjoint_timer_query_webgl2'), waiting = [], px = new Uint8Array(4);
+    let tick0 = 0, cpu = 0, gpuMs = null, cpuMs = 0, samp = null, prevT = 0;
+    const smooth = (a, b) => (a == null ? b : a + (b - a) * 0.1);
+
     return {
+        gpuMode: timer ? 'gpu' : 'sync',
+        tickStart() { tick0 = performance.now(); },
+        // draw(render): the frame drawn, timed when the bar is shown or a sample is being taken
+        draw(render) {
+            if (!on && !samp) { render(); return; }
+            const S = samp, f = { gpu: null, cpu: 0, frame: 0, calls: 0, tris: 0 }; let q = null;
+            if (timer && waiting.length < 8) { q = gl.createQuery(); gl.beginQuery(timer.TIME_ELAPSED_EXT, q); }
+            const r0 = performance.now(); render();
+            const now = performance.now(); f.cpu = cpu = now - tick0; f.frame = now - prevT; prevT = now;
+            if (q) { gl.endQuery(timer.TIME_ELAPSED_EXT); waiting.push({ q, f, S }); }
+            else if (!timer && S) { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); f.gpu = performance.now() - r0; }
+            f.calls = renderer.info.render.calls; f.tris = renderer.info.render.triangles; cpuMs = smooth(cpuMs, cpu);
+            const done = (g, s2) => { if (s2 && samp === s2) { s2.got.push(g); if (s2.got.length >= s2.n) { samp = null; s2.done(s2.got); } } };
+            const odd = timer && gl.getParameter(timer.GPU_DISJOINT_EXT);
+            while (waiting.length && gl.getQueryParameter(waiting[0].q, gl.QUERY_RESULT_AVAILABLE)) {
+                const w = waiting.shift(); if (!odd) { w.f.gpu = gl.getQueryParameter(w.q, gl.QUERY_RESULT) / 1e6; gpuMs = smooth(gpuMs, w.f.gpu); }
+                gl.deleteQuery(w.q); done(w.f, w.S);
+            }
+            if (!q) done(f, S);
+        },
+        // the next n frames' costs: [{ gpu, cpu, frame, calls, tris }]
+        sample(n) { return new Promise(res => { samp = { n, got: [], done: res }; }); },
         extra: null,   // () => more to show (the open world's streaming)
         toggle() { on = !on; },
         set(v) { on = !!v; },
@@ -35,7 +63,7 @@ export function createPerf(renderer, quality) {
                 const info = renderer.info.render;
                 const more = this.extra?.();
                 const c = renderer.domElement, px = ((c.width * c.height) / 1e6).toFixed(1);
-                el.textContent = `${fps.toFixed(0)} fps · worst ${worst.toFixed(0)} ms · ${info.calls} draws · ${(info.triangles / 1000).toFixed(0)}k tris · ${quality.name} · ${c.width}×${c.height} (${px} MP) · ${software ? 'SOFTWARE ' : ''}${shortGpu}${more ? ' · ' + more : ''}`;;
+                el.textContent = `${fps.toFixed(0)} fps · worst ${worst.toFixed(0)} ms · game ${cpuMs.toFixed(1)} ms${gpuMs == null ? '' : ` · gpu ${gpuMs.toFixed(1)} ms`} · ${info.calls} draws · ${(info.triangles / 1000).toFixed(0)}k tris · ${quality.name} · ${c.width}×${c.height} (${px} MP) · ${software ? 'SOFTWARE ' : ''}${shortGpu}${more ? ' · ' + more : ''}`;;
                 frames = 0; acc = 0; worst = 0;
             }
             el.style.display = on ? 'block' : 'none';

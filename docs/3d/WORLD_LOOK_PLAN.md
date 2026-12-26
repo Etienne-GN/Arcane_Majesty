@@ -106,3 +106,18 @@ tier; the plan drawn from the text (no image).
 Light and colour grading, sky and clouds, water (rivers, falls, the sea), ground and its detail near the eye, trees and
 foliage, rocks and cliffs, roads, villages, distant views (the horizon, what is seen from a height) — each tuned on the
 phone at Medium, before/after shots side by side.
+
+## The glade trial (2026-12-26)
+The user: BotW as a *reference* for the level of finish ("I don't want it to look like botw exactly"), our own style kept;
+"1 to 4 ok, make sure everything we add is toggable, so we can see the load it brings". Built in the glade only, each part
+switched on its own in **Options › Graphics › Look**, at once, no reload (engine/look.js; `?look=none`, `?look=light,haze`):
+- **Light and colour** — warm sun, cool shade, the glade's own colours for dawn, noon, dusk and night (gradeLight).
+- **Haze** — distance takes the sky's blue, then the horizon's colour as the dome shows it; warmer toward the sun (fog chunk).
+- **Grass and wind** — two fields of blades that follow the player, one draw each (content/gladeGrass.js: only the cells you
+  come to are sown again), on green ground only; the same gusts in the trees, bushes and flowers. Off by default on Low.
+- **Edge light** — a soft rim of sky light on people and creatures only (the LOOK_RIM define, tagged a body at a time).
+They fade out over 90 m round the glade and are 0 elsewhere. **Measure** (same place) times each part off/on in turns; the F3 bar shows
+the game's ms and the graphics card's ms, since a phone held at 60 fps hides the load.
+Measured in the glade, 1280×720, desktop card, High: grass +1.5 ms and +176k triangles; the other three within the noise (±0.2 ms);
+no draw calls added (the blades take the place of the old tufts). The phones decide: S8 and S25 to measure.
+Next if the user likes it: the other regions, one palette each; the slow part after is animation.

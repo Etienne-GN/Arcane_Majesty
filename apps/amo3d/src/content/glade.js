@@ -18,6 +18,8 @@ import { createNav } from '../engine/nav.js';
 import { buildMonolith } from '../game/travel.js';
 import { gateSpawn } from '../engine/gates.js';
 import { buildArch } from '../engine/region.js';
+import { windy, windOn } from '../engine/look.js';
+import { createGladeGrass } from './gladeGrass.js';
 
 export const WATER = -1.2;
 export const WORLD_R = 98;
@@ -171,6 +173,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     }
     tGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     tGeo.computeVertexNormals();
+    const groundGrid = { size: SIZE, seg: SEG, C: colors, H: Float32Array.from({ length: tp.count }, (_, i) => tp.getY(i)) };   /* (the grass stands on it: gladeGrass.js) */
     const terrain = new THREE.Mesh(tGeo, flat(0xffffff, { vertexColors: true }));
     terrain.receiveShadow = true;
     scene.add(terrain);
@@ -270,7 +273,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         const g = groups[gname];
         const L = (quality.treeDetail ?? 2) === 0 ? treeLods() : null;   /* (low: as many trees, low-poly — docs/3d/PERF_BUDGET.md) */
         const trunks = new THREE.InstancedMesh(L?.LO_TRUNK[gname] ?? g.trunk, flat(g.trunkColor), g.list.length);
-        const crowns = new THREE.InstancedMesh(L?.MID[gname] ?? g.crown, flat(0xffffff), g.list.length);
+        const crowns = new THREE.InstancedMesh(L?.MID[gname] ?? g.crown, windy(flat(0xffffff), 1.6, 5.2, gname === 'birch' ? 0.34 : gname === 'pine' ? 0.16 : 0.24), g.list.length);
         g.list.forEach((t, i) => {
             q.setFromAxisAngle(Y, t.rot);
             // Taller trunks, crowns lifted (2026-11-28, the user: the hero should stand clear under them): the trunk
@@ -301,7 +304,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     }
     const bushes = new THREE.InstancedMesh(
         mergeGeometries([new THREE.IcosahedronGeometry(0.7, LOWPOLY ? 0 : 1).translate(0, 0.45, 0), new THREE.IcosahedronGeometry(0.5, LOWPOLY ? 0 : 1).translate(0.5, 0.35, 0.2)]),   /* (low graphics: fewer faces, as many bushes) */
-        flat(0xffffff), bushList.length);
+        windy(flat(0xffffff), 0.1, 1.1, 0.12), bushList.length);
     bushList.forEach((b, i) => {
         q.setFromAxisAngle(Y, rng() * 6);
         m4.compose(v.set(b.x, b.h, b.z), q, sc.setScalar(b.s));
@@ -314,7 +317,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     // and five petals round its heart, on the ground
     const stemGeo = mergeGeometries([new THREE.CylinderGeometry(0.006, 0.008, 0.22, 3).translate(0, 0.11, 0), new THREE.BoxGeometry(0.06, 0.004, 0.02).translate(0.03, 0.07, 0).rotateZ(-0.4), new THREE.BoxGeometry(0.05, 0.004, 0.018).translate(-0.025, 0.1, 0).rotateZ(0.4)]);
     const bloomGeo = LOWPOLY ? mergeGeometries([new THREE.CircleGeometry(0.05, 5).rotateX(-Math.PI / 2).translate(0, 0.225, 0), new THREE.CircleGeometry(0.05, 5).rotateX(Math.PI / 2).translate(0, 0.224, 0)].map(c => { c.deleteAttribute('uv'); return c; })) : mergeGeometries([...Array.from({ length: 5 }, (_, k) => new THREE.SphereGeometry(0.022, 5, 3).scale(1, 0.35, 0.6).translate(0.026, 0.225, 0).rotateY(k * Math.PI * 0.4)), new THREE.SphereGeometry(0.014, 5, 3).translate(0, 0.23, 0)]);
-    const flowers = new THREE.InstancedMesh(stemGeo, flat(0xffffff), flowerList.length), petals = new THREE.InstancedMesh(bloomGeo, flat(0xffffff), flowerList.length);
+    const flowers = new THREE.InstancedMesh(stemGeo, windy(flat(0xffffff), 0, 0.24, 0.1), flowerList.length), petals = new THREE.InstancedMesh(bloomGeo, windy(flat(0xffffff), 0, 0.24, 0.1), flowerList.length);
     flowers.userData.small = petals.userData.small = true;   /* (drawn only near: stream.js) */
     const petal = [0xf4e27a, 0xffffff, 0xb58ee0, 0xe86a6a, 0x8fc4f0];
     flowerList.forEach((f, i) => {
@@ -353,8 +356,8 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         if (h < WATER + 0.4 || h > 6 || valeReserved(x, z, -1)) continue;
         tufts.push({ x, z, h });
     }
-    const grass = new THREE.InstancedMesh(
-        tuftGeometry(0.06, 0.32, 0.14), tuftMaterial(), tufts.length);
+    const tuftMat = tuftMaterial(), grass = new THREE.InstancedMesh(
+        tuftGeometry(0.06, 0.32, 0.14), tuftMat, tufts.length);
     tufts.forEach((g, i) => {
         q.setFromEuler(new THREE.Euler((rng() - 0.5) * 0.5, rng() * 6, (rng() - 0.5) * 0.5));
         m4.compose(v.set(g.x, g.h, g.z), q, sc.setScalar(0.7 + rng() * 0.9));
@@ -496,6 +499,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         hittables: [],
         update(t, dt, ctx) {
             for (const fn of animated) fn(t);
+            tuftMat.visible = !blades.update(ctx.player.pos);   /* (the blades in place of the old tufts, while they are on) */
             for (const d of map.hittables) d.update(dt, ctx);
             // The vale has its own mood: dimmer sun, closer greener mist, shafts of light, fireflies.
             const mk = eldrin.mood(ctx.player.pos.x, ctx.player.pos.z);
@@ -756,6 +760,14 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     map.triggers.push({ x: ARCH_THALORIA.x, z: ARCH_THALORIA.z, r: 1.2, label: 'The road to Thaloria', to: 'thaloria', spawn: 'from_glade' });
     map.spawns.from_thaloria = { x: ARCH_THALORIA.x + Math.sin(thRy) * 3.2, z: ARCH_THALORIA.z + Math.cos(thRy) * 3.2, facing: thRy };
     animated.push(t => { thVeil.material.opacity = 0.14 + Math.sin(t * 2) * 0.06; });
+
+    // Grass round the player (Options › Graphics › Look): none in the beds, the henhouse's yard, the fire, big rocks
+    const bigStones = rockList.filter(r => r.s > 0.6);
+    const inBox = (B, u, v) => u > B.u0 - 0.4 && u < B.u1 + 0.4 && v > B.v0 - 0.4 && v < B.v1 + 0.4;
+    const blades = createGladeGrass({ scene, ground: groundGrid, minY: WATER + 0.35, edge: 97, preset: quality.name,
+        clear: (x, z) => { if (valeReserved(x, z, -1) || near(x, z, STONES, 1.5) || near(x, z, map.campfire.pos, 1.0) || near(x, z, WELL, 1.3) || near(x, z, CHOP, 1.4) || bigStones.some(r => near(x, z, r, r.s * 0.8))) return true;
+            const { u, v } = toLocal(x, z); return inBox(GAR, u, v) || inBox(HEN, u, v); } });
+    map.gladeGrass = blades;
 
     // Batch every static mesh into one draw per material (phones care about draw calls).
     sky.userData.dynamic = true;

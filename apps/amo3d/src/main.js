@@ -8,6 +8,8 @@ import { gameClock as clockRules, weather as weatherRules, eastRoadMap, thaloria
 import { tradeSkills } from '@rules';
 import { movementRules, PlayerStats as PS, items as itemRules, weapons as weaponRules, talents as talentRules } from '@rules';
 import { pickQuality, nextQuality, setQualityName, setTweaks } from './engine/quality.js';
+import { installLook, look, stepRim, setLook } from './engine/look.js';
+import { measureLook, showMeasure } from './engine/lookMeasure.js';
 import { settings } from './engine/settings.js';
 import { createOptions } from './game/options.js';
 import { createPadNav } from './engine/padnav.js';
@@ -208,6 +210,7 @@ const SHOW_TITLE = params.get('play') !== '1' && params.get('new') !== '1';
 // ---------- engine ----------
 const quality = pickQuality();
 if (!/[?&]nomatte/.test(location.search)) installMatte();   /* (matte standard materials drawn as Lambert: engine/matte.js; ?nomatte to compare) */
+installLook(); look.lite = quality.name === 'low';   /* (the refined look's shader pieces, before any shader is made: engine/look.js) */
 const { renderer, camera } = createRenderer(quality);
 const cam = createOrbitCamera(camera);
 const input = createInput({ canvas: renderer.domElement, cam });
@@ -861,6 +864,7 @@ const debugApi = {
 };
 const options = createOptions({ quality, debug: debugApi, onQuality: name => { save(); setQualityName(name); location.reload(); },
     onApply: (name, tw) => { save(); setQualityName(name); setTweaks(tw); location.reload(); },   /* a preset, then its tweaks (setQualityName clears them) */
+    onMeasure: () => { options.toggle(false); hud.message('Measuring the look — stand still for about twenty seconds.'); measureLook(perf).then(showMeasure); },
     onFps: v => perf.set(v), onOnline: v => (v ? net.connect() : net.disconnect()), onlineHero: () => ({ name: settings.onlineName || HERO_NAME, level: stats.level }) });
 if (settings.online) net.connect();
 if (settings.showFps) perf.set(true);
@@ -1190,6 +1194,8 @@ function tick(dt) {
        lives on, but nothing sees you: its creatures get a ghost of you, as on the title screen */
     const booting = !document.body.classList.contains('booted');
     map.update(simT, dt, booting ? { ...ctx, player: { pos: p.pos, dead: true, speed: 0 }, hurtPlayer: () => false } : ctx);
+    if (!map.streamStats) look.k = 0;   /* (indoors, a dungeon: none of the glade's look) */
+    stepRim(dt, hero.root, map.hittables ?? [], p.pos);
     chapters?.update(dt, { ...ctx, t: simT });
     updateAmbience(dt, { outdoor: !booting && !!world.current?.terrain && !p.dead, umbral: map.plane === 'nythoria' || map.mood?.plane === 'nythoria', x: p.pos.x, y: p.pos.y, z: p.pos.z, hour: ctx.hour, weather: ctx.weather, wet: map.wading, swimming: !!map.swimming?.(p.pos.x, p.pos.z) });
     if (!CUSTOM) prologue?.update(dt, { ...ctx, t: simT });
@@ -1252,10 +1258,11 @@ else world.enter('outdoor', 'start');
     const p = player.state, m = world.current;
     if (savedAt && m?.terrain && m.heightAt) { const g = m.groundAt?.(p.pos.x, p.pos.z, p.pos.y) ?? m.heightAt(p.pos.x, p.pos.z); if (p.pos.y > g + 12) { p.pos.y = g; p.vy = 0; p.fallFrom = null; } }
 }
-const loop = startLoop({ renderer, tick, render: () => { renderer.render(world.current.scene, camera); perf.frame(); } });
+const loop = startLoop({ renderer, tick: dt => { perf.tickStart(); tick(dt); }, render: () => { perf.draw(() => renderer.render(world.current.scene, camera)); perf.frame(); } });
 
 // Handle for headless checks.
 window.__poc = {
+    look, setLook, perf, measureLook: o => measureLook(perf, o),
     player: player.state, stats, input, cam, quality, save, skills, playerApi: player, quests,
     advance: s => loop.advance(s), renderer, camera, tickOnly: dt => tick(dt), showWeapons: () => showWeapons(), coreOf, debugMagic,
     hurtPlayer: player.hurt,

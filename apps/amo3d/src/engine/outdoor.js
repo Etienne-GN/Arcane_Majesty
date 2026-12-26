@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { skyState, createWeather } from './sky.js';
 import { radialTexture } from './lib.js';
+import { SKY_UNI, gradeLight, setHaze, setRim, setWind, look } from './look.js';
 
 export function createOutdoorShell(scene, { quality, mood = {} }) {
     const M = mood;
@@ -14,10 +15,11 @@ export function createOutdoorShell(scene, { quality, mood = {} }) {
     scene.fog = new THREE.Fog(horizon.clone(), M.fogNear ?? 50, Math.min(quality.fogCap ?? Infinity, (M.fogFar ?? 200) * quality.fogFar));
     const sky = new THREE.Mesh(new THREE.SphereGeometry(450, 24, 12), new THREE.ShaderMaterial({
         side: THREE.BackSide, depthWrite: false, fog: false,
-        uniforms: { top: { value: new THREE.Color() }, bottom: { value: new THREE.Color() } },
+        uniforms: { top: { value: new THREE.Color() }, bottom: { value: new THREE.Color() }, ...SKY_UNI },
         vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: `uniform vec3 top; uniform vec3 bottom; varying vec3 vP;
+        fragmentShader: `uniform vec3 top; uniform vec3 bottom; uniform vec4 uHz; uniform vec4 uHzSun; uniform vec4 uHzGL; varying vec3 vP;
             void main(){ float t = clamp(vP.y * 1.8 + 0.05, 0.0, 1.0); gl_FragColor = vec4(mix(bottom, top, pow(t, 0.8)), 1.0);
+            if (uHz.x > 0.0) gl_FragColor.rgb = mix(gl_FragColor.rgb, uHzGL.rgb, pow(max(dot(normalize(vP), uHzSun.xyz), 0.0), 6.0) * uHz.z);   /* (the haze's glow toward the sun: engine/look.js) */
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
             }`,
@@ -98,18 +100,20 @@ export function createOutdoorShell(scene, { quality, mood = {} }) {
         update(dt, ctx) {
             const S = skyState(ctx.hour ?? 9, ctx.weather ?? 'clear', M.plane ?? null);
             tt += dt;
+            const lk = umbral ? 0 : gradeLight(S, ctx.hour ?? 9, ctx.weather ?? 'clear', hemi);   /* (the glade's own light: engine/look.js) */
             const flash = weatherFx.update(dt, S, ctx.weather ?? 'clear', ctx.camera, umbral);   // Nythoria: black rain, ash falls, violet storms
             const dim = M.light ?? 1;
             sun.color.copy(S.sun);
             sun.intensity = S.sunI * dim;
             hemi.intensity = Math.max(S.hemiI * (0.4 + 0.6 * dim), (M.nightFloor ?? 0) * S.night) + flash;   // never pitch black
             fogCol.copy(moodFog).multiplyScalar(umbral ? 0.35 + 0.75 * S.day : 0.25 + 0.75 * S.day);   // Nythoria: a grey by day, near black by night
-            scene.fog.color.copy(S.bottom).lerp(fogCol, M.fogMix ?? 0.6);
+            scene.fog.color.copy(S.bottom).lerp(fogCol, (M.fogMix ?? 0.6) * (1 - 0.7 * lk));
             scene.background.copy(scene.fog.color);
             scene.fog.far = Math.min(quality.fogCap ?? Infinity, (M.fogFar ?? 200) * quality.fogFar * S.fogMul);   /* (the land streams no farther: quality.view) */
             scene.fog.near = Math.min((M.fogNear ?? 50) * S.fogMul, scene.fog.far * 0.6);
-            sky.material.uniforms.top.value.copy(S.top).lerp(fogCol, (M.fogMix ?? 0.6) * 0.5);
+            sky.material.uniforms.top.value.copy(S.top).lerp(fogCol, (M.fogMix ?? 0.6) * 0.5 * (1 - 0.8 * lk));
             sky.material.uniforms.bottom.value.copy(scene.fog.color);
+            { const pp = ctx.player.pos; if (umbral) look.k = 0; setHaze(S, sky.material.uniforms.top.value, scene.fog.color, ctx.weather ?? 'clear'); setRim(S); setWind(dt, ctx.weather ?? 'clear', pp.x, pp.y, pp.z); }
             sky.position.copy(ctx.camera.position);
             if (clouds) {   /* the ring round the camera, turning slowly with the wind; its colour from the sky */
                 const c = ctx.camera.position, wet = ctx.weather === 'rain' || ctx.weather === 'storm' ? 1 : ctx.weather === 'fog' || ctx.weather === 'snow' ? 0.6 : 0;
