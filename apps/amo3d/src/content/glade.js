@@ -9,6 +9,7 @@ import { flat, tuftGeometry, tuftMaterial, mulberry32, colliderAt, pushOut, fbm,
 import { placeRock, mergeRocks } from './rockShapes.js';
 import { pathMask, groundLook } from '../engine/pathLook.js';
 import { gladeTreeShapes, bushShapes } from './gladeTrees.js';
+import { fallenLog, stump as roundStump, billet, split, post as roundPost, rail as roundRail, wood, block, leafBall, propMeshes } from './gladeProps.js';
 import { bedTexture, lakeLook } from './gladeWater.js';
 import { valeHeight, valeReserved, valeColor, valePathDist, valeTreeOK, bridgeDeck, terraceDist, inStream, buildEldrin, STAIR_BASE, ELDRIN, toWorld, toLocal } from './eldrinVale.js';
 import { buildProp } from './models/buildings.js';
@@ -311,12 +312,12 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         if (lowTrees) { trunks.userData.lod = { k: gname, trunk: true }; crowns.userData.lod = { k: gname, far: shapes[gname].far }; }   /* (stream.js: its far twin) */
         for (const im of [trunks, crowns]) { im.castShadow = im.receiveShadow = true; scene.add(im); }
     }
-    // Look › Trees: plain or finer, the same meshes with another geometry — found from the top of whatever scene holds them now
-    let fineTrees = false;
+    // Look › Trees and Props: plain or finer, the same meshes with another geometry — found from the top of whatever scene holds them now
+    let fineTrees = false, fineProps = false;
     const dressTrees = from => {
-        const want = look.on('trees'); if (want === fineTrees) return; fineTrees = want;
+        const want = look.on('trees'), wantP = look.on('props'); if (want === fineTrees && wantP === fineProps) return; fineTrees = want; fineProps = wantP;
         let top = from; while (top.parent) top = top.parent;
-        top.traverse(o => { if (o.isInstancedMesh && o.userData.shape) o.geometry = o.userData.shape[+want]; });
+        top.traverse(o => { if (o.isInstancedMesh && o.userData.shape) o.geometry = o.userData.shape[+want]; else if (o.userData.propShape) o.geometry = o.userData.propShape[+wantP]; });
     };
 
     // ---------- bushes & flowers ----------
@@ -392,6 +393,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     grass.receiveShadow = true;
     scene.add(grass);
 
+    const props = [], soft = (mesh, round) => { props.push([mesh, round]); return mesh; };   // (a plain prop and its round shape: gladeProps.js)
     // ---------- the standing stones ----------
     const stoneMat = flat(0x6f6c68);
     for (let i = 0; i < 8; i++) {
@@ -402,14 +404,14 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         st.position.set(x, heightAt(x, z) + hgt / 2 - 0.25, z);
         st.rotation.set((rng() - 0.5) * 0.15, -a + Math.PI / 2, (rng() - 0.5) * 0.15);
         st.castShadow = st.receiveShadow = true;
-        scene.add(st);
+        scene.add(soft(st, block(1.0, hgt, 0.55, 0.17, 0x6f6c68, { worn: 0.16, taper: 0.2, ny: 6, moss: 0.5 })));
         addCollider({ x, z, r: 0.6, kind: 'wall' }, hgt);
     }
     const altarY = heightAt(STONES.x, STONES.z);
     const altar = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 0.6, 7), stoneMat);
     altar.position.set(STONES.x, altarY + 0.3, STONES.z);
     altar.castShadow = altar.receiveShadow = true;
-    scene.add(altar);
+    scene.add(soft(altar, wood({ r0: 1.1, r1: 0.95, len: 0.6, sides: 16, rings: 2, bev: 0.06, wob: 0.05, bark: 0x6f6c68 })));
     addCollider({ x: STONES.x, z: STONES.z, r: 1.05, kind: 'wall' }, 0.8);
     const shard = new THREE.Mesh(
         new THREE.OctahedronGeometry(0.45),
@@ -462,7 +464,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.1, 0.14), woodMat);
         post.position.set(x, y + 0.5, z);
         post.castShadow = true;
-        scene.add(post);
+        scene.add(soft(post, roundPost(0.14, 1.1, 0x7a5634)));
         addCollider({ x, z, r: 0.2, kind: 'hop' }, 1.1);
         const next = posts[(i + 1) % posts.length];
         if (gate(p) || gate(next)) return;
@@ -473,7 +475,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
             rail.position.set((x + nx) / 2, (y + ny) / 2 + hRail, (z + nz) / 2);
             rail.rotation.y = Math.atan2(nx - x, nz - z);
             rail.castShadow = true;
-            scene.add(rail);
+            scene.add(soft(rail, roundRail(len, 0x7a5634)));
         }
         addCollider({ x: (x + nx) / 2, z: (z + nz) / 2, r: 0.3, kind: 'hop' }, 1.1);
     });
@@ -483,7 +485,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         log.position.set(x, y + 0.25, z);
         log.rotation.set(0, a, Math.PI / 2);
         log.castShadow = log.receiveShadow = true;
-        scene.add(log);
+        scene.add(soft(log, fallenLog(len)));
         const dx = Math.cos(a), dz = -Math.sin(a);
         for (let s = -len / 2; s <= len / 2; s += 0.5) addCollider({ x: x + dx * s, z: z + dz * s, r: 0.35, kind: 'hop' }, 0.6);
     }
@@ -620,13 +622,13 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         const w = buildProp('well'); w.position.set(WELL.x, heightAt(WELL.x, WELL.z) - 0.05, WELL.z); w.rotation.y = Math.atan2(ELDRIN.T.x - WELL.x, ELDRIN.T.z - WELL.z);
         scene.add(w); addCollider({ x: WELL.x, z: WELL.z, r: 1.0, kind: 'wall' }, 2.2);
         const cy = heightAt(CHOP.x, CHOP.z), chop = new THREE.Group(), bark = flat(0x5e4630), cut = flat(0xc8a676), iron = flat(0x8a8e94, { metalness: 0.5 });
-        const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.45, 0.55, 9), [bark, cut, bark]); stump.position.y = 0.27; chop.add(stump);
+        const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.45, 0.55, 9), [bark, cut, bark]); stump.position.y = 0.27; chop.add(soft(stump, roundStump()));
         const haft = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.85, 6), flat(0x8a6a44)); haft.position.set(0.12, 0.85, 0); haft.rotation.z = -0.55; chop.add(haft);
         const head = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 0.24), iron); head.position.set(-0.08, 0.56, 0); head.rotation.z = -0.55; chop.add(head);
-        for (let i = 0; i < 3; i++) { const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.4, 3, 1, false, 0, Math.PI), [bark, cut, cut]); sp.position.set(0.7 + i * 0.15, 0.2, -0.4 + i * 0.35); sp.rotation.set(0, i * 1.3, 0); chop.add(sp); }
+        for (let i = 0; i < 3; i++) { const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.4, 3, 1, false, 0, Math.PI), [bark, cut, cut]); sp.position.set(0.7 + i * 0.15, 0.2, -0.4 + i * 0.35); sp.rotation.set(0, i * 1.3, 0); chop.add(soft(sp, split(0.2, 0.4))); }
         // the woodpile: split logs stacked against two posts
-        for (let r = 0; r < 4; r++) for (let k = 0; k < 6 - r % 2; k++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.9, 6), [bark, cut, cut]); l.rotation.x = Math.PI / 2; l.position.set(-1.6 + k * 0.23 + (r % 2) * 0.11, 0.12 + r * 0.2, -0.9); chop.add(l); }
-        for (const sx of [-1.75, -0.35]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.0, 0.09), bark); post.position.set(sx, 0.5, -0.9); chop.add(post); }
+        for (let r = 0; r < 4; r++) for (let k = 0; k < 6 - r % 2; k++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.9, 6), [bark, cut, cut]); l.rotation.x = Math.PI / 2; l.position.set(-1.6 + k * 0.23 + (r % 2) * 0.11, 0.12 + r * 0.2, -0.9); chop.add(soft(l, billet(0.115, 0.9))); }
+        for (const sx of [-1.75, -0.35]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.0, 0.09), bark); post.position.set(sx, 0.5, -0.9); chop.add(soft(post, roundPost(0.09, 1.0, 0x5e4630))); }
         chop.position.set(CHOP.x, cy - 0.02, CHOP.z); chop.rotation.y = Math.atan2(ELDRIN.T.x - CHOP.x, ELDRIN.T.z - CHOP.z) + Math.PI;
         chop.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
         scene.add(chop); addCollider({ x: CHOP.x, z: CHOP.z, r: 0.45, kind: 'hop' }, 0.6);
@@ -641,7 +643,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     // nothing in it (a post used to stand in the gateway)
     const fence = (u0, u1, v0, v1, gateSide, gateW = 1.6) => {
         const C = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
-        const post = (u, v) => { const P = at(u, v), py = heightAt(P.x, P.z), m = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.15, 0.14), farmMat.dark); m.position.set(P.x, py + 0.5, P.z); m.castShadow = true; scene.add(m); addCollider({ x: P.x, z: P.z, r: 0.2, kind: 'hop' }, 1.1); };
+        const post = (u, v) => { const P = at(u, v), py = heightAt(P.x, P.z), m = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.15, 0.14), farmMat.dark); m.position.set(P.x, py + 0.5, P.z); m.castShadow = true; scene.add(soft(m, roundPost(0.14, 1.15, 0x4a3220))); addCollider({ x: P.x, z: P.z, r: 0.2, kind: 'hop' }, 1.1); };
         for (let k = 0; k < 4; k++) {
             const [a0, b0] = C[k], [a1, b1] = C[(k + 1) % 4], len = Math.hypot(a1 - a0, b1 - b0), L = t => [a0 + (a1 - a0) * t, b0 + (b1 - b0) * t];
             const runs = k === gateSide ? [[0, 0.5 - gateW / 2 / len], [0.5 + gateW / 2 / len, 1]] : [[0, 1]];
@@ -651,7 +653,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
                     const t0 = r0 + (r1 - r0) * j / n, t1 = r0 + (r1 - r0) * (j + 1) / n, [pu, pv] = L(t0), [qu, qv] = L(t1);
                     post(pu, pv); if (j === n - 1 && r1 < 1) post(qu, qv);   // (the gatepost on the far side of the run)
                     const P = at(pu, pv), Q = at(qu, qv), py = heightAt(P.x, P.z), qy = heightAt(Q.x, Q.z), l = Math.hypot(Q.x - P.x, Q.z - P.z);
-                    for (const hr of [0.45, 0.85]) { const rail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.1, l), farmMat.wood); rail.position.set((P.x + Q.x) / 2, (py + qy) / 2 + hr, (P.z + Q.z) / 2); rail.rotation.y = Math.atan2(Q.x - P.x, Q.z - P.z); rail.castShadow = true; scene.add(rail); }
+                    for (const hr of [0.45, 0.85]) { const rail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.1, l), farmMat.wood); rail.position.set((P.x + Q.x) / 2, (py + qy) / 2 + hr, (P.z + Q.z) / 2); rail.rotation.y = Math.atan2(Q.x - P.x, Q.z - P.z); rail.castShadow = true; scene.add(soft(rail, roundRail(l, 0x7a5634))); }
                     for (let q2 = 0.25; q2 < 1; q2 += 0.25) { const M2 = at(...L(t0 + (t1 - t0) * q2)); addCollider({ x: M2.x, z: M2.z, r: 0.25, kind: 'hop' }, 1.1); }
                 }
             }
@@ -660,11 +662,11 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     // the paddock (the horse waits here at first), its water trough and a hay rack
     const PAD = { u0: -34.5, u1: -26.5, v0: -1.5, v1: 7.5 };   // (its gate south, onto a 4.5 m lane that runs out east to the road)
     fence(PAD.u0, PAD.u1, PAD.v0, PAD.v1, 0, 3.2);
-    { const g = new THREE.Group(); const tr = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.45, 0.6), farmMat.dark); tr.position.y = 0.22; g.add(tr);
+    { const g = new THREE.Group(); const tr = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.45, 0.6), farmMat.dark); tr.position.y = 0.22; g.add(soft(tr, block(1.6, 0.45, 0.6, 0.07, 0x4a3220)));
       const wt = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.05, 0.45), flat(0x3a6a8a, { roughness: 0.2 })); wt.position.y = 0.42; g.add(wt); placeLocal(g, -33.4, 1.5, Math.PI / 2);
       const p = at(-33.4, 1.5); addCollider({ x: p.x, z: p.z, r: 0.5, kind: 'hop' }, 0.5);
-      const hay = new THREE.Group(); const bale = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.55, 0.7), farmMat.straw); bale.position.y = 0.28; hay.add(bale);
-      const b2 = bale.clone(); b2.position.set(0.15, 0.82, 0); b2.rotation.y = 0.3; hay.add(b2); placeLocal(hay, -33.2, 5.6, 0.2);
+      const hay = new THREE.Group(); const bale = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.55, 0.7), farmMat.straw); bale.position.y = 0.28;
+      const b2 = bale.clone(); b2.position.set(0.15, 0.82, 0); b2.rotation.y = 0.3; for (const b of [bale, b2]) hay.add(soft(b, block(1.14, 0.57, 0.74, 0.15, 0xd8c070, { worn: 0.05 }))); placeLocal(hay, -33.2, 5.6, 0.2);
       const h2 = at(-33.2, 5.6); addCollider({ x: h2.x, z: h2.z, r: 0.6, kind: 'hop' }, 1.1); }
     const PADDOCK = at((PAD.u0 + PAD.u1) / 2, (PAD.v0 + PAD.v1) / 2);
     map.spawns.paddock = { x: PADDOCK.x, z: PADDOCK.z, facing: 0 };
@@ -679,8 +681,8 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         for (let i = 0; i < 9; i++) for (const sx of [-0.25, 0.25]) {
             const z0 = -2.2 + i * 0.55;
             if (b === 0) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.3, 4), carrotTop); c.position.set(sx, 0.36, z0); g.add(c); }
-            else if (b === 1) { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17, 0), i % 2 ? cabbage : leafL); c.position.set(sx, 0.32, z0); c.scale.y = 0.75; g.add(c); }
-            else if (b === 2) { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(0.15, 0), leafG); c.position.set(sx, 0.32, z0); c.scale.set(1, 0.6, 1); g.add(c); }
+            else if (b === 1) { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17, 0), i % 2 ? cabbage : leafL); c.position.set(sx, 0.32, z0); c.scale.y = 0.75; g.add(soft(c, leafBall(0.17, i % 2 ? 0x8ab858 : 0x7ab04a))); }
+            else if (b === 2) { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(0.15, 0), leafG); c.position.set(sx, 0.32, z0); c.scale.set(1, 0.6, 1); g.add(soft(c, leafBall(0.15, 0x4f8a3a))); }
             else if (i % 2 === 0) { const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 1.4, 4), pole); pl.position.set(sx, 0.9, z0); g.add(pl); const vine = new THREE.Mesh(new THREE.ConeGeometry(0.12, 1.0, 5), bean); vine.position.set(sx, 0.75, z0); g.add(vine); }
         }
         placeLocal(g, bu, bv);
@@ -702,12 +704,12 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
       const nestAt = at(-21.8, 4.6); spots.push({ type: 'nest', x: nestAt.x, z: nestAt.z });
       // the cow's lean-to: a roof on posts over a hay manger, a stool and a pail
       const lean = new THREE.Group();
-      for (const [px, pz, ph] of [[-1.3, -0.9, 2.0], [1.3, -0.9, 2.0], [-1.3, 0.9, 1.6], [1.3, 0.9, 1.6]]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, ph, 0.14), farmMat.dark); post.position.set(px, ph / 2, pz); lean.add(post); }
+      for (const [px, pz, ph] of [[-1.3, -0.9, 2.0], [1.3, -0.9, 2.0], [-1.3, 0.9, 1.6], [1.3, 0.9, 1.6]]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, ph, 0.14), farmMat.dark); post.position.set(px, ph / 2, pz); lean.add(soft(post, roundPost(0.14, ph, 0x4a3220))); }
       const lr = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.08, 2.3), farmMat.roof); lr.position.set(0, 1.85, 0); lr.rotation.x = 0.2; lean.add(lr);
       const manger = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.5, 0.5), farmMat.dark); manger.position.set(0, 0.4, 0.75); lean.add(manger);
-      const hay = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.12, 0.4), farmMat.straw); hay.position.set(0, 0.68, 0.75); lean.add(hay);
-      const pail = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.13, 0.3, 8), farmMat.wood); pail.position.set(0.9, 0.15, -0.3); lean.add(pail);
-      const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.06, 8), farmMat.wood); stool.position.set(0.4, 0.3, -0.3); lean.add(stool);
+      const hay = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.12, 0.4), farmMat.straw); hay.position.set(0, 0.68, 0.75); lean.add(soft(hay, block(2.0, 0.16, 0.42, 0.075, 0xd8c070, { worn: 0.06 })));
+      const pail = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.13, 0.3, 8), farmMat.wood); pail.position.set(0.9, 0.15, -0.3); lean.add(soft(pail, wood({ r0: 0.13, r1: 0.17, len: 0.3, sides: 14, bev: 0.05, wob: 0, bark: 0x7a5634 })));
+      const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.06, 8), farmMat.wood); stool.position.set(0.4, 0.3, -0.3); lean.add(soft(stool, wood({ r0: 0.17, r1: 0.17, len: 0.06, sides: 14, bev: 0.05, wob: 0.02, bark: 0x7a5634 })));
       const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 4), farmMat.dark); sl.position.set(0.4, 0.15, -0.3); lean.add(sl);
       placeLocal(lean, -22.2, 2.3, 0);
       const mg = at(-22.2, 3.05); addCollider({ x: mg.x, z: mg.z, r: 0.45, kind: 'hop' }, 0.8);
@@ -730,8 +732,8 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         const len = Math.hypot(B.x - A.x, B.z - A.z), ry = Math.atan2(B.x - A.x, B.z - A.z), ux = (B.x - A.x) / len, uz = (B.z - A.z) / len;
         const dock = new THREE.Group(), plank = flat(0x8a6a44), plank2 = flat(0x7a5a38), postM = flat(0x4a3220);
         for (let t = 0; t < len; t += 0.32) { const pl = new THREE.Mesh(new THREE.BoxGeometry(DOCK.w * 2, 0.07, 0.29), (Math.round(t / 0.32) % 3) ? plank : plank2); pl.position.set(0, -0.035, t + 0.16); pl.rotation.y = (Math.sin(t * 7) * 0.02); dock.add(pl); }
-        for (let t = 0.3; t < len; t += 2.2) for (const sx of [-1, 1]) { const po = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 3.2, 6), postM); po.position.set(sx * (DOCK.w - 0.05), -1.45, t); dock.add(po); }
-        for (const sx of [-1, 1]) { const bol = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.5, 6), postM); bol.position.set(sx * (DOCK.w - 0.08), 0.22, len - 0.3); dock.add(bol); }
+        for (let t = 0.3; t < len; t += 2.2) for (const sx of [-1, 1]) { const po = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 3.2, 6), postM); po.position.set(sx * (DOCK.w - 0.05), -1.45, t); dock.add(soft(po, wood({ r0: 0.13, r1: 0.11, len: 3.2, sides: 10, rings: 2, bev: 0.2, bark: 0x4a3220 }))); }
+        for (const sx of [-1, 1]) { const bol = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.5, 6), postM); bol.position.set(sx * (DOCK.w - 0.08), 0.22, len - 0.3); dock.add(soft(bol, wood({ r0: 0.11, r1: 0.11, len: 0.5, sides: 10, bev: 0.3, bark: 0x4a3220 }))); }
         const tackle = new THREE.Group(); { const bx = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.4, 0.45), plank2); bx.position.y = 0.2; tackle.add(bx);
             const lid = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.06, 0.49), postM); lid.position.y = 0.42; tackle.add(lid);
             const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.02, 2.2, 4), flat(0x6a4a2a)); rod.position.set(0.3, 1.0, 0); rod.rotation.z = -0.25; tackle.add(rod); }
@@ -815,7 +817,9 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
             ...(map.den ? [{ name: 'Wolf Den', x: map.den.x, z: map.den.z, icon: 'den' }] : []),
         ],
     };
+    const roundProps = propMeshes(scene, props);
     map.batch = bakeStatic(scene);
+    scene.add(...roundProps);
     // A walk grid for actors' pathfinding (amo A* on it — engine/nav.js).
     map.nav = createNav({ colliders, passable: (x, z) => heightAt(x, z) >= WATER - 0.5 && Math.hypot(x, z) <= WORLD_R - 1 });
 

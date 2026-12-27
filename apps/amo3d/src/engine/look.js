@@ -1,10 +1,11 @@
-// The refined look, tried in the glade first (2026-12-26, docs/3d/WORLD_LOOK_PLAN.md › The glade trial): seven parts,
+// The refined look, tried in the glade first (2026-12-26, docs/3d/WORLD_LOOK_PLAN.md › The glade trial): eight parts,
 // each switched on its own and at once (Options › Graphics › Look; ?look=none | all | light,haze… for tests):
 //   light   warm sun against cool shade, its own colours for dawn, noon, dusk and night
 //   haze    the air between you and what is far: distance takes the sky's colour, warmer toward the sun
 //   grass   blades round you (content/gladeGrass.js) and the wind in them, the trees and the bushes
 //   rim     a soft edge of sky light on people and creatures (never on the land or the houses)
 //   trees   finer crowns and trunks for the glade's trees (content/gladeTrees.js)
+//   props   rounder logs, posts, rails, bales and standing stones (content/gladeProps.js)
 //   paths   roads and paths broken into the grass instead of blurred (engine/pathLook.js; the world's roads too, everywhere)
 //   water   depth, foam at the shore, slow swells and the sky on the lake and the stream (content/gladeWater.js)
 // A part that is off costs nothing but a test of one uniform. look.k (0…1) is how far you are into the glade: the parts
@@ -14,7 +15,7 @@
 import * as THREE from 'three';
 import { settings, setSetting } from './settings.js';
 
-export const LOOK_PARTS = [['light', 'Light and colour'], ['haze', 'Haze'], ['grass', 'Grass and wind'], ['rim', 'Edge light'], ['trees', 'Trees and bushes'], ['water', 'Water'], ['paths', 'Roads and paths']];
+export const LOOK_PARTS = [['light', 'Light and colour'], ['haze', 'Haze'], ['grass', 'Grass and wind'], ['rim', 'Edge light'], ['trees', 'Trees and bushes'], ['props', 'Logs, fences and stones'], ['water', 'Water'], ['paths', 'Roads and paths']];
 const urlLook = (() => { try { return new URLSearchParams(location.search).get('look'); } catch { return null; } })();
 let forced = urlLook == null ? null : Object.fromEntries(LOOK_PARTS.map(([id]) => [id, urlLook.split(',').includes(id) || urlLook === 'all']));
 const key = id => 'look_' + id;

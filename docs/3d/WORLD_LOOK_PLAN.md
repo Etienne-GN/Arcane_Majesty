@@ -135,6 +135,10 @@ Then, before spreading it ("work on the trees a bit, don't make them too heavy �
   triangles on High, +28k on Low. Off by default on Low.
   Rounder since (the user: the leafy trees and the bushes): leaf masses lit mostly as balls, bushes of three masses under the
   same switch, faces buried in a neighbour left out. Now +64–81k triangles a view on High; on Low +45–85k, about +0.14 ms on the PC.
+- **Logs, fences and stones** (content/gladeProps.js; the user: "the props like the big log in the ground needs rounder shapes too") —
+  logs with moss, stubs and sawn ends, the stump and woodpile, round posts and rails, the dock's piles, bales, trough, pail, cabbages,
+  the standing stones and their altar. Colliders as they were; no draw added; on Low about +14k triangles, +0.09 ms on the PC.
+  Left plain: the henhouse, planks, the campfire (shared with the whole world).
 - **Water** (content/gladeWater.js) — clear at the shore and deep blue farther out by the bed's real depth, a thin lapping foam line,
   slow swells that are gone by 45 m (never 0.69's far ripples), a little sky at a low angle; the stream in smooth threads. No triangle
   or draw added. The falls are as they were.
