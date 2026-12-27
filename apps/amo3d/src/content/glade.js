@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { flat, tuftGeometry, tuftMaterial, mulberry32, colliderAt, pushOut, fbm, smoothstep, NO_DECOR, DECOR, collGrid } from '../engine/lib.js';
 import { placeRock, mergeRocks } from './rockShapes.js';
 import { pathMask, groundLook } from '../engine/pathLook.js';
-import { gladeTreeShapes } from './gladeTrees.js';
+import { gladeTreeShapes, bushShapes } from './gladeTrees.js';
 import { bedTexture, lakeLook } from './gladeWater.js';
 import { valeHeight, valeReserved, valeColor, valePathDist, valeTreeOK, bridgeDeck, terraceDist, inStream, buildEldrin, STAIR_BASE, ELDRIN, toWorld, toLocal } from './eldrinVale.js';
 import { buildProp } from './models/buildings.js';
@@ -290,7 +290,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     for (const gname of Object.keys(groups)) {
         const g = groups[gname];
         const trunks = new THREE.InstancedMesh(shapes[gname].trunk[0], flat(g.trunkColor, { vertexColors: true }), g.list.length);
-        const crowns = new THREE.InstancedMesh(shapes[gname].crown[0], windy(flat(0xffffff, { vertexColors: true }), 1.6, 5.2, gname === 'birch' ? 0.34 : gname === 'pine' ? 0.16 : 0.24), g.list.length);
+        const crowns = new THREE.InstancedMesh(shapes[gname].crown[0], windy(flat(0xffffff, { vertexColors: true, flatShading: false }), 1.6, 5.2, gname === 'birch' ? 0.34 : gname === 'pine' ? 0.16 : 0.24), g.list.length);
         g.list.forEach((t, i) => {
             q.setFromAxisAngle(Y, t.rot);
             // Taller trunks, crowns lifted (2026-11-28, the user: the hero should stand clear under them): the trunk
@@ -328,9 +328,9 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         if (bushList.length < 220 * quality.foliage && fbm(x * 0.035 + 7, z * 0.035 - 3, 3) > 0.47 && rng() < 0.3) bushList.push({ x, z, h, s: 0.5 + rng() * 0.6 });
         else if (!NO_DECOR && flowerList.length < 300 * DECOR && Math.hypot(x, z) < 60) flowerList.push({ x, z, h });
     }
-    const bushes = new THREE.InstancedMesh(
-        mergeGeometries([new THREE.IcosahedronGeometry(0.7, LOWPOLY ? 0 : 1).translate(0, 0.45, 0), new THREE.IcosahedronGeometry(0.5, LOWPOLY ? 0 : 1).translate(0.5, 0.35, 0.2)]),   /* (low graphics: fewer faces, as many bushes) */
-        windy(flat(0xffffff), 0.1, 1.1, 0.12), bushList.length);
+    const bushShape = bushShapes(mergeGeometries([new THREE.IcosahedronGeometry(0.7, LOWPOLY ? 0 : 1).translate(0, 0.45, 0), new THREE.IcosahedronGeometry(0.5, LOWPOLY ? 0 : 1).translate(0.5, 0.35, 0.2)]));   /* (low graphics: fewer faces, as many bushes) */
+    const bushes = new THREE.InstancedMesh(bushShape[0], windy(flat(0xffffff, { vertexColors: true, flatShading: false }), 0.1, 1.1, 0.12), bushList.length);
+    bushes.userData.shape = bushShape;
     bushList.forEach((b, i) => {
         q.setFromAxisAngle(Y, rng() * 6);
         m4.compose(v.set(b.x, b.h, b.z), q, sc.setScalar(b.s));

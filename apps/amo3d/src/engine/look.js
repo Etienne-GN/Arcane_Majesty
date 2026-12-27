@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { settings, setSetting } from './settings.js';
 
-export const LOOK_PARTS = [['light', 'Light and colour'], ['haze', 'Haze'], ['grass', 'Grass and wind'], ['rim', 'Edge light'], ['trees', 'Trees'], ['water', 'Water'], ['paths', 'Roads and paths']];
+export const LOOK_PARTS = [['light', 'Light and colour'], ['haze', 'Haze'], ['grass', 'Grass and wind'], ['rim', 'Edge light'], ['trees', 'Trees and bushes'], ['water', 'Water'], ['paths', 'Roads and paths']];
 const urlLook = (() => { try { return new URLSearchParams(location.search).get('look'); } catch { return null; } })();
 let forced = urlLook == null ? null : Object.fromEntries(LOOK_PARTS.map(([id]) => [id, urlLook.split(',').includes(id) || urlLook === 'all']));
 const key = id => 'look_' + id;

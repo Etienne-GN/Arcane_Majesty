@@ -133,6 +133,8 @@ Then, before spreading it ("work on the trees a bit, don't make them too heavy �
 - **Trees** (content/gladeTrees.js) — the same trees where they stood: leaf masses instead of clean balls, pines in tiers of ragged
   boughs, roots, limbs, birch marks, shade painted into the crown. The meshes swap geometry, so no draw is added: about +40k
   triangles on High, +28k on Low. Off by default on Low.
+  Rounder since (the user: the leafy trees and the bushes): leaf masses lit mostly as balls, bushes of three masses under the
+  same switch, faces buried in a neighbour left out. Now +64–81k triangles a view on High; on Low +45–85k, about +0.14 ms on the PC.
 - **Water** (content/gladeWater.js) — clear at the shore and deep blue farther out by the bed's real depth, a thin lapping foam line,
   slow swells that are gone by 45 m (never 0.69's far ripples), a little sky at a low angle; the stream in smooth threads. No triangle
   or draw added. The falls are as they were.

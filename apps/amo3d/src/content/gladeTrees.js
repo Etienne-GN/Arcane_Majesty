@@ -1,14 +1,14 @@
 // The glade's finer trees (2026-12-26, the user: "work on the trees a bit, don't make them too heavy — they are already very
-// nice"): the same trees where they stood, the same faceted look, for about the triangles they had. Broad crowns are clumps of
+// nice"): the same trees where they stood, the leafy ones rounder. Broad crowns are clumps of
 // uneven leaf masses instead of clean balls; pines are tiers of drooping boughs with a ragged hem; trunks spread at the foot;
 // birches have their marks. The shade is painted in: dark in the heart and underneath, light and warmer on top.
-// A crown changes shape by swapping the mesh's geometry (Options › Graphics › Look › Trees): no draw call more, nothing to reload.
+// A crown changes shape by swapping the mesh's geometry (Options › Graphics › Look › Trees and bushes): no draw call more, nothing to reload.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry32, fbm, smoothstep } from '../engine/lib.js';
 
 const bare = g => { const o = g.index ? g.toNonIndexed() : g; o.deleteAttribute('uv'); return o; };
-const white = g => { const o = g.clone(); o.setAttribute('color', new THREE.BufferAttribute(new Float32Array(o.attributes.position.count * 3).fill(1), 3)); return o; };
+const white = g => { const o = g.index ? g.toNonIndexed() : g.clone(); o.deleteAttribute('uv'); o.computeVertexNormals(); o.setAttribute('color', new THREE.BufferAttribute(new Float32Array(o.attributes.position.count * 3).fill(1), 3)); return o; };
 // paint(g, f): a colour for each face from its middle (x, y, z) and its number
 function paint(g, f) {
     const p = g.attributes.position, C = new Float32Array(p.count * 3);
@@ -21,30 +21,59 @@ function paint(g, f) {
 }
 const leafLight = (rng, l) => { const k = l * (0.93 + rng() * 0.14); return [k * (0.92 + 0.12 * l), k, k * (1.06 - 0.16 * l)]; };   // (bluer in the shade, warmer in the light)
 
-// A leaf mass: a ball pushed in and out, flatter underneath
+// A leaf mass: a ball pushed in and out a little, flatter underneath. Lit mostly as the ball it is, a little by its facets
+// (2026-12-26, the user: the leafy trees and the bushes "a bit rounder"): the roundness costs no triangle.
+const ROUND = 0.72;
 function clump(rng, r, detail, x, y, z, sy = 0.86) {
     const g = bare(new THREE.IcosahedronGeometry(1, detail)), p = g.attributes.position, off = rng() * 80;
     for (let i = 0; i < p.count; i++) {
-        const a = p.getX(i), b = p.getY(i), c = p.getZ(i), k = r * (0.88 + 0.26 * fbm(a * 1.7 + off, c * 1.7 + b * 2.1 - off, 2));
+        const a = p.getX(i), b = p.getY(i), c = p.getZ(i), k = r * (0.92 + 0.17 * fbm(a * 1.7 + off, c * 1.7 + b * 2.1 - off, 2));
         p.setXYZ(i, a * k, b * k * (b < 0 ? sy * 0.72 : sy), c * k);
     }
+    g.computeVertexNormals();
+    const n = g.attributes.normal, v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) { v.set(p.getX(i), p.getY(i) / sy, p.getZ(i)).normalize().multiplyScalar(ROUND); n.setXYZ(i, ...v.set(v.x + n.getX(i) * (1 - ROUND), v.y + n.getY(i) * (1 - ROUND), v.z + n.getZ(i) * (1 - ROUND)).normalize().toArray()); }
+    g.userData.ball = { x, y, z, r, sy };
     return g.rotateY(rng() * 6.28).translate(x, y, z);
 }
+// The faces buried in a neighbouring leaf mass are left out: nobody sees them. (0.84: well inside its bumps and flat facets)
+function unburied(list) {
+    const inBall = (b, x, y, z) => Math.hypot(x - b.x, (y - b.y) / (b.sy * (y < b.y ? 0.72 : 1)), z - b.z) < b.r * 0.84;
+    return list.map(g => {
+        const p = g.attributes.position, n = g.attributes.normal, P = [], N = [];
+        for (let i = 0; i < p.count; i += 3) {
+            if (list.some(o => o !== g && [0, 1, 2].every(k => inBall(o.userData.ball, p.getX(i + k), p.getY(i + k), p.getZ(i + k))))) continue;
+            for (let k = i; k < i + 3; k++) { P.push(p.getX(k), p.getY(k), p.getZ(k)); N.push(n.getX(k), n.getY(k), n.getZ(k)); }
+        }
+        const o = new THREE.BufferGeometry();
+        o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+        return o;
+    });
+}
 function crownOf(rng, list, cy, H) {
-    const g = mergeGeometries(list);
-    return paint(g, (x, y, z) => { const up = smoothstep(-H, H, y - cy), out = Math.min(1, Math.hypot(x, z, (y - cy) * 0.8) / (H * 1.35)); return leafLight(rng, 0.5 + 0.48 * up + 0.24 * out * out); });
+    const g = mergeGeometries(unburied(list)), p = g.attributes.position, C = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) {   // (shaded point by point: no face stands out)
+        const x = p.getX(i), y = p.getY(i) - cy, z = p.getZ(i), up = smoothstep(-H, H, y), out = Math.min(1, Math.hypot(x, z, y * 0.8) / (H * 1.35)), l = 0.5 + 0.48 * up + 0.24 * out * out;
+        C.set([l * (0.92 + 0.12 * l), l, l * (1.06 - 0.16 * l)], i * 3);
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+    return g;
 }
 function broad(rng) {
-    const list = [clump(rng, 1.75, 1, 0, 3.75, 0), clump(rng, 1.25, 1, 1.25, 3.2, 0.25), clump(rng, 1.2, 1, -1.1, 3.35, 0.6), clump(rng, 1.1, 1, 0.2, 3.15, -1.2), clump(rng, 1.0, 1, 0.1, 4.75, 0.2)];
+    const list = [clump(rng, 1.75, 2, 0, 3.75, 0), clump(rng, 1.25, 1, 1.25, 3.2, 0.25), clump(rng, 1.2, 1, -1.1, 3.35, 0.6), clump(rng, 1.1, 1, 0.2, 3.15, -1.2), clump(rng, 1.0, 1, 0.1, 4.75, 0.2)];
     for (const [a, y, d, r] of [[0.9, 4.2, 1.35, 0.62], [3.6, 4.1, 1.4, 0.6], [2.0, 2.75, 1.75, 0.55]])
-        list.push(clump(rng, r * 1.12, 0, Math.cos(a) * d, y, Math.sin(a) * d));
+        list.push(clump(rng, r * 1.12, 1, Math.cos(a) * d, y, Math.sin(a) * d));
     return crownOf(rng, list, 3.6, 1.7);
 }
 function birch(rng) {
-    const list = [clump(rng, 0.95, 0, 0, 3.7, 0, 1.3)];
+    const list = [clump(rng, 0.95, 1, 0, 3.7, 0, 1.3)];
     for (const [a, y, d, r] of [[0.4, 4.5, 0.42, 0.72], [2.8, 3.1, 0.5, 0.72], [4.6, 3.9, 0.6, 0.6], [1.6, 3.2, 0.55, 0.55], [3.6, 4.95, 0.2, 0.62]]) list.push(clump(rng, r * 1.12, 0, Math.cos(a) * d, y, Math.sin(a) * d, 1.2));
     return crownOf(rng, list, 3.9, 1.4);
 }
+function bush(rng) {
+    return crownOf(rng, [clump(rng, 0.7, 1, 0, 0.42, 0, 0.9), clump(rng, 0.52, 1, 0.5, 0.34, 0.2, 0.9), clump(rng, 0.46, 1, -0.36, 0.3, 0.38, 0.9)], 0.4, 0.62);
+}
+export const bushShapes = old => [white(old), bush(mulberry32(612))];
 // A pine: tiers of boughs — each a skirt of points hanging out and down, with its own underside
 function pine(rng) {
     const P = [], T = [[1.55, 1.25, 1.75], [1.28, 2.15, 1.6], [0.98, 3.05, 1.45], [0.64, 3.9, 1.5]], N = 7;   // (radius, hem height, height of the tier)
