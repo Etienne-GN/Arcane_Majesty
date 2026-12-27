@@ -1,0 +1,50 @@
+{
+ "id": "new_ravenspire_innkeeper_of_the_black_ra",
+ "look": {
+  "body": {
+   "preset": "adult_female",
+   "skin": "#c8b4c0"
+  },
+  "face": {
+   "eyes": "#8a5ab8",
+   "sculpt": {
+    "cheek": 0.8,
+    "lips": 0.25,
+    "smile": 0.5,
+    "eyeT": 0.002,
+    "elven": 1
+   }
+  },
+  "hair": {
+   "style": "wavy",
+   "color": "#2a1c30"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#2a1c30"
+  },
+  "parts": {
+   "torso": {
+    "id": "gown",
+    "colors": {
+     "primary": "#3a1c34",
+     "dark": "#241024",
+     "collar": "#241024",
+     "trim": "#a87ab8"
+    }
+   },
+   "neck": {
+    "id": "necklace"
+   },
+   "arms": {
+    "id": "sleeves",
+    "colors": {
+     "primary": "#3a1c34",
+     "sleeve": "#3a1c34",
+     "dark": "#241024",
+     "trim": "#a87ab8"
+    }
+   }
+  }
+ }
+}

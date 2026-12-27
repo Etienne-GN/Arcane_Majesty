@@ -1,0 +1,41 @@
+{
+ "id": "emerald_fields_farmer_2",
+ "look": {
+  "body": {
+   "preset": "adult_female",
+   "skin": "#d89c74"
+  },
+  "face": {
+   "eyes": "#4a6a4a",
+   "sculpt": {
+    "ruddy": 0.9,
+    "freckles": 1,
+    "w": 0.03,
+    "smile": 0.4,
+    "nose": -0.15
+   }
+  },
+  "hair": {
+   "style": "braids",
+   "color": "#d0a050"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#d0a050"
+  },
+  "parts": {
+   "headgear": {
+    "id": "wide_hat",
+    "colors": {
+     "primary": "#b89850",
+     "dark": "#b89850",
+     "collar": "#b89850",
+     "trim": "#b89a5a"
+    }
+   },
+   "waist": {
+    "id": "rope_belt"
+   }
+  }
+ }
+}

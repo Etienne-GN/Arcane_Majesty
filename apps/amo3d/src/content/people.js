@@ -5,6 +5,7 @@
 // ("This character": look.sculpt.points — face traits, scars, tattoos painted) and by hand (body.shape: the body type,
 // face.eyes, hair, parts: the clothes). The heroes keep theirs in their cast files (content/cast/<id>.json).
 import { normalizeLook } from './models/look.js';
+import { traitsFor, bodyTraits } from './models/v2/personHead.js';
 
 const FILES = import.meta.glob('./people/*.json', { eager: true, import: 'default' });
 export const PEOPLE = Object.fromEntries(Object.values(FILES).filter(p => p?.id).map(p => [p.id, p]));
@@ -18,9 +19,15 @@ function merge(a, b) {   // b over a; objects merged, anything else (arrays, scu
 }
 /** A person's look with their own layer on top (the look itself when they have none). */
 export function personLook(id, look) {
-    const o = PEOPLE[id]?.look;
-    return plain(o) ? merge(normalizeLook(look), o) : look;
+    const o = PEOPLE[id]?.look, L = plain(o) ? merge(normalizeLook(look), o) : normalizeLook(look);
+    if (L.v2 || L.body.race === 'werewolf') return L;
+    // their own face (2026-12-27): the traits their file gives them; nobody has written theirs → drawn from their id, the same every time — and, one in four, a body rounder or leaner than most
+    const h = hashOf(id);
+    if (!o && !L.body.shape && /^adult/.test(L.body.preset)) { const q = (h >>> 5) % 100, F = L.body.preset === 'adult_female'; if (q < 26) L.body = { ...L.body, shape: `${F ? 'female' : 'male'}_${q < 12 ? 'fat' : 'skinny'}` }; }
+    const base = o?.face?.sculpt ? {} : traitsFor(h, bodyTraits(L));
+    return { ...L, face: { ...L.face, sculpt: { ...base, ...L.face.sculpt } } };
 }
+const hashOf = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 export const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40);
 /** The id of a region's i-th person: region_name, a repeated name numbered (_2, _3…) — the same in the game and the Library. */
 export function villagerId(regionId, defs, i) {

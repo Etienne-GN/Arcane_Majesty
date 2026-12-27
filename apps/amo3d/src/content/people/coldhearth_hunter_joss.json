@@ -1,0 +1,62 @@
+{
+ "id": "coldhearth_hunter_joss",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#c89270",
+   "shape": "male_skinny"
+  },
+  "face": {
+   "eyes": "#5a7050",
+   "sculpt": {
+    "len": 0.09,
+    "nose": 0.15,
+    "hump": 0.8,
+    "ruddy": 0.8,
+    "hollow": 0.6,
+    "browT": 0.2
+   },
+   "scar": "cheek"
+  },
+  "hair": {
+   "style": "tousled",
+   "color": "#7a3a1e"
+  },
+  "facialHair": {
+   "style": "beard",
+   "color": "#7a3a1e"
+  },
+  "parts": {
+   "torso": {
+    "id": "hooded_jerkin",
+    "colors": {
+     "primary": "#5a4a34",
+     "dark": "#3a2e20",
+     "collar": "#3a2e20",
+     "trim": "#b89a5a"
+    }
+   },
+   "headgear": {
+    "id": "fur_hat",
+    "colors": {
+     "primary": "#6a5a48",
+     "dark": "#6a5a48",
+     "collar": "#6a5a48",
+     "trim": "#b89a5a"
+    }
+   },
+   "feet": {
+    "id": "fur_boots"
+   },
+   "arms": {
+    "id": "sleeves",
+    "colors": {
+     "primary": "#cfc2a4",
+     "sleeve": "#cfc2a4",
+     "dark": "#a89c80",
+     "trim": "#b89a5a"
+    }
+   }
+  }
+ }
+}

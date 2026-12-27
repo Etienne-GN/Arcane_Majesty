@@ -1,0 +1,65 @@
+{
+ "id": "emerald_fields_innkeeper",
+ "look": {
+  "body": {
+   "preset": "adult_female",
+   "skin": "#e8b896",
+   "shape": "female_fat"
+  },
+  "face": {
+   "eyes": "#5a7a3a",
+   "sculpt": {
+    "smile": 1,
+    "ruddy": 0.9,
+    "freckles": 1,
+    "cheek": 0.5,
+    "nose": -0.1,
+    "bulb": 0.5
+   }
+  },
+  "hair": {
+   "style": "bun",
+   "color": "#a8522a"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#a8522a"
+  },
+  "parts": {
+   "torso": {
+    "id": "apron",
+    "colors": {
+     "primary": "#e0d4b8",
+     "dark": "#e0d4b8",
+     "collar": "#e0d4b8",
+     "trim": "#b89a5a"
+    }
+   },
+   "neck": {
+    "id": "scarf",
+    "colors": {
+     "primary": "#4a7a4a",
+     "dark": "#4a7a4a",
+     "collar": "#4a7a4a",
+     "trim": "#b89a5a"
+    }
+   },
+   "legs": {
+    "id": "trousers",
+    "colors": {
+     "primary": "#4a3a2e",
+     "dark": "#2e241c"
+    }
+   },
+   "arms": {
+    "id": "sleeves",
+    "colors": {
+     "primary": "#cfc2a4",
+     "sleeve": "#cfc2a4",
+     "dark": "#a89c80",
+     "trim": "#b89a5a"
+    }
+   }
+  }
+ }
+}

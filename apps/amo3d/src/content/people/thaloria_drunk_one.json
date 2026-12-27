@@ -1,0 +1,28 @@
+{
+ "id": "thaloria_drunk_one",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#d49a7c",
+   "shape": "male_fat"
+  },
+  "face": {
+   "eyes": "#6a7a6a",
+   "sculpt": {
+    "ruddy": 1.6,
+    "nose": 0.4,
+    "bulb": 1.4,
+    "hood": 1,
+    "smile": 0.7
+   }
+  },
+  "hair": {
+   "style": "messy",
+   "color": "#7a5a3a"
+  },
+  "facialHair": {
+   "style": "stubble",
+   "color": "#7a5a3a"
+  }
+ }
+}

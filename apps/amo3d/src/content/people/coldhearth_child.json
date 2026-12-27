@@ -1,0 +1,40 @@
+{
+ "id": "coldhearth_child",
+ "look": {
+  "body": {
+   "preset": "child_female",
+   "skin": "#ecc0a4",
+   "shape": "female_kid_fat"
+  },
+  "face": {
+   "eyes": "#5a8ab0",
+   "sculpt": {
+    "freckles": 1,
+    "ruddy": 0.9,
+    "smile": 0.8
+   }
+  },
+  "hair": {
+   "style": "braids",
+   "color": "#c89a50"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#c89a50"
+  },
+  "parts": {
+   "headgear": {
+    "id": "fur_hat",
+    "colors": {
+     "primary": "#9a8a72",
+     "dark": "#9a8a72",
+     "collar": "#9a8a72",
+     "trim": "#b89a5a"
+    }
+   },
+   "feet": {
+    "id": "fur_boots"
+   }
+  }
+ }
+}

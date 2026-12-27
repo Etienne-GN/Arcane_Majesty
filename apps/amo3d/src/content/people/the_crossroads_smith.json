@@ -1,0 +1,55 @@
+{
+ "id": "the_crossroads_smith",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#a86c48",
+   "shape": "male_buff"
+  },
+  "face": {
+   "eyes": "#4a3a2a",
+   "sculpt": {
+    "w": 0.05,
+    "jaw": 0.12,
+    "nose": 0.3,
+    "brow": 0.6,
+    "ruddy": 0.9
+   }
+  },
+  "hair": {
+   "style": "bald",
+   "color": "#2a1a12"
+  },
+  "facialHair": {
+   "style": "full_beard",
+   "color": "#2a1a12"
+  },
+  "parts": {
+   "torso": {
+    "id": "apron",
+    "colors": {
+     "primary": "#3e2c20",
+     "dark": "#3e2c20",
+     "collar": "#3e2c20",
+     "trim": "#b89a5a"
+    }
+   },
+   "arms": {
+    "id": "bare"
+   },
+   "headgear": {
+    "id": "none"
+   },
+   "neck": {
+    "id": "none"
+   },
+   "legs": {
+    "id": "trousers",
+    "colors": {
+     "primary": "#4a3a2e",
+     "dark": "#2e241c"
+    }
+   }
+  }
+ }
+}

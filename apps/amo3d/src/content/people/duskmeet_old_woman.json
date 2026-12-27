@@ -1,0 +1,59 @@
+{
+ "id": "duskmeet_old_woman",
+ "look": {
+  "body": {
+   "preset": "elder_female",
+   "skin": "#c8a088",
+   "shape": "female_elder_skinny"
+  },
+  "face": {
+   "eyes": "#8aa0a8",
+   "sculpt": {
+    "eye": 0.1,
+    "nose": 0.4,
+    "noseL": 0.16,
+    "hump": 1,
+    "chinF": 0.006,
+    "chin": -0.2,
+    "hollow": 0.5
+   }
+  },
+  "hair": {
+   "style": "long",
+   "color": "#b8b8b8"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#b8b8b8"
+  },
+  "parts": {
+   "torso": {
+    "id": "gown",
+    "colors": {
+     "primary": "#3a3440",
+     "dark": "#241f2a",
+     "collar": "#241f2a",
+     "trim": "#b89a5a"
+    }
+   },
+   "headgear": {
+    "id": "cowl",
+    "colors": {
+     "primary": "#3a3440",
+     "dark": "#3a3440",
+     "collar": "#3a3440",
+     "trim": "#b89a5a"
+    }
+   },
+   "arms": {
+    "id": "sleeves",
+    "colors": {
+     "primary": "#3a3440",
+     "sleeve": "#3a3440",
+     "dark": "#241f2a",
+     "trim": "#b89a5a"
+    }
+   }
+  }
+ }
+}

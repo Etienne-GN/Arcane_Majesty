@@ -191,3 +191,7 @@ The lore DB already has 7: **Werewolf** (Guardians of the Wild, the Emerald Fiel
 - [x] Keep today's way of editing a single item as it is.
 - [x] **Sync everything both ways** (the Workshop app ↔ the PC): today /api/wsync carries the layers, their alternates, cast, people, Library and NPC notes. To add: the roles (archetypes), the items' looks and any new editable file; and **models new on the PC** (new subjects, new pieces — today code, shipped only with a new Workshop APK) reach the phone without a new release (the app loading the Sculptor's code from the PC when it is reachable, its own copy otherwise).
   Done 2026-12-17 (0.66.3): docs/3d/SCULPTOR_DRESS_PLAN.md.
+
+
+## Next, after the characters (the user, 2026-12-27)
+- Back to the open world's look: some places still have the OLD trees, not the round ones — find every place (regions, stamps, Nythoria, far trees) that still builds them and move them to the new shapes.

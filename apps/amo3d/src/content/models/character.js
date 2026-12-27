@@ -9,6 +9,7 @@ import { ATTACKS, attackFor, attackDir, TWO_HANDED, lungePose, SPEAR_GAP } from 
 import { DEFAULT_LOOK, normalizeLook, BODY_PRESETS, RACES, handSpec } from './look.js';
 import { partDef, COVERING_HEADGEAR } from './parts/index.js';
 import { V2_MODELS, V2_HEADS, V2_OWN_EARS } from './v2/index.js';
+import { wearPersonHead } from './v2/personHead.js';
 import { buildBaseSteps, LAYERS } from './v2/base.js';
 import { wardrobeOutfit, RIGID_SLOTS } from './v2/wardrobe.js';
 import { shapeInPlace } from './v2/props.js';
@@ -123,7 +124,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     const spine = joint(hips, 0, 0.06, 0);
     const head = joint(spine, 0, 0.6, 0);
     const covered = COVERING_HEADGEAR.has(L.parts.headgear?.id);
-    if (!bodyDef.wolf && !V2_OWN_EARS.has(lookIn?.v2) && (RACES[bodyDef.race] ?? RACES.human).ears === 'elven') for (const s of [1, -1]) {   // long pointed ears, swept back and up, from the v2 head's own ear
+    if (!bodyDef.wolf && !V2_OWN_EARS.has(lookIn?.v2) && !(L.face.sculpt && !lookIn?.v2) && (RACES[bodyDef.race] ?? RACES.human).ears === 'elven') for (const s of [1, -1]) {   // long pointed ears, swept back and up, from the v2 head's own ear
         const ear = mesh(new THREE.ConeGeometry(0.026, 0.13, 5), M.ear, s * 0.088, 0.135, -0.03);
         ear.rotation.set(-0.5, 0, s * -1.05); head.add(ear); elvenEars.push(ear);
     }
@@ -166,8 +167,11 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     const base = { sex: F2 ? 'female' : 'male', skin: bodyDef.skin, hair: L.hair.color, bald: covered, outfit: wardrobeOutfit(L, F2) };
     const keepMats = new Set([M.gold, M.steel, M.wood, M.crystal, M.ear]);   // (the pieces' materials: shown beside the v2 body)
     if (HEAD) { base.skin = HEAD.skin; base.bald = true; }
-    let v2 = OWN ? OWN(ctx) : yield* buildBaseSteps(HEAD ? { ...ctx, look: HEAD.look(ctx.look) } : ctx, base);
+    const PERSON = !OWN && !HEAD && !bodyDef.wolf && !lookIn?.v2 && !!L.face.sculpt;   // (2026-12-27: everyone's own sculpted head, by their traits — v2/personHead.js)
+    if (PERSON) base.bald = true;
+    let v2 = OWN ? OWN(ctx) : yield* buildBaseSteps(HEAD ? { ...ctx, look: HEAD.look(ctx.look) } : PERSON ? { ...ctx, look: { ...ctx.look, facialHair: { style: 'none' }, hair: { ...ctx.look.hair, style: 'bald' } } } : ctx, base);
     if (HEAD) v2 = HEAD.wear(ctx, v2, covered);
+    if (PERSON) { yield 'head'; v2 = wearPersonHead(ctx, v2, { covered }); }
     if (typeof v2?.update === 'function') hooks.push(v2.update);
     // (0.66 Armoury) an Epic piece shimmers, a Legendary or a Unique glows: its own materials lit in the rarity's colour,
     // breathing slowly (one hook for all, the materials only — no light, no extra draw)

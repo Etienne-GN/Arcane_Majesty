@@ -1,0 +1,58 @@
+{
+ "id": "coldhearth_old_brenna",
+ "look": {
+  "body": {
+   "preset": "elder_female",
+   "skin": "#d8a78c",
+   "shape": "female_elder"
+  },
+  "face": {
+   "eyes": "#7a98a8",
+   "sculpt": {
+    "ruddy": 1,
+    "nose": 0.25,
+    "noseL": 0.08,
+    "smile": 0.7,
+    "len": -0.03,
+    "cheek": 0.6
+   }
+  },
+  "hair": {
+   "style": "bun",
+   "color": "#d8d4cc"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#d8d4cc"
+  },
+  "parts": {
+   "shoulders": {
+    "id": "fur_mantle",
+    "colors": {
+     "primary": "#7a6a58",
+     "dark": "#7a6a58",
+     "collar": "#7a6a58",
+     "trim": "#b89a5a"
+    }
+   },
+   "torso": {
+    "id": "peasant_dress",
+    "colors": {
+     "primary": "#5a4a5e",
+     "dark": "#3a2e40",
+     "collar": "#3a2e40",
+     "trim": "#b89a5a"
+    }
+   },
+   "arms": {
+    "id": "sleeves",
+    "colors": {
+     "primary": "#5a4a5e",
+     "sleeve": "#5a4a5e",
+     "dark": "#3a2e40",
+     "trim": "#b89a5a"
+    }
+   }
+  }
+ }
+}

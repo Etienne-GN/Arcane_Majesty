@@ -1,0 +1,51 @@
+{
+ "id": "thaloria_lady",
+ "look": {
+  "body": {
+   "preset": "adult_female",
+   "skin": "#f0ccb4"
+  },
+  "face": {
+   "eyes": "#4a8a6a",
+   "sculpt": {
+    "cheek": 0.9,
+    "lips": 0.25,
+    "chin": -0.08,
+    "noseL": -0.05,
+    "eyeT": 0.0015,
+    "smile": 0.2
+   }
+  },
+  "hair": {
+   "style": "crown_braid",
+   "color": "#c8944a"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#c8944a"
+  },
+  "parts": {
+   "torso": {
+    "id": "gown",
+    "colors": {
+     "primary": "#2a3a6a",
+     "dark": "#1c284a",
+     "collar": "#1c284a",
+     "trim": "#d8b84a"
+    }
+   },
+   "neck": {
+    "id": "necklace"
+   },
+   "arms": {
+    "id": "sleeves",
+    "colors": {
+     "primary": "#2a3a6a",
+     "sleeve": "#2a3a6a",
+     "dark": "#1c284a",
+     "trim": "#d8b84a"
+    }
+   }
+  }
+ }
+}

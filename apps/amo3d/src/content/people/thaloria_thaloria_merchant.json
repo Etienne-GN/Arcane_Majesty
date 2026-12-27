@@ -1,0 +1,57 @@
+{
+ "id": "thaloria_thaloria_merchant",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#e8bc98",
+   "shape": "male_fat"
+  },
+  "face": {
+   "eyes": "#5a5a3a",
+   "sculpt": {
+    "mouth": 0.1,
+    "smile": 0.8,
+    "hood": 0.3,
+    "cheek": 0.4
+   }
+  },
+  "hair": {
+   "style": "fringe",
+   "color": "#7a5230"
+  },
+  "facialHair": {
+   "style": "boxed_beard",
+   "color": "#7a5230"
+  },
+  "parts": {
+   "torso": {
+    "id": "doublet",
+    "colors": {
+     "primary": "#6a2a2a",
+     "dark": "#421a1a",
+     "collar": "#421a1a",
+     "trim": "#d8b060"
+    }
+   },
+   "neck": {
+    "id": "necklace"
+   },
+   "legs": {
+    "id": "trousers",
+    "colors": {
+     "primary": "#4a3a2e",
+     "dark": "#2e241c"
+    }
+   },
+   "arms": {
+    "id": "sleeves",
+    "colors": {
+     "primary": "#6a2a2a",
+     "sleeve": "#6a2a2a",
+     "dark": "#421a1a",
+     "trim": "#d8b060"
+    }
+   }
+  }
+ }
+}

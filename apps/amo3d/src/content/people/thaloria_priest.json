@@ -1,0 +1,39 @@
+{
+ "id": "thaloria_priest",
+ "look": {
+  "body": {
+   "preset": "elder_male",
+   "skin": "#dcb89c",
+   "shape": "male_elder"
+  },
+  "face": {
+   "eyes": "#7a9ab8",
+   "sculpt": {
+    "len": 0.08,
+    "noseL": 0.1,
+    "smile": 0.5,
+    "browT": 0.4
+   }
+  },
+  "hair": {
+   "style": "tonsure",
+   "color": "#e8e4dc"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#e8e4dc"
+  },
+  "parts": {
+   "arms": {
+    "id": "sleeves",
+    "colors": {
+     "primary": "#e8e0d0",
+     "dark": "#c8c0b0",
+     "collar": "#c8c0b0",
+     "trim": "#c8a050",
+     "sleeve": "#e8e0d0"
+    }
+   }
+  }
+ }
+}

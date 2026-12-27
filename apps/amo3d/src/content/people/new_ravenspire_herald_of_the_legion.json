@@ -1,0 +1,32 @@
+{
+ "id": "new_ravenspire_herald_of_the_legion",
+ "look": {
+  "body": {
+   "preset": "adult_female",
+   "skin": "#ccb8c4"
+  },
+  "face": {
+   "eyes": "#b06ae0",
+   "sculpt": {
+    "cheek": 0.6,
+    "chin": 0.1,
+    "browA": -0.05,
+    "lips": 0.1,
+    "elven": 1
+   }
+  },
+  "hair": {
+   "style": "warrior_braids",
+   "color": "#e0dce8"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#e0dce8"
+  },
+  "parts": {
+   "headgear": {
+    "id": "circlet"
+   }
+  }
+ }
+}

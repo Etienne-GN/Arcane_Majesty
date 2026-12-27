@@ -1,0 +1,28 @@
+{
+ "id": "new_ravenspire_legion_quartermaster",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#b8a4b0"
+  },
+  "face": {
+   "eyes": "#a86ad0",
+   "sculpt": {
+    "jaw": 0.1,
+    "brow": 0.7,
+    "hollow": 0.4,
+    "browA": -0.05,
+    "elven": 1
+   },
+   "scar": "cross"
+  },
+  "hair": {
+   "style": "cropped",
+   "color": "#d8d4e0"
+  },
+  "facialHair": {
+   "style": "boxed_beard",
+   "color": "#d8d4e0"
+  }
+ }
+}

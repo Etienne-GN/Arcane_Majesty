@@ -1,0 +1,31 @@
+{
+ "id": "story_xarathos",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#a89c94",
+   "height": 1.1
+  },
+  "face": {
+   "eyes": "#ff6a30",
+   "sculpt": {
+    "cheek": 1.1,
+    "hollow": 1,
+    "browA": -0.13,
+    "brow": 0.8,
+    "len": 0.08,
+    "noseL": 0.1,
+    "chin": -0.1,
+    "chinF": 0.004
+   }
+  },
+  "hair": {
+   "style": "long",
+   "color": "#2a2420"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#2a2420"
+  }
+ }
+}

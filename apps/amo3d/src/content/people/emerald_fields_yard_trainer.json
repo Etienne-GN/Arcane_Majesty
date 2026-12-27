@@ -1,0 +1,29 @@
+{
+ "id": "emerald_fields_yard_trainer",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#b8805c",
+   "shape": "male_buff"
+  },
+  "face": {
+   "eyes": "#5a6a4a",
+   "sculpt": {
+    "jaw": 0.1,
+    "brow": 0.8,
+    "nose": 0.2,
+    "hump": 1,
+    "w": 0.03
+   },
+   "scar": "eye"
+  },
+  "hair": {
+   "style": "bald",
+   "color": "#2a2018"
+  },
+  "facialHair": {
+   "style": "boxed_beard",
+   "color": "#2a2018"
+  }
+ }
+}

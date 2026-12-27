@@ -1,0 +1,61 @@
+{
+ "id": "new_ravenspire_market_trader",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#d0a484",
+   "shape": "male_fat"
+  },
+  "face": {
+   "eyes": "#5a6a3a",
+   "sculpt": {
+    "smile": 0.8,
+    "bulb": 0.8
+   }
+  },
+  "hair": {
+   "style": "curly",
+   "color": "#5a3a22"
+  },
+  "facialHair": {
+   "style": "beard",
+   "color": "#5a3a22"
+  },
+  "parts": {
+   "torso": {
+    "id": "apron",
+    "colors": {
+     "primary": "#6a5a7a",
+     "dark": "#6a5a7a",
+     "collar": "#6a5a7a",
+     "trim": "#b89a5a"
+    }
+   },
+   "waist": {
+    "id": "pouches",
+    "colors": {
+     "primary": "#5a3a22",
+     "dark": "#5a3a22",
+     "collar": "#5a3a22",
+     "trim": "#b89a5a"
+    }
+   },
+   "legs": {
+    "id": "trousers",
+    "colors": {
+     "primary": "#4a3a2e",
+     "dark": "#2e241c"
+    }
+   },
+   "arms": {
+    "id": "sleeves",
+    "colors": {
+     "primary": "#cfc2a4",
+     "sleeve": "#cfc2a4",
+     "dark": "#a89c80",
+     "trim": "#b89a5a"
+    }
+   }
+  }
+ }
+}

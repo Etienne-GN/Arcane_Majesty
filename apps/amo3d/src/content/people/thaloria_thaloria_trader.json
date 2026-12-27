@@ -1,0 +1,40 @@
+{
+ "id": "thaloria_thaloria_trader",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#b47c56"
+  },
+  "face": {
+   "eyes": "#4a3a20",
+   "sculpt": {
+    "nose": 0.25,
+    "hump": 0.6,
+    "smile": 0.4,
+    "browA": -0.05
+   }
+  },
+  "hair": {
+   "style": "ponytail",
+   "color": "#2e1e14"
+  },
+  "facialHair": {
+   "style": "forked_beard",
+   "color": "#2e1e14"
+  },
+  "parts": {
+   "neck": {
+    "id": "scarf",
+    "colors": {
+     "primary": "#2a6a6a",
+     "dark": "#2a6a6a",
+     "collar": "#2a6a6a",
+     "trim": "#b89a5a"
+    }
+   },
+   "accessory": {
+    "id": "earrings"
+   }
+  }
+ }
+}

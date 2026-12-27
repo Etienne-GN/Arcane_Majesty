@@ -1,0 +1,42 @@
+{
+ "id": "emerald_fields_farmer",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#c88a62"
+  },
+  "face": {
+   "eyes": "#6a5a2a",
+   "sculpt": {
+    "ruddy": 1,
+    "w": 0.05,
+    "nose": 0.2,
+    "bulb": 0.8,
+    "smile": 0.3,
+    "mouth": 0.1
+   }
+  },
+  "hair": {
+   "style": "short",
+   "color": "#a86a34"
+  },
+  "facialHair": {
+   "style": "muttonchops",
+   "color": "#a86a34"
+  },
+  "parts": {
+   "headgear": {
+    "id": "wide_hat",
+    "colors": {
+     "primary": "#c8a860",
+     "dark": "#c8a860",
+     "collar": "#c8a860",
+     "trim": "#b89a5a"
+    }
+   },
+   "waist": {
+    "id": "rope_belt"
+   }
+  }
+ }
+}

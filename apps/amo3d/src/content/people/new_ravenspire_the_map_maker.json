@@ -1,0 +1,50 @@
+{
+ "id": "new_ravenspire_the_map_maker",
+ "look": {
+  "body": {
+   "preset": "elder_female",
+   "skin": "#c4b0b8",
+   "shape": "female_elder_skinny"
+  },
+  "face": {
+   "eyes": "#7a6ac0",
+   "sculpt": {
+    "eye": 0.12,
+    "noseL": 0.12,
+    "smile": 0.3,
+    "elven": 1
+   }
+  },
+  "hair": {
+   "style": "bun",
+   "color": "#c8c4d0"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#c8c4d0"
+  },
+  "parts": {
+   "torso": {
+    "id": "mage_robe",
+    "colors": {
+     "primary": "#2e2a4a",
+     "dark": "#1c1a30",
+     "collar": "#1c1a30",
+     "trim": "#b8a0d8"
+    }
+   },
+   "headgear": {
+    "id": "goggles"
+   },
+   "arms": {
+    "id": "sleeves",
+    "colors": {
+     "primary": "#2e2a4a",
+     "sleeve": "#2e2a4a",
+     "dark": "#1c1a30",
+     "trim": "#b8a0d8"
+    }
+   }
+  }
+ }
+}

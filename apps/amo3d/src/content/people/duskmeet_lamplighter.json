@@ -1,0 +1,57 @@
+{
+ "id": "duskmeet_lamplighter",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#c8a084",
+   "shape": "male_skinny"
+  },
+  "face": {
+   "eyes": "#3a5a6a",
+   "sculpt": {
+    "len": 0.12,
+    "eyeX": -0.001,
+    "hollow": 0.8,
+    "hood": 0.5,
+    "noseL": 0.15
+   }
+  },
+  "hair": {
+   "style": "long",
+   "color": "#3a3028"
+  },
+  "facialHair": {
+   "style": "stubble",
+   "color": "#3a3028"
+  },
+  "parts": {
+   "headgear": {
+    "id": "wide_hat",
+    "colors": {
+     "primary": "#3a3430",
+     "dark": "#3a3430",
+     "collar": "#3a3430",
+     "trim": "#b89a5a"
+    }
+   },
+   "torso": {
+    "id": "longcoat",
+    "colors": {
+     "primary": "#3a4048",
+     "dark": "#24282e",
+     "collar": "#24282e",
+     "trim": "#b89a5a"
+    }
+   },
+   "arms": {
+    "id": "sleeves",
+    "colors": {
+     "primary": "#3a4048",
+     "sleeve": "#3a4048",
+     "dark": "#24282e",
+     "trim": "#b89a5a"
+    }
+   }
+  }
+ }
+}

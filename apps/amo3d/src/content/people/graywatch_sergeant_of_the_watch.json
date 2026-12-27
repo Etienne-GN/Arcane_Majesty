@@ -1,0 +1,29 @@
+{
+ "id": "graywatch_sergeant_of_the_watch",
+ "look": {
+  "body": {
+   "preset": "adult_female",
+   "skin": "#a87452"
+  },
+  "face": {
+   "eyes": "#3a3a2a",
+   "sculpt": {
+    "jaw": 0.1,
+    "chin": 0.1,
+    "cheek": 0.8,
+    "browT": 0.2,
+    "hood": 0.2,
+    "lips": 0.1
+   },
+   "scar": "cheek"
+  },
+  "hair": {
+   "style": "cropped",
+   "color": "#1c1614"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#1c1614"
+  }
+ }
+}

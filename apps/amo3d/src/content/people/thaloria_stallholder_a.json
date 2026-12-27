@@ -1,0 +1,26 @@
+{
+ "id": "thaloria_stallholder_a",
+ "look": {
+  "body": {
+   "preset": "adult_female",
+   "skin": "#b87e58",
+   "shape": "female_fat"
+  },
+  "face": {
+   "eyes": "#5a4a28",
+   "sculpt": {
+    "mouth": 0.15,
+    "smile": 0.7,
+    "noseW": 0.2
+   }
+  },
+  "hair": {
+   "style": "topknot",
+   "color": "#3a2618"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#3a2618"
+  }
+ }
+}

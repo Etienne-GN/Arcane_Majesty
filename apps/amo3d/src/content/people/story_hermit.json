@@ -1,0 +1,27 @@
+{
+ "id": "story_hermit",
+ "look": {
+  "body": {
+   "preset": "elder_male",
+   "skin": "#7a5a3e",
+   "shape": "male_elder_skinny"
+  },
+  "face": {
+   "eyes": "#5aa8b0",
+   "sculpt": {
+    "noseW": 0.25,
+    "browT": 0.6,
+    "smile": 0.4,
+    "cheek": 0.6
+   }
+  },
+  "hair": {
+   "style": "long",
+   "color": "#c8c4b8"
+  },
+  "facialHair": {
+   "style": "full_beard",
+   "color": "#c8c4b8"
+  }
+ }
+}

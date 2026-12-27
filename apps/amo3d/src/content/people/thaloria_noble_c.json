@@ -1,0 +1,26 @@
+{
+ "id": "thaloria_noble_c",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#8e5c3e"
+  },
+  "face": {
+   "eyes": "#3a2816",
+   "sculpt": {
+    "cheek": 0.7,
+    "noseW": 0.25,
+    "lips": 0.3,
+    "smile": 0.5
+   }
+  },
+  "hair": {
+   "style": "curly",
+   "color": "#1a1210"
+  },
+  "facialHair": {
+   "style": "chinstrap",
+   "color": "#1a1210"
+  }
+ }
+}

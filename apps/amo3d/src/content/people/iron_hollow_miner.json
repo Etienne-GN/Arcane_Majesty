@@ -1,0 +1,38 @@
+{
+ "id": "iron_hollow_miner",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#a87a5c"
+  },
+  "face": {
+   "eyes": "#5a7a8a",
+   "sculpt": {
+    "ear": 0.3,
+    "len": 0.05,
+    "hollow": 0.4,
+    "smile": 0.4,
+    "noseL": 0.08
+   }
+  },
+  "hair": {
+   "style": "tousled",
+   "color": "#3a2a20"
+  },
+  "facialHair": {
+   "style": "stubble",
+   "color": "#3a2a20"
+  },
+  "parts": {
+   "headgear": {
+    "id": "leather_cap",
+    "colors": {
+     "primary": "#4a3a2a",
+     "dark": "#4a3a2a",
+     "collar": "#4a3a2a",
+     "trim": "#b89a5a"
+    }
+   }
+  }
+ }
+}

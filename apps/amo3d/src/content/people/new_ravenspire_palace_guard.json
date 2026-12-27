@@ -1,0 +1,26 @@
+{
+ "id": "new_ravenspire_palace_guard",
+ "look": {
+  "body": {
+   "preset": "adult_female",
+   "skin": "#c0acb8"
+  },
+  "face": {
+   "eyes": "#c04a6a",
+   "sculpt": {
+    "cheek": 0.7,
+    "jaw": 0.05,
+    "browA": -0.06,
+    "elven": 1
+   }
+  },
+  "hair": {
+   "style": "short",
+   "color": "#1c1420"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#1c1420"
+  }
+ }
+}

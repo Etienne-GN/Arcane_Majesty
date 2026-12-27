@@ -1,0 +1,66 @@
+{
+ "id": "iron_hollow_ore_trader",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#d0a07c"
+  },
+  "face": {
+   "eyes": "#5a4a2a",
+   "sculpt": {
+    "nose": 0.3,
+    "hump": 1,
+    "eyeX": -0.0015,
+    "browT": 0.35,
+    "browA": -0.06
+   }
+  },
+  "hair": {
+   "style": "undercut",
+   "color": "#2a1c12"
+  },
+  "facialHair": {
+   "style": "forked_beard",
+   "color": "#2a1c12"
+  },
+  "parts": {
+   "torso": {
+    "id": "vest",
+    "colors": {
+     "primary": "#6a3a24",
+     "dark": "#40241a",
+     "collar": "#40241a",
+     "trim": "#c8a050"
+    }
+   },
+   "headgear": {
+    "id": "goggles"
+   },
+   "waist": {
+    "id": "pouches",
+    "colors": {
+     "primary": "#5a3a22",
+     "dark": "#5a3a22",
+     "collar": "#5a3a22",
+     "trim": "#b89a5a"
+    }
+   },
+   "legs": {
+    "id": "trousers",
+    "colors": {
+     "primary": "#4a3a2e",
+     "dark": "#2e241c"
+    }
+   },
+   "arms": {
+    "id": "sleeves",
+    "colors": {
+     "primary": "#cfc2a4",
+     "sleeve": "#cfc2a4",
+     "dark": "#a89c80",
+     "trim": "#c8a050"
+    }
+   }
+  }
+ }
+}

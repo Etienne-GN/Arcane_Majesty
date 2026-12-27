@@ -1,0 +1,27 @@
+{
+ "id": "new_ravenspire_palace_guard_2",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#b4a0ac"
+  },
+  "face": {
+   "eyes": "#c04a6a",
+   "sculpt": {
+    "len": 0.08,
+    "jaw": 0.05,
+    "hollow": 0.5,
+    "browA": -0.06,
+    "elven": 1
+   }
+  },
+  "hair": {
+   "style": "short",
+   "color": "#1c1420"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#1c1420"
+  }
+ }
+}

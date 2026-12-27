@@ -1,0 +1,29 @@
+{
+ "id": "coldhearth_watch_sergeant_hale",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#d0a080"
+  },
+  "face": {
+   "eyes": "#6a8aa0",
+   "sculpt": {
+    "jaw": 0.12,
+    "chin": 0.2,
+    "brow": 0.7,
+    "nose": 0.1,
+    "w": 0.03,
+    "age": 1,
+    "hood": 0.4
+   }
+  },
+  "hair": {
+   "style": "cropped",
+   "color": "#8a8a8a"
+  },
+  "facialHair": {
+   "style": "long_moustache",
+   "color": "#8a8a8a"
+  }
+ }
+}

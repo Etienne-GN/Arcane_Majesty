@@ -1,0 +1,60 @@
+{
+ "id": "thaloria_lower_tailor",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#7a4e34"
+  },
+  "face": {
+   "eyes": "#3a2414",
+   "sculpt": {
+    "cheek": 0.7,
+    "noseW": 0.3,
+    "lips": 0.35,
+    "browA": -0.03,
+    "smile": 0.5
+   }
+  },
+  "hair": {
+   "style": "cropped",
+   "color": "#14100e"
+  },
+  "facialHair": {
+   "style": "boxed_beard",
+   "color": "#14100e"
+  },
+  "parts": {
+   "torso": {
+    "id": "doublet",
+    "colors": {
+     "primary": "#8a5a1e",
+     "dark": "#5a3a14",
+     "collar": "#5a3a14",
+     "trim": "#e8c878"
+    }
+   },
+   "neck": {
+    "id": "scarf"
+   },
+   "accessory": {
+    "id": "earrings"
+   },
+   "legs": {
+    "id": "trousers",
+    "colors": {
+     "primary": "#4a3a2e",
+     "dark": "#2e241c"
+    }
+   },
+   "arms": {
+    "id": "sleeves",
+    "colors": {
+     "primary": "#8a5a1e",
+     "sleeve": "#8a5a1e",
+     "dark": "#5a3a14",
+     "trim": "#e8c878"
+    }
+   }
+  }
+ }
+}

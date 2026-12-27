@@ -1,0 +1,26 @@
+{
+ "id": "thaloria_hall_keeper",
+ "look": {
+  "body": {
+   "preset": "elder_male",
+   "skin": "#d4a888",
+   "shape": "male_elder_fat"
+  },
+  "face": {
+   "eyes": "#5a6a7a",
+   "sculpt": {
+    "nose": 0.3,
+    "bulb": 0.8,
+    "browT": 0.5
+   }
+  },
+  "hair": {
+   "style": "fringe",
+   "color": "#c8c4bc"
+  },
+  "facialHair": {
+   "style": "muttonchops",
+   "color": "#c8c4bc"
+  }
+ }
+}

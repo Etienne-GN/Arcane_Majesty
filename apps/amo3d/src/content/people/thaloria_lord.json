@@ -1,0 +1,29 @@
+{
+ "id": "thaloria_lord",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#e4baa0"
+  },
+  "face": {
+   "eyes": "#4a6a8a",
+   "sculpt": {
+    "len": 0.07,
+    "noseL": 0.13,
+    "hump": 0.4,
+    "browA": -0.07,
+    "cheek": 0.6,
+    "age": 1,
+    "chin": 0.1
+   }
+  },
+  "hair": {
+   "style": "undercut",
+   "color": "#8a7a6a"
+  },
+  "facialHair": {
+   "style": "goatee",
+   "color": "#8a7a6a"
+  }
+ }
+}

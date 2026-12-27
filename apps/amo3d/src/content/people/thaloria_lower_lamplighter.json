@@ -1,0 +1,46 @@
+{
+ "id": "thaloria_lower_lamplighter",
+ "look": {
+  "body": {
+   "preset": "adult_female",
+   "skin": "#c89878"
+  },
+  "face": {
+   "eyes": "#5a7a9a",
+   "sculpt": {
+    "len": 0.04,
+    "cheek": 0.5,
+    "smile": 0.3,
+    "hump": 0.4
+   }
+  },
+  "hair": {
+   "style": "undercut",
+   "color": "#8a8078"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#8a8078"
+  },
+  "parts": {
+   "headgear": {
+    "id": "feathered_cap",
+    "colors": {
+     "primary": "#4a4438",
+     "dark": "#4a4438",
+     "collar": "#4a4438",
+     "trim": "#b89a5a"
+    }
+   },
+   "neck": {
+    "id": "scarf",
+    "colors": {
+     "primary": "#b8862a",
+     "dark": "#b8862a",
+     "collar": "#b8862a",
+     "trim": "#b89a5a"
+    }
+   }
+  }
+ }
+}

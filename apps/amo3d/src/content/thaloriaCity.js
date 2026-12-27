@@ -14,6 +14,7 @@ import { flat, colliderAt, pushOut, mulberry32 } from '../engine/lib.js';
 import { treeKinds, treeLods } from './models/flora.js';
 import { createOutdoorShell } from '../engine/outdoor.js';
 import { createTownsfolk, lookFor } from './actors/townsfolk.js';
+import { personLook } from './people.js';
 import { createCharacter } from './models/character.js';
 import { INTERIOR_IDS } from './thaloria.js';
 import { thaloriaLand, thaloriaColor, CITY as GC, RIDGE } from './world/thaloriaGorge.js';
@@ -787,7 +788,7 @@ export function createThaloriaCity({ quality }) {
     const walkY = walk.map(([x, z], i) => Math.min(cityGround(...wall[i]), cityGround(...wall[(i + 1) % wall.length])) - 1.5 + WH + 1.5);
     const guards = [];
     for (let k = 0; k < 6; k++) {
-        const m = createCharacter(lookFor({ role: 'guard', id: 'wallguard' + k }));
+        const m = createCharacter(personLook('thaloria_wallguard_' + k, lookFor({ role: 'guard', id: 'wallguard' + k })));
         m.setWeapons({ type: 'spear', accent: 0x2f4a7a }, null); m.root.userData.dynamic = true; scene.add(m.root);
         guards.push({ m, u: k / 6 * walk.length, dir: k % 2 ? 1 : -1, pause: 0 });
     }

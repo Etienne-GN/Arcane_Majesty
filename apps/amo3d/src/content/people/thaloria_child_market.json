@@ -1,0 +1,26 @@
+{
+ "id": "thaloria_child_market",
+ "look": {
+  "body": {
+   "preset": "child_male",
+   "skin": "#8a5a3c",
+   "shape": "male_kid_fat"
+  },
+  "face": {
+   "eyes": "#3a2416",
+   "sculpt": {
+    "smile": 1,
+    "noseW": 0.3,
+    "lips": 0.2
+   }
+  },
+  "hair": {
+   "style": "curly",
+   "color": "#14100e"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#14100e"
+  }
+ }
+}

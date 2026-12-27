@@ -1,0 +1,27 @@
+{
+ "id": "the_crossroads_guard",
+ "look": {
+  "body": {
+   "preset": "adult_female",
+   "skin": "#d0a486"
+  },
+  "face": {
+   "eyes": "#6a5a3a",
+   "sculpt": {
+    "freckles": 1,
+    "jaw": 0.06,
+    "chin": 0.08,
+    "nose": 0.1,
+    "smile": -0.1
+   }
+  },
+  "hair": {
+   "style": "short",
+   "color": "#8a4a24"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#8a4a24"
+  }
+ }
+}

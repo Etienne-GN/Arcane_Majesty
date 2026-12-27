@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { createCharacter } from '../content/models/character.js';
 import { ARCHETYPES } from '../content/models/archetypes.js';
+import { personLook } from '../content/people.js';
 
 export const HIRE_PRICE = 5;
 const PLACES = ['port_silver', 'lake_aethera', 'thaloria_lower'];   /* (0.69: Thaloria's port, on the Silverrun) */
@@ -28,7 +29,7 @@ export function createBoatmen({ stats, hud, dialogue, save, onHire }) {
             if (s.site === undefined) { s.site = findSite(m, s.st); continue; }   /* (one search a frame) */
             if (!s.site) continue;
             if (!s.built) {
-                let man = null; try { const A = ARCHETYPES.villager ?? ARCHETYPES.peasant; man = createCharacter(JSON.parse(JSON.stringify(A.look ?? A))); } catch { man = null; }
+                let man = null; try { const A = ARCHETYPES.villager ?? ARCHETYPES.peasant; man = createCharacter(personLook(`boatman_${s.id}`, JSON.parse(JSON.stringify(A.look ?? A)))); } catch { man = null; }
                 const p = new THREE.Vector3(s.site.shore.x, m.heightAt(s.site.shore.x, s.site.shore.z), s.site.shore.z);
                 if (man) { man.root.position.copy(p); man.root.rotation.y = s.site.face; m.scene.add(man.root); }
                 const station = { mode: 'boatman', title: 'Boatman', site: s.site, pos: p }; m.stations.push(station);

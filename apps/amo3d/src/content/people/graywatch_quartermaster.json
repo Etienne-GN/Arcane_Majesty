@@ -1,0 +1,56 @@
+{
+ "id": "graywatch_quartermaster",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#c89878",
+   "shape": "male_fat"
+  },
+  "face": {
+   "eyes": "#5a5a5a",
+   "sculpt": {
+    "browA": 0.06,
+    "nose": 0.25,
+    "hood": 0.4,
+    "age": 1
+   }
+  },
+  "hair": {
+   "style": "cropped",
+   "color": "#6a5a4a"
+  },
+  "facialHair": {
+   "style": "full_beard",
+   "color": "#6a5a4a"
+  },
+  "parts": {
+   "waist": {
+    "id": "pouches",
+    "colors": {
+     "primary": "#5a3a22",
+     "dark": "#5a3a22",
+     "collar": "#5a3a22",
+     "trim": "#b89a5a"
+    }
+   },
+   "torso": {
+    "id": "gambeson",
+    "colors": {
+     "primary": "#4a5a5e",
+     "dark": "#2e3a3e",
+     "collar": "#2e3a3e",
+     "trim": "#b89a5a"
+    }
+   },
+   "arms": {
+    "id": "sleeves",
+    "colors": {
+     "primary": "#cfc2a4",
+     "sleeve": "#cfc2a4",
+     "dark": "#a89c80",
+     "trim": "#b89a5a"
+    }
+   }
+  }
+ }
+}

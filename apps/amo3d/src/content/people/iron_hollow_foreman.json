@@ -1,0 +1,58 @@
+{
+ "id": "iron_hollow_foreman",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#b07a56",
+   "shape": "male_buff"
+  },
+  "face": {
+   "eyes": "#3a3a3a",
+   "sculpt": {
+    "jaw": 0.15,
+    "w": 0.05,
+    "brow": 0.9,
+    "nose": 0.2,
+    "bulb": 0.6,
+    "age": 1
+   }
+  },
+  "hair": {
+   "style": "bald",
+   "color": "#3a2a1e"
+  },
+  "facialHair": {
+   "style": "long_moustache",
+   "color": "#3a2a1e"
+  },
+  "parts": {
+   "headgear": {
+    "id": "leather_cap",
+    "colors": {
+     "primary": "#5a3a22",
+     "dark": "#5a3a22",
+     "collar": "#5a3a22",
+     "trim": "#b89a5a"
+    }
+   },
+   "torso": {
+    "id": "studded_coat",
+    "colors": {
+     "primary": "#4a3a2c",
+     "dark": "#2e241c",
+     "collar": "#2e241c",
+     "trim": "#b89a5a"
+    }
+   },
+   "arms": {
+    "id": "sleeves",
+    "colors": {
+     "primary": "#cfc2a4",
+     "sleeve": "#cfc2a4",
+     "dark": "#a89c80",
+     "trim": "#b89a5a"
+    }
+   }
+  }
+ }
+}

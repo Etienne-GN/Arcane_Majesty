@@ -1,0 +1,28 @@
+{
+ "id": "thaloria_sergeant",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#c08c6a"
+  },
+  "face": {
+   "eyes": "#6a8a9a",
+   "sculpt": {
+    "jaw": 0.12,
+    "chin": 0.2,
+    "age": 2,
+    "brow": 0.6,
+    "len": 0.03
+   },
+   "scar": "eye"
+  },
+  "hair": {
+   "style": "cropped",
+   "color": "#9a948c"
+  },
+  "facialHair": {
+   "style": "moustache",
+   "color": "#9a948c"
+  }
+ }
+}

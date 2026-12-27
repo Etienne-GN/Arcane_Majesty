@@ -1,0 +1,28 @@
+{
+ "id": "story_oren_road",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#d8b08a"
+  },
+  "face": {
+   "eyes": "#6a5a3a",
+   "sculpt": {
+    "hollow": 0.4,
+    "browA": 0.07,
+    "noseL": 0.08,
+    "hood": 0.3,
+    "age": 1,
+    "len": 0.03
+   }
+  },
+  "hair": {
+   "style": "short",
+   "color": "#6a5a4a"
+  },
+  "facialHair": {
+   "style": "beard",
+   "color": "#6a5a4a"
+  }
+ }
+}

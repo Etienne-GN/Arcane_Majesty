@@ -1,0 +1,27 @@
+{
+ "id": "thaloria_stallholder_b",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#e0b08c"
+  },
+  "face": {
+   "eyes": "#5a7a8a",
+   "sculpt": {
+    "freckles": 1,
+    "nose": 0.15,
+    "ear": 0.2,
+    "smile": 0.4,
+    "ruddy": 0.9
+   }
+  },
+  "hair": {
+   "style": "tousled",
+   "color": "#a8542a"
+  },
+  "facialHair": {
+   "style": "beard",
+   "color": "#a8542a"
+  }
+ }
+}

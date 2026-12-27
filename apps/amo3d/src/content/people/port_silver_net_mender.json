@@ -1,0 +1,38 @@
+{
+ "id": "port_silver_net_mender",
+ "look": {
+  "body": {
+   "preset": "elder_female",
+   "skin": "#b07850",
+   "shape": "female_elder"
+  },
+  "face": {
+   "eyes": "#6a9aa8",
+   "sculpt": {
+    "smile": 0.6,
+    "ruddy": 0.9,
+    "nose": 0.2,
+    "bulb": 0.6
+   }
+  },
+  "hair": {
+   "style": "braids",
+   "color": "#d0ccc4"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#d0ccc4"
+  },
+  "parts": {
+   "headgear": {
+    "id": "wide_hat",
+    "colors": {
+     "primary": "#a89868",
+     "dark": "#a89868",
+     "collar": "#a89868",
+     "trim": "#b89a5a"
+    }
+   }
+  }
+ }
+}

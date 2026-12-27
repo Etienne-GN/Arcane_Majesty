@@ -1,0 +1,33 @@
+{
+ "id": "thaloria_alchemist",
+ "look": {
+  "body": {
+   "preset": "elder_female",
+   "skin": "#c8ac8c",
+   "shape": "female_elder"
+  },
+  "face": {
+   "eyes": "#6ab08a",
+   "sculpt": {
+    "eye": 0.18,
+    "nose": 0.2,
+    "chin": -0.15,
+    "smile": 0.8,
+    "browA": 0.1
+   }
+  },
+  "hair": {
+   "style": "wavy",
+   "color": "#d4d0c8"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#d4d0c8"
+  },
+  "parts": {
+   "headgear": {
+    "id": "goggles"
+   }
+  }
+ }
+}

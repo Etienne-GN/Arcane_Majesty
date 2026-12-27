@@ -8,6 +8,7 @@ import { horses as H } from '@rules';
 import { flat } from '../engine/lib.js';
 import { createCharacter } from '../content/models/character.js';
 import { ARCHETYPES } from '../content/models/archetypes.js';
+import { personLook } from '../content/people.js';
 import { edgeDist } from '../engine/stream.js';
 import { ROAD_CURVES, WATER } from '../content/world/eldoria.js';
 import { CANAL_LINE } from '../content/thaloriaCity.js';
@@ -116,7 +117,7 @@ export function createStables({ stats, hud, dialogue, save, buildHorse, isEldrin
         }
         /* the stable master at the gate */
         let master = null;
-        try { const A = ARCHETYPES.villager ?? ARCHETYPES.peasant; master = createCharacter(JSON.parse(JSON.stringify(A.look ?? A))); } catch { master = null; }
+        try { const A = ARCHETYPES.villager ?? ARCHETYPES.peasant; master = createCharacter(personLook(`stable_master_${s.id ?? Math.round(P.master.x)}`, JSON.parse(JSON.stringify(A.look ?? A)))); } catch { master = null; }
         const mp = new THREE.Vector3(P.master.x, m.heightAt(P.master.x, P.master.z), P.master.z);
         if (master) { master.root.position.copy(mp); master.root.rotation.y = s.face; m.scene.add(master.root); }
         const station = { mode: 'stable', title: 'Stable master', stable: s.id, pos: mp };

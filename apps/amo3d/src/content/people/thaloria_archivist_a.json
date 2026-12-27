@@ -1,0 +1,26 @@
+{
+ "id": "thaloria_archivist_a",
+ "look": {
+  "body": {
+   "preset": "adult_female",
+   "skin": "#7a5036"
+  },
+  "face": {
+   "eyes": "#3a2616",
+   "sculpt": {
+    "cheek": 0.6,
+    "lips": 0.35,
+    "noseW": 0.25,
+    "eye": 0.08
+   }
+  },
+  "hair": {
+   "style": "braids",
+   "color": "#181210"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#181210"
+  }
+ }
+}

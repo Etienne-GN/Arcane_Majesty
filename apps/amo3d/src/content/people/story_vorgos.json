@@ -1,0 +1,28 @@
+{
+ "id": "story_vorgos",
+ "look": {
+  "body": {
+   "preset": "elder_male",
+   "skin": "#b8b8c0",
+   "shape": "male_elder_skinny",
+   "height": 1.12
+  },
+  "face": {
+   "eyes": "#e8f0ff",
+   "sculpt": {
+    "hollow": 1.1,
+    "noseL": 0.12,
+    "browA": -0.08,
+    "browT": 0.5
+   }
+  },
+  "hair": {
+   "style": "long",
+   "color": "#c8c8d0"
+  },
+  "facialHair": {
+   "style": "full_beard",
+   "color": "#c8c8d0"
+  }
+ }
+}

@@ -1,0 +1,53 @@
+{
+ "id": "thaloria_lower_student",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#eac4a8",
+   "shape": "male_skinny"
+  },
+  "face": {
+   "eyes": "#5a8a5a",
+   "sculpt": {
+    "freckles": 1,
+    "ear": 0.3,
+    "eye": 0.1,
+    "brow": -0.5,
+    "jaw": -0.06,
+    "smile": 0.5,
+    "ruddy": 0.7
+   }
+  },
+  "hair": {
+   "style": "messy",
+   "color": "#b8642c"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#b8642c"
+  },
+  "parts": {
+   "torso": {
+    "id": "robe",
+    "colors": {
+     "primary": "#4a5a7a",
+     "dark": "#303c54",
+     "collar": "#303c54",
+     "trim": "#a8a8b0"
+    }
+   },
+   "neck": {
+    "id": "scarf"
+   },
+   "arms": {
+    "id": "sleeves",
+    "colors": {
+     "primary": "#4a5a7a",
+     "sleeve": "#4a5a7a",
+     "dark": "#303c54",
+     "trim": "#a8a8b0"
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,50 @@
+{
+ "id": "thaloria_lower_scribe",
+ "look": {
+  "body": {
+   "preset": "adult_female",
+   "skin": "#e8c8b0",
+   "shape": "female_skinny"
+  },
+  "face": {
+   "eyes": "#3a5a7a",
+   "sculpt": {
+    "len": 0.05,
+    "noseL": 0.08,
+    "eye": 0.08,
+    "hood": 0.2
+   }
+  },
+  "hair": {
+   "style": "bob",
+   "color": "#1c1616"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#1c1616"
+  },
+  "parts": {
+   "headgear": {
+    "id": "none"
+   },
+   "torso": {
+    "id": "mage_robe",
+    "colors": {
+     "primary": "#34406a",
+     "dark": "#222a48",
+     "collar": "#222a48",
+     "trim": "#c8b46a"
+    }
+   },
+   "arms": {
+    "id": "sleeves",
+    "colors": {
+     "primary": "#34406a",
+     "sleeve": "#34406a",
+     "dark": "#222a48",
+     "trim": "#c8b46a"
+    }
+   }
+  }
+ }
+}

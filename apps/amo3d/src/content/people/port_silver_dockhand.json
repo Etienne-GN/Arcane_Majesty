@@ -1,0 +1,35 @@
+{
+ "id": "port_silver_dockhand",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#9a623e",
+   "shape": "male_buff"
+  },
+  "face": {
+   "eyes": "#2a2018",
+   "sculpt": {
+    "noseW": 0.4,
+    "lips": 0.3,
+    "jaw": 0.1
+   },
+   "scar": "lip"
+  },
+  "hair": {
+   "style": "mohawk",
+   "color": "#1a1210"
+  },
+  "facialHair": {
+   "style": "chinstrap",
+   "color": "#1a1210"
+  },
+  "parts": {
+   "arms": {
+    "id": "bare"
+   },
+   "accessory": {
+    "id": "earrings"
+   }
+  }
+ }
+}

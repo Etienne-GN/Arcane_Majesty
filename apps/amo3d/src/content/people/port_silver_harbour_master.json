@@ -1,0 +1,57 @@
+{
+ "id": "port_silver_harbour_master",
+ "look": {
+  "body": {
+   "preset": "adult_female",
+   "skin": "#8a5638"
+  },
+  "face": {
+   "eyes": "#3a2a1a",
+   "sculpt": {
+    "age": 1,
+    "cheek": 0.6,
+    "noseW": 0.25,
+    "lips": 0.25,
+    "browA": -0.04,
+    "chin": 0.1
+   }
+  },
+  "hair": {
+   "style": "bun",
+   "color": "#2a2220"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#2a2220"
+  },
+  "parts": {
+   "torso": {
+    "id": "longcoat",
+    "colors": {
+     "primary": "#22385a",
+     "dark": "#14243c",
+     "collar": "#14243c",
+     "trim": "#d8b860"
+    }
+   },
+   "headgear": {
+    "id": "feathered_cap",
+    "colors": {
+     "primary": "#22385a",
+     "dark": "#22385a",
+     "collar": "#22385a",
+     "trim": "#b89a5a"
+    }
+   },
+   "arms": {
+    "id": "sleeves",
+    "colors": {
+     "primary": "#22385a",
+     "sleeve": "#22385a",
+     "dark": "#14243c",
+     "trim": "#d8b860"
+    }
+   }
+  }
+ }
+}

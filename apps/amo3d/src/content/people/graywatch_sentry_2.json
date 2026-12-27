@@ -1,0 +1,27 @@
+{
+ "id": "graywatch_sentry_2",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#8a5a3c"
+  },
+  "face": {
+   "eyes": "#2a1e14",
+   "sculpt": {
+    "w": 0.03,
+    "noseW": 0.45,
+    "lips": 0.35,
+    "jaw": 0.05,
+    "browT": 0.2
+   }
+  },
+  "hair": {
+   "style": "short",
+   "color": "#120e0c"
+  },
+  "facialHair": {
+   "style": "moustache",
+   "color": "#120e0c"
+  }
+ }
+}

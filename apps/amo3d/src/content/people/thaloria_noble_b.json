@@ -1,0 +1,27 @@
+{
+ "id": "thaloria_noble_b",
+ "look": {
+  "body": {
+   "preset": "elder_female",
+   "skin": "#e4c0a8",
+   "shape": "female_elder_fat"
+  },
+  "face": {
+   "eyes": "#6a7a9a",
+   "sculpt": {
+    "browA": 0.08,
+    "smile": -0.4,
+    "noseL": 0.08,
+    "bulb": 0.5
+   }
+  },
+  "hair": {
+   "style": "bun",
+   "color": "#dcd8d4"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#dcd8d4"
+  }
+ }
+}

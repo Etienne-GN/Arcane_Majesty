@@ -1,0 +1,26 @@
+{
+ "id": "thaloria_beggar_square",
+ "look": {
+  "body": {
+   "preset": "elder_male",
+   "skin": "#b89478",
+   "shape": "male_elder_skinny"
+  },
+  "face": {
+   "eyes": "#8a9aa0",
+   "sculpt": {
+    "eye": 0.08,
+    "nose": 0.2
+   },
+   "scar": "eye"
+  },
+  "hair": {
+   "style": "messy",
+   "color": "#a8a298"
+  },
+  "facialHair": {
+   "style": "full_beard",
+   "color": "#a8a298"
+  }
+ }
+}

@@ -9,13 +9,13 @@ const FR = LITE ? [0, 0.1, 0.22, 0.39, 0.58, 0.78, 0.945, 1] : [0, 0.05, 0.1, 0.
 const tone = (c, k) => col(c).multiplyScalar(k);
 /** HEAD: the head's table (kit.js headPt), ROWS its rings; relief(x, y) what lies on the face; skinTone(x, y, z); EY, HZ the
  *  eyes' line and the head's middle; C { skin, hair, hairHi }. */
-export function sculptFace(K, { head, spine, EY, HZ, HEAD, ROWS, relief, skinTone, C }) {
-    const { grid } = K, hw = [[head, 1]], half = [...FR.map(f => [f, 1]), ...BK.map(f => [f, -1])], ringHalf = [...half.map(h => [...h, 1]), ...half.slice(1, -1).reverse().map(h => [...h, -1])];
+export function sculptFace(K, { head, spine, EY, HZ, HEAD, ROWS, relief, skinTone, C, det = null }) {
+    const { grid } = K, hw = [[head, 1]], half = [...(det?.FR ?? FR).map(f => [f, 1]), ...(det?.BK ?? BK).map(f => [f, -1])], ringHalf = [...half.map(h => [...h, 1]), ...half.slice(1, -1).reverse().map(h => [...h, -1])];
     const faceAt = (x, y) => { const [w, f, , , n] = curve(HEAD, y), s = Math.min(0.999, Math.pow(Math.abs(x) / w, n / 2)); return f * Math.pow(Math.sqrt(1 - s * s), 2 / n) + relief(x, y); };
     const skinAt = p => skinTone(p.x, p.y - EY, p.z - HZ);
     // the head and the neck, one skin; shaded under the jaw
     grid('head', ROWS.map(y => { const hd = sm(-0.2, -0.135, y); return ringHalf.map(([fr, fb, s]) => {
-        const q = headPt(HEAD, y, fr, fb, s); return { p: V3(q.x, EY + q.y, HZ + q.z + relief(q.x, y) * q.face), w: hd > 0.99 ? hw : [[head, hd], [spine, 1 - hd]].filter(([, k]) => k > 1e-3) }; }); }), (i, j, p) => skinAt(p).multiplyScalar(1 - 0.24 * sm(-0.1205, -0.13, ROWS[i]) * (1 - 0.6 * sm(-0.14, -0.19, ROWS[i]))), { closed: true });
+        const q = headPt(HEAD, y, fr, fb, s); return { p: V3(q.x, EY + q.y, HZ + q.z + relief(q.x, y) * q.face), w: hd > 0.99 ? hw : [[head, hd], [spine, 1 - hd]].filter(([, k]) => k > 1e-3) }; }); }), (i, j, p) => skinAt(p).multiplyScalar(1 - 0.17 * sm(-0.118, -0.137, ROWS[i]) * (1 - 0.85 * sm(-0.14, -0.2, ROWS[i])) * sm(0, 0.045, p.z - HZ)), { closed: true });
     const F = (x, y, lift = 0) => ({ p: V3(x, EY + y, HZ + faceAt(x, y) + lift), w: hw });
     /** An eye with its lids and lashes. s: the side; ex, ey its middle; rw half its width; up, lo its opening; tilt the outer corner's rise. */
     const eye = (s, { ex, ey, rw, up, lo, tilt, iris, pupil, eyes, rim, lash, shade, under = shade, flick = 0.0024, white = '#cbc6c6' }) => {
@@ -47,7 +47,7 @@ export function sculptFace(K, { head, spine, EY, HZ, HEAD, ROWS, relief, skinTon
     // the scalp, measured from the skull's middle: a way round (az, 0 ahead), a height (el), off it
     const SC = [EY + 0.018, HZ - 0.006], memo = new Map(), scalp = (az, el, k = 0) => {
         const key = `${az.toFixed(3)},${el.toFixed(3)}`, ce = Math.cos(el), se = Math.sin(el), sa = Math.sin(az), ca = Math.cos(az); let r = memo.get(key);
-        if (r == null) { let lo = 0.02, hi = 0.2; for (let i = 0; i < 14; i++) { r = (lo + hi) / 2; const [w, f, bk, , nn] = curve(HEAD, 0.018 + r * se), X = Math.abs(r * ce * sa) / Math.max(1e-4, w), z = r * ce * ca - 0.006, Zz = Math.abs(z) / Math.max(1e-4, z > 0 ? f : -bk), q = z > 0 ? nn : 2; if (0.018 + r * se < 0.119 && X ** q + Zz ** q < 1) lo = r; else hi = r; } memo.set(key, r); }
+        if (r == null) { let lo = 0.02, hi = 0.2; for (let i = 0; i < 14; i++) { r = (lo + hi) / 2; const [w, f, bk, , nn] = curve(HEAD, 0.018 + r * se), X = Math.abs(r * ce * sa) / Math.max(1e-4, w), z = r * ce * ca - 0.006, Zz = Math.abs(z) / Math.max(1e-4, z > 0 ? f : -bk), q = z > 0 ? nn : 2; if (0.018 + r * se < (det ? HEAD[0][0] - 0.002 : 0.119) && X ** q + Zz ** q < 1) lo = r; else hi = r; } memo.set(key, r); }
         return V3(sa * ce * (r + k), SC[0] + se * (r + k), SC[1] + ca * ce * (r + k)); };
     const cap = hairline => { const NA = LITE ? 24 : 36; grid('cap', Array.from({ length: 8 }, (_, i) => Array.from({ length: NA }, (_, j) => { const az = j / NA * TAU, el = mix(hairline(az), PI / 2, i / 7); return { p: scalp(az, el, i === 0 ? 0.001 : 0.008), w: hw, ...(i === 7 ? { t: 'cap.top' } : {}) }; })), (i, j) => tone(C.hair, i ? 0.85 + 0.3 * (j % 2) : 0.6), { closed: true }); };
     /** One lock: a flat strand along a curve, tapered to its end; w0 half its width, th its thickness, tn 0–1 its shade, wAt(u, p) its joints. */

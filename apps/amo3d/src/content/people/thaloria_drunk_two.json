@@ -1,0 +1,28 @@
+{
+ "id": "thaloria_drunk_two",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#cc9474",
+   "shape": "male_skinny"
+  },
+  "face": {
+   "eyes": "#5a4a3a",
+   "sculpt": {
+    "ruddy": 1.5,
+    "nose": 0.25,
+    "bulb": 0.9,
+    "hood": 1.1,
+    "browA": 0.1
+   }
+  },
+  "hair": {
+   "style": "fringe",
+   "color": "#4a3426"
+  },
+  "facialHair": {
+   "style": "moustache",
+   "color": "#4a3426"
+  }
+ }
+}

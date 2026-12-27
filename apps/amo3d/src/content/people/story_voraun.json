@@ -1,0 +1,31 @@
+{
+ "id": "story_voraun",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#8a8490",
+   "height": 1.08
+  },
+  "face": {
+   "eyes": "#d8d8e0",
+   "sculpt": {
+    "hollow": 1.2,
+    "cheek": 0.9,
+    "brow": 1,
+    "browT": -0.6,
+    "jaw": 0.06,
+    "len": 0.08,
+    "lips": -0.5,
+    "smile": -0.6
+   }
+  },
+  "hair": {
+   "style": "short",
+   "color": "#1a1a1e"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#1a1a1e"
+  }
+ }
+}

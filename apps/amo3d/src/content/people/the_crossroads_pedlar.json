@@ -1,0 +1,59 @@
+{
+ "id": "the_crossroads_pedlar",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#8a5a3a",
+   "shape": "male_skinny"
+  },
+  "face": {
+   "eyes": "#5a3a1a",
+   "sculpt": {
+    "nose": 0.25,
+    "hump": 0.9,
+    "browT": 0.3,
+    "smile": 0.6
+   }
+  },
+  "hair": {
+   "style": "topknot",
+   "color": "#1a1210"
+  },
+  "facialHair": {
+   "style": "braided_beard",
+   "color": "#1a1210"
+  },
+  "parts": {
+   "torso": {
+    "id": "longcoat",
+    "colors": {
+     "primary": "#7a3a2a",
+     "dark": "#4a221a",
+     "collar": "#4a221a",
+     "trim": "#d8a84a"
+    }
+   },
+   "headgear": {
+    "id": "wide_hat",
+    "colors": {
+     "primary": "#5a4a34",
+     "dark": "#5a4a34",
+     "collar": "#5a4a34",
+     "trim": "#b89a5a"
+    }
+   },
+   "accessory": {
+    "id": "earrings"
+   },
+   "arms": {
+    "id": "sleeves",
+    "colors": {
+     "primary": "#7a3a2a",
+     "sleeve": "#7a3a2a",
+     "dark": "#4a221a",
+     "trim": "#d8a84a"
+    }
+   }
+  }
+ }
+}

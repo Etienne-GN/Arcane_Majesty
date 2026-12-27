@@ -1,0 +1,55 @@
+{
+ "id": "iron_hollow_keeper_of_the_grinding_wheel",
+ "look": {
+  "body": {
+   "preset": "adult_female",
+   "skin": "#c08a68",
+   "shape": "female_fat"
+  },
+  "face": {
+   "eyes": "#4a5a3a",
+   "sculpt": {
+    "age": 2,
+    "browA": -0.05,
+    "nose": 0.2,
+    "hood": 0.3,
+    "smile": -0.4
+   }
+  },
+  "hair": {
+   "style": "topknot",
+   "color": "#6a6058"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#6a6058"
+  },
+  "parts": {
+   "torso": {
+    "id": "apron",
+    "colors": {
+     "primary": "#5a5048",
+     "dark": "#5a5048",
+     "collar": "#5a5048",
+     "trim": "#b89a5a"
+    }
+   },
+   "legs": {
+    "id": "trousers",
+    "colors": {
+     "primary": "#4a3a2e",
+     "dark": "#2e241c"
+    }
+   },
+   "arms": {
+    "id": "sleeves",
+    "colors": {
+     "primary": "#cfc2a4",
+     "sleeve": "#cfc2a4",
+     "dark": "#a89c80",
+     "trim": "#b89a5a"
+    }
+   }
+  }
+ }
+}

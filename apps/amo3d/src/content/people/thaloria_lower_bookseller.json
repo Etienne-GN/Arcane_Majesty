@@ -1,0 +1,49 @@
+{
+ "id": "thaloria_lower_bookseller",
+ "look": {
+  "body": {
+   "preset": "elder_female",
+   "skin": "#e0bca0",
+   "shape": "female_elder"
+  },
+  "face": {
+   "eyes": "#6a8a5a",
+   "sculpt": {
+    "eye": 0.1,
+    "smile": 0.6,
+    "len": -0.04
+   }
+  },
+  "hair": {
+   "style": "crown_braid",
+   "color": "#c0bcb8"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#c0bcb8"
+  },
+  "parts": {
+   "torso": {
+    "id": "robe",
+    "colors": {
+     "primary": "#5a2e3a",
+     "dark": "#3a1c26",
+     "collar": "#3a1c26",
+     "trim": "#c8a86a"
+    }
+   },
+   "neck": {
+    "id": "amulet"
+   },
+   "arms": {
+    "id": "sleeves",
+    "colors": {
+     "primary": "#5a2e3a",
+     "sleeve": "#5a2e3a",
+     "dark": "#3a1c26",
+     "trim": "#c8a86a"
+    }
+   }
+  }
+ }
+}

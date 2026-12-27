@@ -1,0 +1,56 @@
+{
+ "id": "emerald_fields_village_armourer",
+ "look": {
+  "body": {
+   "preset": "adult_female",
+   "skin": "#c8906c",
+   "shape": "female_buff"
+  },
+  "face": {
+   "eyes": "#4a3a2a",
+   "sculpt": {
+    "jaw": 0.12,
+    "chin": 0.15,
+    "nose": 0.1,
+    "browT": 0.3
+   },
+   "scar": "lip"
+  },
+  "hair": {
+   "style": "warrior_braid",
+   "color": "#4a2a18"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#4a2a18"
+  },
+  "parts": {
+   "torso": {
+    "id": "apron",
+    "colors": {
+     "primary": "#4a3424",
+     "dark": "#4a3424",
+     "collar": "#4a3424",
+     "trim": "#b89a5a"
+    }
+   },
+   "arms": {
+    "id": "bracers",
+    "colors": {
+     "primary": "#5a3a22",
+     "dark": "#5a3a22",
+     "collar": "#5a3a22",
+     "trim": "#b89a5a",
+     "sleeve": "#8a7452"
+    }
+   },
+   "legs": {
+    "id": "trousers",
+    "colors": {
+     "primary": "#4a3a2e",
+     "dark": "#2e241c"
+    }
+   }
+  }
+ }
+}

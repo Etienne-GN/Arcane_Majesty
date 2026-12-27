@@ -1,0 +1,29 @@
+{
+ "id": "thaloria_thaloria_cartographer",
+ "look": {
+  "body": {
+   "preset": "adult_female",
+   "skin": "#d8b094",
+   "shape": "female_skinny"
+  },
+  "face": {
+   "eyes": "#3a6a7a",
+   "sculpt": {
+    "age": 2,
+    "len": 0.08,
+    "noseL": 0.14,
+    "hump": 0.4,
+    "browA": 0.05,
+    "eye": 0.06
+   }
+  },
+  "hair": {
+   "style": "bun",
+   "color": "#a89a88"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#a89a88"
+  }
+ }
+}

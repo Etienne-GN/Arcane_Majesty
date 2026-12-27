@@ -1,0 +1,69 @@
+{
+ "id": "new_ravenspire_exchange_factor",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#cab8c0",
+   "shape": "male_skinny"
+  },
+  "face": {
+   "eyes": "#9a5a9a",
+   "sculpt": {
+    "len": 0.1,
+    "browA": -0.09,
+    "smile": 0.7,
+    "eyeT": 0.002,
+    "noseL": 0.12,
+    "cheek": 0.8,
+    "elven": 1
+   }
+  },
+  "hair": {
+   "style": "long",
+   "color": "#1c1620"
+  },
+  "facialHair": {
+   "style": "goatee",
+   "color": "#1c1620"
+  },
+  "parts": {
+   "torso": {
+    "id": "doublet",
+    "colors": {
+     "primary": "#4a1c3a",
+     "dark": "#2e1024",
+     "collar": "#2e1024",
+     "trim": "#d8b060"
+    }
+   },
+   "neck": {
+    "id": "necklace"
+   },
+   "cape": {
+    "id": "short_cape",
+    "colors": {
+     "primary": "#1c1420",
+     "dark": "#1c1420",
+     "collar": "#1c1420",
+     "trim": "#b89a5a"
+    }
+   },
+   "legs": {
+    "id": "trousers",
+    "colors": {
+     "primary": "#4a3a2e",
+     "dark": "#2e241c"
+    }
+   },
+   "arms": {
+    "id": "sleeves",
+    "colors": {
+     "primary": "#4a1c3a",
+     "sleeve": "#4a1c3a",
+     "dark": "#2e1024",
+     "trim": "#d8b060"
+    }
+   }
+  }
+ }
+}

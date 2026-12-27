@@ -1,0 +1,24 @@
+{
+ "id": "thaloria_child_noble",
+ "look": {
+  "body": {
+   "preset": "child_female",
+   "skin": "#f0ccb6"
+  },
+  "face": {
+   "eyes": "#4a7a9a",
+   "sculpt": {
+    "smile": 0.2,
+    "chin": -0.05
+   }
+  },
+  "hair": {
+   "style": "wavy",
+   "color": "#d0a058"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#d0a058"
+  }
+ }
+}

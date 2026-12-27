@@ -1,0 +1,56 @@
+{
+ "id": "the_crossroads_carter",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#d0966e"
+  },
+  "face": {
+   "eyes": "#6a7a4a",
+   "sculpt": {
+    "ear": 0.25,
+    "len": 0.06,
+    "noseL": 0.1,
+    "ruddy": 1,
+    "smile": 0.2
+   }
+  },
+  "hair": {
+   "style": "messy",
+   "color": "#c8a468"
+  },
+  "facialHair": {
+   "style": "stubble",
+   "color": "#c8a468"
+  },
+  "parts": {
+   "headgear": {
+    "id": "wide_hat",
+    "colors": {
+     "primary": "#8a7448",
+     "dark": "#8a7448",
+     "collar": "#8a7448",
+     "trim": "#b89a5a"
+    }
+   },
+   "torso": {
+    "id": "leather_jerkin",
+    "colors": {
+     "primary": "#6a4a2e",
+     "dark": "#40301e",
+     "collar": "#40301e",
+     "trim": "#b89a5a"
+    }
+   },
+   "arms": {
+    "id": "sleeves",
+    "colors": {
+     "primary": "#cfc2a4",
+     "sleeve": "#cfc2a4",
+     "dark": "#a89c80",
+     "trim": "#b89a5a"
+    }
+   }
+  }
+ }
+}

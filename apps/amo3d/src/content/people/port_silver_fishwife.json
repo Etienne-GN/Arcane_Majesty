@@ -1,0 +1,50 @@
+{
+ "id": "port_silver_fishwife",
+ "look": {
+  "body": {
+   "preset": "adult_female",
+   "skin": "#c8845c",
+   "shape": "female_fat"
+  },
+  "face": {
+   "eyes": "#4a8a8a",
+   "sculpt": {
+    "ruddy": 1,
+    "mouth": 0.2,
+    "browT": 0.3,
+    "nose": 0.1,
+    "smile": 0.6,
+    "age": 1
+   }
+  },
+  "hair": {
+   "style": "topknot",
+   "color": "#8a3a1e"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#8a3a1e"
+  },
+  "parts": {
+   "torso": {
+    "id": "apron",
+    "colors": {
+     "primary": "#5a7a84",
+     "dark": "#5a7a84",
+     "collar": "#5a7a84",
+     "trim": "#b89a5a"
+    }
+   },
+   "arms": {
+    "id": "bare"
+   },
+   "legs": {
+    "id": "trousers",
+    "colors": {
+     "primary": "#4a3a2e",
+     "dark": "#2e241c"
+    }
+   }
+  }
+ }
+}

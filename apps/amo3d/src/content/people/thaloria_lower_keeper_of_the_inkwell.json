@@ -1,0 +1,57 @@
+{
+ "id": "thaloria_lower_keeper_of_the_inkwell",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#e4c0a4",
+   "shape": "male_skinny"
+  },
+  "face": {
+   "eyes": "#4a6a8a",
+   "sculpt": {
+    "len": 0.08,
+    "browA": 0.08,
+    "noseL": 0.1,
+    "smile": 0.4
+   }
+  },
+  "hair": {
+   "style": "bob",
+   "color": "#6a5a50"
+  },
+  "facialHair": {
+   "style": "moustache",
+   "color": "#6a5a50"
+  },
+  "parts": {
+   "torso": {
+    "id": "vest",
+    "colors": {
+     "primary": "#2e3a5a",
+     "dark": "#1c243a",
+     "collar": "#1c243a",
+     "trim": "#b89a5a"
+    }
+   },
+   "neck": {
+    "id": "scarf"
+   },
+   "legs": {
+    "id": "trousers",
+    "colors": {
+     "primary": "#4a3a2e",
+     "dark": "#2e241c"
+    }
+   },
+   "arms": {
+    "id": "sleeves",
+    "colors": {
+     "primary": "#cfc2a4",
+     "sleeve": "#cfc2a4",
+     "dark": "#a89c80",
+     "trim": "#b89a5a"
+    }
+   }
+  }
+ }
+}

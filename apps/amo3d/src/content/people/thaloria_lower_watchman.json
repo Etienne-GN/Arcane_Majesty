@@ -1,0 +1,27 @@
+{
+ "id": "thaloria_lower_watchman",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#b88460"
+  },
+  "face": {
+   "eyes": "#4a4a3a",
+   "sculpt": {
+    "jaw": 0.1,
+    "nose": 0.2,
+    "bulb": 0.5,
+    "w": 0.04,
+    "age": 1
+   }
+  },
+  "hair": {
+   "style": "short",
+   "color": "#4a3a2a"
+  },
+  "facialHair": {
+   "style": "full_beard",
+   "color": "#4a3a2a"
+  }
+ }
+}

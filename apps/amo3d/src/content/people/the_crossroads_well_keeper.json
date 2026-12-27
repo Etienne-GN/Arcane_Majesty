@@ -1,0 +1,27 @@
+{
+ "id": "the_crossroads_well_keeper",
+ "look": {
+  "body": {
+   "preset": "elder_male",
+   "skin": "#caa084",
+   "shape": "male_elder_skinny"
+  },
+  "face": {
+   "eyes": "#7a8a90",
+   "sculpt": {
+    "eye": 0.1,
+    "nose": 0.35,
+    "ear": 0.4,
+    "smile": 0.7
+   }
+  },
+  "hair": {
+   "style": "fringe",
+   "color": "#d8d4cc"
+  },
+  "facialHair": {
+   "style": "long_moustache",
+   "color": "#d8d4cc"
+  }
+ }
+}

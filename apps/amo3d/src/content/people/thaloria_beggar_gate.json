@@ -1,0 +1,26 @@
+{
+ "id": "thaloria_beggar_gate",
+ "look": {
+  "body": {
+   "preset": "adult_female",
+   "skin": "#a88060",
+   "shape": "female_skinny"
+  },
+  "face": {
+   "eyes": "#5a6a4a",
+   "sculpt": {
+    "age": 2,
+    "hollow": 1.1,
+    "browA": 0.1
+   }
+  },
+  "hair": {
+   "style": "messy",
+   "color": "#5a4a3a"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#5a4a3a"
+  }
+ }
+}

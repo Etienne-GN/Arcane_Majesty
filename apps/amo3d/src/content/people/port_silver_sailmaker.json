@@ -1,0 +1,55 @@
+{
+ "id": "port_silver_sailmaker",
+ "look": {
+  "body": {
+   "preset": "elder_male",
+   "skin": "#a8704c",
+   "shape": "male_elder_skinny"
+  },
+  "face": {
+   "eyes": "#5a8aa0",
+   "sculpt": {
+    "noseL": 0.14,
+    "hump": 0.7
+   }
+  },
+  "hair": {
+   "style": "ponytail",
+   "color": "#b8b4a8"
+  },
+  "facialHair": {
+   "style": "goatee",
+   "color": "#b8b4a8"
+  },
+  "parts": {
+   "torso": {
+    "id": "vest",
+    "colors": {
+     "primary": "#d0c4a4",
+     "dark": "#8a8068",
+     "collar": "#8a8068",
+     "trim": "#b89a5a"
+    }
+   },
+   "accessory": {
+    "id": "earrings"
+   },
+   "legs": {
+    "id": "trousers",
+    "colors": {
+     "primary": "#4a3a2e",
+     "dark": "#2e241c"
+    }
+   },
+   "arms": {
+    "id": "sleeves",
+    "colors": {
+     "primary": "#cfc2a4",
+     "sleeve": "#cfc2a4",
+     "dark": "#a89c80",
+     "trim": "#b89a5a"
+    }
+   }
+  }
+ }
+}

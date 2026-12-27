@@ -1,0 +1,47 @@
+{
+ "id": "emerald_fields_village_elder",
+ "look": {
+  "body": {
+   "preset": "elder_male",
+   "skin": "#d8ac8c",
+   "shape": "male_elder"
+  },
+  "face": {
+   "eyes": "#6a8a9a",
+   "sculpt": {
+    "smile": 0.5,
+    "noseL": 0.1,
+    "bulb": 0.5,
+    "browT": 0.6
+   }
+  },
+  "hair": {
+   "style": "fringe",
+   "color": "#e4e0d8"
+  },
+  "facialHair": {
+   "style": "full_beard",
+   "color": "#e4e0d8"
+  },
+  "parts": {
+   "torso": {
+    "id": "longcoat",
+    "colors": {
+     "primary": "#3a5a3e",
+     "dark": "#26402a",
+     "collar": "#26402a",
+     "trim": "#c8a85a"
+    }
+   },
+   "arms": {
+    "id": "sleeves",
+    "colors": {
+     "primary": "#3a5a3e",
+     "sleeve": "#3a5a3e",
+     "dark": "#26402a",
+     "trim": "#c8a85a"
+    }
+   }
+  }
+ }
+}

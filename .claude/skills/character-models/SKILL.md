@@ -115,3 +115,10 @@ Every character is to be redone this way later, each with their own face. Use `s
    and back beside the model's (tools/.out/models/compare_<subject>.png): compare like for like.
 3. Sculptor changes: headless at phone size `HL_W=412 HL_H=900 HL_TOUCH=1` (tools/headless.mjs), every control reachable.
 4. A creature in the game: `?play=1&q=low` — no errors; perf (calls, triangles) noted.
+
+## Everyone else's head and body (2026-12-27)
+- `models/v2/personHead.js`: one sculpted head for every person, shaped by traits in `look.face.sculpt` (w, len, jaw, chin, nose…, age, kid, dbl; listed at its top), with its hair and beard, on any body and outfit. Heroes keep heads of their own.
+- `content/people.js` personLook(id, look) gives everyone a face: their own file `content/people/<id>.json`, or traits drawn from their id. The files were first written by `tools/models/people/people.py` (running it again REPLACES them all: edit the files, or the table, not both).
+- Necks: short, widening into the shoulders; skin and cloth climb on to the neck at the sides and back. No line between head and neck in a side view: the shade under the jaw stops before the ear.
+- Children: a flat chest whatever the garment. female_base has added points (`add.*`) on the bust: a body type must move them too.
+- In people.py `bw` is the BODY's width, `w` the FACE's (mixing them made clothes explode).

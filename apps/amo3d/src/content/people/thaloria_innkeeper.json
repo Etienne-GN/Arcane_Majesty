@@ -1,0 +1,27 @@
+{
+ "id": "thaloria_innkeeper",
+ "look": {
+  "body": {
+   "preset": "adult_female",
+   "skin": "#deae8a",
+   "shape": "female_fat"
+  },
+  "face": {
+   "eyes": "#5a7a4a",
+   "sculpt": {
+    "smile": 1,
+    "ruddy": 0.8,
+    "nose": -0.05,
+    "bulb": 0.4
+   }
+  },
+  "hair": {
+   "style": "crown_braid",
+   "color": "#6a3a1e"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#6a3a1e"
+  }
+ }
+}

@@ -1,0 +1,28 @@
+{
+ "id": "thaloria_smith",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#94603e",
+   "shape": "male_buff"
+  },
+  "face": {
+   "eyes": "#3a2a1c",
+   "sculpt": {
+    "w": 0.06,
+    "jaw": 0.15,
+    "brow": 0.8,
+    "nose": 0.25
+   },
+   "scar": "cheek"
+  },
+  "hair": {
+   "style": "bald",
+   "color": "#1c1410"
+  },
+  "facialHair": {
+   "style": "braided_beard",
+   "color": "#1c1410"
+  }
+ }
+}

@@ -1,0 +1,53 @@
+{
+ "id": "the_crossroads_clothier",
+ "look": {
+  "body": {
+   "preset": "adult_female",
+   "skin": "#6e4630"
+  },
+  "face": {
+   "eyes": "#4a2e18",
+   "sculpt": {
+    "cheek": 0.8,
+    "lips": 0.4,
+    "noseW": 0.25,
+    "browA": -0.05,
+    "smile": 0.5
+   }
+  },
+  "hair": {
+   "style": "crown_braid",
+   "color": "#120e0c"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#120e0c"
+  },
+  "parts": {
+   "torso": {
+    "id": "gown",
+    "colors": {
+     "primary": "#1e6a62",
+     "dark": "#144640",
+     "collar": "#144640",
+     "trim": "#e0b85a"
+    }
+   },
+   "neck": {
+    "id": "necklace"
+   },
+   "accessory": {
+    "id": "earrings"
+   },
+   "arms": {
+    "id": "sleeves",
+    "colors": {
+     "primary": "#1e6a62",
+     "sleeve": "#1e6a62",
+     "dark": "#144640",
+     "trim": "#e0b85a"
+    }
+   }
+  }
+ }
+}

@@ -9,6 +9,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { flat } from '../engine/lib.js';
 import { createCharacter } from '../content/models/character.js';
 import { ARCHETYPES } from '../content/models/archetypes.js';
+import { personLook } from '../content/people.js';
 import { edgeDist } from '../engine/stream.js';
 import { ROAD_CURVES } from '../content/world/eldoria.js';
 
@@ -92,7 +93,7 @@ export function createRoadfolk({ stats, hud, dialogue, save, player, buildHorse,
         const g = new THREE.Group(); let wheels = [];
         const hm = buildHorse({ coat: f.coat[0], mane: f.coat[1] }); if (!hm) return null;
         let person = null;
-        try { const A = ARCHETYPES.villager ?? ARCHETYPES.peasant; person = createCharacter(JSON.parse(JSON.stringify(A.look ?? A))); } catch { person = null; }
+        try { const A = ARCHETYPES.villager ?? ARCHETYPES.peasant; person = createCharacter(personLook(`road_${f.town}_${f.kind}_${Math.round(f.phase)}`, JSON.parse(JSON.stringify(A.look ?? A)))); } catch { person = null; }
         if (f.kind === 'wagon') {
             const w = buildWagon(f.canvas); g.add(w.root); wheels = w.wheels;
             hm.root.position.set(0, 0, 3.35); g.add(hm.root);

@@ -1,0 +1,55 @@
+{
+ "id": "duskmeet_keeper_of_the_last_lamp",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#d8b498",
+   "shape": "male_fat"
+  },
+  "face": {
+   "eyes": "#4a4a3a",
+   "sculpt": {
+    "nose": 0.35,
+    "bulb": 1,
+    "hood": 0.5,
+    "age": 1,
+    "mouth": 0.1
+   }
+  },
+  "hair": {
+   "style": "fringe",
+   "color": "#5a4a3a"
+  },
+  "facialHair": {
+   "style": "muttonchops",
+   "color": "#5a4a3a"
+  },
+  "parts": {
+   "torso": {
+    "id": "apron",
+    "colors": {
+     "primary": "#c8bca0",
+     "dark": "#c8bca0",
+     "collar": "#c8bca0",
+     "trim": "#b89a5a"
+    }
+   },
+   "legs": {
+    "id": "trousers",
+    "colors": {
+     "primary": "#4a3a2e",
+     "dark": "#2e241c"
+    }
+   },
+   "arms": {
+    "id": "sleeves",
+    "colors": {
+     "primary": "#cfc2a4",
+     "sleeve": "#cfc2a4",
+     "dark": "#a89c80",
+     "trim": "#b89a5a"
+    }
+   }
+  }
+ }
+}

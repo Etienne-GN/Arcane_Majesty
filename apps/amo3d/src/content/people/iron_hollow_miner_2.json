@@ -1,0 +1,28 @@
+{
+ "id": "iron_hollow_miner_2",
+ "look": {
+  "body": {
+   "preset": "adult_female",
+   "skin": "#8a5e42",
+   "shape": "female_buff"
+  },
+  "face": {
+   "eyes": "#3a2a1a",
+   "sculpt": {
+    "noseW": 0.35,
+    "lips": 0.3,
+    "jaw": 0.08,
+    "smile": 0.5
+   },
+   "scar": "cheek"
+  },
+  "hair": {
+   "style": "topknot",
+   "color": "#1a1412"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#1a1412"
+  }
+ }
+}

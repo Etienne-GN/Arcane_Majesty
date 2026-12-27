@@ -1,0 +1,27 @@
+{
+ "id": "thaloria_archivist_b",
+ "look": {
+  "body": {
+   "preset": "adult_male",
+   "skin": "#eac8ae",
+   "shape": "male_skinny"
+  },
+  "face": {
+   "eyes": "#5a7a9a",
+   "sculpt": {
+    "jaw": -0.05,
+    "len": 0.05,
+    "eye": 0.08,
+    "brow": -0.3
+   }
+  },
+  "hair": {
+   "style": "bob",
+   "color": "#c8a468"
+  },
+  "facialHair": {
+   "style": "none",
+   "color": "#c8a468"
+  }
+ }
+}
