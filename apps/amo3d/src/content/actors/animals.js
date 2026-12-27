@@ -275,6 +275,8 @@ export function animalAnims(kind) {
     return A;
 }
 
+// Dusk and bad weather: a penned animal whose place has a shelter for it (map.shelters) goes under it (main.js sets this)
+export const outdoors = { shelter: false };
 export function createAnimals({ scene, map, rng, type, posts, layer = type }) {
     return posts.map(home => createAnimal({ scene, map, rng, type, home, layer }));
 }
@@ -339,7 +341,8 @@ function createAnimal({ scene, map, rng, type, home, layer = type }) {
             const flier = K.flies && !K.hover;
             if (flier && ai.state !== 'flee' && ai.alt > 0) { if (fromHome > 6) turn(Math.atan2(home.x - pos.x, home.z - pos.z), dt * 0.9); want = Math.max(2.2, SPEED); }   /* (coming down: a wide turn for home) */
             else if (ai.state === 'flee') { if (!flier) turn(away, dt * 8); else if (ai.alt < 2) turn(away, dt * 5); else if (fromHome > 32) turn(Math.atan2(home.x - pos.x, home.z - pos.z), dt * 1.1); else ai.heading += ai.veer * dt; want = flier ? Math.max(4.5, SPEED) : SPEED; if ((ai.timer -= dt) <= 0 && toP > FLEE) { ai.state = 'idle'; ai.timer = 2 + rng() * 3; } }
-            else if (ai.state === 'idle') { if ((ai.timer -= dt) <= 0) { ai.state = 'wander'; ai.target = penned({ x: home.x + (rng() - 0.5) * 10, z: home.z + (rng() - 0.5) * 10 }, 0.8); } }
+            else if (ai.state === 'idle') { if (outdoors.shelter && home.pen?.shelter) { const S = home.pen.shelter; if (!ai.spot) ai.spot = { x: S.x + (rng() - 0.5) * S.r, z: S.z + (rng() - 0.5) * S.r }; if (Math.hypot(ai.spot.x - pos.x, ai.spot.z - pos.z) > 0.7) { ai.state = 'wander'; ai.target = ai.spot; } }
+                else if ((ai.timer -= dt) <= 0) { ai.state = 'wander'; ai.target = penned({ x: home.x + (rng() - 0.5) * 10, z: home.z + (rng() - 0.5) * 10 }, 0.8); } }
             else if (ai.state === 'wander') { turn(Math.atan2(ai.target.x - pos.x, ai.target.z - pos.z), dt * 3); want = SPEED * 0.25; if (Math.hypot(ai.target.x - pos.x, ai.target.z - pos.z) < 0.5) { ai.state = 'idle'; ai.timer = 2 + rng() * 5; } }
         } else {
             if ((ai.state === 'idle' || ai.state === 'wander') && !T.dead && toP < SIGHT) { ai.state = 'chase'; if (toP < 20) sfx.growl(); }
@@ -418,7 +421,7 @@ export function* populateSteps(map, scene, specs, seedFn) {
             if (Math.abs(x) > half || Math.abs(z) > half || Math.hypot(x - start.x, z - start.z) < 10) continue;
             if (!map.passable(x, z, map.heightAt?.(x, z) ?? 0) || map.blockedAt?.(x, z, 0.6, map.heightAt?.(x, z) ?? 0)) continue;
             if (map.wading?.(x, z)) continue;
-            posts.push(pen ? { x, z, pen: { x: c.x, z: c.z, r: R } } : { x, z });
+            const S = pen && map.shelters?.[type]; posts.push(pen ? { x, z, pen: { x: c.x, z: c.z, r: R, shelter: S ? { ...S, r: count > 1 ? 1.4 : 0.1 } : null } } : { x, z });
         }
         for (const home of posts) { out.push(...createAnimals({ scene, map, rng, type, posts: [home] })); yield 'animal'; }
     }

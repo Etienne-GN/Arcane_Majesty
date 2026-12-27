@@ -56,7 +56,7 @@ export function wood({ r0, r1, len, sides = 8, rings = 1, bev = 0.12, wob = 0.05
 
 // The big log lying in the grass (its local +x is up): a slight bend, moss, the stubs of two branches
 export function fallenLog(len) {
-    const list = [wood({ r0: 0.35, r1: 0.29, len, sides: 14, rings: 7, bev: 0.09, wob: 0.09, bend: 0.07, cut: CUT, moss: 0.85 })];
+    const list = [wood({ r0: 0.35, r1: 0.29, len, sides: 14, rings: 7, bev: 0.09, wob: 0.09, bend: 0.07, cut: CUT, moss: 0.85, bark: '#675544' })];
     for (const [t, a, l] of [[0.24, 0.9, 0.34], [-0.2, -1.0, 0.26]]) list.push(wood({ r0: 0.1, r1: 0.065, len: l, sides: 7, cut: CUT }).translate(0, l / 2, 0).rotateZ(-1.15).translate(0.22, 0, 0).rotateY(a).translate(0, t * len, 0));
     return mergeGeometries(list);
 }

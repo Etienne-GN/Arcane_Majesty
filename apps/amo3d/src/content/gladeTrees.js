@@ -89,7 +89,31 @@ function pine(rng) {
 function trunk(rng, r0, r1, H, sides, { roots = 0, marks = false, limbs = [] } = {}) {
     const g = bare(new THREE.CylinderGeometry(r1, r0, H, sides, marks ? 9 : 1, true).translate(0, H / 2, 0)), list = [g, ...limbs.map(bare)];
     for (let i = 0; i < roots; i++) { const a = i / roots * 6.283 + rng() * 0.6; list.push(bare(new THREE.ConeGeometry(r0 * 0.6, r0 * 3.2, 3, 1, true).rotateZ(0.42).translate(r0 * 1.05, r0 * 1.1, 0).rotateY(a))); }
-    return paint(mergeGeometries(list), (x, y) => { const k = marks && y > 0.4 && rng() < 0.13 ? 0.28 : 0.72 + 0.32 * smoothstep(0, H * 0.6, y) + (rng() - 0.5) * 0.1; return [k, k, k]; });
+    return paint(mergeGeometries(list), (x, y) => { const k = marks && y > 0.4 && rng() < 0.2 ? 0.28 : 0.72 + 0.32 * smoothstep(0, H * 0.6, y) + (rng() - 0.5) * 0.1; return [k, k, k]; });
+}
+
+// A birch's trunk (2026-12-27, the user: the birches' bark needs work): white bark, its thin dark lines lying across it and
+// going part of the way round, a few black scars where boughs fell, the foot dark, cracked and spreading.
+function birchTrunk(rng, H = 4.4, sides = 9) {
+    const P = [], N = [], C = [], ys = [0, 0.16, 0.42, 0.8, 2.4, H], TAU = 6.2832;
+    const rad = y => 0.155 - 0.075 * y / H + 0.1 * Math.exp(-y * 6), at = (a, y, out = 0) => { const w = 1 + 0.35 * Math.exp(-y * 5) * Math.sin(a * 3 + 1), r = rad(y) * w + out; return [Math.cos(a) * r + 0.05 * Math.sin(y / H * 3.14), y, Math.sin(a) * r]; };
+    const pt = (a, y, k, out) => { P.push(...at(a, y, out)); N.push(Math.cos(a), 0.05, Math.sin(a)); C.push(...k); };
+    const bark = (a, y) => { const old = 1 - smoothstep(0.12, 0.75, y + 0.16 * Math.sin(a * 4 + 2)), l = 0.95 + 0.09 * fbm(a * 1.3 + 5, y * 1.1, 2); return [l * (1 - 0.66 * old), l * (0.985 - 0.67 * old), l * (0.95 - 0.67 * old)]; };
+    for (let j = 0; j + 1 < ys.length; j++) for (let i = 0; i < sides; i++) {
+        const a = i / sides * TAU, b = (i + 1) / sides * TAU, lo = ys[j], hi = ys[j + 1];
+        for (const [q, y] of [[a, lo], [a, hi], [b, hi], [a, lo], [b, hi], [b, lo]]) pt(q, y, bark(q, y));
+    }
+    // a mark: a sliver lying on the bark, pointed at both ends (n pieces round the trunk, so that it follows it)
+    const mark = (a, y, span, h, k, drop = 0) => {
+        const n = Math.max(2, Math.ceil(span / 0.5)), th = t => h * Math.sin(Math.PI * t) ** 0.6, lift = 0.007;
+        for (let i = 0; i < n; i++) { const t = i / n, u = (i + 1) / n, p = a + (t - 0.5) * span, q = a + (u - 0.5) * span, d = v => drop * Math.abs(v - 0.5) * 2;
+            for (const [w, v, s] of [[p, t, -1], [p, t, 1], [q, u, 1], [p, t, -1], [q, u, 1], [q, u, -1]]) pt(w, y - d(v) + s * th(v) / 2, k, lift); }
+    };
+    for (let y = 0.7; y < H - 0.5; y += 0.1 + rng() * 0.16) { const l = 0.2 + rng() * 0.2; mark(rng() * TAU, y, 0.45 + rng() * 1.2, 0.014 + rng() * 0.024, [l, l * 0.94, l * 0.88]); }
+    for (let i = 0; i < 5; i++) { const y = 0.9 + i * 0.62 + rng() * 0.3, a = i * 2.4 + rng(); mark(a, y, 0.95, 0.1 + rng() * 0.05, [0.13, 0.12, 0.11], 0.07); }   /* (the scars: a brow with its ends down) */
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+    return g;
 }
 
 // { pine | broad | birch: { trunk: [plain, fine], crown: [plain, fine] } } — plain: the shapes given, whitened (one material draws both)
@@ -98,7 +122,7 @@ export function gladeTreeShapes(old) {
     const fine = {
         pine: { trunk: trunk(rng, 0.27, 0.15, 2.0, 6, { roots: 3 }), crown: pine(rng) },
         broad: { trunk: trunk(rng, 0.36, 0.2, 2.8, 7, { roots: 4, limbs: [limb(0.07, 0.13, 1.5, -0.9, 0, 0.55, 2.5, 0), limb(0.07, 0.12, 1.3, 0.8, 2, 0.19, 2.45, 0.42), limb(0.06, 0.11, 1.2, 0.85, 4.4, 0.1, 2.6, -0.4)] }), crown: broad(rng) },
-        birch: { trunk: trunk(rng, 0.15, 0.08, 4.4, 6, { marks: true }), crown: birch(rng) },
+        birch: { trunk: birchTrunk(rng), crown: birch(rng) },
     };
     return Object.fromEntries(Object.entries(old).map(([k, o]) => [k, { trunk: [white(o.trunk), fine[k].trunk], crown: [white(o.crown), fine[k].crown], far: o.far && white(o.far) }]));
 }

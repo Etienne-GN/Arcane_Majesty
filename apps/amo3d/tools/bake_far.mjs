@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 const id = process.argv[2] ?? 'eldoria', root = fileURLToPath(new URL('../public/', import.meta.url)), dir = `${root}land/${id}/`;
-const M = JSON.parse(readFileSync(dir + 'manifest.json')), BN = M.seg + 1, BT = BN * BN * 5, PER = 3, ST = M.seg / PER, N = M.nt * PER + 1, LOW = 24;   // PER cells a tile (~43 m); what lies lower than LOW is not kept
+const M = JSON.parse(readFileSync(dir + 'manifest.json')), BN = M.seg + 1, BT = BN * BN * 5, PER = 6, ST = M.seg / PER, N = M.nt * PER + 1, LOW = 52;   // PER cells a tile (~21 m); what lies lower than LOW is not kept
 const cm = v => (v <= 30000 ? v : 30000 + (v - 30000) * 10);   // (stream.js packH: 10 cm a unit over 300 m)
 const H = new Float32Array(N * N).fill(-999), C = new Uint8Array(N * N * 3), NB = Math.ceil(M.nt / M.bb);
 for (let bz = 0; bz < NB; bz++) for (let bx = 0; bx < NB; bx++) {
@@ -24,4 +24,4 @@ const out = new Uint8Array(8 + N * N * 5), dv = new DataView(out.buffer); dv.set
 for (let k = 0; k < N * N; k++) { const i = k % N, j = (k / N) | 0; let near = false; for (let b = -1; b <= 1 && !near; b++) for (let a = -1; a <= 1; a++) { const x = i + a, z = j + b; if (x >= 0 && z >= 0 && x < N && z < N && H[z * N + x] > LOW) { near = true; break; } }
     if (!near) { dv.setInt16(8 + k * 2, -32768, true); continue; } kept++; dv.setInt16(8 + k * 2, Math.round(Math.max(-20, H[k]) * 10), true); for (let p = 0; p < 3; p++) out[8 + N * N * (2 + p) + k] = C[k * 3 + p] & 0xfc; }
 const gz = gzipSync(out, { level: 9 }); mkdirSync(root + 'far', { recursive: true }); writeFileSync(`${root}far/${id}.land`, gz);
-console.log(`far land: ${N}×${N}, ${kept} points kept, highest ${Math.max(...H).toFixed(0)} m, ${(gz.length / 1024).toFixed(0)} KB`);
+console.log(`far land: ${N}×${N}, ${kept} points kept, highest ${H.reduce((a, b) => Math.max(a, b)).toFixed(0)} m, ${(gz.length / 1024).toFixed(0)} KB`);

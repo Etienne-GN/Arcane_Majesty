@@ -87,9 +87,9 @@ export function buildCampfire(scene, at, groundY) {
     scene.add(g);
     return {
         pos: g.position,
-        update(t) {
+        update(t, day = 0) {   // day 0…1: by daylight a fire barely lights the ground
             flames.forEach((f, i) => { f.scale.set(1, 0.75 + Math.abs(Math.sin(t * (7 + i * 2) + i)) * 0.6, 1); });
-            light.intensity = 18 * (1 + Math.sin(t * 9) * 0.1 + Math.sin(t * 23) * 0.08);
+            light.intensity = 18 * (1 - 0.72 * day) * (1 + Math.sin(t * 9) * 0.1 + Math.sin(t * 23) * 0.08);
         },
     };
 }

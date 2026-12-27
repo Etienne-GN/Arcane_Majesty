@@ -95,11 +95,12 @@ import { createSanctuary, registerSanctuaryQuests } from './content/sanctuary.js
 import { createChapters, registerChapterQuests } from './content/chapters.js';
 import { createPrologue, registerPrologueQuests } from './content/prologue.js';
 import { createVision } from './content/vision.js';
-import { populate, populateSteps } from './content/actors/animals.js';
+import { populate, populateSteps, outdoors } from './content/actors/animals.js';
 import { dailyRng } from './content/actors/beast.js';
 // Animals per map (amo ENEMY_TYPES): [type, count, near (landmark or point), radius].
 const ANIMALS = {
-    outdoor: [['rabbit', 5], ['forest_fox', 2], ['crow', 4], ['feral_boar', 2], ['squirrel', 3], ['chipmunk', 3], ['snake', 1], ['chicken', 4, 'Henhouse', 1.9, true], ['cow', 1, 'Henhouse', 1.9, true]],   // (Eldrin's hens and cow, 2026-11-28)
+    // (2026-12-27: each where it lives, no longer anywhere: rabbits by the garden's fence, crows in the yard, boars under the south-west oaks, the foxes between the two woods)
+    outdoor: [['rabbit', 3, { x: -54, z: -10 }, 8], ['rabbit', 2, { x: 14, z: 24 }, 9], ['forest_fox', 2, { x: -38, z: 34 }, 12], ['crow', 4, 'The Farmyard', 7], ['feral_boar', 2, { x: -58, z: 36 }, 10], ['squirrel', 3, { x: -30, z: 8 }, 12], ['chipmunk', 3, { x: 34, z: -52 }, 12], ['snake', 1, { x: 64, z: -44 }, 10], ['chicken', 4, 'Henhouse', 1.9, true], ['cow', 1, 'Henhouse', 1.9, true]],   // (Eldrin's hens and cow, 2026-11-28)
     thaloria: [['chicken', 6, 'Thaloria Market', 9], ['pig', 2, 'Thaloria Market', 10], ['crow', 3], ['dog', 2, 'Thaloria Market', 14], ['rat', 4]],
     east_road: [['rabbit', 4], ['forest_fox', 2], ['crow', 5], ['feral_boar', 3], ['black_bear', 1], ['cow', 3, 'The Shepherd\'s Lean-to', 14], ['sheep', 4, 'The Shepherd\'s Lean-to', 14], ['dog', 1, 'The Shepherd\'s Lean-to', 10], ['snake', 1]],   // (the shepherd's dog)
     summit_of_despair: [['crow', 3], ['goat', 3]],
@@ -473,6 +474,7 @@ function cineCamera(dt) {
 // Eldrin's horse (Phase 13, first pass): it waits where you left it (stats.flags.horse, in the open world); G beside it to
 // ride (2.4× as fast, not in deep water), G again to get down. The open world only.
 import('./content/models/horse.js').then(({ buildHorse, buildBoat, buildSailboat, SADDLE_Y }) => { horse.build = buildHorse; horse.buildBoat = buildBoat; horse.buildSailboat = buildSailboat; horse.model = buildHorse(horseLook()); horse.saddle = SADDLE_Y; boat.model = buildBoat(); sailboat.model = buildSailboat(); gladeBoat.model = buildBoat(); hiredBoat.model = buildBoat(); });
+let outdoorsT = 0;
 const horse = { model: null, saddle: 1.15, station: null, scene: null, build: null };
 // (0.68 H1) the horse you ride: Eldrin's bay or one bought at a stable — its coat on the model, its speed in the saddle
 const horseLook = () => { const C = HORSES.COATS[stables?.active()?.coat ?? 'bay'] ?? HORSES.COATS.bay; return { coat: C.coat, mane: C.mane }; };
@@ -574,7 +576,19 @@ function horseComing(dt) {
     at.x += dx / d * step; at.z += dz / d * step; horse.model.root.rotation.y = Math.atan2(dx, dz);
     return v;
 }
+// Eldrin's horse at home (2026-12-27): by day it grazes before its stable; at dusk, and when it rains or snows, it walks in
+// and turns to look out. Left anywhere else, it stays where you left it.
+function horseHome(dt) {
+    const p = player.state, at = stats.flags.horse, S = world.current.spawns['outdoor:stall'], G = world.current.spawns['outdoor:paddock']; if (!S || !G || p.mounted || cart?.hitched || Math.hypot(at.x - G.x, at.z - G.z) > 8) return 0;
+    const to = outdoors.shelter ? S : G, dx = to.x - at.x, dz = to.z - at.z, d = Math.hypot(dx, dz), go = d > 0.25 && Math.hypot(p.pos.x - at.x, p.pos.z - at.z) > 2.6;
+    if (!go && (d > 0.25 || to === G)) return 0;
+    const want = go ? Math.atan2(dx, dz) : S.facing, r = horse.model.root.rotation, df = ((want - r.y + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+    r.y += Math.sign(df) * Math.min(Math.abs(df), dt * 1.6); if (!go) return Math.abs(df) > 0.05 ? 0.5 : 0;
+    if (Math.abs(df) > 0.5) return 0.5;
+    at.x += dx / d * Math.min(d, dt * 1.3); at.z += dz / d * Math.min(d, dt * 1.3); return 1.3;
+}
 function updateHorse(dt) {
+    if (outdoorsT-- <= 0) { outdoorsT = 30; const c = clock(); outdoors.shelter = c.hour >= 20 || c.hour < 6 || !/^(clear|cloudy|overcast|fog|mist)/.test(c.weather); }
     if (world.id === 'eldoria') stables?.update(world.current, player.state.pos, dt);
     if (!horse.model) return;
     placeHorse();
@@ -583,7 +597,7 @@ function updateHorse(dt) {
     if (p.mounted && !p.mounted.kind) { horse.model.root.position.copy(p.pos); horse.model.root.rotation.y = p.facing; if (world.current.swimming?.(p.pos.x, p.pos.z)) toggleMount(false); }
     p.stillT = p.speed > 0.2 ? 0 : (p.stillT ?? 0) + dt;
     if (p.mounted && !p.mounted.kind) p.mounted.cart = !!cart?.hitched;   /* (a cart behind: wide turns, no steep ground, no jumps) */
-    const run = horse.coming ? horseComing(dt) : 0;
+    const run = horse.coming ? horseComing(dt) : horseHome(dt);
     cart?.update(world.current, dt, world.id === 'eldoria');
     horse.model.update(dt, p.mounted && !p.mounted.kind ? p.speed : run);
     roadfolk?.update(world.current, p.pos, dt, world.id === 'eldoria');

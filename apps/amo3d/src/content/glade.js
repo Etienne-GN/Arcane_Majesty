@@ -26,14 +26,30 @@ import { gateSpawn } from '../engine/gates.js';
 import { buildArch } from '../engine/region.js';
 import { look, windy, windOn } from '../engine/look.js';
 import { createGladeGrass } from './gladeGrass.js';
+import { dressGlade } from './gladeDressing.js';
 
 export const WATER = -1.2;
 export const WORLD_R = 98;
-const LAKE = { x: -10, z: -35, r: 24 };   // (2026-12-27: smaller, off to the right of the way: the river and the wood lie at the tower's foot, as in its painting)   // (2026-11-28: grown to the east and south — room to row and fish)
+// The lake (2026-12-27, the user: "the very small pond where the river ends should connect to the other and we would have a
+// bigger place to manoeuvre the chaloupe"): one water from the river's mouth to the far shore under the eastern rim — its
+// middle line and half-width [x, z, r] — with an islet, deep in the middle, shallow and reedy in the south-east.
+const LAKE_LINE = [[-6, -36, 14], [9, -33, 16], [27, -24, 20], [46, -8, 23], [54, 14, 19]], ISLET = { x: 25, z: -25, r: 5 };
+export const LAKE = { x: 28, z: -18, r: 34 };   // its middle, for the map and the fish
+const OUT_X = 80.5;   // the lake leaves here, by a cave under the eastern rim
+export function lakeEdge(x, z) {   // metres from the shore (negative: in the water)
+    if (x < -40 || x > 96 || z < -76 || z > 56) return 40;
+    let best = Infinity;
+    for (let i = 0; i < LAKE_LINE.length - 1; i++) {
+        const [ax, az, ar] = LAKE_LINE[i], [bx, bz, br] = LAKE_LINE[i + 1], dx = bx - ax, dz = bz - az, k = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+        best = Math.min(best, Math.hypot(x - ax - dx * k, z - az - dz * k) - ar - (br - ar) * k);
+    }
+    const race = Math.hypot(Math.max(66 - x, 0, (x - OUT_X) * 4), z - 6) - 2.3 - Math.max(0, 76 - x) * 0.25;   // the way out: narrowing into the cliff
+    return Math.min(race, best + (fbm(x * 0.055 + 40, z * 0.055 - 12, 3) - 0.5) * 11 + (fbm(x * 0.2, z * 0.2 + 9, 2) - 0.5) * 2);   /* (coves and points, never a circle) */
+}
 const STONES = { x: -16, z: 22, r: 6.5 };
-const PEN = { x: 9, z: 8, hw: 5, hd: 4 };
 const ARCH_THALORIA = { x: -16, z: 56 };   // the road north to Thaloria
-const ARCH = { x: 28, z: -55 };   // the way south-east, to Whisper-Wood (dry, level ground on the rim)
+const FIRE = { x: 5.5, z: -5.5 };   // the resting place where you arrive
+const DEN = { x: 40, z: 58 };   // the wolves', under the southern rim: far from the start, the tower, the farm and the road
 
 function rawHeight(x, z) {
     const d = Math.hypot(x, z);
@@ -42,12 +58,11 @@ function rawHeight(x, z) {
     // mountain rim — with a notch beyond the Thaloria arch: the vale's way out into the open world (a pass to the south)
     const notch = smoothstep(16, 6, Math.abs(x - ARCH_THALORIA.x)) * smoothstep(ARCH_THALORIA.z - 4, ARCH_THALORIA.z + 14, z);
     h += smoothstep(72, 104, d) * 30 * (0.55 + 0.9 * fbm(x * 0.05, z * 0.05)) * (1 - 0.92 * notch);
-    h -= smoothstep(LAKE.r, LAKE.r * 0.25, Math.hypot(x - LAKE.x, z - LAKE.z)) * 6.5;
     return h;
 }
 // The road from the start through the wood to the tower's stairs (2026-12-27; it went round the lake), and a path off it to the farm.
 const loc = P => P.map(([u, v]) => { const p = toWorld(u, v); return [p.x, p.z]; });
-const ROADS = [[[-6, -3], ...loc([[-3.5, -57], [-7, -47], [-4.5, -37], [-7, -28], [-4, -18.5]]), [STAIR_BASE.x, STAIR_BASE.z]], loc([[-6, -24.5], [-13, -22], [-21, -19.5], [-27, -15.5]])];
+const ROADS = [[[-6, -3], ...loc([[-3.5, -57], [-7, -47], [-4.5, -37], [-7, -28], [-4, -18.5]]), [STAIR_BASE.x, STAIR_BASE.z]], loc([[-6, -24.5], [-13, -22], [-19.5, -19], [-22.6, -14.5], [-23.4, -8], [-24.2, -3.4]])];
 // The way out (2026-12-26, the user: the road "changes too fast" at the vale's edge — it stopped there, pines across it):
 // from the start past the arch and through the pass, as wide as the world's road by the time it meets it
 const WAY = [[-6, -3], [-9, 12], [-14, 32], [-16, 56], [-15, 80], [-16.5, 100], [-16, 128]];
@@ -57,7 +72,7 @@ function wayDist(x, z) {   // metres from its edge (negative: on it)
         const [ax, az] = WAY[i], dx = WAY[i + 1][0] - ax, dz = WAY[i + 1][1] - az, k = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
         best = Math.min(best, Math.hypot(x - ax - dx * k, z - az - dz * k));
     }
-    return best - 1.35 - 1.35 * smoothstep(64, 108, z);
+    return Math.min(best - 1.35 - 1.35 * smoothstep(64, 108, z), Math.hypot(x - FIRE.x, z - FIRE.z) - 1.9 - (fbm(x * 0.6, z * 0.6, 2) - 0.5) * 1.2);   /* (worn bare round the fire too) */
 }
 function roadDist(x, z) {
     let best = Infinity;
@@ -97,6 +112,16 @@ export function heightAt(x, z) {
     const fs = farmSkirt(x, z); if (fs < 11) { const k = smoothstep(11, 0.5, fs) * smoothstep(0, 4, terraceDist(x, z)); h += (FARM.y + fbm(x * 0.15, z * 0.15, 2) * 0.15 - h) * k * k * (3 - 2 * k); }   // (eased twice: the field rolls up into the hillside)
     const rd = roadDist(x, z);
     if (rd < 4) h = Math.max(h, h + (WATER + 1.1 - h) * smoothstep(4, 1.6, rd));   // a dry road along the shore
+    const le = lakeEdge(x, z), sd = streamDist(x, z);
+    if (le < 0) {   // its bed: a shelf, then down; half as deep in the reeds' end
+        const reedy = smoothstep(6, 22, z), d = -le, bed = WATER - (0.09 * d + 3.9 * smoothstep(3, 13, d) * (1 - 0.72 * reedy)) - 0.04, isle = Math.hypot(x - ISLET.x, z - ISLET.z);
+        h = Math.max(bed, WATER + 1.0 - Math.max(0, isle - 2) * 0.42 + (fbm(x * 0.3, z * 0.3, 2) - 0.5) * 0.4);
+        if (isle > 16) h = bed;
+    } else {   // the bank rolls down to it; the rest of the vale's floor stays dry but for the river
+        const bank = WATER + 0.05 + le * (0.16 + 0.5 * smoothstep(4, 14, le));
+        if (le < 14) h += (Math.min(h, bank) - h) * smoothstep(14, 5, le) * smoothstep(1.6, 3.5, rd) * (x > 74 ? smoothstep(82, 76, x) : 1);   /* (the cliff stands close on both sides of the way out) */
+        if (sd > 3) h = Math.max(h, WATER + Math.min(0.62, 0.05 + le * 0.14) * smoothstep(3, 6, sd));
+    }
     return h;
 }
 
@@ -116,10 +141,11 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         const k = Math.max(0, Math.min(1, (x * tx + z * tz) / L2));
         return k < 0.9 && Math.hypot(x - tx * k, z - tz * k) < 5.5 + k * 1.5;   /* (a ride through the wood: the tower seen all along the road) */
     };
-    const WELL = toWorld(WELL_V.u, WELL_V.v), CHOP = toWorld(-11.6, 4.2), DOCK0 = toWorld(3, -45);   // (2026-12-02: a rock stood in the well — these kept clear)
+    const WELL = toWorld(WELL_V.u, WELL_V.v), CHOP = toWorld(-20.6, -4.6), DOCK0 = toWorld(3, -45), SHED = toWorld(-20.4, -9.2);   // (2026-12-02: a rock stood in the well — these kept clear)
+    const OUTLET = { x: OUT_X, z: 6 };
     const reserved = (x, z) => near(x, z, WELL, 2.4) || near(x, z, CHOP, 2.4) || near(x, z, DOCK0, 4) ||
-        Math.hypot(x, z) < 6 || near(x, z, STONES, STONES.r + 3) || near(x, z, ARCH, 7) || near(x, z, ARCH_THALORIA, 7) || valeReserved(x, z) || roadDist(x, z) < 2.6
-        || (Math.abs(x - PEN.x) < PEN.hw + 2 && Math.abs(z - PEN.z) < PEN.hd + 2) || farmDist(x, z) < 4;   // (clear round the field: no boulder before a gate)
+        Math.hypot(x, z) < 6 || near(x, z, STONES, STONES.r + 3) || near(x, z, FIRE, 6.5) || near(x, z, DEN, 5) || near(x, z, OUTLET, 6) || near(x, z, SHED, 4) || near(x, z, ARCH_THALORIA, 5) || valeReserved(x, z) || roadDist(x, z) < 2.6
+        || farmDist(x, z) < 4;   // (clear round the field: no boulder before a gate)
 
     // ---------- sky, fog, light ----------
     const horizon = new THREE.Color(0xc9d6d4);
@@ -264,7 +290,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         if (fbm(x * 0.035 + 7, z * 0.035 - 3, 3) < 0.5 && rng() > 0.07) continue; // forest clusters
         const conifer = rng() < Math.min(0.9, Math.max(0.12, (d - 32) / 45 + (h > 4 ? 0.35 : 0)));
         const r = rng();
-        const kind = conifer ? 'pine' : r < 0.55 ? 'oak' : r < 0.85 ? 'birch' : 'maple';
+        const kind = lakeEdge(x, z) < 9 ? (r < 0.8 ? 'birch' : 'oak') : conifer ? 'pine' : r < 0.55 ? 'oak' : r < 0.85 ? 'birch' : 'maple';   /* (birches along the water) */
         const ts = 0.75 + rng() * 0.6;
         if (!roomFor(x, z, kind, ts)) continue;
         plant({ x, z, h, kind, s: ts, rot: rng() * 6.28, tint: rng() });
@@ -291,6 +317,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         if (!roomFor(x, z, kind, ts)) continue;
         plant({ x, z, h, kind, s: ts, rot: rng() * 6.28, tint: rng() }); n++;
     }
+    plant({ x: ISLET.x + 0.6, z: ISLET.z - 0.4, h: heightAt(ISLET.x + 0.6, ISLET.z - 0.4), kind: 'birch', s: 1.55, rot: 1, tint: 0.4 });   /* the islet's */
     const offWay = (list, r) => { for (let i = list.length - 1; i >= 0; i--) if (wayDist(list[i].x, list[i].z) < r(list[i])) list.splice(i, 1); };   /* (taken out once drawn: every other tree, bush and stone stays where it was) */
     offWay(trees, () => 1.5);
     const groups = {
@@ -305,7 +332,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     const shapes = gladeTreeShapes(Object.fromEntries(Object.keys(groups).map(k => [k, { trunk: lowTrees?.LO_TRUNK[k] ?? groups[k].trunk, crown: lowTrees?.MID[k] ?? groups[k].crown, far: lowTrees?.FAR[k] }])));
     for (const gname of Object.keys(groups)) {
         const g = groups[gname];
-        const trunks = new THREE.InstancedMesh(shapes[gname].trunk[0], flat(g.trunkColor, { vertexColors: true }), g.list.length);
+        const trunks = new THREE.InstancedMesh(shapes[gname].trunk[0], flat(g.trunkColor, { vertexColors: true, flatShading: gname !== 'birch' }), g.list.length);
         const crowns = new THREE.InstancedMesh(shapes[gname].crown[0], windy(flat(0xffffff, { vertexColors: true, flatShading: false }), 1.6, 5.2, gname === 'birch' ? 0.34 : gname === 'pine' ? 0.16 : 0.24), g.list.length);
         g.list.forEach((t, i) => {
             q.setFromAxisAngle(Y, t.rot);
@@ -342,7 +369,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         const h = heightAt(x, z);
         if (h < WATER + 0.4 || h > 6 || reserved(x, z)) continue;
         if (bushList.length < 220 * quality.foliage && fbm(x * 0.035 + 7, z * 0.035 - 3, 3) > 0.47 && rng() < 0.3) bushList.push({ x, z, h, s: 0.5 + rng() * 0.6 });
-        else if (!NO_DECOR && flowerList.length < 300 * DECOR && Math.hypot(x, z) < 60) flowerList.push({ x, z, h });
+        else if (!NO_DECOR && flowerList.length < 300 * DECOR && Math.hypot(x, z) < 66 && fbm(x * 0.075 + 3, z * 0.075 + 8, 2) > 0.53) flowerList.push({ x, z, h });   /* (in drifts, not sprinkled) */
     }
     for (let i = 0, n = 0; i < 1500 && n < 120 * quality.foliage; i++) {   // the undergrowth round the tower: down its knoll and along the river (2026-12-27)
         const u = -22 + rng() * 44, v = -32 + rng() * 38, { x, z } = toWorld(u, v), h = heightAt(x, z), sd = streamDist(x, z);
@@ -374,7 +401,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         m4.compose(v.set(f.x, f.h - 0.01, f.z), q.setFromAxisAngle(Y, rng() * 6.28), sc.setScalar(0.8 + rng() * 0.7));
         flowers.setMatrixAt(i, m4); petals.setMatrixAt(i, m4);
         flowers.setColorAt(i, col.setHSL(0.27 + rng() * 0.06, 0.45, 0.3 + rng() * 0.08));
-        petals.setColorAt(i, col.set(petal[Math.floor(rng() * petal.length)]));
+        petals.setColorAt(i, col.set(petal[Math.floor(fbm(f.x * 0.05 + 60, f.z * 0.05, 2) * 9 + rng() * 0.9) % petal.length]));   /* (a drift is of one kind, or two) */
     });
     scene.add(flowers, petals);
 
@@ -472,38 +499,9 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     // ---------- Eldrin's Tower and its vale ----------
     const eldrin = buildEldrin({ quality, scene, heightAt, addCollider, rng, bed, lakeY: WATER, keepClear: (x, z) => farmDist(x, z) < 9 || near(x, z, WELL, 2.6) || near(x, z, CHOP, 2.4) || near(x, z, DOCK0, 4) || roadDist(x, z) < 2.9 });   // (2026-12-02: a vale boulder sat in the well)
 
-    // ---------- fenced pen (hoppable) + fallen logs ----------
+    // ---------- the resting place: two logs to sit on by the fire, an old one lying in the wood ----------
     const woodMat = flat(0x7a5634);
-    const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sz]) => [PEN.x + sx * PEN.hw, PEN.z + sz * PEN.hd]);
-    const posts = [];
-    for (let k = 0; k < 4; k++) {
-        const [x0, z0] = corners[k], [x1, z1] = corners[(k + 1) % 4];
-        const n = Math.round(Math.hypot(x1 - x0, z1 - z0) / 1.25);
-        for (let j = 0; j < n; j++) posts.push([x0 + (x1 - x0) * j / n, z0 + (z1 - z0) * j / n, k]);
-    }
-    const gate = ([x, , k]) => k === 0 && Math.abs(x - PEN.x) < 1;
-    posts.forEach((p, i) => {
-        const [x, z] = p;
-        const y = heightAt(x, z);
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.1, 0.14), woodMat);
-        post.position.set(x, y + 0.5, z);
-        post.castShadow = true;
-        scene.add(soft(post, roundPost(0.14, 1.1, 0x7a5634)));
-        addCollider({ x, z, r: 0.2, kind: 'hop' }, 1.1);
-        const next = posts[(i + 1) % posts.length];
-        if (gate(p) || gate(next)) return;
-        const [nx, nz] = next, ny = heightAt(nx, nz);
-        const len = Math.hypot(nx - x, nz - z);
-        for (const hRail of [0.45, 0.85]) {
-            const rail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.1, len), woodMat);
-            rail.position.set((x + nx) / 2, (y + ny) / 2 + hRail, (z + nz) / 2);
-            rail.rotation.y = Math.atan2(nx - x, nz - z);
-            rail.castShadow = true;
-            scene.add(soft(rail, roundRail(len, 0x7a5634)));
-        }
-        addCollider({ x: (x + nx) / 2, z: (z + nz) / 2, r: 0.3, kind: 'hop' }, 1.1);
-    });
-    for (const [x, z, a, len] of [[-6, -9, 0.4, 4], [14, -6, 1.9, 3.5], [-4, 12, 2.6, 3]]) {
+    for (const [x, z, a, len] of [[FIRE.x + 0.3, FIRE.z - 2.3, 0.12, 2.8], [FIRE.x + 2.4, FIRE.z + 0.5, 1.75, 2.4], [-27, 9, 0.5, 4.2]]) {
         const y = heightAt(x, z);
         const log = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.33, len, 8), woodMat);
         log.position.set(x, y + 0.25, z);
@@ -570,7 +568,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
             sky.material.uniforms.top.value.copy(S.top);
             sky.material.uniforms.bottom.value.copy(scene.fog.color);
             eldrin.update(t, dt, moodK);
-            map.campfire?.update(t);
+            map.campfire?.update(t, S.day);
             for (const { g, m } of monoliths) m.update(t, (ctx.attunedGates ?? []).includes(g.id));
             // Follow the player, snapped to whole shadow-map texels so edges don't shimmer while walking.
             const texel = (2 * SR) / quality.shadowMap;
@@ -581,17 +579,10 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         },
     };
 
-    // Deer homes: open spots at the edge of broadleaf groves, not too far from the start.
-    const homes = [];
-    const broad = trees.filter(t => t.kind !== 'pine');
-    for (let i = 0; i < 400 && homes.length < 3; i++) {
-        const t = broad[Math.floor(rng() * broad.length)];
-        const d = Math.hypot(t.x, t.z);
-        if (d < 16 || d > 42) continue;
-        const x = t.x + (rng() - 0.5) * 6, z = t.z + (rng() - 0.5) * 6;
-        if (map.blockedAt(x, z, 1.2) || reserved(x, z) || homes.some(h => Math.hypot(h.x - x, h.z - z) < 14)) continue;
-        homes.push({ x, z });
-    }
+    // The nearest free spot to a point chosen by hand
+    const spotNear = (x, z, r = 1.2) => { for (let i = 0; i < 160; i++) { const a = i * 2.4, d = Math.sqrt(i) * 0.9, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; if (!map.blockedAt(px, pz, r) && !reserved(px, pz) && heightAt(px, pz) > WATER + 0.4) return { x: px, z: pz }; } return { x, z }; };
+    // The deer graze the meadow across the lake, by the wood's edge: in sight from the fire (2026-12-27: no home by chance any more)
+    const homes = [spotNear(22, -57), spotNear(31, -54), spotNear(14, -61)];
     homes.forEach((home, i) => {
         const deer = createDeer({ home, stag: i === 0, rng, map });
         scene.add(deer.root);
@@ -601,16 +592,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     // (no shadow soldiers here since 2026-11-28 — the user: they belong elsewhere)
 
     // ---------- a wolf den in the forest (amo's ENEMY_TYPES.wolf) ----------
-    let den = null;
-    for (let i = 0; i < 600 && !den; i++) {
-        const t = trees[Math.floor(rng() * trees.length)];
-        const d = Math.hypot(t.x, t.z);
-        if (d < 24 || d > 50) continue;
-        const x = t.x + (rng() - 0.5) * 6, z = t.z + (rng() - 0.5) * 6;
-        if (map.blockedAt(x, z, 1.5) || reserved(x, z) || homes.some(h => Math.hypot(h.x - x, h.z - z) < 18)) continue;
-        if (Math.hypot(x - ELDRIN.T.x, z - ELDRIN.T.z) < 50 || roadDist(x, z) < 14) continue;   // the pack keeps far from Eldrin's Tower and off his road
-        den = { x, z };
-    }
+    const den = spotNear(DEN.x, DEN.z, 1.5);
     if (den) {
         const wolves = createWolves({ scene, map, rng, den });
         map.hittables.push(...wolves);
@@ -621,24 +603,16 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     // Each type where it belongs: mushrooms under trees, reeds and mussels at the lake edge, ore on rocky slopes.
     const spots = [];
     const free = (x, z, r = 1.2) => !map.blockedAt(x, z, r) && !reserved(x, z) && !spots.some(s => Math.hypot(s.x - x, s.z - z) < 4);
-    const want = { herb: 10, mushroom: 6, berry: 6, wood: 5, mineral: 4, shallows: 3, reeds: 4 };
-    for (let i = 0; i < 6000 && Object.values(want).some(n => n > 0); i++) {
-        const a2 = rng() * Math.PI * 2, d = 8 + Math.sqrt(rng()) * 70;
-        const x = Math.cos(a2) * d, z = Math.sin(a2) * d, h = heightAt(x, z);
-        const nearTree = trees.some(t => Math.hypot(t.x - x, t.z - z) < 3.5);
-        const shore = h > WATER - 0.25 && h < WATER + 0.25;
-        let type = null;
-        if (want.shallows > 0 && h > WATER - 0.55 && h < WATER - 0.15 && free(x, z, 0.5)) type = 'shallows';
-        else if (want.reeds > 0 && shore && free(x, z, 0.5)) type = 'reeds';
-        else if (h < WATER + 0.4 || h > 9) continue;
-        else if (want.mineral > 0 && h > 3 && free(x, z)) type = 'mineral';
-        else if (want.mushroom > 0 && nearTree && free(x, z)) type = 'mushroom';
-        else if (want.wood > 0 && nearTree && free(x, z)) type = 'wood';
-        else if (want.berry > 0 && !nearTree && rng() < 0.4 && free(x, z)) type = 'berry';
-        else if (want.herb > 0 && free(x, z)) type = 'herb';
-        if (!type) continue;
-        want[type]--;
-        spots.push({ type, x, z });
+    // [kind, x, z, reach, how many]: each kind in its own places, two to four together, so that you learn where it grows
+    const GROWS = [['herb', 12, 20, 9, 4], ['herb', -40, 2, 8, 3], ['herb', 36, -50, 8, 3], ['mushroom', -46, 24, 9, 3], ['mushroom', -30, 12, 8, 3], ['berry', -26, 42, 9, 3], ['berry', 24, 40, 9, 3],
+        ['wood', -34, 18, 9, 3], ['wood', 8, 44, 9, 2], ['mineral', 62, -50, 13, 2], ['mineral', -66, 24, 13, 2], ['reeds', 46, 30, 16, 4], ['shallows', 58, 26, 16, 3]];
+    for (const [type, gx, gz, reach, n] of GROWS) for (let i = 0, got = 0; i < 1500 && got < n; i++) {
+        const a2 = rng() * 6.283, d = Math.sqrt(rng()) * reach * (1 + i / 900), x = gx + Math.cos(a2) * d, z = gz + Math.sin(a2) * d, h = heightAt(x, z);
+        if (type === 'reeds' ? Math.abs(h - WATER) > 0.25 : type === 'shallows' ? h < WATER - 0.55 || h > WATER - 0.15 : h < WATER + 0.5 || h > (type === 'mineral' ? 11 : 7)) continue;
+        if (!free(x, z, type === 'reeds' || type === 'shallows' ? 0.5 : 1.2)) continue;
+        if ((type === 'mushroom' || type === 'wood') && !trees.some(t => Math.hypot(t.x - x, t.z - z) < 4)) continue;
+        if (type === 'mineral' && h < 2) continue;
+        spots.push({ type, x, z }); got++;
     }
     // ---------- Eldrin's homestead: the well over the bridge, the chopping block behind the pavilion ----------
     // (2026-11-28, docs/3d/HOMESTEAD_PLAN.md — he lives off his own land most of the time)
@@ -653,7 +627,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         // the woodpile: split logs stacked against two posts
         for (let r = 0; r < 4; r++) for (let k = 0; k < 6 - r % 2; k++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.9, 6), [bark, cut, cut]); l.rotation.x = Math.PI / 2; l.position.set(-1.6 + k * 0.23 + (r % 2) * 0.11, 0.12 + r * 0.2, -0.9); chop.add(soft(l, billet(0.115, 0.9))); }
         for (const sx of [-1.75, -0.35]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.0, 0.09), bark); post.position.set(sx, 0.5, -0.9); chop.add(soft(post, roundPost(0.09, 1.0, 0x5e4630))); }
-        chop.position.set(CHOP.x, cy - 0.02, CHOP.z); chop.rotation.y = Math.atan2(ELDRIN.T.x - CHOP.x, ELDRIN.T.z - CHOP.z) + Math.PI;
+        chop.position.set(CHOP.x, cy - 0.02, CHOP.z); chop.rotation.y = Math.atan2(ELDRIN.T.x, ELDRIN.T.z) + Math.PI / 2;   /* (the woodpile to the field's edge, the block to the yard) */
         chop.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
         scene.add(chop); addCollider({ x: CHOP.x, z: CHOP.z, r: 0.45, kind: 'hop' }, 0.6);
         spots.push({ type: 'well', x: WELL.x, z: WELL.z }, { type: 'chopping', x: CHOP.x, z: CHOP.z });
@@ -692,10 +666,12 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
       const wt = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.04, 0.46), flat(0x4a86a0, { roughness: 0.2 })); wt.position.y = 0.35; g.add(wt); placeLocal(g, -33.4, 1.5, Math.PI / 2);
       const p = at(-33.4, 1.5); addCollider({ x: p.x, z: p.z, r: 0.5, kind: 'hop' }, 0.5);
       const hay = new THREE.Group(); const bale = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.55, 0.7), farmMat.straw); bale.position.y = 0.28;
-      const b2 = bale.clone(); b2.position.set(0.15, 0.82, 0); b2.rotation.y = 0.3; for (const b of [bale, b2]) hay.add(soft(b, block(1.14, 0.57, 0.74, 0.15, 0xd8c070, { worn: 0.05 }))); placeLocal(hay, -33.2, 5.6, 0.2);
-      const h2 = at(-33.2, 5.6); addCollider({ x: h2.x, z: h2.z, r: 0.6, kind: 'hop' }, 1.1); }
+      const b2 = bale.clone(); b2.position.set(0.15, 0.82, 0); b2.rotation.y = 0.3; for (const b of [bale, b2]) hay.add(soft(b, block(1.14, 0.57, 0.74, 0.15, 0xd8c070, { worn: 0.05 }))); placeLocal(hay, -33.65, 5.6, Math.PI / 2);   /* (dry against the stable's side) */
+      const h2 = at(-33.65, 5.6); addCollider({ x: h2.x, z: h2.z, r: 0.6, kind: 'hop' }, 1.1); }
     const PADDOCK = at((PAD.u0 + PAD.u1) / 2, (PAD.v0 + PAD.v1) / 2);
-    map.spawns.paddock = { x: PADDOCK.x, z: PADDOCK.z, facing: 0 };
+    // (2026-12-27, the user: "the horse needs a better place to stay, this won't cover him from rain or during nights") he grazes
+    // before his stable (gladeDressing.js) and goes in at dusk and in bad weather (main.js horseHome); the cow and the hens too
+    { const g = at(-30.5, 1.1), s = at(-30.5, 5.35), c = at(-22.2, 1.95), h = at(-22.3, 4.0); map.spawns.paddock = { x: g.x, z: g.z, facing: 0 }; map.spawns.stall = { x: s.x, z: s.z, facing: ANG + Math.PI }; map.shelters = { cow: { x: c.x, z: c.z }, chicken: { x: h.x, z: h.z } }; }
     // the garden: four raised beds behind a low fence — carrots, cabbages, potatoes, beans on poles
     const GAR = { u0: -34, u1: -27, v0: -12, v1: -6 };
     fence(GAR.u0, GAR.u1, GAR.v0, GAR.v1, 1, 1.6);
@@ -744,8 +720,8 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     map.gatherSpots = spots;
 
     // ---------- a campfire a few steps from the start ----------
-    let fireAt = { x: 4, z: -5 };
-    for (let i = 0; i < 40 && map.blockedAt(fireAt.x, fireAt.z, 1.2); i++) fireAt = { x: 4 + (rng() - 0.5) * 8, z: -5 + (rng() - 0.5) * 8 };
+    let fireAt = { ...FIRE };
+    for (let i = 0; i < 40 && map.blockedAt(fireAt.x, fireAt.z, 1.2); i++) fireAt = { x: FIRE.x + (rng() - 0.5) * 3, z: FIRE.z + (rng() - 0.5) * 3 };
     map.campfire = buildCampfire(scene, fireAt, heightAt(fireAt.x, fireAt.z));
     // (its stones and logs rounder, in the glade only: buildCampfire is the whole world's; then the same for the arches and the monolith)
     const softIn = (g, f) => { for (const m of g.children.slice()) { const r = m.isMesh && f(m); if (r) soft(m, r); } };
@@ -778,7 +754,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         // fish rise off the dock's end and out on the deep water
         spots.push({ type: 'fishing', yields: 'lake_fish', x: B.x + ux * 2.2, z: B.z + uz * 2.2 });
         let n = 0; for (let i = 0; i < 400 && n < 4; i++) {
-            const a = rng() * 6.28, r = Math.sqrt(rng()) * LAKE.r, x = LAKE.x + Math.cos(a) * r, z = LAKE.z + Math.sin(a) * r;
+            const a = rng() * 6.28, r = Math.sqrt(rng()) * 52, x = LAKE.x + Math.cos(a) * r, z = LAKE.z + Math.sin(a) * r;
             if (heightAt(x, z) > -3.2 || spots.some(sp => sp.type === 'fishing' && Math.hypot(sp.x - x, sp.z - z) < 12)) continue;
             spots.push({ type: 'fishing', yields: 'lake_fish', x, z }); n++;
         }
@@ -795,7 +771,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     };
     // One monolith for the whole glade (there were three — one is plenty in a place this size).
     map.gates = [
-        { id: 'glade_monolith', label: 'Glade Monolith', ...freeNear(-5, 6) },
+        { id: 'glade_monolith', label: 'Glade Monolith', ...freeNear(-6.5, 15) },
     ];
     const monoliths = map.gates.map(g => {
         addCollider({ x: g.x, z: g.z, r: 0.55, kind: 'wall' }, 3.2);
@@ -804,26 +780,15 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         const m = buildMonolith(scene, g, heightAt(g.x, g.z)); softIn(scene.children.at(-1), o => o.geometry.type === 'CylinderGeometry' && wood({ r0: 0.5, r1: 0.3, len: 3.2, sides: 9, rings: 4, bev: 0.25, wob: 0.07, bark: 0x4a4654 }));
         return { g, m };
     });
-    // The archway east to Whisper-Wood.
-    const archRy = Math.atan2(-ARCH.x, -ARCH.z);   // it faces the middle of the glade
-    const archVeil = buildArch(scene, ARCH.x, heightAt(ARCH.x, ARCH.z), ARCH.z, archRy); softIn(archVeil.parent, archStone);
-    for (const s of [-1, 1]) addCollider({ x: ARCH.x + Math.cos(archRy) * 1.8 * s, z: ARCH.z - Math.sin(archRy) * 1.8 * s, r: 0.5, kind: 'wall' }, 4);
-    map.triggers.push({ x: ARCH.x, z: ARCH.z, r: 1.2, label: 'To Whisper-Wood', to: 'whisper_wood', spawn: 'from_glade' });
-    map.spawns.from_wood = { x: ARCH.x + Math.sin(archRy) * 3.2, z: ARCH.z + Math.cos(archRy) * 3.2, facing: archRy };
-    animated.push(t => { archVeil.material.opacity = 0.14 + Math.sin(t * 2) * 0.06; });
-    // …and north, the road to Thaloria (amo: Thaloria's West Gate is the road to Eldrin's Tower).
+    // The pass to Thaloria: two old gateposts, a lantern on one — Eldrin's land begins here (2026-12-27: the stone arches were the
+    // doors between the maps of before the open world; nothing to pass through any more, so no veil, no exit)
     const thRy = Math.atan2(-ARCH_THALORIA.x, -ARCH_THALORIA.z);
-    const thVeil = buildArch(scene, ARCH_THALORIA.x, heightAt(ARCH_THALORIA.x, ARCH_THALORIA.z), ARCH_THALORIA.z, thRy); softIn(thVeil.parent, archStone);
-    for (const s of [-1, 1]) addCollider({ x: ARCH_THALORIA.x + Math.cos(thRy) * 1.8 * s, z: ARCH_THALORIA.z - Math.sin(thRy) * 1.8 * s, r: 0.5, kind: 'wall' }, 4);
-    map.triggers.push({ x: ARCH_THALORIA.x, z: ARCH_THALORIA.z, r: 1.2, label: 'The road to Thaloria', to: 'thaloria', spawn: 'from_glade' });
-    map.spawns.from_thaloria = { x: ARCH_THALORIA.x + Math.sin(thRy) * 3.2, z: ARCH_THALORIA.z + Math.cos(thRy) * 3.2, facing: thRy };
-    animated.push(t => { thVeil.material.opacity = 0.14 + Math.sin(t * 2) * 0.06; });
-
+    map.spawns.from_thaloria = map.spawns.from_wood = { x: ARCH_THALORIA.x + Math.sin(thRy) * 3.2, z: ARCH_THALORIA.z + Math.cos(thRy) * 3.2, facing: thRy };
     // Grass round the player (Options › Graphics › Look): none in the beds, the henhouse's yard, the fire, big rocks
     const bigStones = rockList.filter(r => r.s > 0.6);
     const inBox = (B, u, v) => u > B.u0 - 0.4 && u < B.u1 + 0.4 && v > B.v0 - 0.4 && v < B.v1 + 0.4;
     const blades = createGladeGrass({ scene, ground: groundGrid, minY: WATER + 0.35, edge: 97, preset: quality.name,
-        clear: (x, z) => { if (valeReserved(x, z, -1) || near(x, z, STONES, 1.5) || near(x, z, map.campfire.pos, 1.0) || near(x, z, WELL, 1.3) || near(x, z, CHOP, 1.4) || bigStones.some(r => near(x, z, r, r.s * 0.8))) return true;
+        clear: (x, z) => { if (near(x, z, map.spawns.stall, 2.5) || valeReserved(x, z, -1) || near(x, z, STONES, 1.5) || near(x, z, map.campfire.pos, 1.0) || near(x, z, WELL, 1.3) || near(x, z, CHOP, 1.4) || bigStones.some(r => near(x, z, r, r.s * 0.8))) return true;
             const { u, v } = toLocal(x, z); return inBox(GAR, u, v) || inBox(HEN, u, v); } });
     map.gladeGrass = blades;
     map.tintAt = (x, z, out) => { const n = SEG + 1, at = v => Math.max(0, Math.min(SEG, Math.round((v + SIZE / 2) / SIZE * SEG))), k = (at(z) * n + at(x)) * 3; return out.setRGB(colors[k], colors[k + 1], colors[k + 2]); };   /* (the land round the vale takes its colours up: engine/stream.js) */
@@ -841,13 +806,13 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
             { name: 'Standing Stones', x: STONES.x, z: STONES.z, icon: 'stones' },
             { name: 'The Lake', x: LAKE.x, z: LAKE.z, icon: 'water' },
             { name: 'Well', x: WELL.x, z: WELL.z, icon: 'water' }, { name: 'Dock', x: map.dockEnd.x, z: map.dockEnd.z, icon: 'dot' },
-            { name: 'Henhouse', x: HENHOUSE.x, z: HENHOUSE.z, icon: 'dot' }, { name: 'Garden', x: GARDEN.x, z: GARDEN.z, icon: 'dot' }, { name: 'Paddock', x: PADDOCK.x, z: PADDOCK.z, icon: 'dot' },
+            { name: 'The Farmyard', x: at(-23.4, -5).x, z: at(-23.4, -5).z, icon: 'dot' }, { name: 'Henhouse', x: HENHOUSE.x, z: HENHOUSE.z, icon: 'dot' }, { name: 'Garden', x: GARDEN.x, z: GARDEN.z, icon: 'dot' }, { name: 'Paddock', x: PADDOCK.x, z: PADDOCK.z, icon: 'dot' },
             { name: 'Campfire', x: map.campfire.pos.x, z: map.campfire.pos.z, icon: 'fire' },
-            { name: '→ Whisper-Wood', x: ARCH.x, z: ARCH.z, icon: 'gate' },
-            { name: '→ Thaloria', x: ARCH_THALORIA.x, z: ARCH_THALORIA.z, icon: 'gate' },
+            { name: 'The road to Thaloria', x: ARCH_THALORIA.x, z: ARCH_THALORIA.z, icon: 'gate' },
             ...(map.den ? [{ name: 'Wolf Den', x: map.den.x, z: map.den.z, icon: 'den' }] : []),
         ],
     };
+    dressGlade({ scene, soft, animated, addCollider, heightAt, toWorld, ang: ANG, rng: mulberry32(5150), WATER, lakeEdge, outlet: OUTLET, den, gate: ARCH_THALORIA, gateRy: thRy, shed: SHED, garden: GAR, dock: DOCK, quality });
     const roundProps = propMeshes(scene, props);
     map.batch = bakeStatic(scene);
     scene.add(...roundProps);

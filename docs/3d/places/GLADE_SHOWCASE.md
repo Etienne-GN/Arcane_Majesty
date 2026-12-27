@@ -56,3 +56,12 @@ older than the tower, runes along its wall, where he takes the Stone and keeps t
    - *Bedchamber:* bed under the window, quilt, trunk, washstand, a chair with a book, the gallery's door.
 **Order:** water and land → arrival and arches → farm → life and gathering → tower inside → checks → one bake for all → S25.
 **Kept apart for the user:** moving the ward (ch. 12) from the hall to the chamber follows the book; the hall's lines stay until it is built and tested.
+
+## Where it stands (2026-12-27, paused: the user has an idea)
+- **Done, in the game, not baked yet:** one lake with an islet and its way out by a cave; the arrival (fire, log seats, bare
+  ground); gateposts instead of the two arches; the wolves' den; reeds and lilies; the farmyard and its tool shed; animals and
+  gathering by habitat; **the horse's stable** (he goes in at dusk and in bad weather, the cow under her lean-to, the hens to
+  their house); the birches' bark; only the grass that grows is drawn (about 300k triangles fewer in the glade on High).
+- **Left:** the tower inside (cellar, keepers' chamber, hall, study, bedchamber); boat, well and chopping tried by hand;
+  triangles on High still up to ~1.37 M in the widest views (the aim: 1.2 M).
+- **Before the next land bake:** the height packing (stream.js packH, tools/bake_far.mjs cm) must hold 967 m, today 577 m.

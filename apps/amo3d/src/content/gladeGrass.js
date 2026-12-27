@@ -1,6 +1,8 @@
 // Grass round you in the glade (2026-12-26, engine/look.js › grass): two fields of blades that follow the player, one draw
 // each — a near one, dense, its blades curved; a far one, sparse and wide, a triangle a blade. Each field is a square of
 // cells wrapped on itself: walking on, only the cells you come to are sown again (a few a frame), nothing else moves.
+// Only the blades that grow are drawn: they lie packed in pages of 32, the last page moved into any gap (2026-12-27: two whole
+// fields were drawn in the glade, most of their blades of no size).
 // A blade stands on the ground as drawn (the terrain's own triangles, read from its grid: no height worked out again) and
 // starts from the ground's own colour, so the field has no edge: it thins and shrinks into the painted grass.
 // It grows where the ground is painted green: paths, sand and rock stay bare, and `clear` keeps buildings and beds free.
@@ -75,36 +77,52 @@ export function createGladeGrass({ scene, ground, clear, minY, edge, preset = 'h
 
 // sample(x, z, Q): the ground there into Q { h, nx, nz, r, g, b }, false where nothing grows · within(P, r): any grass within r of you ·
 // ready(x, z): the ground there is built (a cell waits for it) — the glade's own ground, or the open land's (engine/stream.js)
+const PAGE = 32;
 export function createGrass({ scene, sample, within, ready = null, preset = 'high' }) {
     const Q = { h: 0, nx: 0, nz: 0, r: 0, g: 0, b: 0 };
     const group = new THREE.Group(); group.name = 'gladeGrass'; group.userData.dynamic = true;
     const wanted = () => Math.max(40, Math.min(75, +settings.grassR || 60));
     const build = R => (FIELDS[preset] ?? FIELDS.high).map((F0, fi) => {
         const thin = fi ? Math.min(1, Math.sqrt(F0.r / R)) : 1, F = fi ? { ...F0, r: R, per: F0.per * thin, w: F0.w / Math.sqrt(thin) } : F0;
-        const N = Math.ceil((2 * F.r) / F.cell) + 1, each = Math.round(F.per * F.cell * F.cell), total = N * N * each, geo = bladeGeometry(F.bend);
+        const N = Math.ceil((2 * F.r) / F.cell) + 1, each = Math.round(F.per * F.cell * F.cell), most = Math.ceil(each / PAGE), total = N * N * most * PAGE, geo = bladeGeometry(F.bend);
         const at = (name, sz) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(total * sz), sz); b.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(name, b); return b; };
         const A = { pos: at('iPos', 4), form: at('iForm', 4), col: at('iCol', 3), nor: at('iNor', 2) };
-        geo.instanceCount = total;
-        const mesh = new THREE.Mesh(geo, bladeMaterial(F.r, fi ? 0.7 : 0.55)); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.userData.dynamic = true;
+        geo.instanceCount = 0;
+        const mesh = new THREE.Mesh(geo, bladeMaterial(F.r, fi ? 0.7 : 0.55)); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.userData.dynamic = true; mesh.visible = false;
         group.add(mesh);
-        const slots = new Array(N * N).fill(null);
+        const slots = new Array(N * N).fill(null), held = Array.from({ length: N * N }, () => []), owner = [];   /* held[slot]: its pages; owner[page]: the slot that has it */
+        const sent = page => { for (const b of Object.values(A)) { b.addUpdateRange(page * PAGE * b.itemSize, PAGE * b.itemSize); b.needsUpdate = true; } };
+        const drawn = () => { geo.instanceCount = owner.length * PAGE; mesh.visible = owner.length > 0; };
+        function free(slot) {
+            for (const page of held[slot].splice(0).sort((a, b) => b - a)) {   /* (from the last: a page never moves into one about to go) */
+                const last = owner.length - 1, who = owner.pop(); if (page === last) continue;
+                for (const b of Object.values(A)) b.array.copyWithin(page * PAGE * b.itemSize, last * PAGE * b.itemSize, (last + 1) * PAGE * b.itemSize);
+                owner[page] = who; held[who][held[who].indexOf(last)] = page; sent(page);
+            }
+            slots[slot] = null; drawn();
+        }
         function sow(cx, cz, slot) {
-            const rng = mulberry32(cx * 73856093 ^ cz * 19349663 ^ (fi * 977 + 5)), o = slot * each;
+            const rng = mulberry32(cx * 73856093 ^ cz * 19349663 ^ (fi * 977 + 5));
+            free(slot); let k = 0, room = 0;
             for (let i = 0; i < each; i++) {
-                const k = o + i, x = (cx + rng()) * F.cell, z = (cz + rng()) * F.cell, rot = rng() * 6.283, tint = rng(), rank = rng(), size2 = rng(), keep = rng();
+                const x = (cx + rng()) * F.cell, z = (cz + rng()) * F.cell, rot = rng() * 6.283, tint = rng(), rank = rng(), size2 = rng(), keep = rng();
                 let hh = 0;
                 if (sample(x, z, Q)) {
                     const green = smoothstep(1.2, 1.6, Q.g / Math.max(0.001, Q.r));
                     if (keep < green) hh = F.h * (0.55 + 0.75 * size2) * (0.6 + 0.4 * green);
                 }
-                A.pos.array.set([x, Q.h, z, hh], k * 4);
                 if (!hh) continue;
+                if (!room) { k = owner.length * PAGE; held[slot].push(owner.length); owner.push(slot); room = PAGE; }
+                A.pos.array.set([x, Q.h, z, hh], k * 4);
                 A.form.array.set([rot, tint, rank, F.w * (0.75 + 0.5 * size2)], k * 4);
                 A.col.array.set([Q.r, Q.g, Q.b], k * 3); A.nor.array.set([Q.nx, Q.nz], k * 2);
+                k++; room--;
             }
-            for (const b of Object.values(A)) { b.addUpdateRange(o * b.itemSize, each * b.itemSize); b.needsUpdate = true; }
+            for (; room; room--, k++) A.pos.array.fill(0, k * 4, k * 4 + 4);
+            for (const page of held[slot]) sent(page);
+            drawn();
         }
-        return { F, N, slots, sow, mesh, blades: total, tris: total * (F.bend ? 3 : 1) };
+        return { F, N, slots, sow, free, mesh, get blades() { return geo.instanceCount; }, get tris() { return geo.instanceCount * (F.bend ? 3 : 1); } };
     });
     let reachNow = wanted(), asked = reachNow, since = 0, fields = build(reachNow);
     function follow() {   // the slider moved: sown again once it rests
@@ -125,9 +143,11 @@ export function createGrass({ scene, sample, within, ready = null, preset = 'hig
                 const { F, N, slots } = f, x0 = Math.round(P.x / F.cell - N / 2), z0 = Math.round(P.z / F.cell - N / 2), mod = v => ((v % N) + N) % N;
                 for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
                     const cx = x0 + i, cz = z0 + j, s = mod(cz) * N + mod(cx), k = cx * 4096 + cz;
+                    const nx = Math.max(0, cx * F.cell - P.x, P.x - (cx + 1) * F.cell), nz = Math.max(0, cz * F.cell - P.z, P.z - (cz + 1) * F.cell);
+                    if (nx * nx + nz * nz > F.r * F.r) { if (slots[s] !== null) f.free(s); continue; }   /* (the corners of the square are out of reach) */
                     if (slots[s] === k || (ready && !(ready(cx * F.cell, cz * F.cell) && ready((cx + 1) * F.cell, (cz + 1) * F.cell)))) continue;
                     if (performance.now() - t0 > 2) return on;   /* (the rest next frame) */
-                    slots[s] = k; f.sow(cx, cz, s);
+                    f.sow(cx, cz, s); slots[s] = k;
                 }
             }
             return on;
