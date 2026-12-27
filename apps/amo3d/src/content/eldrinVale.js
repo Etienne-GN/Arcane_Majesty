@@ -517,7 +517,7 @@ export function buildEldrin({ scene, heightAt, addCollider, rng, bed, lakeY, kee
         const u = STREAM[k][0] + (STREAM[k + 1][0] - STREAM[k][0]) * r + (rng() - 0.5) * 4.5;
         const v = STREAM[k][1] + (STREAM[k + 1][1] - STREAM[k][1]) * r + (rng() - 0.5) * 2;
         const p = W(u, v), s = 0.2 + rng() * 0.45;
-        placeRock(stones, own, heightAt, p.x, p.z, s, { tone: own() < 0.3 ? '#5e6a52' : '#6f6c64', moss: 0.25, squash: 0.65 });
+        placeRock(stones, own, heightAt, p.x, p.z, s, { tone: own() < 0.3 ? '#5e6a52' : '#6f6c64', moss: 0.25, squash: 0.65 }, c => addCollider({ ...c, rock: true, kind: 'hop' }));
     }
     const stoneMesh = new THREE.Mesh(mergeRocks(stones), flat(0xffffff, { vertexColors: true }));
     burn(720);
@@ -547,8 +547,7 @@ export function buildEldrin({ scene, heightAt, addCollider, rng, bed, lakeY, kee
         const p = W(u, v);
         if (valeReserved(p.x, p.z, -1.5) || v > 10 || keepClear(p.x, p.z)) continue;
         const s = 0.6 + rng() * 1.1;
-        placeRock(boulders, own, heightAt, p.x, p.z, s, { tone: '#75736a', moss: 0.85 }); count++;
-        addCollider({ x: p.x, z: p.z, r: s * 1.05, kind: s < 0.75 ? 'hop' : 'wall' }, s * 1.2);
+        placeRock(boulders, own, heightAt, p.x, p.z, s, { tone: '#75736a', moss: 0.85 }, (c, main) => addCollider({ ...c, rock: true, kind: main && s >= 0.75 ? 'wall' : 'hop' })); count++;
     }
     if (boulders.length) {
         const bm2 = new THREE.Mesh(mergeRocks(boulders), flat(0xffffff, { vertexColors: true }));

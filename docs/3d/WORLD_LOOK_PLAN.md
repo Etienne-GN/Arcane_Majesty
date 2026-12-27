@@ -177,3 +177,7 @@ sculpted points kept). The wolf is drawn anew: the user said not to mind his scu
 (its parts have other names); the jackal and the stalkers keep the first shape. Real gaits for each (`gaits.js`). Birds take off:
 crouch, leap, hard beats, glides, a flare and a settle (`flight` in `actors/animals.js`). 750 to 1,850 triangles an animal.
 The troughs are hollow (the water's top was level with the block's, and flickered).
+
+Rocks and collisions (2026-12-26): a rock's collider is fitted to what stands out of the ground (`fitCollider` in `content/rockShapes.js`:
+a capsule along its longer side, up to its real top), in the glade and the region maps; the stones broken off round a big one and the
+tall river stones have their own. Over 120 random rocks: air that blocked you 31% → 8% of the rock's area, rock you could enter 8.1% → 6.6%.

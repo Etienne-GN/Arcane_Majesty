@@ -2,6 +2,7 @@
 // a terrain recipe (noise, features), palette, mood, trees, gathering, actors, gates and links to
 // neighbouring regions; the builder returns the same map interface the glade has (heightAt,
 // colliders, nav, mapInfo, spawns, triggers, update with sky and weather…).
+import { fitCollider } from '../content/rockShapes.js';
 import * as THREE from 'three';
 import { flat, tuftGeometry, tuftMaterial, mulberry32, colliderAt, pushOut, fbm, smoothstep, radialTexture, NO_DECOR, DECOR, collGrid } from './lib.js';
 import { createOutdoorShell } from './outdoor.js';
@@ -238,7 +239,7 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
         || props.some(pr => Math.hypot(pr.x - x, pr.z - z) < (pr.clear ?? 2) + m)   // clear: keep trees back from a prop (a pier's view)
         || (def.features ?? []).some(f => f.type === 'clearing' && Math.hypot(f.x - x, f.z - z) < f.r * 0.6)
         || (def.gates ?? []).some(g => Math.hypot(g.x - x, g.z - z) < 12 + m);   // a monolith stands in a clearing: no crown where the camera sets you down (Duskmeet, 0.61)
-    const addCollider = (c, height) => { const y0 = heightAt(c.x, c.z); colliders.push({ ...c, y0: y0 - 0.5, y1: y0 + height }); };
+    const addCollider = (c, height) => { const y0 = heightAt(c.x ?? c.ax, c.z ?? c.az); colliders.push({ ...c, y0: c.y0 ?? y0 - 0.5, y1: c.y1 ?? y0 + height }); };
 
     // ---------- trees ----------
     const K = treeKinds(), weights = Object.entries(def.trees?.kinds ?? { pine: 1 });
@@ -286,11 +287,13 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
         rockList.push({ x, z, h, s: rng() < 0.6 ? 0.25 + rng() * 0.3 : 0.6 + rng() * 0.9 });
     }
     const rocks = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), flat(0xffffff), Math.max(1, rockList.length));
+    const rockPts = rocks.geometry.attributes.position, rp = new THREE.Vector3();
     rockList.forEach((r, i) => {
         q.setFromEuler(new THREE.Euler(rng(), rng() * 6, rng()));
         rocks.setMatrixAt(i, m4.compose(v.set(r.x, r.h + r.s * 0.25, r.z), q, sc.set(r.s * 1.2, r.s * 0.8, r.s)));
         rocks.setColorAt(i, col.set(P.stone ?? '#6a6660').offsetHSL(0, 0, (rng() - 0.5) * 0.08));
-        addCollider({ x: r.x, z: r.z, r: r.s, kind: r.s < 0.6 ? 'hop' : 'wall' }, r.s * 1.1);
+        const c = fitCollider(fn => { for (let k = 0; k < rockPts.count; k++) { rp.fromBufferAttribute(rockPts, k).applyMatrix4(m4); fn(rp.x, rp.y, rp.z); } }, heightAt, Math.min(0.25, r.s * 0.5));   /* (2026-12-26: as the rock lies, not a plain circle) */
+        if (c) addCollider({ ...c, rock: true, kind: r.s < 0.6 ? 'hop' : 'wall' });
     });
     rocks.castShadow = rocks.receiveShadow = true;
     scene.add(rocks);

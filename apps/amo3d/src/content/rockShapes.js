@@ -41,11 +41,34 @@ export function rockGeometry(rng, { s = 1, tone = '#7f7a72', moss = 0.4, mossTon
     return g;
 }
 
-// A rock set on the ground at (x, z): sunk to the lowest ground under it, so no side hangs in the air.
-export function placeRock(out, rng, heightAt, x, z, s, opt = {}) {
+// What blocks you (2026-12-26, the user: "rocks and collisions?" — every rock kept a plain circle whatever its shape): the
+// outline of what stands more than `lip` out of the ground, as a capsule along its longer side, up to its real top.
+// each(fn) hands over the points; null when nothing stands out.
+const px = [], pz = [];
+export function fitCollider(each, heightAt, lip = 0.25) {
+    let top = -Infinity, low = Infinity; px.length = pz.length = 0;
+    each((x, y, z) => { const g = heightAt(x, z); if (y < g + lip) return; px.push(x); pz.push(z); top = Math.max(top, y); low = Math.min(low, g); });
+    if (px.length < 4) return null;
+    let best = null;
+    for (let i = 0; i < 12; i++) {
+        const a = i / 12 * Math.PI, c = Math.cos(a), s = Math.sin(a); let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+        for (let k = 0; k < px.length; k++) { const u = px[k] * c + pz[k] * s, v = pz[k] * c - px[k] * s; if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v; }
+        if (!best || (u1 - u0) * (v1 - v0) < best.area) best = { area: (u1 - u0) * (v1 - v0), c, s, u0, u1, v0, v1 };
+    }
+    let { c, s, u0, u1, v0, v1 } = best, A = (u1 - u0) / 2, B = (v1 - v0) / 2, um = (u0 + u1) / 2, vm = (v0 + v1) / 2;
+    const x = um * c - vm * s, z = um * s + vm * c; if (B > A) { [A, B] = [B, A]; [c, s] = [-s, c]; }
+    if (B < 0.08) return null;   /* (only a tip out of the grass) */
+    const out = { r: B, y0: low - 0.5, y1: top, high: top - low }, h = A - B;
+    return h < 0.06 ? { ...out, x, z, r: (A + B) / 2 } : { ...out, ax: x - c * h, az: z - s * h, bx: x + c * h, bz: z + s * h };
+}
+const pointsOf = g => fn => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) fn(p.getX(i), p.getY(i), p.getZ(i)); };
+
+// A rock set on the ground at (x, z): sunk to the lowest ground under it, so no side hangs in the air. add(collider): told of
+// each of its stones that stands high enough to stop you (the first: the rock itself, `main`).
+export function placeRock(out, rng, heightAt, x, z, s, opt = {}, add = null) {
     const seat = (x2, z2, r) => Math.min(heightAt(x2, z2), heightAt(x2 + r, z2), heightAt(x2 - r, z2), heightAt(x2, z2 + r), heightAt(x2, z2 - r));
-    const put = (x2, z2, s2, detail) => out.push(rockGeometry(rng, { ...opt, s: s2, detail }).translate(x2, seat(x2, z2, s2 * 0.6) + s2 * 0.16, z2));
-    put(x, z, s, s > 0.55 && !LITE ? 2 : 1);
+    const put = (x2, z2, s2, detail, main = false) => { const g = rockGeometry(rng, { ...opt, s: s2, detail }).translate(x2, seat(x2, z2, s2 * 0.6) + s2 * 0.16, z2); out.push(g); const c = add && fitCollider(pointsOf(g), heightAt); if (c && c.high > 0.35) add(c, main); };
+    put(x, z, s, s > 0.55 && !LITE ? 2 : 1, true);
     if (s > 0.65) for (let k = 0, a = rng() * 6.283, m = 1 + Math.floor(rng() * 2.6); k < m; k++, a += 1.6 + rng() * 2) {
         const r = s * (0.24 + rng() * 0.2);
         put(x + Math.cos(a) * s * 0.92, z + Math.sin(a) * s * 0.92, r, 1);

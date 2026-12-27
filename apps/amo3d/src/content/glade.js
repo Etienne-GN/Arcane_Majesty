@@ -106,7 +106,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     const animated = [];
     const addCollider = (c, height) => {
         const y0 = heightAt(c.x ?? c.ax, c.z ?? c.az);
-        colliders.push({ ...c, y0: y0 - 0.5, y1: y0 + height });
+        colliders.push({ ...c, y0: c.y0 ?? y0 - 0.5, y1: c.y1 ?? y0 + height });
     };
     const near = (x, z, p, r) => Math.hypot(x - p.x, z - p.z) < r;
     // A clear view from the start across the lake to the tower.
@@ -383,8 +383,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     offWay(rockList, r => r.s + 0.3);
     rockList.forEach(r => {
         rng(); rng(); rng();   /* (the old shapes' turn: the draws stay, or everything after would move) */
-        placeRock(stones, rockRng, heightAt, r.x, r.z, r.s, { tone: col.setHSL(0.08, 0.05, 0.3 + rng() * 0.12).getStyle(), moss: r.h > 6 ? 0.1 : 0.5 });
-        addCollider({ x: r.x, z: r.z, r: r.s * 1.0, kind: r.s < 0.6 ? 'hop' : 'wall' }, r.s * 1.1);
+        placeRock(stones, rockRng, heightAt, r.x, r.z, r.s, { tone: col.setHSL(0.08, 0.05, 0.3 + rng() * 0.12).getStyle(), moss: r.h > 6 ? 0.1 : 0.5 }, (c, main) => addCollider({ ...c, rock: true, kind: main && r.s >= 0.6 ? 'wall' : 'hop' }));
     });
     const rocks = new THREE.Mesh(mergeRocks(stones), flat(0xffffff, { vertexColors: true }));
     rocks.castShadow = rocks.receiveShadow = true;
@@ -422,7 +421,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         st.rotation.set((rng() - 0.5) * 0.15, -a + Math.PI / 2, (rng() - 0.5) * 0.15);
         st.castShadow = st.receiveShadow = true;
         scene.add(soft(st, block(1.0, hgt, 0.55, 0.17, 0x6f6c68, { worn: 0.16, taper: 0.2, ny: 6, moss: 0.5 })));
-        addCollider({ x, z, r: 0.6, kind: 'wall' }, hgt);
+        { const c = Math.cos(st.rotation.y) * 0.2, s = -Math.sin(st.rotation.y) * 0.2; addCollider({ ax: x - c, az: z - s, bx: x + c, bz: z + s, r: 0.3, kind: 'wall' }, hgt); }   /* (as flat as the stone) */
     }
     const altarY = heightAt(STONES.x, STONES.z);
     const altar = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 0.6, 7), stoneMat);
