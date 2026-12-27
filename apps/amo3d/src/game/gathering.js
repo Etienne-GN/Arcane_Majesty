@@ -66,7 +66,7 @@ function buildNode(type, rng) {
             }
             break;
         case 'berry':
-            add(new THREE.IcosahedronGeometry(0.45, 1), nm(0x3f7a34), 0, 0.38, 0);
+            add(new THREE.IcosahedronGeometry(0.45, 2), nm(0x3f7a34), 0, 0.38, 0);
             for (let i = 0; i < 12; i++) { const a = rng() * 6.28, b = rng() * 1.2; add(new THREE.SphereGeometry(0.045, 5, 4), nm(0xc0283c), Math.cos(a) * Math.sin(b) * 0.46, 0.38 + Math.cos(b) * 0.4, Math.sin(a) * Math.sin(b) * 0.46); }
             break;
         case 'wood':

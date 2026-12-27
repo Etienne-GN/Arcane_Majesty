@@ -16,6 +16,7 @@ import { HERMIT } from './storyLooks.js';
 import * as THREE from 'three';
 import { buildRegion } from '../engine/region.js';
 import { flat } from '../engine/lib.js';
+import { leafBall } from './gladeProps.js';
 import { createBeasts, dailyRng } from './actors/beast.js';
 import { createCharacter } from './models/character.js';
 
@@ -61,7 +62,7 @@ const DEF = SANCTUARY;   // content/regions/sylvan_sanctuary.json — editable i
 // bark and leaf and river-light.
 function buildElemental() {
     const root = new THREE.Group(), parts = {};
-    const wood = flat(0x5a4632), moss = flat(0x4a7a34), leaf = flat(0x5aa83a, { side: THREE.DoubleSide });
+    const leaves = flat(0xffffff, { vertexColors: true, flatShading: false }), wood = flat(0x5a4632), moss = flat(0x4a7a34), leaf = flat(0x5aa83a, { side: THREE.DoubleSide });
     const light = new THREE.MeshStandardMaterial({ color: 0xa8f0c8, emissive: 0x4ac88a, emissiveIntensity: 0.8, transparent: true, opacity: 0.35, depthWrite: false, flatShading: true });
     const add = (geo, m, x, y, z, parent = root) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = m !== light; parent.add(o); return o; };
     add(new THREE.CylinderGeometry(0.4, 0.7, 3.2, 8), wood, 0, 1.6, 0);
@@ -75,7 +76,7 @@ function buildElemental() {
         for (let k = 0; k < 3; k++) { const t = add(new THREE.CylinderGeometry(0.03, 0.06, 0.7, 5), wood, s * (1.1 + k * 0.1), -0.9 - k * 0.15, 0.1 + k * 0.1, arm); t.rotation.z = s * (0.3 + k * 0.4); }
         parts[s > 0 ? 'armL' : 'armR'] = arm;
     }
-    for (let k = 0; k < 7; k++) add(new THREE.IcosahedronGeometry(0.5 + (k % 3) * 0.15, 0), leaf, Math.cos(k * 0.9) * 0.8, 3.9 + (k % 2) * 0.3, Math.sin(k * 0.9) * 0.6);
+    for (let k = 0; k < 7; k++) add(leafBall(0.5 + (k % 3) * 0.15, 0x5aa83a), leaves, Math.cos(k * 0.9) * 0.8, 3.9 + (k % 2) * 0.3, Math.sin(k * 0.9) * 0.6);
     parts.leaves = [];
     for (let k = 0; k < 14; k++) { const l = add(new THREE.PlaneGeometry(0.16, 0.1), leaf, 0, 0, 0); parts.leaves.push({ l, a: k / 14 * Math.PI * 2, r: 1.2 + (k % 3) * 0.3, y: 0.8 + (k % 5) * 0.6 }); }
     parts.glow = new THREE.PointLight(0x8affb8, 8, 12, 1.6); parts.glow.position.y = 2.5; root.add(parts.glow);
@@ -104,11 +105,11 @@ function buildHut(scene, x, z, y, colliders) {
 
 // Living-wood arches over the path ("arches and buttresses of living wood the forest had arranged over centuries").
 function buildArches(scene, heightAt, pts) {
-    const wood = flat(0x6a5236), leaf = flat(0x4a9a3a);
+    const wood = flat(0x6a5236), leaf = flat(0xffffff, { vertexColors: true, flatShading: false });
     for (const [x, z, ry] of pts) {
         const g = new THREE.Group();
         const arc = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.22, 6, 14, Math.PI), wood); arc.castShadow = true; g.add(arc);
-        for (let k = 0; k < 5; k++) { const l = new THREE.Mesh(new THREE.IcosahedronGeometry(0.5, 0), leaf); l.position.set(Math.cos(k / 4 * Math.PI) * 2.6, Math.sin(k / 4 * Math.PI) * 2.6, 0); g.add(l); }
+        for (let k = 0; k < 5; k++) { const l = new THREE.Mesh(leafBall(0.55, 0x4a9a3a), leaf); l.scale.y = 0.85; l.position.set(Math.cos(k / 4 * Math.PI) * 2.6, Math.sin(k / 4 * Math.PI) * 2.6, 0); g.add(l); }
         g.position.set(x, heightAt(x, z), z); g.rotation.y = ry;
         scene.add(g);
     }

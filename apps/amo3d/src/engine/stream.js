@@ -11,7 +11,8 @@
 // The map object has the same shape as a region's, so the player, the camera and the HUD use it unchanged.
 import { landLook } from './landLook.js';
 import { wayLook } from './pathLook.js';
-import { worldTreeShapes, white } from '../content/gladeTrees.js';
+import { worldTreeShapes, white, bushShapes } from '../content/gladeTrees.js';
+import { WILD_WIND } from '../content/wildTrees.js';
 import { createGrass } from '../content/gladeGrass.js';
 import { createLightPool } from './lightPool.js';
 import { setLevelContext } from '../content/actors/enemyCore.js';
@@ -451,12 +452,14 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
               for (const k of ['pine', 'broad', 'birch']) {
                   const crown = o.geometry === MID[k] || o.geometry === L.LO[k] || o.geometry === K[k]?.crown, trunk = o.geometry === L.LO_TRUNK[k] || o.geometry === K[k]?.trunk;
                   if (crown || trunk) { found.push({ o, k, trunk }); break; } } });
+          if (st.wood && lookAt) st.closeFound = found.filter(f => f.o.userData.fineTree);
           for (const { o, k, trunk } of found) {
               if (!o.boundingSphere) o.computeBoundingSphere();
               const c = o.boundingSphere.center.clone().applyMatrix4(o.matrixWorld);
               let far = null;
               if (!trunk && L.FAR[k]) {
-                  far = new THREE.InstancedMesh(o.userData.lod?.far ?? L.FAR[k], o.material, o.count);
+                  const plainFar = o.userData.lod?.far ?? L.FAR[k], pair = o.userData.lod ? [plainFar, shapesOf(k).far.crown[1]] : null;   /* (2026-12-27: its far twin round too — it was the old diamond) */
+                  far = new THREE.InstancedMesh(pair ? pair[+fineTrees] : plainFar, o.material, o.count); if (pair) { far.userData.shape = pair; far.userData.fineTree = true; }
                   far.instanceMatrix = o.instanceMatrix; far.instanceColor = o.instanceColor; far.boundingSphere = o.boundingSphere;
                   far.position.copy(o.position); far.quaternion.copy(o.quaternion); far.scale.copy(o.scale);
                   far.userData.lodFar = true; far.visible = false; far.castShadow = false; far.receiveShadow = o.receiveShadow;
@@ -808,24 +811,33 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     }
     // The refined look on the open land (2026-12-26, the user: "spread the look"): where lookAt(x, z) > 0 a tile's trees carry two
     // shapes, plain and fine, swapped at once by Look › Trees and bushes; elsewhere they are drawn as ever.
-    let fineShapes = null, fineTrees = look.on('trees'); const fineMats = new Map();
+    let fineShapes = null, fineTrees = look.on('trees'); const fineMats = new Map(), WILD_KIND = new Set(['palm', 'banana', 'cactus', 'bush', 'dead']), extraTrees = [];   /* (extraTrees: trees the world plants itself — the Citadel's cliffs) */
     const fineMat = (kind, part, color) => { const k = `${kind}|${part}|${color}`; let m = fineMats.get(k);
-        if (!m) fineMats.set(k, m = part === 'trunk' ? flat(color, { vertexColors: true }) : windy(flat(0xffffff, { vertexColors: true, flatShading: false }), 1.6, 5.2, kind === 'birch' ? 0.34 : kind === 'pine' ? 0.16 : 0.24)); return m; };
+        if (!m) fineMats.set(k, m = part === 'trunk' ? flat(color, { vertexColors: true, flatShading: !WILD_KIND.has(kind) }) : WILD_WIND[kind] ? windy(flat(0xffffff, { vertexColors: true, flatShading: false }), ...WILD_WIND[kind]) : windy(flat(0xffffff, { vertexColors: true, flatShading: false }), 1.6, 5.2, kind === 'birch' ? 0.34 : kind === 'pine' ? 0.16 : 0.24)); return m; };
     const fineAt = t => !!lookAt && lookAt(t.tx * TILE - half + TILE / 2, t.tz * TILE - half + TILE / 2) > 0;
     const shapesOf = kind => (fineShapes ??= worldTreeShapes({ K, MID, LO, LO_TRUNK, CHEAP, detail: TREE_DETAIL }))[kind];
     function dressWorldTrees() {
         const want = look.on('trees'); if (want === fineTrees) return; fineTrees = want;
         for (const t of tiles.values()) for (const im of t.trees) if (im.userData.shape) { im.geometry = im.userData.shape[+want]; im.boundingSphere = null; im.computeBoundingSphere(); }
         for (const st of stamps) if (st.built) st.group.traverse(o => { if (o.userData.fineTree) o.geometry = o.userData.shape[+want]; });
+        for (const im of extraTrees) im.geometry = im.userData.shape[+want];
     }
+    const addTrees = (im, shape) => { im.userData.shape = shape; im.geometry = shape[+fineTrees]; extraTrees.push(im); };
+    const bushShape = new Map(), bushOf = (g, k) => { let s = bushShape.get(g); if (!s) bushShape.set(g, s = [whitened(g), bushShapes(g)[1].clone().scale(k, k, k)]); return s; };   /* (a place's own bushes: userData.bush = their size) */
     // A place's own trees in the same hand: each block of them given its plain and its finer shape (its far twin: lod.far)
     const whiteOf = new Map(), whitened = g => { let w = whiteOf.get(g); if (!w) whiteOf.set(g, w = white(g)); return w; };
     function dressPlaceTrees(g, st) {
         const L = treeLods(), crownKind = o => ['pine', 'broad', 'birch'].find(k => o.geometry === MID[k] || o.geometry === L.LO[k] || o.geometry === K[k].crown || o.userData.crownOf === k);
         let n = 0; g.traverse(o => { if (o.isInstancedMesh && !o.userData.shape && !o.userData.lodFar && crownKind(o)) n += o.count; });
-        const wood = n > 600; if (wood) st.treeNear = Math.min(TREE_NEAR, 130);   /* (a deep wood — the East Road, Whisper-Wood: simpler crowns, their far shapes sooner) */
+        const wood = n > 600; st.wood = wood; if (wood) st.treeNear = Math.min(TREE_NEAR, 130);   /* (a deep wood — the East Road, Whisper-Wood: simpler crowns, their far shapes sooner) */
         g.traverse(o => {
             if (!o.isInstancedMesh || o.userData.shape || o.userData.lodFar || Array.isArray(o.material)) return;
+            if (o.userData.bush) { o.userData.shape = bushOf(o.geometry, o.userData.bush); o.userData.fineTree = true; o.material = fineMat('bush', 'crown'); o.geometry = o.userData.shape[+fineTrees]; return; }
+            for (const k of WILD_KIND) {
+                const trunk = o.geometry === K[k].trunk; if (!trunk && o.geometry !== K[k].crown) continue;
+                const S = shapesOf(k)[wood || TREE_DETAIL === 0 ? 'mid' : 'own'];
+                o.userData.shape = trunk ? S.trunk : S.crown; o.userData.fineTree = true; o.material = fineMat(k, trunk ? 'trunk' : 'crown', trunk ? o.material.color.getHex() : 0xffffff); o.geometry = o.userData.shape[+fineTrees]; return;
+            }
             for (const k of ['pine', 'broad', 'birch']) {
                 const crown = o.geometry === MID[k] || o.geometry === L.LO[k] || o.geometry === K[k].crown || o.userData.crownOf === k, trunk = !crown && (o.geometry === L.LO_TRUNK[k] || o.geometry === K[k].trunk);
                 if (!crown && !trunk) continue;
@@ -836,6 +848,40 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
                 o.geometry = o.userData.shape[+fineTrees]; return;
             }
         });
+    }
+    // In a deep wood the trees round you (CLOSE m) wear their full round shape, the others the light one (2026-12-27, the user:
+    // "some places still have old trees not round"): each leaves its block (its instance shrunk to nothing) for a mesh of near ones
+    const CLOSE = [20, 26, 32][TREE_DETAIL], CLOSE_MAX = 160, cm = new THREE.Matrix4(), cinv = new THREE.Matrix4(), cc = new THREE.Color(), czero = new THREE.Matrix4().makeScale(0, 0, 0);
+    function closeInit(st) {
+        st.close = { blocks: [], sets: new Map(), x: 1e9, z: 1e9, fine: null };
+        cinv.copy(st.group.matrixWorld).invert();
+        for (const { o, k, trunk } of st.closeFound) {
+            const keep = o.instanceMatrix.array.slice(), xz = new Float32Array(o.count * 2), rel = new THREE.Matrix4().multiplyMatrices(cinv, o.matrixWorld), key = k + (trunk ? '|t' : '|c');
+            let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+            for (let i = 0; i < o.count; i++) { cm.fromArray(keep, i * 16); if (!cm.elements[0] && !cm.elements[2]) { xz[i * 2] = 1e9; continue; } cm.premultiply(o.matrixWorld); const x = cm.elements[12], z = cm.elements[14]; xz[i * 2] = x; xz[i * 2 + 1] = z; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+            if (!st.close.sets.has(key)) {
+                const im = new THREE.InstancedMesh(trunk ? shapesOf(k).own.trunk[1] : shapesOf(k).own.crown[1], o.material, CLOSE_MAX);
+                im.setColorAt(0, cc.set(0xffffff)); im.count = 0; im.visible = false; im.frustumCulled = false; im.castShadow = o.castShadow; im.receiveShadow = o.receiveShadow; im.userData.dynamic = true; im.userData.lodFar = true;
+                st.group.add(im); st.close.sets.set(key, im);
+            }
+            st.close.blocks.push({ o, key, keep, xz, rel, out: new Set(), x0, x1, z0, z1 });
+        }
+        st.closeFound = null;
+    }
+    function closeTrees(st, px, pz) {
+        const C = st.close; if (C.fine === fineTrees && Math.hypot(px - C.x, pz - C.z) < 3) return;
+        C.x = px; C.z = pz; C.fine = fineTrees;
+        for (const im of C.sets.values()) im.count = 0;
+        for (const b of C.blocks) {
+            const reach = fineTrees && px > b.x0 - CLOSE && px < b.x1 + CLOSE && pz > b.z0 - CLOSE && pz < b.z1 + CLOSE; if (!reach && !b.out.size) continue;
+            const im = C.sets.get(b.key), M = b.o.instanceMatrix, now = new Set(); let dirty = false;
+            if (reach) for (let i = 0; i < b.o.count && im.count < CLOSE_MAX; i++) { const dx = b.xz[i * 2] - px, dz = b.xz[i * 2 + 1] - pz; if (dx * dx + dz * dz > CLOSE * CLOSE) continue;
+                now.add(i); im.setMatrixAt(im.count, cm.fromArray(b.keep, i * 16).premultiply(b.rel)); if (b.o.instanceColor) { b.o.getColorAt(i, cc); im.setColorAt(im.count, cc); } else im.setColorAt(im.count, cc.set(0xffffff)); im.count++; }
+            for (const i of b.out) if (!now.has(i)) { cm.fromArray(b.keep, i * 16); b.o.setMatrixAt(i, cm); dirty = true; }
+            for (const i of now) if (!b.out.has(i)) { b.o.setMatrixAt(i, czero); dirty = true; }
+            b.out = now; if (dirty) M.needsUpdate = true;
+        }
+        for (const im of C.sets.values()) { im.visible = im.count > 0; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; }
     }
     function* tileFloraGen(t, cheap = false, mid = false) {
         t.cheap = cheap; t.mid = mid; t.treePts = [];   /* (fresh: a build left half-way must not leave its points twice on the minimap) */
@@ -869,10 +915,11 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         }
         if (cheap) {   // far: two batches only — cones (pines; dead trees in grey-brown) and rounds (broadleaves, birches)
             const fine = fineAt(t);
-            const groups = { pine: [...byKind.pine.map(t2 => [t2, 'pine']), ...byKind.dead.map(t2 => [t2, 'dead']), ...byKind.cactus.map(t2 => [t2, 'cactus'])], broad: [...byKind.broad.map(t2 => [t2, 'broad']), ...byKind.birch.map(t2 => [t2, 'birch'])], birch: [], palm: [...byKind.palm.map(t2 => [t2, 'palm']), ...byKind.banana.map(t2 => [t2, 'banana'])] };   // (bushes: too small to draw far)
+            const groups = { pine: [...byKind.pine.map(t2 => [t2, 'pine']), ...byKind.dead.map(t2 => [t2, 'dead']), ...byKind.cactus.map(t2 => [t2, 'cactus'])], broad: [...byKind.broad.map(t2 => [t2, 'broad']), ...byKind.birch.map(t2 => [t2, 'birch'])], birch: [], dead: [], cactus: [], palm: [...byKind.palm.map(t2 => [t2, 'palm']), ...byKind.banana.map(t2 => [t2, 'banana'])] };   // (bushes: too small to draw far)
+            if (fine) { groups.pine = byKind.pine.map(t2 => [t2, 'pine']); for (const k of ['dead', 'cactus']) groups[k] = byKind[k].map(t2 => [t2, k]); }   /* (bare trees and cacti no longer cones) */
             for (const [g, list] of Object.entries(groups)) {
                 if (!list.length) continue;
-                const shape = fine && g !== 'palm' ? shapesOf(g).far.crown : null, im = new THREE.InstancedMesh(shape ? shape[+fineTrees] : CHEAP[g], shape ? fineMat(g, 'crown') : flat(0xffffff), list.length);
+                const shape = fine ? shapesOf(g).far.crown : null, im = new THREE.InstancedMesh(shape ? shape[+fineTrees] : CHEAP[g], shape ? fineMat(g, 'crown') : flat(0xffffff), list.length);
                 if (shape) im.userData.shape = shape;
                 list.forEach(([tr, kind], i) => {
                     q.setFromAxisAngle(Y, tr.r); m4.compose(v.set(tr.x, tr.h - 0.1, tr.z), q, sc.setScalar(tr.s * (kind === 'dead' || kind === 'cactus' ? 0.7 : kind === 'banana' ? 0.6 : 1))); im.setMatrixAt(i, m4);
@@ -887,11 +934,11 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         const fineTile = fineAt(t);
         for (const [kind, list] of Object.entries(byKind)) {
             if (!list.length) continue;
-            const shape = fineTile && (kind === 'pine' || kind === 'broad' || kind === 'birch') ? shapesOf(kind)[mid ? 'mid' : 'own'] : null;
+            const shape = fineTile ? shapesOf(kind)[mid ? 'mid' : 'own'] : null;
             const Kd = K[kind], noCrown = !Kd.crown.attributes.position;
             const loTrunk = LO_TRUNK[kind] && (TREE_DETAIL === 0 || (TREE_DETAIL === 1 && mid)), crownGeo = TREE_DETAIL === 0 ? (mid ? LO[kind] : MID[kind]) ?? Kd.crown : mid && MID[kind] ? MID[kind] : Kd.crown;
             const trunks = cheap && !noCrown ? null : new THREE.InstancedMesh(shape ? shape.trunk[+fineTrees] : loTrunk ? LO_TRUNK[kind] : Kd.trunk, shape ? fineMat(kind, 'trunk', B?.trunk?.[kind] ?? Kd.trunkColor) : flat(B?.trunk?.[kind] ?? Kd.trunkColor), list.length), crowns = noCrown ? null : new THREE.InstancedMesh(shape ? shape.crown[+fineTrees] : crownGeo, shape ? fineMat(kind, 'crown') : flat(0xffffff), list.length);
-            if (shape) { trunks.userData.shape = shape.trunk; crowns.userData.shape = shape.crown; }
+            if (shape) { if (trunks) trunks.userData.shape = shape.trunk; if (crowns) crowns.userData.shape = shape.crown; }
             list.forEach((tr, i) => {
                 q.setFromAxisAngle(Y, tr.r); m4.compose(v.set(tr.x, tr.h - 0.1, tr.z), q, sc.setScalar(tr.s));
                 trunks?.setMatrixAt(i, m4); crowns?.setMatrixAt(i, m4);
@@ -1070,7 +1117,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     // on a place's deck over water (a bridge): no swimming nor wading there (as Port Silver's piers)
     const onDeck = (x, z) => { for (const st of stamps) if (st.built && st.map.deckAt && inRect(st, x, z) && st.map.deckAt(x - st.ox, z - st.oz) != null) return true; return false; };
     const map = {
-        id, name, scene, heightAt, terrain: true, get colliders() { return []; },   // (per point: coll(x, z))
+        id, name, scene, heightAt, terrain: true, addTrees, get colliders() { return []; },   // (per point: coll(x, z))
         addWall, addClearing, haunts,
         camera: { maxDist: 30, pitch: 0.38, dist: 9 },
         // Swimming (Phase 13, first pass): deep water no longer stops you — you float, head and shoulders above it.
@@ -1128,6 +1175,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
                 if (!st.built || st.iter) { if (!building && inRect(st, P.x, P.z, BUILD_R)) { building = true; if ((st.steps || st.make) && (!st.map || st.iter)) { buildStep(st); continue; } integrate(st); warm(st); } continue; }   /* its shaders compile in the background while it stays hidden (it is in the fog at this range): a phone froze for seconds compiling old Ravenspire on its first draw */   // a lazy place: built as you come near (one a frame)
                 st.group.visible = !st.warming && (PLACE_R ? Math.hypot(Math.max(st.X0 - P.x, P.x - st.X1, 0), Math.max(st.Z0 - P.z, P.z - st.Z1, 0)) < PLACE_R : inRect(st, P.x, P.z, 450));   // far places are hidden (they are in the fog by then; a phone draws only what is near)
                 if (st.group.visible && st.hold?.length) { let b = 0, g = 0; while (st.hold.length && (b === 0 || (b + st.hold[0][1] < 2.5e6 && g + st.hold[0][2] <= 40))) { const [c, n, k] = st.hold.shift(); b += n; g += k; st.group.add(c); } if (!st.hold.length) { st.hold = null; st.wasAwake = undefined; } }   /* (its pieces back, ~2.5 MB and ~40 buffers a frame: Whisper-Wood's 17 animals were 276 small ones in one frame) */
+                if (st.group.visible && st.wood && (frame & 3) === 0) { if (st.closeFound) closeInit(st); if (st.close) closeTrees(st, P.x, P.z); }
                 if (st.group.visible && st.treeLod?.length && (frame + st.treeLod.length) % 10 === 0) for (const e of st.treeLod) { const near = Math.hypot(e.x - P.x, e.z - P.z) - e.r * 0.5 < (st.treeNear ?? TREE_NEAR); e.o.visible = near; if (e.far) e.far.visible = !near; }   /* (its forest: near as it is, far a low-poly crown) */
                 if (st.group.visible && st.small?.length && (frame + st.small.length) % 12 === 0) { const R2 = SMALL_M * SMALL_M; const noFern = look.on("grass") && !!st.map?.grassAt; for (const e of st.small) e.o.visible = noFern && e.o.userData.fern ? false : e.r ? Math.hypot(e.x - P.x, e.z - P.z) - e.r * 0.5 < SMALL_I : (e.x - P.x) ** 2 + (e.z - P.z) ** 2 < R2; }   // small things: only near
                 if (!inRect(st, P.x, P.z, UNLOAD_R)) { if ((st.farT = (st.farT ?? 0) + dt) > UNLOAD_S && unloadStamp(st)) continue; } else st.farT = 0;

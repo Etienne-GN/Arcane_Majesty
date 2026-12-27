@@ -194,3 +194,10 @@ city, the East Road). Trails, streets and squares inside places are drawn by the
 `aWay`), as the world's roads. A deep wood (over 600 crowns) takes simpler trees. The East Road's own road and the world's now meet (`joins` in
 `eastRoad.js`; paint and trees only, the heights are unchanged). High, off → on: city +220k triangles, East Road 818k → 1,251k, Whisper-Wood 543k → 903k; at most
 ~10 draw calls more. Left: the Low preset's timing, the walking cost, places S4–S9, New Ravenspire's picture, Nythoria, the map rebake (East Road moved a little).
+
+## Every tree round (2026-12-27, the user: "some places still have old trees not round")
+- `content/wildTrees.js`: palms, banana plants, cacti, tropical shrubs, dead trees; `cliffShapes` (gladeTrees.js): the Citadel's cliffs (`world.addTrees`).
+- A place's far trees are round too (they were the old diamonds); far cacti and dead trees no longer cones.
+- Deep woods (> 600 trees: East Road, Whisper-Wood): the trees within 20 / 26 / 32 m (Low / Medium / High) wear the full shape, the others the light one (stream.js closeTrees).
+- Bushes: East Road (userData.bush); the Sanctuary's arches and Elemental have round leaves (no switch).
+- Heaviest spot on the East Road, High: 1.36 M triangles plain, 1.62 M with the trees. Low: trees still off by default.

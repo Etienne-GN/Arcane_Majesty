@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry32, fbm, smoothstep } from '../engine/lib.js';
+import { wildTreeShapes } from './wildTrees.js';
 
 const bare = g => { const o = g.index ? g.toNonIndexed() : g; o.deleteAttribute('uv'); return o; };
 export const white = g => { const o = g.index ? g.toNonIndexed() : g.clone(); o.deleteAttribute('uv'); o.computeVertexNormals(); o.setAttribute('color', new THREE.BufferAttribute(new Float32Array(o.attributes.position.count * 3).fill(1), 3)); return o; };
@@ -19,7 +20,7 @@ function paint(g, f) {
     g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.computeVertexNormals();
     return g;
 }
-const leafLight = (rng, l) => { const k = l * (0.93 + rng() * 0.14); return [k * (0.92 + 0.12 * l), k, k * (1.06 - 0.16 * l)]; };   // (bluer in the shade, warmer in the light)
+export const leafLight = (rng, l) => { const k = l * (0.93 + rng() * 0.14); return [k * (0.92 + 0.12 * l), k, k * (1.06 - 0.16 * l)]; };   // (bluer in the shade, warmer in the light)
 
 // A leaf mass: a ball pushed in and out a little, flatter underneath. Lit mostly as the ball it is, a little by its facets
 // (2026-12-26, the user: the leafy trees and the bushes "a bit rounder"): the roundness costs no triangle.
@@ -159,13 +160,19 @@ export function worldTreeShapes({ K, MID, LO, LO_TRUNK, CHEAP, detail }) {
         broad: crownOf(rng, [clump(rng, 2.05, 0, 0, 3.7, 0)], 3.6, 1.7),
         birch: crownOf(rng, [clump(rng, 1.45, 0, 0, 4.0, 0, 1.25)], 3.9, 1.4),
     };
-    return Object.fromEntries(kinds.map(k => {
+    return { ...wildTreeShapes({ K, CHEAP, detail, white }), ...Object.fromEntries(kinds.map(k => {
         const plainTrunk = white(low || (detail === 1) ? LO_TRUNK[k] : K[k].trunk);
         return [k, {
             own: low ? { trunk: G[k].trunk, crown: [G[k].crown[0], mid[k]] } : G[k],
             mid: { trunk: [plainTrunk, plainTrunk], crown: [white(low ? LO[k] : MID[k]), low ? far[k] : mid[k]] },
-            dense: { trunk: plainTrunk, crown: low ? far[k] : dense[k] },
+            dense: { trunk: white(LO_TRUNK[k]), crown: low ? far[k] : dense[k] },
             far: { crown: [white(CHEAP[k === 'birch' ? 'broad' : k]), far[k]] },
         }];
-    }));
+    })) };
+}
+// The trees on a cliff (the Citadel's: content/world/eldoria.js): a pine with its trunk in one mesh, a round shrub → [plain, fine]
+export function cliffShapes(pineOld, shrubOld) {
+    const rng = mulberry32(99), t = paint(bare(new THREE.CylinderGeometry(0.12, 0.17, 1.5, 6, 1, true).translate(0, 0.7, 0)), () => [1.5, 0.75, 0.6]);
+    const s = crownOf(rng, [clump(rng, 1.0, 1, 0, 0.5, 0, 0.85), clump(rng, 0.72, 1, 0.75, 0.38, 0.25, 0.85), clump(rng, 0.68, 0, -0.6, 0.35, -0.4, 0.85)], 0.5, 0.8);
+    return { pine: [white(pineOld), mergeGeometries([t, skirts(rng, [[1.12, 1.0, 1.7], [0.86, 2.0, 1.5], [0.55, 3.0, 1.4]], 5)])], shrub: [white(shrubOld), s] };
 }

@@ -14,6 +14,7 @@ import { waysideStamps, FIELD_COLOURS } from './wayside.js';
 import LAYOUT from './eldoria_layout.json';
 import ROUTED from './roads_routed.json';   // (the roads' courses found by tools/route_roads.mjs: round hills, along valleys — 0.61)
 import { fbm } from '../../engine/lib.js';
+import { cliffShapes } from '../gladeTrees.js';
 import { createStreamWorld, prepStamp, stampHeights, edgeDist, naturalGround } from '../../engine/stream.js';
 import { createThaloriaCity, cityGround, buildThaloriaCanal, thaloriaCanalCut } from '../thaloriaCity.js';
 import { viaductCut, buildViaduct } from './thaloriaViaduct.js';
@@ -1196,11 +1197,11 @@ export function createEldoriaWorld({ quality } = {}) {
           (rnd() < (sl > 2.4 ? 0.15 : 0.45) ? pines : shrubs).push({ x, z, h: h - (sl > 1.5 ? 0.9 : 0), s: 0.6 + rnd() * 0.7, r: rnd() * 6.28, t: rnd() });
       }
       const pineG = mergeGeometries([new THREE.CylinderGeometry(0.12, 0.16, 1.2, 5).translate(0, 0.6, 0), new THREE.ConeGeometry(1.1, 2.6, 6).translate(0, 2.2, 0), new THREE.ConeGeometry(0.8, 2.0, 6).translate(0, 3.4, 0)].map(g => g.toNonIndexed()), false);
-      const shrubG = new THREE.IcosahedronGeometry(1, 0).scale(1.3, 0.8, 1.3).translate(0, 0.45, 0);
+      const shrubG = new THREE.IcosahedronGeometry(1, 0).scale(1.3, 0.8, 1.3).translate(0, 0.45, 0), CL = cliffShapes(pineG, shrubG);
       const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), sc = new THREE.Vector3(), c = new THREE.Color(), g1 = new THREE.Group();
       for (const [list, geo, colour] of [[pines, pineG, t => c.setHSL(0.33, 0.38, 0.16 + t * 0.07)], [shrubs, shrubG, t => c.set(t < 0.5 ? '#a8432a' : t < 0.8 ? '#c0622e' : '#6e7a34')]]) {
           if (!list.length) continue;
-          const im = new THREE.InstancedMesh(geo, flat(0xffffff), list.length);
+          const im = new THREE.InstancedMesh(geo, flat(0xffffff, { vertexColors: true, flatShading: false }), list.length); world.addTrees(im, CL[list === pines ? 'pine' : 'shrub']);   /* (2026-12-27: round, like the rest) */
           list.forEach((o, i) => { q.setFromAxisAngle(Y, o.r); m4.compose(v.set(o.x, o.h - 0.3, o.z), q, sc.setScalar(o.s)); im.setMatrixAt(i, m4); im.setColorAt(i, colour(o.t)); });
           im.castShadow = list === pines && !low; im.receiveShadow = true; g1.add(im);
       }

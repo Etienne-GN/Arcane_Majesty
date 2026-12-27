@@ -194,4 +194,4 @@ The lore DB already has 7: **Werewolf** (Guardians of the Wild, the Emerald Fiel
 
 
 ## Next, after the characters (the user, 2026-12-27)
-- Back to the open world's look: some places still have the OLD trees, not the round ones — find every place (regions, stamps, Nythoria, far trees) that still builds them and move them to the new shapes.
+- Back to the open world's look: some places still have the OLD trees, not the round ones — find every place (regions, stamps, Nythoria, far trees) that still builds them and move them to the new shapes. — DONE 2026-12-27
