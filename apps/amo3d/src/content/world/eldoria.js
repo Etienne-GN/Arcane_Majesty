@@ -841,7 +841,13 @@ export function createEldoriaWorld({ quality } = {}) {
             return out.setRGB(m(0), m(1), m(2)).offsetHSL(0, 0, (fbm(x * 0.5, z * 0.5, 2) - 0.5) * 0.06);
         };
     })();
-    world = createStreamWorld({ bake: 'land/eldoria/', steep: 1.1, steepOff: (x, z) => (nearTrail(x, z, 8)?.d ?? 99) < TRAIL_HALF + 0.6,   // (~48°: the horns of the Divide can't be climbed — you slide; the Summit's road always walks; 2026-12-06)
+    // The refined look (engine/look.js), 0…1: the glade, and the land along its road to Thaloria's walls (2026-12-26, "spread the look");
+    // full within 260 m of the road, gone 140 m past that, and fading out as you walk into the city
+    const lookGlade = stamps.find(s => s.id === 'outdoor'), lookCity = stamps.find(s => s.id === 'thaloria');
+    const lookAt = (x, z) => { const k = Math.max(lookGlade ? 1 - smooth(0, 90, edgeDist(lookGlade, x, z)) : 0, 1 - smooth(260, 400, polyDist(GLADE_ROAD_B, x, z)));
+        return k > 0 && lookCity ? k * smooth(-70, 0, edgeDist(lookCity, x, z)) : k; };
+    lookAt.open = (x, z) => (lookGlade ? smooth(0, 120, edgeDist(lookGlade, x, z)) : 1);   /* (0 in the glade's bowl, 1 in open country: thinner haze, long views) */
+    world = createStreamWorld({ bake: 'land/eldoria/', lookAt, grassClear: (x, z) => roadDist(x, z) < 2.7 || lateDist(x, z) < 4, steep: 1.1, steepOff: (x, z) => (nearTrail(x, z, 8)?.d ?? 99) < TRAIL_HALF + 0.6,   // (~48°: the horns of the Divide can't be climbed — you slide; the Summit's road always walks; 2026-12-06)
         walls: divideWalls(), levelAt: levelAtEldoria,
         /* (2026-12-13, the user: "roads defined") the roads as strips on the near ground (engine/roadStrips.js): cobbles
            near the towns, packed earth beyond — the earth darker or lighter than the land it crosses, so it always reads */

@@ -10,6 +10,8 @@
 //   · no floating origin: at Eldoria's planned size (±3.75 km) float precision stays ~0.5 mm — not needed yet.
 // The map object has the same shape as a region's, so the player, the camera and the HUD use it unchanged.
 import { landLook } from './landLook.js';
+import { worldTreeShapes } from '../content/gladeTrees.js';
+import { createGrass } from '../content/gladeGrass.js';
 import { createLightPool } from './lightPool.js';
 import { setLevelContext } from '../content/actors/enemyCore.js';
 import * as THREE from 'three';
@@ -21,7 +23,7 @@ import { splitBigSteps } from './batch.js';
 import { treeKinds, treeLods } from '../content/models/flora.js';
 import { coreOf, registerCore, CORPSE_S } from '../content/actors/enemyCore.js';
 import { createRoadStrips, tileSampler } from './roadStrips.js';
-import { look } from './look.js';
+import { look, windy } from './look.js';
 
 const TILE = 128, VIEW = 6, SLICE_MS = 6, WATER = -2, SWIM_DEPTH = 1.35, NOSLOPE = { k: 0, dx: 0, dz: 0 };
 const KIND_ORDER = ['pine', 'broad', 'birch', 'dead', 'palm', 'banana', 'cactus', 'bush'];   // (the tree kinds a biome may grow: content/models/flora.js)
@@ -149,7 +151,7 @@ export function stampHeights(worldH, stamps, B = 60, keepAt = null, forceAt = nu
 // Hooks for a real world (content/world/eldoria.js): spawn {x,z,facing}; clearAt(x,z) — no trees here (roads, a town's
 // plateau); groundColor(x,z,h,col) — paint a road or a place (return true when painted); places [{name,x,z}] — markers
 // standing where a place will be built (W2.1), named when you come near.
-export function createStreamWorld({ id = 'stream_test', name = 'Open world test', size = 4096, seed = 4242, heightAt = continentHeight(size), spawn = null, clearAt = null, groundColor = null, places = [], stamps = [], chart = null, mood = null, biomeAt = null, spawnWild = null, extraGather = [], haunts = [], walls = [], levelAt = null, roads = null, bake = null, steep = Infinity, steepOff = null, quality = { foliage: 1, shadows: true, shadowMap: 2048, shadowRange: 48, fogFar: 1, particles: 1 } } = {}) {
+export function createStreamWorld({ id = 'stream_test', name = 'Open world test', size = 4096, seed = 4242, heightAt = continentHeight(size), spawn = null, clearAt = null, groundColor = null, places = [], stamps = [], chart = null, mood = null, biomeAt = null, lookAt = null, grassClear = null, spawnWild = null, extraGather = [], haunts = [], walls = [], levelAt = null, roads = null, bake = null, steep = Infinity, steepOff = null, quality = { foliage: 1, shadows: true, shadowMap: 2048, shadowRange: 48, fogFar: 1, particles: 1 } } = {}) {
     const scene = new THREE.Scene();
     // (2026-12-10) the per-frame matrix pass walks only what is shown: ~85% of the world's objects are hidden at any time
     // (sleeping places, far people, small props past their reach) and three updated them all. A hidden branch whose
@@ -725,7 +727,20 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         g.setAttribute('color', new THREE.BufferAttribute(colr, 3));
         g.setIndex(idx);
         yield 'n';
-        g.computeVertexNormals();
+        /* The normals from the land's own slope, across the tile's edge where the neighbour's heights are at hand: the skirts'
+           walls stay out of them (2026-12-26: Look › Slopes and cliffs lit a line of rock along every tile's edge) */
+        const N = new Float32Array(pos.length), nb = [], y = k => pos[k * 3 + 1];
+        for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { nb.push(bakedSamples(tx + dx, tz + dz, seg)?.H); if (due()) { yield 'n'; ty = performance.now(); } }
+        const under = (hh, own) => hh - (H[own] - y(own));   /* (a neighbour's height sunk as this edge is, under a place) */
+        for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+            const k = j * n + i;
+            const l = i ? y(k - 1) : nb[0] ? under(nb[0][k + seg - 1], k) : null, r = i < seg ? y(k + 1) : nb[1] ? under(nb[1][k - seg + 1], k) : null;
+            const u = j ? y(k - n) : nb[2] ? under(nb[2][(seg - 1) * n + i], k) : null, d = j < seg ? y(k + n) : nb[3] ? under(nb[3][n + i], k) : null;
+            const sx = l == null ? (y(k) - r) / step : r == null ? (l - y(k)) / step : (l - r) / (2 * step), sz = u == null ? (y(k) - d) / step : d == null ? (u - y(k)) / step : (u - d) / (2 * step), q = 1 / Math.hypot(sx, 1, sz);
+            N[k * 3] = sx * q; N[k * 3 + 1] = q; N[k * 3 + 2] = sz * q;
+        }
+        border.forEach(([i, j], b) => { const k = (j * n + i) * 3, o = (n * n + b) * 3; N[o] = N[k]; N[o + 1] = N[k + 1]; N[o + 2] = N[k + 2]; });
+        g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
         g.computeBoundingSphere();
         return g;
     }
@@ -779,6 +794,17 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         }
         return out;
     }
+    // The refined look on the open land (2026-12-26, the user: "spread the look"): where lookAt(x, z) > 0 a tile's trees carry two
+    // shapes, plain and fine, swapped at once by Look › Trees and bushes; elsewhere they are drawn as ever.
+    let fineShapes = null, fineTrees = look.on('trees'); const fineMats = new Map();
+    const fineMat = (kind, part, color) => { const k = `${kind}|${part}|${color}`; let m = fineMats.get(k);
+        if (!m) fineMats.set(k, m = part === 'trunk' ? flat(color, { vertexColors: true }) : windy(flat(0xffffff, { vertexColors: true, flatShading: false }), 1.6, 5.2, kind === 'birch' ? 0.34 : kind === 'pine' ? 0.16 : 0.24)); return m; };
+    const fineAt = t => !!lookAt && lookAt(t.tx * TILE - half + TILE / 2, t.tz * TILE - half + TILE / 2) > 0;
+    const shapesOf = kind => (fineShapes ??= worldTreeShapes({ K, MID, LO, LO_TRUNK, CHEAP, detail: TREE_DETAIL }))[kind];
+    function dressWorldTrees() {
+        const want = look.on('trees'); if (want === fineTrees) return; fineTrees = want;
+        for (const t of tiles.values()) for (const im of t.trees) if (im.userData.shape) { im.geometry = im.userData.shape[+want]; im.boundingSphere = null; im.computeBoundingSphere(); }
+    }
     function* tileFloraGen(t, cheap = false, mid = false) {
         t.cheap = cheap; t.mid = mid; t.treePts = [];   /* (fresh: a build left half-way must not leave its points twice on the minimap) */
         let ty = performance.now(); const due = () => { const t2 = performance.now(); if (t2 - ty < 1.5) return false; ty = t2; return true; };
@@ -810,10 +836,12 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             }
         }
         if (cheap) {   // far: two batches only — cones (pines; dead trees in grey-brown) and rounds (broadleaves, birches)
-            const groups = { pine: [...byKind.pine.map(t2 => [t2, 'pine']), ...byKind.dead.map(t2 => [t2, 'dead']), ...byKind.cactus.map(t2 => [t2, 'cactus'])], broad: [...byKind.broad.map(t2 => [t2, 'broad']), ...byKind.birch.map(t2 => [t2, 'birch'])], palm: [...byKind.palm.map(t2 => [t2, 'palm']), ...byKind.banana.map(t2 => [t2, 'banana'])] };   // (bushes: too small to draw far)
+            const fine = fineAt(t);
+            const groups = { pine: [...byKind.pine.map(t2 => [t2, 'pine']), ...byKind.dead.map(t2 => [t2, 'dead']), ...byKind.cactus.map(t2 => [t2, 'cactus'])], broad: [...byKind.broad.map(t2 => [t2, 'broad']), ...byKind.birch.map(t2 => [t2, 'birch'])], birch: [], palm: [...byKind.palm.map(t2 => [t2, 'palm']), ...byKind.banana.map(t2 => [t2, 'banana'])] };   // (bushes: too small to draw far)
             for (const [g, list] of Object.entries(groups)) {
                 if (!list.length) continue;
-                const im = new THREE.InstancedMesh(CHEAP[g], flat(0xffffff), list.length);
+                const shape = fine && g !== 'palm' ? shapesOf(g).far.crown : null, im = new THREE.InstancedMesh(shape ? shape[+fineTrees] : CHEAP[g], shape ? fineMat(g, 'crown') : flat(0xffffff), list.length);
+                if (shape) im.userData.shape = shape;
                 list.forEach(([tr, kind], i) => {
                     q.setFromAxisAngle(Y, tr.r); m4.compose(v.set(tr.x, tr.h - 0.1, tr.z), q, sc.setScalar(tr.s * (kind === 'dead' || kind === 'cactus' ? 0.7 : kind === 'banana' ? 0.6 : 1))); im.setMatrixAt(i, m4);
                     const tc = tr.tc;
@@ -824,11 +852,14 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             }
             return;
         }
+        const fineTile = fineAt(t);
         for (const [kind, list] of Object.entries(byKind)) {
             if (!list.length) continue;
+            const shape = fineTile && (kind === 'pine' || kind === 'broad' || kind === 'birch') ? shapesOf(kind)[mid ? 'mid' : 'own'] : null;
             const Kd = K[kind], noCrown = !Kd.crown.attributes.position;
             const loTrunk = LO_TRUNK[kind] && (TREE_DETAIL === 0 || (TREE_DETAIL === 1 && mid)), crownGeo = TREE_DETAIL === 0 ? (mid ? LO[kind] : MID[kind]) ?? Kd.crown : mid && MID[kind] ? MID[kind] : Kd.crown;
-            const trunks = cheap && !noCrown ? null : new THREE.InstancedMesh(loTrunk ? LO_TRUNK[kind] : Kd.trunk, flat(B?.trunk?.[kind] ?? Kd.trunkColor), list.length), crowns = noCrown ? null : new THREE.InstancedMesh(crownGeo, flat(0xffffff), list.length);
+            const trunks = cheap && !noCrown ? null : new THREE.InstancedMesh(shape ? shape.trunk[+fineTrees] : loTrunk ? LO_TRUNK[kind] : Kd.trunk, shape ? fineMat(kind, 'trunk', B?.trunk?.[kind] ?? Kd.trunkColor) : flat(B?.trunk?.[kind] ?? Kd.trunkColor), list.length), crowns = noCrown ? null : new THREE.InstancedMesh(shape ? shape.crown[+fineTrees] : crownGeo, shape ? fineMat(kind, 'crown') : flat(0xffffff), list.length);
+            if (shape) { trunks.userData.shape = shape.trunk; crowns.userData.shape = shape.crown; }
             list.forEach((tr, i) => {
                 q.setFromAxisAngle(Y, tr.r); m4.compose(v.set(tr.x, tr.h - 0.1, tr.z), q, sc.setScalar(tr.s));
                 trunks?.setMatrixAt(i, m4); crowns?.setMatrixAt(i, m4);
@@ -867,6 +898,23 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         return h ?? heightAt(x, z) - sinkAt(x, z);
     }
 
+    // Grass on the open land (Look › Grass and wind): the glade's fields of blades, over the tiles' own triangles
+    const tileAt = (x, z) => tiles.get(`${Math.floor((x + half) / TILE)},${Math.floor((z + half) / TILE)}`);
+    const gstep = TILE / LOD(0), gseg = LOD(0), gn = gseg + 1;
+    const landGrass = !lookAt ? null : createGrass({ scene, preset: quality.name,
+        within: (P, r) => !stamps.some(st => !st.overlay && inShape(st, P.x, P.z, -r)),   /* (deep inside a place: its own ground) */
+        ready: (x, z) => { const t = tileAt(x, z); return !!t && t.lod !== null && LOD(t.lod) === gseg && !!t.mesh; },
+        sample: (x, z, Q) => {
+            const t = tileAt(x, z); if (!t?.mesh || LOD(t.lod) !== gseg) return false;
+            const u = (x - (t.tx * TILE - half)) / gstep, v = (z - (t.tz * TILE - half)) / gstep, i = Math.min(gseg - 1, Math.floor(u)), j = Math.min(gseg - 1, Math.floor(v)), fx = u - i, fz = v - j;
+            const H = t.mesh.geometry.attributes.position.array, C = t.mesh.geometry.attributes.color.array, a = j * gn + i, low = fx + fz < 1, p = low ? a : a + gn + 1, qx = low ? a + 1 : a + gn, qz = low ? a + gn : a + 1;
+            const wx = low ? fx : 1 - fx, wz = low ? fz : 1 - fz, w0 = 1 - wx - wz, s = low ? 1 : -1, hp = H[p * 3 + 1], hx = H[qx * 3 + 1], hz = H[qz * 3 + 1];
+            Q.h = hp * w0 + hx * wx + hz * wz; Q.nx = -s * (hx - hp) / gstep; Q.nz = -s * (hz - hp) / gstep;
+            Q.r = C[p * 3] * w0 + C[qx * 3] * wx + C[qz * 3] * wz; Q.g = C[p * 3 + 1] * w0 + C[qx * 3 + 1] * wx + C[qz * 3 + 1] * wz; Q.b = C[p * 3 + 2] * w0 + C[qx * 3 + 2] * wx + C[qz * 3 + 2] * wz;
+            if (Q.g < Q.r * 1.2 || Q.h < WATER + 0.5 || Math.hypot(Q.nx, Q.nz) > 0.95) return false;   /* (green, dry, not a cliff — asked first: cheap) */
+            for (const st of stamps) if (inShape(st, x, z, 0.5) && !(st.overlay && st.ha < 10 && Math.hypot(x - st.cx, z - st.cz) > 1.2)) return false;   /* (a place has its own ground; round a signpost it grows) */
+            return !(grassClear?.(x, z));
+        } });
     let cx = null, cz = null, lastP = null;
     function stream(px, pz) {
         const tx = Math.floor((px + half) / TILE), tz = Math.floor((pz + half) / TILE);
@@ -1084,7 +1132,8 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
                 curFog.lerp(b.fogC, k);
                 shell.setMood({ ...cur, fog: '#' + curFog.getHexString() });
             }
-            { const g = stamps.find(s2 => s2.id === 'outdoor'); look.k = g ? 1 - sm(0, 90, edgeDist(g, P.x, P.z)) : 0; }   /* (the refined look: the glade only, fading out over the land round it) */
+            look.k = lookAt ? lookAt(P.x, P.z) : 0; look.open = lookAt?.open?.(P.x, P.z) ?? 0;   /* (the refined look: the lands it has reached, eldoria.js lookAt; it fades out over their edge) */
+            dressWorldTrees(); landGrass?.update(P);
             shell.update(dt, ctx);
             fpsT += dt; fpsN++; worst = Math.max(worst * 0.98, dt * 1000);
             if (fpsT >= 1) { fps = Math.round(fpsN / fpsT); fpsT = 0; fpsN = 0; }

@@ -33,7 +33,7 @@ export function showMeasure(res) {
     document.getElementById('lookmeasure')?.remove();
     const box = document.createElement('div'); box.id = 'lookmeasure';
     box.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:40;padding:14px 18px;border:1px solid #f3d88b88;border-radius:12px;background:#14111af2;color:#eee6d2;font:calc(14px * var(--ui, 1)) Georgia,serif;max-width:94vw;max-height:90vh;overflow:auto';
-    if (!res) box.textContent = 'Stand in the glade to measure it (tap to close).';
+    if (!res) box.textContent = 'Stand in the glade, or on its road to Thaloria, to measure it (tap to close).';
     else {
         const d = (x, dp) => { return Number.isFinite(x) ? ` (${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(dp)})` : ''; }, f = (v, dp) => (Number.isFinite(v) ? v.toFixed(dp) : '—');
         const t = document.createElement('table'); t.style.cssText = 'border-spacing:12px 4px';

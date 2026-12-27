@@ -102,3 +102,40 @@ export function gladeTreeShapes(old) {
     };
     return Object.fromEntries(Object.entries(old).map(([k, o]) => [k, { trunk: [white(o.trunk), fine[k].trunk], crown: [white(o.crown), fine[k].crown], far: o.far && white(o.far) }]));
 }
+
+// The open land's trees in the same hand (engine/stream.js): on your own tile the glade's; a tile away one or three leaf masses,
+// far one, each shaded and lit as a ball — about as many triangles as the plain ones they stand in for. low: Low's plainer set.
+// → { pine | broad | birch: { own, mid, far: { trunk: [plain, fine], crown: [plain, fine] } } }
+function skirts(rng, tiers, N, under = true) {
+    const P = [];
+    for (const [r, y0, h] of tiers) {
+        const turn = rng() * 6.28, rim = [];
+        for (let i = 0; i < N * 2; i++) { const a = turn + i * Math.PI / N, tip = i % 2 === 0, d = r * (tip ? 1.08 : 0.76); rim.push([Math.cos(a) * d, y0 + (tip ? -0.18 : 0.14), Math.sin(a) * d]); }
+        for (let i = 0; i < rim.length; i++) { const a = rim[i], b = rim[(i + 1) % rim.length]; P.push(0, y0 + h, 0, ...b, ...a); if (under) P.push(0, y0 + 0.4, 0, ...a, ...b); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals();
+    return paint(g, (x, y, z, f) => leafLight(rng, under && (f & 1) ? 0.5 : 0.68 + 0.36 * smoothstep(1.3, 4.9, y)));
+}
+export function worldTreeShapes({ K, MID, LO, LO_TRUNK, CHEAP, detail }) {
+    const kinds = ['pine', 'broad', 'birch'], low = detail === 0, rng = mulberry32(612);
+    const plainOwn = k => ({ trunk: low ? LO_TRUNK[k] : K[k].trunk, crown: low ? MID[k] : K[k].crown });
+    const G = gladeTreeShapes(Object.fromEntries(kinds.map(k => [k, plainOwn(k)])));
+    const mid = {
+        pine: skirts(rng, [[1.5, 1.3, 2.0], [1.1, 2.5, 1.9], [0.7, 3.7, 1.7]], 5),
+        broad: crownOf(rng, [clump(rng, 1.8, 1, 0, 3.8, 0), clump(rng, 1.25, 1, 1.15, 3.25, 0.3), clump(rng, 1.2, 0, -1.05, 3.3, 0.5)], 3.6, 1.7),
+        birch: crownOf(rng, [clump(rng, 1.0, 1, 0.05, 4.3, 0, 1.25), clump(rng, 0.85, 0, -0.2, 3.3, 0.2, 1.1)], 3.9, 1.4),
+    };
+    const far = {
+        pine: skirts(rng, [[1.5, 1.4, 2.6], [0.95, 3.0, 2.4]], 4, false),
+        broad: crownOf(rng, [clump(rng, 2.05, 0, 0, 3.7, 0)], 3.6, 1.7),
+        birch: crownOf(rng, [clump(rng, 1.45, 0, 0, 4.0, 0, 1.25)], 3.9, 1.4),
+    };
+    return Object.fromEntries(kinds.map(k => {
+        const plainTrunk = white(low || (detail === 1) ? LO_TRUNK[k] : K[k].trunk);
+        return [k, {
+            own: low ? { trunk: G[k].trunk, crown: [G[k].crown[0], mid[k]] } : G[k],
+            mid: { trunk: [plainTrunk, plainTrunk], crown: [white(low ? LO[k] : MID[k]), low ? far[k] : mid[k]] },
+            far: { crown: [white(CHEAP[k === 'birch' ? 'broad' : k]), far[k]] },
+        }];
+    }));
+}

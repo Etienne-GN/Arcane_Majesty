@@ -1,4 +1,4 @@
-// The refined look, tried in the glade first (2026-12-26, docs/3d/WORLD_LOOK_PLAN.md › The glade trial): eleven parts,
+// The refined look, tried in the glade first (2026-12-26, docs/3d/WORLD_LOOK_PLAN.md › The glade trial), then along its road to Thaloria: twelve parts,
 // each switched on its own and at once (Options › Graphics › Look; ?look=none | all | light,haze… for tests):
 //   light   warm sun against cool shade, its own colours for dawn, noon, dusk and night
 //   haze    the air between you and what is far: distance takes the sky's colour, warmer toward the sun
@@ -10,19 +10,20 @@
 //   beasts  animals lit as round bodies (engine/softBeasts.js)
 //   props   rounder logs, posts, rails, bales and standing stones (content/gladeProps.js)
 //   paths   roads and paths broken into the grass instead of blurred (engine/pathLook.js; the world's roads too, everywhere)
+//   clouds  heaped clouds lit by the sun (engine/clouds.js; everywhere)
 //   water   depth, foam at the shore, slow swells and the sky on the lake and the stream (content/gladeWater.js)
-// A part that is off costs nothing but a test of one uniform. look.k (0…1) is how far you are into the glade: the parts
-// fade in over the land round it, and are 0 everywhere else.
+// A part that is off costs nothing but a test of one uniform. look.k (0…1) is how far you are into the lands the look
+// has reached (content/world/eldoria.js lookAt): the parts fade in over their edge, and are 0 everywhere else.
 // The shader pieces go into three's own chunks (fog, opaque) so every material has them; their uniforms are
 // Float32Arrays, which three hands to each material as they are (one shared copy: written once a frame).
 import * as THREE from 'three';
 import { settings, setSetting } from './settings.js';
 
-export const LOOK_PARTS = [['light', 'Light and colour'], ['haze', 'Haze'], ['grass', 'Grass and wind'], ['rim', 'Edge light'], ['trees', 'Trees and bushes'], ['props', 'Logs, fences and stones'], ['land', 'Slopes and cliffs'], ['shade', 'Lighter shadows'], ['beasts', 'Animals'], ['water', 'Water'], ['paths', 'Roads and paths']];
+export const LOOK_PARTS = [['light', 'Light and colour'], ['haze', 'Haze'], ['grass', 'Grass and wind'], ['rim', 'Edge light'], ['trees', 'Trees and bushes'], ['props', 'Logs, fences and stones'], ['land', 'Slopes and cliffs'], ['shade', 'Lighter shadows'], ['beasts', 'Animals'], ['water', 'Water'], ['paths', 'Roads and paths'], ['clouds', 'Clouds']];
 const urlLook = (() => { try { return new URLSearchParams(location.search).get('look'); } catch { return null; } })();
 let forced = urlLook == null ? null : Object.fromEntries(LOOK_PARTS.map(([id]) => [id, urlLook.split(',').includes(id) || urlLook === 'all']));
 const key = id => 'look_' + id;
-export const look = { k: 0, lite: false, on: id => (forced ? forced[id] : settings[key(id)] ?? !((id === 'grass' || id === 'trees') && look.lite)) };   /* (low: the grass and the finer trees off until asked for) */
+export const look = { k: 0, open: 0, lite: false, on: id => (forced ? forced[id] : settings[key(id)] ?? !((id === 'grass' || id === 'trees') && look.lite)) };   /* (low: the grass and the finer trees off until asked for) */
 export function setLook(id, v) { if (forced) forced[id] = v; else setSetting(key(id), v); }
 export function forceLook(parts) { forced = parts; }   /* (the measure: engine/lookMeasure.js; null gives the player's choice back) */
 export const forcedLook = () => forced;
@@ -118,7 +119,7 @@ function shown(col, exposure, arr) {   // (three's ACESFilmicToneMapping, for on
 const air = c(0), glow = c(0), dir = new THREE.Vector3();
 export function setHaze(S, top, bottom, weather, exposure = 1.05) {
     const k = look.on('haze') ? look.k : 0, wet = wetness(weather);
-    HZ[0] = 0.85 * k; HZ[1] = 0.0062 * (1 + wet); HZ[2] = (0.15 + 0.6 * S.day) * (1 - wet) * k; HZ[3] = k;
+    HZ[0] = 0.85 * k; HZ[1] = (0.0062 - 0.0041 * look.open) * (1 + wet); HZ[2] = (0.15 + 0.6 * S.day) * (1 - wet) * k; HZ[3] = k;
     if (k <= 0) return;
     dir.copy(S.dir).normalize(); HZ_SUN[0] = dir.x; HZ_SUN[1] = dir.y; HZ_SUN[2] = dir.z;
     air.copy(bottom).lerp(top, 0.62);   // (what is a few hundred metres off: bluer than the horizon behind it)

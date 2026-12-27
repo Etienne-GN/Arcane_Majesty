@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { skyState, createWeather } from './sky.js';
 import { radialTexture } from './lib.js';
+import { createClouds } from './clouds.js';
 import { SKY_UNI, gradeLight, setHaze, setRim, setWater, setWind, look } from './look.js';
 
 export function createOutdoorShell(scene, { quality, mood = {} }) {
@@ -64,32 +65,9 @@ export function createOutdoorShell(scene, { quality, mood = {} }) {
         crows.group.userData.dynamic = true; shellAdd(crows.group);
     }
     if (umbral) { hemi.color.setHex(0xb8bed4); hemi.groundColor.setHex(0x2a2830); }   // a cold, colourless light
-    // Cumulus (0.69, the user's picture of Thaloria: "sunlit, fluffy cumulus"): heaped clouds round the horizon,
-    // billboards on a ring that follows the camera like the dome, drifting slowly; lit by the hour (white by day, gold
-    // at dusk, dark at night) and greyed by bad weather. Not on the Umbral Plane.
-    let clouds = null;
-    if (!umbral && M.clouds !== false) {
-        const W = 256, H = 128, cv = document.createElement('canvas'); cv.width = W * 2; cv.height = H * 2; const g = cv.getContext('2d');   /* four heaps in one texture (2 × 2) */
-        for (let seed = 1; seed <= 4; seed++) {   /* a heap of soft lobes, a flatter, shaded base */
-            const ox = ((seed - 1) % 2) * W, oy = ((seed - 1) >> 1) * H;
-            let k = seed * 9301 + 49297; const rnd = () => ((k = (k * 9301 + 49297) % 233280) / 233280);
-            const lobes = []; for (let i = 0; i < 9; i++) { const u = 0.18 + rnd() * 0.64, r = 18 + rnd() * 26 * (1 - Math.abs(u - 0.5)); lobes.push([ox + u * W, oy + H * 0.72 - r * (0.5 + rnd() * 0.6), r]); }
-            g.save(); g.beginPath(); g.rect(ox, oy, W, H); g.clip();
-            for (const [pass, col] of [[0, 'rgba(170,180,195,1)'], [1, 'rgba(255,255,255,1)']]) for (const [x, y, r] of lobes) {
-                const gr = g.createRadialGradient(x, y - pass * r * 0.18, r * 0.2, x, y, r * (pass ? 0.92 : 1.02)); gr.addColorStop(0, col); gr.addColorStop(0.75, col.replace(',1)', ',0.85)')); gr.addColorStop(1, col.replace(',1)', ',0)'));
-                g.fillStyle = gr; g.beginPath(); g.arc(x, y - pass * r * 0.12, r * (pass ? 0.92 : 1.02), 0, Math.PI * 2); g.fill(); }
-            g.restore();
-        }
-        const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-        const N = Math.round(8 + 8 * Math.min(1, quality.particles ?? 1)), pos = new Float32Array(N * 12), uv = new Float32Array(N * 8), idx = [];
-        for (let i = 0; i < N; i++) { const u0 = (i % 2) * 0.5, v0 = ((i >> 1) % 2) * 0.5; uv.set([u0, 1 - v0 - 0.5, u0 + 0.5, 1 - v0 - 0.5, u0 + 0.5, 1 - v0, u0, 1 - v0], i * 8); const b = i * 4; idx.push(b, b + 1, b + 2, b, b + 2, b + 3); }
-        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx);
-        const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, fog: false, opacity: 0.95, side: THREE.DoubleSide }));
-        mesh.frustumCulled = false; mesh.renderOrder = -1;
-        clouds = { group: mesh, pos, list: Array.from({ length: N }, (_, i) => ({ w: 220 + ((i * 37) % 70) * 2.0, a: i / N * Math.PI * 2 + Math.sin(i * 5.1) * 0.15, el: 0.05 + ((i * 29) % 17) / 17 * 0.12, d: 1060 + ((i * 53) % 80) })) };   /* (out by the camera's far plane: the land stands in front of them) */
-        clouds.group.userData.dynamic = true; shellAdd(clouds.group);
-    }
-    const cloudCol = new THREE.Color();
+    // The clouds round the sky (engine/clouds.js). Not on the Umbral Plane.
+    const clouds = !umbral && M.clouds !== false ? createClouds({ count: quality.particles ?? 1 }) : null;
+    if (clouds) shellAdd(clouds.mesh);
     let tt = 0;
 
     return {
@@ -115,16 +93,7 @@ export function createOutdoorShell(scene, { quality, mood = {} }) {
             sky.material.uniforms.bottom.value.copy(scene.fog.color);
             { const pp = ctx.player.pos; if (umbral) look.k = 0; setHaze(S, sky.material.uniforms.top.value, scene.fog.color, ctx.weather ?? 'clear'); setRim(S); setWater(dt, sky.material.uniforms.top.value, scene.fog.color); setWind(dt, ctx.weather ?? 'clear', pp.x, pp.y, pp.z); }
             sky.position.copy(ctx.camera.position);
-            if (clouds) {   /* the ring round the camera, turning slowly with the wind; its colour from the sky */
-                const c = ctx.camera.position, wet = ctx.weather === 'rain' || ctx.weather === 'storm' ? 1 : ctx.weather === 'fog' || ctx.weather === 'snow' ? 0.6 : 0;
-                cloudCol.setRGB(1, 1, 1).lerp(S.sun, 0.35 * (1 - S.day) + 0.12).multiplyScalar(0.22 + 0.78 * Math.min(1, (S.day - 0.12) / 0.6)).lerp(scene.fog.color, 0.5 + 0.3 * wet);   /* (2026-12-20, the user: the clouds "jump to the eye": fewer, lower, hazier, fainter) */
-                const m = clouds.group.material; m.color.copy(cloudCol); m.opacity = 0.55 - 0.15 * wet;
-                clouds.list.forEach((q, i) => {   /* each quad faced to the camera (its right and up from where it stands) */
-                    const a = q.a + tt * 0.0025, ca = Math.cos(a), sa = Math.sin(a), ce = Math.cos(q.el), x = c.x + ca * q.d * ce, y = c.y + Math.sin(q.el) * q.d, z = c.z + sa * q.d * ce, rx = -sa * q.w / 2, rz = ca * q.w / 2, h = q.w / 4;
-                    clouds.pos.set([x - rx, y - h, z - rz, x + rx, y - h, z + rz, x + rx, y + h, z + rz, x - rx, y + h, z - rz], i * 12);
-                });
-                clouds.group.geometry.attributes.position.needsUpdate = true;
-            }
+            clouds?.update(dt, S, sky.material.uniforms.top.value, scene.fog.color, ctx.weather ?? 'clear', ctx.camera.position);
             const texel = (2 * SR) / quality.shadowMap;
             sun.target.position.set(Math.round(ctx.player.pos.x / texel) * texel, ctx.player.pos.y, Math.round(ctx.player.pos.z / texel) * texel);
             sun.position.copy(sun.target.position).addScaledVector(S.dir.clone().normalize(), 140);

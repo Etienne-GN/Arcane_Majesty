@@ -50,10 +50,11 @@ function bladeMaterial(r) {
 
 // ground: { size, seg, H, C } — the terrain's grid (heights, colours) · clear(x, z): no grass there · edge: none past this radius
 export function createGladeGrass({ scene, ground, clear, minY, edge, preset = 'high' }) {
-    const { size, seg, H, C } = ground, step = size / seg, n = seg + 1, half = size / 2, Q = { h: 0, nx: 0, nz: 0, r: 0, g: 0, b: 0 };
+    const { size, seg, H, C } = ground, step = size / seg, n = seg + 1, half = size / 2;
     const bare = new Uint8Array(n * n);   // (asked once a grid point, not once a blade)
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) bare[j * n + i] = clear(i * step - half, j * step - half) ? 1 : 0;
-    function sample(x, z) {   // the drawn triangle under a point: its height, slope and colour (false: nothing grows)
+    function sample(x, z, Q) {   // the drawn triangle under a point: its height, slope and colour (false: nothing grows)
+        if (Math.hypot(x, z) >= edge) return false;
         const u = (x + half) / step, v = (z + half) / step, i = Math.floor(u), j = Math.floor(v);
         if (i < 0 || j < 0 || i >= seg || j >= seg) return false;
         const fx = u - i, fz = v - j, a = j * n + i, d = a + 1, b = a + n, e = b + 1;
@@ -65,6 +66,13 @@ export function createGladeGrass({ scene, ground, clear, minY, edge, preset = 'h
         for (let ch = 0; ch < 3; ch++) Q['rgb'[ch]] = C[p * 3 + ch] * w0 + C[qx * 3 + ch] * wx + C[qz * 3 + ch] * wz;
         return Q.h > minY && Math.hypot(Q.nx, Q.nz) < 0.95;
     }
+    return createGrass({ scene, sample, preset, within: (P, r) => Math.hypot(P.x, P.z) < edge + r });
+}
+
+// sample(x, z, Q): the ground there into Q { h, nx, nz, r, g, b }, false where nothing grows · within(P, r): any grass within r of you ·
+// ready(x, z): the ground there is built (a cell waits for it) — the glade's own ground, or the open land's (engine/stream.js)
+export function createGrass({ scene, sample, within, ready = null, preset = 'high' }) {
+    const Q = { h: 0, nx: 0, nz: 0, r: 0, g: 0, b: 0 };
     const group = new THREE.Group(); group.name = 'gladeGrass'; group.userData.dynamic = true;
     const fields = (FIELDS[preset] ?? FIELDS.high).map((F, fi) => {
         const N = Math.ceil((2 * F.r) / F.cell) + 1, each = Math.round(F.per * F.cell * F.cell), total = N * N * each, geo = bladeGeometry(F.bend);
@@ -79,7 +87,7 @@ export function createGladeGrass({ scene, ground, clear, minY, edge, preset = 'h
             for (let i = 0; i < each; i++) {
                 const k = o + i, x = (cx + rng()) * F.cell, z = (cz + rng()) * F.cell, rot = rng() * 6.283, tint = rng(), rank = rng(), size2 = rng(), keep = rng();
                 let hh = 0;
-                if (Math.hypot(x, z) < edge && sample(x, z)) {
+                if (sample(x, z, Q)) {
                     const green = smoothstep(1.2, 1.6, Q.g / Math.max(0.001, Q.r));
                     if (keep < green) hh = F.h * (0.55 + 0.75 * size2) * (0.6 + 0.4 * green);
                 }
@@ -96,14 +104,14 @@ export function createGladeGrass({ scene, ground, clear, minY, edge, preset = 'h
     return {
         group, stats: fields.map(f => ({ blades: f.blades, tris: f.tris })),
         update(P) {   // P: the player, in the glade's own coordinates
-            const on = look.on('grass') && look.k > 0 && Math.hypot(P.x, P.z) < edge + fields[1].F.r;
+            const on = look.on('grass') && look.k > 0 && within(P, fields[1].F.r);
             group.visible = on; if (!on) return on;
             const t0 = performance.now();
             for (const f of fields) {
                 const { F, N, slots } = f, x0 = Math.round(P.x / F.cell - N / 2), z0 = Math.round(P.z / F.cell - N / 2), mod = v => ((v % N) + N) % N;
                 for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
                     const cx = x0 + i, cz = z0 + j, s = mod(cz) * N + mod(cx), k = cx * 4096 + cz;
-                    if (slots[s] === k) continue;
+                    if (slots[s] === k || (ready && !(ready(cx * F.cell, cz * F.cell) && ready((cx + 1) * F.cell, (cz + 1) * F.cell)))) continue;
                     if (performance.now() - t0 > 2) return on;   /* (the rest next frame) */
                     slots[s] = k; f.sow(cx, cz, s);
                 }

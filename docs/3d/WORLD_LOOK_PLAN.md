@@ -153,4 +153,15 @@ Then, before spreading it ("work on the trees a bit, don't make them too heavy �
   wide), darker ruts, stretches of grass between them, patchy earth; at a junction only the earth is drawn. The glade's paths and
   beach the same way, from a small mask over its ground (`userData.ownLook` keeps that ground out of a place's merging). Roads on
   sand are a brown earth, no longer near black (baked). Low, desktop card: about +0.3 ms, no triangles to speak of.
-Next if the user likes it: the other regions, one palette each; the slow part after is animation.
+
+**Spread, step 1 (2026-12-26, the user: "Ok spread the look we'll see"): the glade's road to Thaloria.** `lookAt(x, z)` in
+content/world/eldoria.js says how far the look reaches (full within 260 m of the road, gone at 400 m, fading out inside the city's
+walls): the next land is one more term there. Light, haze, shadows, edge light, slopes and animals follow it by themselves. New for the open land:
+- **Trees** (gladeTrees.js `worldTreeShapes`): the glade's on your own tile, three leaf masses a tile away, one farther.
+- **Grass** (gladeGrass.js `createGrass`): the same two fields over the tiles' own ground, none on roads or in places.
+- **Haze** thinner in open country (look.open), or Thaloria washed out from the road. **Tile edges**: normals no longer take in the skirts.
+- Not carried over: the lake's water (the world's sheet has no depth to go by), props (none along the road).
+- PC, 1280×720: High +200–350k triangles a view, +2 draws; Low, all twelve parts 1.03 → 1.55 ms; walking it, +1.5 ms of game time a step.
+**Clouds** (engine/clouds.js, tools/bake_clouds.py; the user: "they look like Mario bros clouds lol"): eight clouds worked out as
+volumes, their light from three sides kept in one picture (141 KB), lit by the real sun. Everywhere but Nythoria. One draw, ~0 ms; off = no clouds.
+Next if the user likes it: Thaloria itself and the East Road, then region by region, one palette each; the slow part after is animation.
