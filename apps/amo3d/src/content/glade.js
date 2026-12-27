@@ -7,9 +7,10 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { flat, tuftGeometry, tuftMaterial, mulberry32, colliderAt, pushOut, fbm, smoothstep, NO_DECOR, DECOR, collGrid } from '../engine/lib.js';
 import { placeRock, mergeRocks } from './rockShapes.js';
+import { pathMask, groundLook } from '../engine/pathLook.js';
 import { gladeTreeShapes } from './gladeTrees.js';
 import { bedTexture, lakeLook } from './gladeWater.js';
-import { valeHeight, valeReserved, valeColor, valeTreeOK, bridgeDeck, terraceDist, inStream, buildEldrin, STAIR_BASE, ELDRIN, toWorld, toLocal } from './eldrinVale.js';
+import { valeHeight, valeReserved, valeColor, valePathDist, valeTreeOK, bridgeDeck, terraceDist, inStream, buildEldrin, STAIR_BASE, ELDRIN, toWorld, toLocal } from './eldrinVale.js';
 import { buildProp } from './models/buildings.js';
 import { createDeer } from './actors/deer.js';
 import { createWolves } from './actors/wolf.js';
@@ -159,25 +160,36 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         cDirt = new THREE.Color(0x6e5a3c), cRock = new THREE.Color(0x77726b), cSnow = new THREE.Color(0xe9eef2),
         cMoss = new THREE.Color(0x3f5a2a);
     const col = new THREE.Color();
-    for (let i = 0; i < tp.count; i++) {
-        const x = tp.getX(i), z = tp.getZ(i);
-        const h = heightAt(x, z);
-        tp.setY(i, h);
+    // the ground's colour at a point; bare = false: without the paths and the beach's sand (engine/pathLook.js)
+    const groundAt = (x, z, h, bare) => {
         const n = fbm(x * 0.08, z * 0.08, 3);
-        if (h < WATER + 0.35) col.copy(cSand);
+        if (bare && h < WATER + 0.35) col.copy(cSand);
         else if (h > 17 + n * 4) col.copy(cSnow);
         else if (h > 6 + n * 3) col.copy(cRock).lerp(cDirt, n * 0.4);
         else col.copy(cGrassA).lerp(cGrassB, n).lerp(cDirt, Math.max(0, fbm(x * 0.03 + 50, z * 0.03, 3) - 0.62) * 2.5);
         const e = 0.6, slope = Math.hypot(heightAt(x + e, z) - heightAt(x - e, z), heightAt(x, z + e) - heightAt(x, z - e)) / (2 * e);
         if (slope > 0.9 && h > 1) col.lerp(cRock, smoothstep(0.9, 1.6, slope));        // cliffs read as rock
-        if (roadDist(x, z) < 1.4) col.lerp(cDirt, 0.8);
-        valeColor(x, z, col, cDirt, cMoss);
+        if (bare && roadDist(x, z) < 1.4) col.lerp(cDirt, 0.8);
+        valeColor(x, z, col, cDirt, cMoss, !bare);
+        return slope;
+    };
+    for (let i = 0; i < tp.count; i++) {
+        const x = tp.getX(i), z = tp.getZ(i);
+        const h = heightAt(x, z);
+        tp.setY(i, h);
+        groundAt(x, z, h, true);
         colors.set([col.r, col.g, col.b], i * 3);
     }
     tGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     tGeo.computeVertexNormals();
     const groundGrid = { size: SIZE, seg: SEG, C: colors, H: Float32Array.from({ length: tp.count }, (_, i) => tp.getY(i)) };   /* (the grass stands on it: gladeGrass.js) */
-    const terrain = new THREE.Mesh(tGeo, flat(0xffffff, { vertexColors: true }));
+    const paths = pathMask(SIZE, 400, (x, z, out) => {
+        const d = Math.min(roadDist(x, z) - 1.35, valePathDist(x, z)), h = d < 3 || Math.hypot(x, z) < 95 ? heightAt(x, z) : 9;
+        const shore = h < WATER + 1.6 ? (WATER + 0.35 - h) / Math.max(0.12, Math.hypot(heightAt(x + 0.6, z) - h, heightAt(x, z + 0.6) - h) / 0.6) : -9;   /* (metres from the sand's edge, by the slope of the shore) */
+        const inside = Math.max(-d, shore); if (inside > -2.6) { groundAt(x, z, h, false); out.copy(col); }
+        return inside;
+    });
+    const terrain = new THREE.Mesh(tGeo, groundLook(flat(0xffffff, { vertexColors: true }), paths, { sandY: WATER + 0.35, sand: cSand, dirt: new THREE.Color(0x86704e) }));   /* (Options › Graphics › Look › Roads and paths) */
     terrain.receiveShadow = true;
     scene.add(terrain);
 

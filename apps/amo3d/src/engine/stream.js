@@ -247,6 +247,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         for (const o0 of all) { if (over()) yield 'batch0'; (o => {
             for (let p = o; p && p !== g; p = p.parent) if (p.userData.dynamic || p.userData.veil) return;
             const mt = o.material;
+            if (mt.userData.ownLook) return;   /* (a ground with a shader of its own: pathLook.js) */
             // plain, unlit-free pieces (a colour, no texture, no glow): coloured per vertex and merged per 64 m block, whatever
             // their colour — a forest of trees each its own green becomes a few meshes
             const plain = (mt.isMeshStandardMaterial || mt.isMeshLambertMaterial) && !mt.map && !(mt.emissive && mt.emissive.getHex() && mt.emissiveIntensity > 0);   /* (2026-12-06: Lambert too — the low preset's flat colours; New Ravenspire on low was 9 city-wide meshes, 300k triangles drawn whole) */

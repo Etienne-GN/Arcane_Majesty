@@ -137,10 +137,11 @@ export function valeTreeOK(x, z) {
 }
 
 // Terrain tint for the vale (or null to keep the default).
-export function valeColor(x, z, col, dirt, moss) {
+export const valePathDist = (x, z) => { if (Math.hypot(x - T.x, z - T.z) > 46) return 99; const { u, v } = toLocal(x, z); return Math.min(segDist(u, v, PATH2).d - 1.2, segDist(u, v, [STAIR.top, STAIR.bottom]).d - 1.5); };
+export function valeColor(x, z, col, dirt, moss, noPath = false) {
     if (Math.hypot(x - T.x, z - T.z) > 44) return;
     const { u, v } = toLocal(x, z);
-    if (segDist(u, v, PATH2).d < 1.3 || segDist(u, v, [STAIR.top, STAIR.bottom]).d < 1.6) col.lerp(dirt, 0.85);
+    if (!noPath && (segDist(u, v, PATH2).d < 1.3 || segDist(u, v, [STAIR.top, STAIR.bottom]).d < 1.6)) col.lerp(dirt, 0.85);
     else if (segDist(u, v, STREAM).d < 2.6 || Math.hypot(u - POOL.u, v - POOL.v) < POOL.r + 1.2) col.lerp(new THREE.Color(0x4a4a3e), 0.7);
     else if (u > -16 && u < 8.5 && v > -7 && v < 11) col.lerp(moss, 0.5);
 }

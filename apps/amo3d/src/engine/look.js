@@ -1,10 +1,11 @@
-// The refined look, tried in the glade first (2026-12-26, docs/3d/WORLD_LOOK_PLAN.md › The glade trial): six parts,
+// The refined look, tried in the glade first (2026-12-26, docs/3d/WORLD_LOOK_PLAN.md › The glade trial): seven parts,
 // each switched on its own and at once (Options › Graphics › Look; ?look=none | all | light,haze… for tests):
 //   light   warm sun against cool shade, its own colours for dawn, noon, dusk and night
 //   haze    the air between you and what is far: distance takes the sky's colour, warmer toward the sun
 //   grass   blades round you (content/gladeGrass.js) and the wind in them, the trees and the bushes
 //   rim     a soft edge of sky light on people and creatures (never on the land or the houses)
 //   trees   finer crowns and trunks for the glade's trees (content/gladeTrees.js)
+//   paths   roads and paths broken into the grass instead of blurred (engine/pathLook.js; the world's roads too, everywhere)
 //   water   depth, foam at the shore, slow swells and the sky on the lake and the stream (content/gladeWater.js)
 // A part that is off costs nothing but a test of one uniform. look.k (0…1) is how far you are into the glade: the parts
 // fade in over the land round it, and are 0 everywhere else.
@@ -13,7 +14,7 @@
 import * as THREE from 'three';
 import { settings, setSetting } from './settings.js';
 
-export const LOOK_PARTS = [['light', 'Light and colour'], ['haze', 'Haze'], ['grass', 'Grass and wind'], ['rim', 'Edge light'], ['trees', 'Trees'], ['water', 'Water']];
+export const LOOK_PARTS = [['light', 'Light and colour'], ['haze', 'Haze'], ['grass', 'Grass and wind'], ['rim', 'Edge light'], ['trees', 'Trees'], ['water', 'Water'], ['paths', 'Roads and paths']];
 const urlLook = (() => { try { return new URLSearchParams(location.search).get('look'); } catch { return null; } })();
 let forced = urlLook == null ? null : Object.fromEntries(LOOK_PARTS.map(([id]) => [id, urlLook.split(',').includes(id) || urlLook === 'all']));
 const key = id => 'look_' + id;
@@ -117,7 +118,10 @@ export function setHaze(S, top, bottom, weather, exposure = 1.05) {
 // ---------- water ----------
 const WAT = new Float32Array(4), WAT_TOP = new Float32Array(4), WAT_LOW = new Float32Array(4);   // amount, time · the sky over it, high and low
 export const WATER_UNI = { uWater: { value: WAT }, uWatTop: { value: WAT_TOP }, uWatLow: { value: WAT_LOW } };
+const PATH = new Float32Array(4);
+export const PATH_UNI = { uPath: { value: PATH } };
 export function setWater(dt, top, bottom) {
+    PATH[0] = look.on('paths') ? 1 : 0;   /* (every road, not the glade's only) */
     WAT[0] = look.on('water') ? look.k : 0; WAT[1] = (WAT[1] + dt) % 3600;
     WAT_TOP[0] = top.r; WAT_TOP[1] = top.g; WAT_TOP[2] = top.b; WAT_LOW[0] = bottom.r; WAT_LOW[1] = bottom.g; WAT_LOW[2] = bottom.b;
 }

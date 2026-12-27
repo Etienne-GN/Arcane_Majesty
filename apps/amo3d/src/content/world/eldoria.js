@@ -824,7 +824,7 @@ export function createEldoriaWorld({ quality } = {}) {
        green land. Now: one tan on green land; on bare ground, darker the lighter the ground is (it must still read on sand); and
        taken from the land round it by the 32 m, eased between, so it never changes in a step. */
     const roadEarth = (() => {
-        const N = new Map(), S = 32, g = new THREE.Color(), c = new THREE.Color(), DARK = new THREE.Color('#4e4034'), PALE = new THREE.Color('#b09670'), TAN = new THREE.Color('#9c8460');
+        const N = new Map(), S = 32, g = new THREE.Color(), c = new THREE.Color(), DARK = new THREE.Color('#86664a'), PALE = new THREE.Color('#b09670'), TAN = new THREE.Color('#9c8460');
         const node = (i, j) => { const key = i * 65536 + j; let v = N.get(key); if (v) return v; v = [0, 0, 0];
             for (const [ox, oz] of [[-8, -8], [8, -8], [-8, 8], [8, 8]]) {
                 const x = i * S + ox, z = j * S + oz, h = heightAt(x, z);

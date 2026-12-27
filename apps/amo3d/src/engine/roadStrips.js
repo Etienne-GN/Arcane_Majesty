@@ -2,11 +2,12 @@
 // defined"). The roads were only painted into the ground's vertex colours, a point every 2.7 m: soft brown blotches with
 // no edge. Near you (the 3×3 tiles at full detail) each road is now a strip of its own laid on the ground mesh:
 //   the bed — packed earth with faint wheel ruts, or cobbles near the towns — its edge wavering a little,
-//   and a verge each side fading from trodden earth into the ground's own colour (softened the same day: "an in-between").
+//   and grass each side, the two broken into each other pixel by pixel (pathLook.js; it was a blur a metre wide).
 // It lies on the tile's triangles exactly (the same grid and diagonal as stream.js tileGeometryGen), lifted a few
 // centimetres, depth-offset toward the camera. Farther tiles keep the painted colour (it reads fine from afar).
 import * as THREE from 'three';
 import { flat, mulberry32 } from './lib.js';
+import { stripLook } from './pathLook.js';
 
 const STEP = 2;            // a cross-section every 2 m along the road
 const VERGE = 1.3;         // the verge's width each side (2026-12-13, the user: "a bit too much — an in-between": wider, softer)
@@ -52,8 +53,8 @@ function cobbleTex() {
 // (inside a place, on water); colourAt(x, z, ground, out) → the bed's colour for that ground.
 export function createRoadStrips({ curves, TILE, half, styleAt, skip, colourAt, hw = 2.7 }) {
     const mats = {
-        dirt: flat(0xffffff, { vertexColors: true, map: dirtTex(), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }),
-        cobble: flat(0xffffff, { vertexColors: true, map: cobbleTex(), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }),
+        dirt: stripLook(flat(0xffffff, { vertexColors: true, map: dirtTex(), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }), false),
+        cobble: stripLook(flat(0xffffff, { vertexColors: true, map: cobbleTex(), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }), true),
     };
     // the roads as points every ≤ 2 m with their distance along; and by tile, the runs of points in it
     const roads = curves.map(c => {
@@ -67,6 +68,10 @@ export function createRoadStrips({ curves, TILE, half, styleAt, skip, colourAt, 
         const e = c[c.length - 1]; pts.push([e[0], e[1], s]);
         return pts;
     });
+    // near another road (within 14 m): there a strip stays narrow, or its grass would cover the other's earth
+    const cells = new Map(), ck = (x, z) => Math.floor(x / 14) * 65536 + Math.floor(z / 14);
+    roads.forEach((pts, ri) => pts.forEach(([x, z]) => { const k = ck(x, z); let s = cells.get(k); if (!s) cells.set(k, s = []); s.push(ri, x, z); }));
+    const crossing = (ri, x, z) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const s = cells.get(ck(x + i * 14, z + j * 14)); if (s) for (let q = 0; q < s.length; q += 3) if (s[q] !== ri && Math.hypot(s[q + 1] - x, s[q + 2] - z) < 14) return true; } return false; };
     const byTile = new Map();
     roads.forEach((pts, ri) => pts.forEach(([x, z], pi) => {
         if (pi === pts.length - 1) return;
@@ -74,29 +79,33 @@ export function createRoadStrips({ curves, TILE, half, styleAt, skip, colourAt, 
         (byTile.get(k) ?? byTile.set(k, []).get(k)).push(ri, pi);
     }));
 
-    const ground = new THREE.Color(), bed = new THREE.Color(), lip = new THREE.Color();
+    const ground = new THREE.Color(), bed = new THREE.Color(), gl = new THREE.Color(), gr = new THREE.Color();
     // build(tx, tz, sample): sample(x, z, outColour) → the ground mesh's height there (and its colour) — any tile's, the
     // land's own past the built ones (a strip crosses into the next tile to meet its own there)
     function build(tx, tz, sample) {
         const list = byTile.get(tx * 8192 + tz); if (!list) return [];
-        const out = { dirt: { p: [], c: [], uv: [], i: [] }, cobble: { p: [], c: [], uv: [], i: [] } };
+        const out = { dirt: { p: [], c: [], b: [], x: [], uv: [], i: [] }, cobble: { p: [], c: [], b: [], x: [], uv: [], i: [] } };
         let prev = null;   // the last section laid: { ri, pi, buf, base }
         const section = (ri, pi) => {
             const pts = roads[ri], [x, z, s] = pts[pi], a = pts[Math.max(0, pi - 1)], b = pts[Math.min(pts.length - 1, pi + 1)];
             let dx = b[0] - a[0], dz = b[1] - a[1]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
             const nx = -dz, nz = dx;
             const h0 = sample(x, z, ground); if (h0 == null || skip(x, z, h0)) return null;
-            return { x, z, s, nx, nz, style: styleAt(x, z) };
+            return { x, z, s, nx, nz, ri, style: styleAt(x, z) };
         };
-        const lay = (sec, buf) => {   // its four vertices: verge, bed edge, bed edge, verge
+        const lay = (sec, buf) => {   // its six vertices: the tile's own ground, the grass, bed edge, bed edge, the grass, the ground
             const base = buf.p.length / 3, V = sec.style === 'cobble' ? V_COBBLE : V_DIRT;
             sample(sec.x, sec.z, ground); colourAt(sec.x, sec.z, ground, bed);   // the bed's colour from the ground at its middle
             const wl = hw + 0.35 * Math.sin(sec.s * 0.11) + 0.2 * Math.sin(sec.s * 0.37 + 1), wr = hw + 0.35 * Math.sin(sec.s * 0.13 + 2) + 0.2 * Math.sin(sec.s * 0.29);   /* (the edge wavers a little: no ruler line) */
-            for (const [o, u, edge] of [[-(wl + VERGE), -0.12, 2], [-wl, 0, 1], [wr, 1, 1], [wr + VERGE, 1.12, 2]]) {
-                const x = sec.x + sec.nx * o, z = sec.z + sec.nz * o, h = sample(x, z, ground) ?? 0;
-                if (edge === 2) { buf.c.push(ground.r, ground.g, ground.b); buf.p.push(x, h + 0.02, z); }
-                else { lip.copy(bed).lerp(ground, 0.12); buf.c.push(lip.r, lip.g, lip.b); buf.p.push(x, h + 0.05, z); }
-                buf.uv.push(u, sec.s * V);
+            /* the grass beside it, taken 9 m out: nearer, the ground is painted with the road's earth (a point every 2.7 m), a wide
+               blur that the strip's outer bands cover */
+            const wide = !crossing(sec.ri, sec.x, sec.z), side = (c, o) => { if (!wide || sample(sec.x + sec.nx * o, sec.z + sec.nz * o, c) == null) sample(sec.x + sec.nx * Math.sign(o) * (hw + VERGE), sec.z + sec.nz * Math.sign(o) * (hw + VERGE), c); };
+            side(gl, -9.2); side(gr, 9.2);
+            const e1 = wide ? 1.7 : 0.7, e2 = wide ? 3.8 : VERGE;
+            for (const [o, u, edge] of [[-(wl + e2), -0.12, 2], [-(wl + e1), -0.06, 1], [-wl, 0, 0], [wr, 1, 0], [wr + e1, 1.06, 1], [wr + e2, 1.12, 2]]) {
+                const x = sec.x + sec.nx * o, z = sec.z + sec.nz * o, h = sample(x, z, ground) ?? 0, c = edge === 2 ? ground : o < 0 ? gl : gr;
+                buf.c.push(c.r, c.g, c.b); buf.b.push(bed.r, bed.g, bed.b, wide ? 0 : 1); buf.x.push(o < 0 ? -hw - (-o - wl) : hw + (o - wr), hw);
+                buf.p.push(x, h + (edge === 2 ? 0.02 : 0.05), z); buf.uv.push(u, sec.s * V);
             }
             return base;
         };
@@ -108,7 +117,7 @@ export function createRoadStrips({ curves, TILE, half, styleAt, skip, colourAt, 
             const s2 = section(ri, pi + 1); if (!s2) continue;
             if (s2.style !== A.style) s2.style = A.style;   // (a run keeps its style to its end: no gap where it changes)
             const buf = A.buf, b2 = lay(s2, buf), b1 = A.base;
-            for (let q = 0; q < 3; q++) buf.i.push(b1 + q, b1 + q + 1, b2 + q, b1 + q + 1, b2 + q + 1, b2 + q);   /* (facing up: the sections run from the right side to the left) */
+            for (let q = 0; q < 5; q++) buf.i.push(b1 + q, b1 + q + 1, b2 + q, b1 + q + 1, b2 + q + 1, b2 + q);   /* (facing up: the sections run from the right side to the left) */
             prev = { ri, pi: pi + 1, buf, base: b2, style: A.style };
         }
         const meshes = [];
@@ -117,6 +126,8 @@ export function createRoadStrips({ curves, TILE, half, styleAt, skip, colourAt, 
             const g = new THREE.BufferGeometry();
             g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3));
             g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3));
+            g.setAttribute('aBed', new THREE.Float32BufferAttribute(b.b, 4));
+            g.setAttribute('aX', new THREE.Float32BufferAttribute(b.x, 2));
             g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
             g.setIndex(b.i); g.computeVertexNormals(); g.computeBoundingSphere();
             const m = new THREE.Mesh(g, mats[k]); m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.dynamic = true;

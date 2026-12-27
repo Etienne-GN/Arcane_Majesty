@@ -136,4 +136,9 @@ Then, before spreading it ("work on the trees a bit, don't make them too heavy �
 - **Water** (content/gladeWater.js) — clear at the shore and deep blue farther out by the bed's real depth, a thin lapping foam line,
   slow swells that are gone by 45 m (never 0.69's far ripples), a little sky at a low angle; the stream in smooth threads. No triangle
   or draw added. The falls are as they were.
+- **Roads and paths** (engine/pathLook.js; the user: "the road color and how it is splited from grass") — on every road of the
+  world, not the glade's only: each pixel is earth or grass by its distance to the edge broken by noise (it was a blur a metre
+  wide), darker ruts, stretches of grass between them, patchy earth; at a junction only the earth is drawn. The glade's paths and
+  beach the same way, from a small mask over its ground (`userData.ownLook` keeps that ground out of a place's merging). Roads on
+  sand are a brown earth, no longer near black (baked). Low, desktop card: about +0.3 ms, no triangles to speak of.
 Next if the user likes it: the other regions, one palette each; the slow part after is animation.
