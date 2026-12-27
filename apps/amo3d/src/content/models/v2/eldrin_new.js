@@ -56,9 +56,18 @@ function skinTone(x, y, z) {   /* the skin's colour there: warm cheeks, shaded s
     return c;
 }
 
-export function buildEldrinNew(ctx) {
+const drop = (m, gone) => { const g = m.geometry, K = m.userData.editKeys, keep = []; for (let v = 0; v < K.length; v += 3) if (![0, 1, 2].every(k => gone(v + k))) keep.push(v);
+    const was = g.groups.map(q => ({ ...q })), NG = was.map(q => ({ start: 0, count: 0, materialIndex: q.materialIndex })); for (const v of keep) { const q = was.findIndex(r => v >= r.start && v < r.start + r.count); if (q >= 0) NG[q].count += 3; } let at0 = 0; for (const q of NG) { q.start = at0; at0 += q.count; } g.groups = NG;
+    for (const [nm, A] of Object.entries(g.attributes)) { const z = A.itemSize, out = new A.array.constructor(keep.length * 3 * z); keep.forEach((v, i) => out.set(A.array.subarray(v * z, (v + 3) * z), i * 3 * z)); g.setAttribute(nm, new THREE.BufferAttribute(out, z, A.normalized)); }
+    m.userData.editKeys = keep.flatMap(v => [K[v], K[v + 1], K[v + 2]]); };
+
+// His head, hair and skin on a body dressed by the wardrobe (armour, a robe, a hood…): whatever he wears, it is still him.
+export const eldrinDressed = { skin: C.skin, look: L => ({ ...L, facialHair: { style: 'none' }, hair: { ...L.hair, style: 'bald' } }), wear: (ctx, body, bald) => buildEldrinNew(ctx, { body, bald }) };
+// what headgear sits on (the head joint's frame): under a hood or a helmet the bare skull; a hat pressed down into his hair
+const SKULL = { bare: { top: 0.33, w: 0.226, z: -0.006 }, hair: { top: 0.322, w: 0.236, z: -0.004 } };
+export function buildEldrinNew(ctx, onto = null) {
     const { root, look } = ctx, eyes = look?.face?.eyes ?? '#3f9fc4';
-    const body0 = buildBase({ ...ctx, look: { ...look, facialHair: { style: 'none' }, hair: { ...look.hair, style: 'bald' } } }, {
+    const body0 = onto?.body ?? buildBase({ ...ctx, look: { ...look, facialHair: { style: 'none' }, hair: { ...look.hair, style: 'bald' } } }, {
         sex: 'male', skin: C.skin, cloth: C.trousers, hair: C.hair, bald: true,
         outfit: {
             torso: (y, th, base) => (y > 1.66 ? base : y > 1.6 ? C.shirt : y > 1.46 && Math.abs(th) > 0.55 ? C.coat : y < 1.07 ? C.trousers : Math.abs(th) < 0.4 + 0.24 * sm(1.05, 1.45, y) ? (y > 1.35 && Math.abs(th) < 0.32 ? C.skin : C.vest) : C.coat),
@@ -120,9 +129,9 @@ export function buildEldrinNew(ctx) {
         if (r == null) { let lo = 0.02, hi = 0.2; for (let i = 0; i < 14; i++) { r = (lo + hi) / 2; const [w, f, bk, , nn] = curve(HEAD, 0.02 + r * se), X = Math.abs(r * ce * sa) / Math.max(1e-4, w), z = r * ce * ca - 0.008, Zz = Math.abs(z) / Math.max(1e-4, z > 0 ? f : -bk), q = z > 0 ? nn : 2; if (0.02 + r * se < 0.126 && X ** q + Zz ** q < 1) lo = r; else hi = r; } scMemo.set(key, r); }
         return V3(sa * ce * (r + k), SC[0] + se * (r + k), SC[1] + ca * ce * (r + k)); };
     const hairline = az => { const a = Math.abs(Math.atan2(Math.sin(az), Math.cos(az))); return a < 0.75 ? 0.46 - 0.05 * Math.cos(a * 4) : a < 1.3 ? mix(0.5, -0.1, sm(0.75, 1.3, a)) : a < 1.95 ? mix(-0.1, 0.12, sm(1.35, 1.6, a)) - 0.55 * sm(1.65, 1.95, a) : -0.43 - 0.32 * sm(1.95, 2.5, a); };
-    const NA = 28; grid('cap', Array.from({ length: 7 }, (_, i) => Array.from({ length: NA }, (_, j) => { const az = j / NA * TAU, e0 = hairline(az), el = mix(e0, PI / 2, i / 6); return { p: scalp(az, el, i === 0 ? 0.001 : 0.009), w: hw, ...(i === 6 ? { t: 'cap.top' } : {}) }; })), i => col(C.hair).multiplyScalar(i ? 0.8 : 0.62), { closed: true });
+    const NA = 28; if (!onto?.bald) grid('cap', Array.from({ length: 7 }, (_, i) => Array.from({ length: NA }, (_, j) => { const az = j / NA * TAU, e0 = hairline(az), el = mix(e0, PI / 2, i / 6); return { p: scalp(az, el, i === 0 ? 0.001 : 0.009), w: hw, ...(i === 6 ? { t: 'cap.top' } : {}) }; })), i => col(C.hair).multiplyScalar(i ? 0.8 : 0.62), { closed: true });
     const rnd = i => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
-    const lock = (pts, w0, th, tone) => {   /* one lock: a flat, tapering strand along a path standing off the scalp */
+    const bald = !!onto?.bald, lock = (pts, w0, th, tone) => { if (bald) return;   /* one lock: a flat, tapering strand along a path standing off the scalp */
         const cv = new THREE.CatmullRomCurve3(pts), m = LITE ? 3 : 6, id = `lock${n++}`, ctr = V3(0, SC[0], SC[1]), R = [];
         for (let i = 0; i <= m; i++) { const u = i / m, p = cv.getPoint(u), t = cv.getTangent(u), o = p.clone().sub(ctr).normalize(), sd = t.clone().cross(o).normalize(), up = sd.clone().cross(t).normalize(), k = Math.pow(Math.sin(PI * mix(0.24, 1, Math.pow(u, 1.35))), 0.8) + 0.02;
             R.push([[-1, 0], [-0.45, 0.8], [0.35, 1], [1, 0.1], [0, -0.5]].map(([a, b]) => ({ p: p.clone().addScaledVector(sd, a * w0 * k).addScaledVector(up, b * th * k), w: p.y < EY - 0.13 ? [[head, 0.85], [spine, 0.15]] : hw }))); }
@@ -138,6 +147,14 @@ export function buildEldrinNew(ctx) {
     for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const q = rnd(i * 3 + s + 40), a = s * (1.15 + i * 0.3); lock([S(a - s * 0.12, 0.66, 0.014), S(a + s * 0.06, 0.36, 0.03), S(a + s * 0.2, 0.06, 0.023), S(a + s * 0.36, (i < 2 ? 0.0 : -0.16) - 0.1 * q, 0.02 + 0.014 * q)], 0.0185, 0.009, q); }   // the sides, back over the ears
     for (let i = 0; i < 9; i++) { const a = PI + mix(-1.2, 1.2, i / 8), q = rnd(i + 70); lock([S(a - 0.05, 0.62 - 0.2 * q, 0.016), S(a - 0.04, 0.16, 0.024 + 0.014 * q), S(a + 0.04, -0.34, 0.02), S(a + 0.16 * (q - 0.5), -0.62 - 0.12 * q, 0.026 + 0.016 * q)], 0.0215, 0.008, q); }   // the nape, turning out
     for (const s of [-1, 1]) lock([S(s * 1.12, 0.3, 0.008), S(s * 1.24, 0.05, 0.009), S(s * 1.29, -0.16, 0.005), S(s * 1.31, -0.32, 0.002)], 0.009, 0.004, 0.1);   // before the ears
+
+    if (onto) {   /* (a dressed body: his head in place of its own, the rest is the wardrobe's) */
+        const bones = mesh.skeleton.bones, hb = bones.indexOf(head), A = mesh.geometry.attributes, I = A.skinIndex, Wt = A.skinWeight;
+        drop(mesh, v => { let w = 0; for (let q = 0; q < 4; q++) if (I.getComponent(v, q) === hb) w += Wt.getComponent(v, q); return w > 0.35; });
+        const sk = createSkin(root, bones); sk.section('eldrin'); sk.faces(list); const own = sk.build(), ca = own.geometry.attributes.color; cols.forEach((c, i) => ca.setXYZ(i, c.r, c.g, c.b)); own.userData.eldrin = true;
+        softNormals(own.geometry); for (const q of [].concat(own.material)) { q.flatShading = false; q.needsUpdate = true; }
+        return { ...body0, skull: onto.bald ? SKULL.bare : SKULL.hair };
+    }
 
     // ---- the body measured: where a line from inside leaves it (the point, the joints there) ----
     const bg = mesh.geometry, bp = bg.attributes.position, bi = bg.attributes.skinIndex, bw = bg.attributes.skinWeight, B = mesh.skeleton.bones, keys = mesh.userData.editKeys, pts = mesh.userData.points;
@@ -270,15 +287,11 @@ export function buildEldrinNew(ctx) {
         grid(`bootT${sd}`, [ring(-0.066, 0.002), ring(-0.062, 0.014), ring(-0.1, 0.016), ring(-0.128, 0.011), ring(-0.13, 0.001)], i => col(C.leather).multiplyScalar(i === 0 ? 0.6 : 1), { closed: true }); grid(`bootS${sd}`, [ring(-0.305, 0.001), ring(-0.31, 0.007), ring(-0.33, 0.007), ring(-0.335, 0.001)], C.leatherDark, { closed: true }); }
 
     // ---- all of it one mesh; the base's own head taken away; lit round ----
-    const drop = (m, gone) => { const g = m.geometry, K = m.userData.editKeys, keep = []; for (let v = 0; v < K.length; v += 3) if (![0, 1, 2].every(k => gone(v + k))) keep.push(v);
-        const was = g.groups.map(q => ({ ...q })), NG = was.map(q => ({ start: 0, count: 0, materialIndex: q.materialIndex })); for (const v of keep) { const q = was.findIndex(r => v >= r.start && v < r.start + r.count); if (q >= 0) NG[q].count += 3; } let at0 = 0; for (const q of NG) { q.start = at0; at0 += q.count; } g.groups = NG;
-        for (const [nm, A] of Object.entries(g.attributes)) { const z = A.itemSize, out = new A.array.constructor(keep.length * 3 * z); keep.forEach((v, i) => out.set(A.array.subarray(v * z, (v + 3) * z), i * 3 * z)); g.setAttribute(nm, new THREE.BufferAttribute(out, z, A.normalized)); }
-        m.userData.editKeys = keep.flatMap(v => [K[v], K[v + 1], K[v + 2]]); };
     { const hb = B.indexOf(head); drop(mesh, v => { let w = 0; for (let q = 0; q < 4; q++) if (bi.getComponent(v, q) === hb) w += bw.getComponent(v, q); return w > 0.35 || bp.getY(v) > 1.5; }); }   /* (every face on the head's joint, whatever its key) */
     const sk = createSkin(root, [...B, back, flapL, flapR]); sk.section('eldrin'); sk.faces(list); const own = sk.build(), ca = own.geometry.attributes.color;
     cols.forEach((c, i) => ca.setXYZ(i, c.r, c.g, c.b)); own.userData.eldrin = true;
     for (const m of [mesh, own]) { softNormals(m.geometry); for (const q of [].concat(m.material)) { q.flatShading = false; q.needsUpdate = true; } }
-    return { ...body0, update(a) {
+    return { ...body0, skull: SKULL.hair, hipOut: 0.085, update(a) {
         body0.update?.(a); 
     }, late({ t, amp = 0, run = 0, jog = 0, air = 0, legs, hips, swim = 0, fall = 0, seated, climb = 0 }) {
         // the coat hangs, whatever the hips do, and trails with the speed; the back keeps clear of the leg behind; the two

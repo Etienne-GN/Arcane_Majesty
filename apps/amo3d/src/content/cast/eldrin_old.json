@@ -1,14 +1,14 @@
 {
- "id": "eldrin_new",
- "name": "Eldrin (new)",
- "lore": "Main character of Eldoria's Prophecy — the scholar-mage of the tower in the vale.",
+ "id": "eldrin_old",
+ "name": "Eldrin (old)",
+ "lore": "Main character of Eldoria's Prophecy \u2014 the scholar-mage of the tower in the vale.",
  "look": {
   "build": {
    "height": 1.0,
    "width": 1.0
   },
   "skin": "#e2b48f",
-  "eyes": "#3f9fc4",
+  "eyes": "#5ab8f0",
   "hair": {
    "style": "tousled",
    "color": "#3a2418"
@@ -27,6 +27,6 @@
    "leather": "#5a3520",
    "leatherDark": "#3e2416"
   },
-  "v2": "eldrin_new"
+  "v2": "eldrin"
  }
 }

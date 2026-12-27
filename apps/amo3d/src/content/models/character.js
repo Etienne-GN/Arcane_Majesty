@@ -7,7 +7,7 @@ import { buildWeapon } from './weapons.js';
 import { ATTACKS, attackFor, attackDir, TWO_HANDED, lungePose, SPEAR_GAP } from './strikes.js';
 import { DEFAULT_LOOK, normalizeLook, BODY_PRESETS, RACES, handSpec } from './look.js';
 import { partDef, COVERING_HEADGEAR } from './parts/index.js';
-import { V2_MODELS } from './v2/index.js';
+import { V2_MODELS, V2_HEADS } from './v2/index.js';
 import { buildBaseSteps, LAYERS } from './v2/base.js';
 import { wardrobeOutfit, RIGID_SLOTS } from './v2/wardrobe.js';
 import { shapeInPlace } from './v2/props.js';
@@ -161,9 +161,12 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     const WEAR = lookIn?.wear ?? {}, worn = s => WEAR[s]?.id && WEAR[s].id !== 'none' && WEAR[s].id !== 'bare';
     const OWN = typeof lookIn?.v2 === 'string' && Object.hasOwn(V2_MODELS, lookIn.v2) && !['torso', 'legs', 'feet', 'arms'].some(worn) && !covered ? V2_MODELS[lookIn.v2] : null;   // (own keys only: a look from the network can't reach the prototype)
     const F2 = /female/.test(bodyDef.preset);
+    const HEAD = !OWN && !bodyDef.wolf && !F2 && typeof lookIn?.v2 === 'string' && Object.hasOwn(V2_HEADS, lookIn.v2) ? V2_HEADS[lookIn.v2] : null;   // (2026-12-27: his own head on the dressed body)
     const base = { sex: F2 ? 'female' : 'male', skin: bodyDef.skin, hair: L.hair.color, bald: covered, outfit: wardrobeOutfit(L, F2) };
     const keepMats = new Set([M.gold, M.steel, M.wood, M.crystal, M.ear]);   // (the pieces' materials: shown beside the v2 body)
-    const v2 = OWN ? OWN(ctx) : yield* buildBaseSteps(ctx, base);
+    if (HEAD) { base.skin = HEAD.skin; base.bald = true; }
+    let v2 = OWN ? OWN(ctx) : yield* buildBaseSteps(HEAD ? { ...ctx, look: HEAD.look(ctx.look) } : ctx, base);
+    if (HEAD) v2 = HEAD.wear(ctx, v2, covered);
     if (typeof v2?.update === 'function') hooks.push(v2.update);
     // (0.66 Armoury) an Epic piece shimmers, a Legendary or a Unique glows: its own materials lit in the rarity's colour,
     // breathing slowly (one hook for all, the materials only — no light, no extra draw)
@@ -189,7 +192,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         const made = newMeshes(root, () => { res = def.build({ ...ctx, colors, slot, entry, sides, mat: (c, o) => { const k = `${c}|${JSON.stringify(o ?? {})}`; let m = memo.get(k); if (!m) { m = ctx.mat(c, o); memo.set(k, m); keepMats.add(m); } return m; } }); });   /* (one material per colour within a piece: its meshes merge — bakeRig) */
         pieces.push({ key: `piece_${slot}_${entry.id}`, meshes: made });
         if (slot === 'headgear' && v2?.mesh) {   // (0.66) made for the old skull (top 0.26 above the joint, 0.22 wide, centred): moved and scaled onto this head's
-            const sk = v2Skull(v2.mesh, head);
+            const sk = v2.skull ?? v2Skull(v2.mesh, head);
             if (sk) { const k = sk.w / 0.22; for (const o of head.children) if (!headBefore.has(o)) {   /* (groups too: the wizard hat's crown, 2026-12-16) */ o.position.set(o.position.x * k, sk.top + (o.position.y - 0.26) * k, sk.z + o.position.z * k); o.scale.multiplyScalar(k); } }
         }
         if (res?.update) hooks.push(res.update);
@@ -243,7 +246,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         }
         if (HEADED.has(type)) {   /* (the axe sheet, 01 / 08) a loop on the belt at the hand's own hip, the head hanging down by the thigh */
             const s2 = h === 'R' ? -1 : 1;
-            holder.position.set(0.21 * s2, 0.04, 0.02); holder.rotation.set(Math.PI - 0.1, 0, 0.12 * s2);
+            holder.position.set((0.21 + (v2?.hipOut ?? 0)) * s2, 0.04, 0.02); holder.rotation.set(Math.PI - 0.1, 0, 0.12 * s2);
             const loop = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.008, 4, 8), M.gold); loop.rotation.x = Math.PI / 2; holder.add(loop);
             hips.add(holder); return holder;
         }
@@ -251,7 +254,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         const big = GREAT[type] ?? (type === 'dagger' ? 0.42 : 1), back = ((scabbardAt === 'back' && type === 'sword') || big > 1) && h === 'R';
         if (back) { holder.position.set(-0.15 - 0.1 * (big - 1), 0.47 + 0.45 * (big - 1), -0.18); holder.rotation.set(Math.PI, 0, -0.5 - 0.2 * (big - 1)); }   /* (a great blade: higher and flatter, the point at the thigh) */
         else if (type === 'dagger') { holder.position.set(0.15 * sx, 0.06, 0.13); holder.rotation.set(Math.PI - 0.2, 0, -0.45 * sx); }   /* (the dagger sheets, 02 / 08) a small sheath at the front of the belt, drawn across the body */
-        else { holder.position.set(0.2 * sx, 0.03, -0.03); holder.rotation.set(Math.PI + 0.55, 0, -0.18 * sx); }   // pointing down and back
+        else { holder.position.set((0.2 + (v2?.hipOut ?? 0)) * sx, 0.03, -0.03); holder.rotation.set(Math.PI + 0.55, 0, -0.18 * sx); }   /* (hipOut: outside a full-skirted coat) */   // pointing down and back
         const leather = new THREE.MeshStandardMaterial({ color: 0x3a2214, flatShading: true, roughness: 0.8 });
         const sc = new THREE.Mesh(new THREE.BoxGeometry(0.075 * big, 0.82 * big, 0.03), leather);
         sc.position.y = 0.12 + 0.4 * big; holder.add(sc);

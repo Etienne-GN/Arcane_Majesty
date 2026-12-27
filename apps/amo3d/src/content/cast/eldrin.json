@@ -8,7 +8,7 @@
    "width": 1.0
   },
   "skin": "#e2b48f",
-  "eyes": "#5ab8f0",
+  "eyes": "#3f9fc4",
   "hair": {
    "style": "tousled",
    "color": "#3a2418"
@@ -27,6 +27,6 @@
    "leather": "#5a3520",
    "leatherDark": "#3e2416"
   },
-  "v2": "eldrin"
+  "v2": "eldrin_new"
  }
 }
