@@ -7,6 +7,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { flat, faceShade, fbm, smoothstep, mulberry32, Particles, radialTexture, NO_DECOR, DECOR } from '../engine/lib.js';
 import { buildCraftStation } from './craftStations.js';
 import { placeRock, mergeRocks } from './rockShapes.js';
+import { lakeLook, BED_GLSL } from './gladeWater.js';
+import { WATER_UNI } from '../engine/look.js';
 
 const T = { x: -60, z: -44 };
 const F = new THREE.Vector2(T.x, T.z).normalize();          // forward (away from spawn)
@@ -144,7 +146,7 @@ export function valeColor(x, z, col, dirt, moss) {
 }
 
 // ---------- build ----------
-export function buildEldrin({ scene, heightAt, addCollider, rng, keepClear = () => false }) {   // (keepClear(x, z): the glade's homestead — the well, the field — where no boulder goes)
+export function buildEldrin({ scene, heightAt, addCollider, rng, bed, lakeY, keepClear = () => false }) {   // (keepClear(x, z): the glade's homestead — the well, the field — where no boulder goes)
     const animated = [];
     const W = (u, v) => toWorld(u, v);
     const ang = Math.atan2(F.x, F.y);   // rotation.y that makes local +z point along F
@@ -460,6 +462,7 @@ export function buildEldrin({ scene, heightAt, addCollider, rng, keepClear = () 
         new THREE.MeshStandardMaterial({ color: 0x2d6a78, transparent: true, opacity: 0.85, roughness: 0.1, metalness: 0.2 }));
     const pw = W(POOL.u, POOL.v);
     pool.position.set(pw.x, POOL.y, pw.z);
+    lakeLook(pool.material, bed, POOL.y, pw.x, pw.z);
     scene.add(pool);
     // Stream ribbon following the bed, flowing toward the lake.
     const ribbon = [];
@@ -486,6 +489,24 @@ export function buildEldrin({ scene, heightAt, addCollider, rng, keepClear = () 
     rg.setAttribute('uv', new THREE.Float32BufferAttribute(uvArr, 2));
     rg.setIndex(idx);
     const streamMat = flowMat(0.8, 1.2, [0.35, 0.6, 0.7]);
+    {   // Look › Water: smooth threads that run with the stream, foam where it meets its banks, melting into the lake
+        Object.assign(streamMat.uniforms, WATER_UNI, { uBed: bed });
+        streamMat.vertexShader = `varying vec2 vUv; varying vec3 vP; void main(){ vUv = uv; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+        streamMat.fragmentShader = 'varying vec3 vP; uniform vec4 uWater; uniform vec4 uWatLow;\n' + BED_GLSL(bed) + streamMat.fragmentShader.replace(/\}\s*$/, `
+                if (uWater.x > 0.0) {
+                    float d = vP.y - bedAt(vP.xz), run = vUv.y * 4.0 + uT * 1.1;
+                    float bend = wN(vec2(vUv.x * 3.0, run * 0.35)) * 1.4;
+                    float th = wN(vec2(vUv.x * 7.0 + bend, run * 0.55)) * 0.6 + wN(vec2(vUv.x * 13.0 - bend, run * 0.9 + 7.0)) * 0.4;
+                    float thread = smoothstep(0.52, 0.8, th);
+                    vec3 w = mix(vec3(0.10, 0.34, 0.37), vec3(0.02, 0.15, 0.23), smoothstep(0.08, 0.45, d)) * (0.45 + 0.75 * dot(uWatLow.rgb, vec3(0.3333)));
+                    float bank = smoothstep(0.22, 0.03, d) * smoothstep(0.25, 0.6, wN(vec2(vP.x * 1.7, vP.z * 1.7 - uT * 0.5)));
+                    float white = max(thread * 0.5, bank * 0.55);
+                    w = mix(w, vec3(0.9, 0.95, 0.96) * (0.35 + 0.75 * dot(uWatLow.rgb, vec3(0.3333))), white);
+                    float a = max(0.72, white) * smoothstep(0.0, 0.05, d) * smoothstep(-0.02, 0.16, vP.y - (${lakeY.toFixed(2)}));
+                    gl_FragColor = mix(gl_FragColor, vec4(w, a), uWater.x);
+                }
+            }`);
+    }
     scene.add(new THREE.Mesh(rg, streamMat));
     flows.push(streamMat);
     // River stones.

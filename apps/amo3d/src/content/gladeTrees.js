@@ -1,0 +1,75 @@
+// The glade's finer trees (2026-12-26, the user: "work on the trees a bit, don't make them too heavy — they are already very
+// nice"): the same trees where they stood, the same faceted look, for about the triangles they had. Broad crowns are clumps of
+// uneven leaf masses instead of clean balls; pines are tiers of drooping boughs with a ragged hem; trunks spread at the foot;
+// birches have their marks. The shade is painted in: dark in the heart and underneath, light and warmer on top.
+// A crown changes shape by swapping the mesh's geometry (Options › Graphics › Look › Trees): no draw call more, nothing to reload.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mulberry32, fbm, smoothstep } from '../engine/lib.js';
+
+const bare = g => { const o = g.index ? g.toNonIndexed() : g; o.deleteAttribute('uv'); return o; };
+const white = g => { const o = g.clone(); o.setAttribute('color', new THREE.BufferAttribute(new Float32Array(o.attributes.position.count * 3).fill(1), 3)); return o; };
+// paint(g, f): a colour for each face from its middle (x, y, z) and its number
+function paint(g, f) {
+    const p = g.attributes.position, C = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i += 3) {
+        const c = f((p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3, i / 3);
+        for (let v = 0; v < 3; v++) C.set(c, (i + v) * 3);
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.computeVertexNormals();
+    return g;
+}
+const leafLight = (rng, l) => { const k = l * (0.93 + rng() * 0.14); return [k * (0.92 + 0.12 * l), k, k * (1.06 - 0.16 * l)]; };   // (bluer in the shade, warmer in the light)
+
+// A leaf mass: a ball pushed in and out, flatter underneath
+function clump(rng, r, detail, x, y, z, sy = 0.86) {
+    const g = bare(new THREE.IcosahedronGeometry(1, detail)), p = g.attributes.position, off = rng() * 80;
+    for (let i = 0; i < p.count; i++) {
+        const a = p.getX(i), b = p.getY(i), c = p.getZ(i), k = r * (0.88 + 0.26 * fbm(a * 1.7 + off, c * 1.7 + b * 2.1 - off, 2));
+        p.setXYZ(i, a * k, b * k * (b < 0 ? sy * 0.72 : sy), c * k);
+    }
+    return g.rotateY(rng() * 6.28).translate(x, y, z);
+}
+function crownOf(rng, list, cy, H) {
+    const g = mergeGeometries(list);
+    return paint(g, (x, y, z) => { const up = smoothstep(-H, H, y - cy), out = Math.min(1, Math.hypot(x, z, (y - cy) * 0.8) / (H * 1.35)); return leafLight(rng, 0.5 + 0.48 * up + 0.24 * out * out); });
+}
+function broad(rng) {
+    const list = [clump(rng, 1.75, 1, 0, 3.75, 0), clump(rng, 1.25, 1, 1.25, 3.2, 0.25), clump(rng, 1.2, 1, -1.1, 3.35, 0.6), clump(rng, 1.1, 1, 0.2, 3.15, -1.2), clump(rng, 1.0, 1, 0.1, 4.75, 0.2)];
+    for (const [a, y, d, r] of [[0.9, 4.2, 1.35, 0.62], [3.6, 4.1, 1.4, 0.6], [2.0, 2.75, 1.75, 0.55]])
+        list.push(clump(rng, r * 1.12, 0, Math.cos(a) * d, y, Math.sin(a) * d));
+    return crownOf(rng, list, 3.6, 1.7);
+}
+function birch(rng) {
+    const list = [clump(rng, 0.95, 0, 0, 3.7, 0, 1.3)];
+    for (const [a, y, d, r] of [[0.4, 4.5, 0.42, 0.72], [2.8, 3.1, 0.5, 0.72], [4.6, 3.9, 0.6, 0.6], [1.6, 3.2, 0.55, 0.55], [3.6, 4.95, 0.2, 0.62]]) list.push(clump(rng, r * 1.12, 0, Math.cos(a) * d, y, Math.sin(a) * d, 1.2));
+    return crownOf(rng, list, 3.9, 1.4);
+}
+// A pine: tiers of boughs — each a skirt of points hanging out and down, with its own underside
+function pine(rng) {
+    const P = [], T = [[1.55, 1.25, 1.75], [1.28, 2.15, 1.6], [0.98, 3.05, 1.45], [0.64, 3.9, 1.5]], N = 7;   // (radius, hem height, height of the tier)
+    for (const [r, y0, h] of T) {
+        const turn = rng() * 6.28, rim = [];
+        for (let i = 0; i < N * 2; i++) { const a = turn + i * Math.PI / N + (rng() - 0.5) * 0.14, tip = i % 2 === 0, d = r * (tip ? 1 + rng() * 0.16 : 0.72 + rng() * 0.08); rim.push([Math.cos(a) * d, y0 + (tip ? -0.12 - rng() * 0.16 : 0.16), Math.sin(a) * d]); }
+        const top = [0, y0 + h, 0], under = [0, y0 + 0.42, 0];
+        for (let i = 0; i < rim.length; i++) { const a = rim[i], b = rim[(i + 1) % rim.length]; P.push(...top, ...b, ...a, ...under, ...a, ...b); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals();
+    return paint(g, (x, y, z, f) => leafLight(rng, (f & 1) ? 0.5 : 0.68 + 0.36 * smoothstep(1.3, 4.9, y)));
+}
+function trunk(rng, r0, r1, H, sides, { roots = 0, marks = false, limbs = [] } = {}) {
+    const g = bare(new THREE.CylinderGeometry(r1, r0, H, sides, marks ? 9 : 1, true).translate(0, H / 2, 0)), list = [g, ...limbs.map(bare)];
+    for (let i = 0; i < roots; i++) { const a = i / roots * 6.283 + rng() * 0.6; list.push(bare(new THREE.ConeGeometry(r0 * 0.6, r0 * 3.2, 3, 1, true).rotateZ(0.42).translate(r0 * 1.05, r0 * 1.1, 0).rotateY(a))); }
+    return paint(mergeGeometries(list), (x, y) => { const k = marks && y > 0.4 && rng() < 0.13 ? 0.28 : 0.72 + 0.32 * smoothstep(0, H * 0.6, y) + (rng() - 0.5) * 0.1; return [k, k, k]; });
+}
+
+// { pine | broad | birch: { trunk: [plain, fine], crown: [plain, fine] } } — plain: the shapes given, whitened (one material draws both)
+export function gladeTreeShapes(old) {
+    const rng = mulberry32(20261226), limb = (r0, r1, l, rz, ry, x, y, z) => new THREE.CylinderGeometry(r0, r1, l, 4, 1, true).rotateZ(rz).rotateY(ry).translate(x, y, z);
+    const fine = {
+        pine: { trunk: trunk(rng, 0.27, 0.15, 2.0, 6, { roots: 3 }), crown: pine(rng) },
+        broad: { trunk: trunk(rng, 0.36, 0.2, 2.8, 7, { roots: 4, limbs: [limb(0.07, 0.13, 1.5, -0.9, 0, 0.55, 2.5, 0), limb(0.07, 0.12, 1.3, 0.8, 2, 0.19, 2.45, 0.42), limb(0.06, 0.11, 1.2, 0.85, 4.4, 0.1, 2.6, -0.4)] }), crown: broad(rng) },
+        birch: { trunk: trunk(rng, 0.15, 0.08, 4.4, 6, { marks: true }), crown: birch(rng) },
+    };
+    return Object.fromEntries(Object.entries(old).map(([k, o]) => [k, { trunk: [white(o.trunk), fine[k].trunk], crown: [white(o.crown), fine[k].crown], far: o.far && white(o.far) }]));
+}

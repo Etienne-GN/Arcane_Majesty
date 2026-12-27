@@ -437,6 +437,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         st.treeLod = [];
         { const L = treeLods(), found = [];
           g.traverse(o => { if (!o.isInstancedMesh || o.userData.lodFar) return;
+              if (o.userData.lod) { found.push({ o, k: o.userData.lod.k, trunk: !!o.userData.lod.trunk }); return; }   /* (a place's own shapes that say what they are: the glade's) */
               for (const k of ['pine', 'broad', 'birch']) {
                   const crown = o.geometry === MID[k] || o.geometry === L.LO[k] || o.geometry === K[k]?.crown, trunk = o.geometry === L.LO_TRUNK[k] || o.geometry === K[k]?.trunk;
                   if (crown || trunk) { found.push({ o, k, trunk }); break; } } });
@@ -445,7 +446,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
               const c = o.boundingSphere.center.clone().applyMatrix4(o.matrixWorld);
               let far = null;
               if (!trunk && L.FAR[k]) {
-                  far = new THREE.InstancedMesh(L.FAR[k], o.material, o.count);
+                  far = new THREE.InstancedMesh(o.userData.lod?.far ?? L.FAR[k], o.material, o.count);
                   far.instanceMatrix = o.instanceMatrix; far.instanceColor = o.instanceColor; far.boundingSphere = o.boundingSphere;
                   far.position.copy(o.position); far.quaternion.copy(o.quaternion); far.scale.copy(o.scale);
                   far.userData.lodFar = true; far.visible = false; far.castShadow = false; far.receiveShadow = o.receiveShadow;

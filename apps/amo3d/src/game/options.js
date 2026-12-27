@@ -91,7 +91,7 @@ export function createOptions({ quality, onQuality, onApply, onFps, onOnline, on
             p.append(el('h3', null, 'Look (trial: the glade)'));   /* (2026-12-26: engine/look.js; each at once, no reload) */
             for (const [id, label] of LOOK_PARTS) p.append(seg(label, [[false, 'Off'], [true, 'On']], look.on(id), v => setLook(id, v)));
             { const row = el('div', 'row'), s2 = el('div', 'seg'), b = el('button', null, 'Measure'); b.onclick = () => onMeasure?.(); s2.append(b); row.append(el('span', null, 'What each one costs here'), s2); p.append(row); }
-            p.append(el('div', 'note', 'Seen in the glade only for now. Applies at once. Measure times each one alone, for about twenty seconds — stand still.'));
+            p.append(el('div', 'note', 'Seen in the glade only for now. Applies at once. Measure times each one alone, for about half a minute — stand still.'));
             p.append(el('h3', null, 'Frame rate'));
             p.append(seg('Frame rate', [[0, 'As fast as it can'], [30, '30 fps']], settings.fpsCap === 30 ? 30 : 0, v => setSetting('fpsCap', v)));
             p.append(el('div', 'note', '30 fps: steadier on a slower phone, and cooler, and the battery lasts longer. Applies at once.'));

@@ -129,4 +129,11 @@ The user on it (S25, 2026-12-26): "It's awesome", and four things to put right, 
 - **The bridge** is rebuilt from the terrace's edge to a raised far bank, the path running from the tower's door over it.
 - **Rocks** (content/rockShapes.js): balls cut by random planes, seated in the lowest ground under them, moss on top, smaller
   stones round the big ones; merged into one mesh. In the glade only so far.
+Then, before spreading it ("work on the trees a bit, don't make them too heavy … and the water too"), two more switches:
+- **Trees** (content/gladeTrees.js) — the same trees where they stood: leaf masses instead of clean balls, pines in tiers of ragged
+  boughs, roots, limbs, birch marks, shade painted into the crown. The meshes swap geometry, so no draw is added: about +40k
+  triangles on High, +28k on Low. Off by default on Low.
+- **Water** (content/gladeWater.js) — clear at the shore and deep blue farther out by the bed's real depth, a thin lapping foam line,
+  slow swells that are gone by 45 m (never 0.69's far ripples), a little sky at a low angle; the stream in smooth threads. No triangle
+  or draw added. The falls are as they were.
 Next if the user likes it: the other regions, one palette each; the slow part after is animation.

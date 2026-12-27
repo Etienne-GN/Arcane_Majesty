@@ -7,6 +7,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { flat, tuftGeometry, tuftMaterial, mulberry32, colliderAt, pushOut, fbm, smoothstep, NO_DECOR, DECOR, collGrid } from '../engine/lib.js';
 import { placeRock, mergeRocks } from './rockShapes.js';
+import { gladeTreeShapes } from './gladeTrees.js';
+import { bedTexture, lakeLook } from './gladeWater.js';
 import { valeHeight, valeReserved, valeColor, valeTreeOK, bridgeDeck, terraceDist, inStream, buildEldrin, STAIR_BASE, ELDRIN, toWorld, toLocal } from './eldrinVale.js';
 import { buildProp } from './models/buildings.js';
 import { createDeer } from './actors/deer.js';
@@ -19,7 +21,7 @@ import { createNav } from '../engine/nav.js';
 import { buildMonolith } from '../game/travel.js';
 import { gateSpawn } from '../engine/gates.js';
 import { buildArch } from '../engine/region.js';
-import { windy, windOn } from '../engine/look.js';
+import { look, windy, windOn } from '../engine/look.js';
 import { createGladeGrass } from './gladeGrass.js';
 
 export const WATER = -1.2;
@@ -184,6 +186,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         new THREE.MeshStandardMaterial({ color: 0x2b6480, transparent: true, opacity: 0.82, roughness: 0.12, metalness: 0.15 }),
     );
     water.position.y = WATER;
+    const bed = bedTexture(groundGrid); lakeLook(water.material, bed, WATER);   /* (Options › Graphics › Look › Water) */
     water.receiveShadow = true;
     scene.add(water);
 
@@ -270,11 +273,12 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     for (const t of trees) groups[t.kind === 'pine' ? 'pine' : t.kind === 'birch' ? 'birch' : 'broad'].list.push(t);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
     const Y = new THREE.Vector3(0, 1, 0);
+    const lowTrees = (quality.treeDetail ?? 2) === 0 ? treeLods() : null;   /* (low: as many trees, low-poly — docs/3d/PERF_BUDGET.md) */
+    const shapes = gladeTreeShapes(Object.fromEntries(Object.keys(groups).map(k => [k, { trunk: lowTrees?.LO_TRUNK[k] ?? groups[k].trunk, crown: lowTrees?.MID[k] ?? groups[k].crown, far: lowTrees?.FAR[k] }])));
     for (const gname of Object.keys(groups)) {
         const g = groups[gname];
-        const L = (quality.treeDetail ?? 2) === 0 ? treeLods() : null;   /* (low: as many trees, low-poly — docs/3d/PERF_BUDGET.md) */
-        const trunks = new THREE.InstancedMesh(L?.LO_TRUNK[gname] ?? g.trunk, flat(g.trunkColor), g.list.length);
-        const crowns = new THREE.InstancedMesh(L?.MID[gname] ?? g.crown, windy(flat(0xffffff), 1.6, 5.2, gname === 'birch' ? 0.34 : gname === 'pine' ? 0.16 : 0.24), g.list.length);
+        const trunks = new THREE.InstancedMesh(shapes[gname].trunk[0], flat(g.trunkColor, { vertexColors: true }), g.list.length);
+        const crowns = new THREE.InstancedMesh(shapes[gname].crown[0], windy(flat(0xffffff, { vertexColors: true }), 1.6, 5.2, gname === 'birch' ? 0.34 : gname === 'pine' ? 0.16 : 0.24), g.list.length);
         g.list.forEach((t, i) => {
             q.setFromAxisAngle(Y, t.rot);
             // Taller trunks, crowns lifted (2026-11-28, the user: the hero should stand clear under them): the trunk
@@ -291,8 +295,17 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
             crowns.setColorAt(i, col);
             addCollider({ x: t.x, z: t.z, r: g.r * t.s, kind: 'wall' }, (5.5 + g.lift) * t.s);
         });
+        trunks.userData.shape = shapes[gname].trunk; crowns.userData.shape = shapes[gname].crown;   /* (kept when batch.js cuts them in blocks) */
+        if (lowTrees) { trunks.userData.lod = { k: gname, trunk: true }; crowns.userData.lod = { k: gname, far: shapes[gname].far }; }   /* (stream.js: its far twin) */
         for (const im of [trunks, crowns]) { im.castShadow = im.receiveShadow = true; scene.add(im); }
     }
+    // Look › Trees: plain or finer, the same meshes with another geometry — found from the top of whatever scene holds them now
+    let fineTrees = false;
+    const dressTrees = from => {
+        const want = look.on('trees'); if (want === fineTrees) return; fineTrees = want;
+        let top = from; while (top.parent) top = top.parent;
+        top.traverse(o => { if (o.isInstancedMesh && o.userData.shape) o.geometry = o.userData.shape[+want]; });
+    };
 
     // ---------- bushes & flowers ----------
     const bushList = [], flowerList = [], LOWPOLY = (quality.treeDetail ?? 2) === 0;
@@ -419,7 +432,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     });
 
     // ---------- Eldrin's Tower and its vale ----------
-    const eldrin = buildEldrin({ scene, heightAt, addCollider, rng, keepClear: (x, z) => farmDist(x, z) < 9 || near(x, z, WELL, 2.6) || near(x, z, CHOP, 2.4) || near(x, z, DOCK0, 4) });   // (2026-12-02: a vale boulder sat in the well)
+    const eldrin = buildEldrin({ scene, heightAt, addCollider, rng, bed, lakeY: WATER, keepClear: (x, z) => farmDist(x, z) < 9 || near(x, z, WELL, 2.6) || near(x, z, CHOP, 2.4) || near(x, z, DOCK0, 4) });   // (2026-12-02: a vale boulder sat in the well)
 
     // ---------- fenced pen (hoppable) + fallen logs ----------
     const woodMat = flat(0x7a5634);
@@ -499,6 +512,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         hittables: [],
         update(t, dt, ctx) {
             for (const fn of animated) fn(t);
+            dressTrees(shard);
             tuftMat.visible = !blades.update(ctx.player.pos);   /* (the blades in place of the old tufts, while they are on) */
             for (const d of map.hittables) d.update(dt, ctx);
             // The vale has its own mood: dimmer sun, closer greener mist, shafts of light, fireflies.

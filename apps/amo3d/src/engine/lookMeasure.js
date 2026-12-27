@@ -17,7 +17,7 @@ export async function measureLook(perf, { settle = 200, frames = 20, turns = 3, 
     const rows = [], offs = [];
     try {
         forceLook({ ...all }); await new Promise(r => setTimeout(r, warm));   /* (the grass sown, every shader made) */
-        for (const [label, parts] of [...LOOK_PARTS.map(([id, l]) => [l, { ...none, [id]: true }]), ['All four', all]]) {
+        for (const [label, parts] of [...LOOK_PARTS.map(([id, l]) => [l, { ...none, [id]: true }]), ['All of them', all]]) {
             const off = [], on = [];
             for (let i = 0; i < turns; i++) { off.push(...await block(none)); on.push(...await block(parts)); }
             offs.push(...off); const a = sum(off), b = sum(on);
