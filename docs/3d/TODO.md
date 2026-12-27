@@ -194,4 +194,5 @@ The lore DB already has 7: **Werewolf** (Guardians of the Wild, the Emerald Fiel
 
 
 ## Next, after the characters (the user, 2026-12-27)
-- Back to the open world's look: some places still have the OLD trees, not the round ones — find every place (regions, stamps, Nythoria, far trees) that still builds them and move them to the new shapes. — DONE 2026-12-27
+- Back to the open world's look: some places still have the OLD trees, not the round ones — find every place (regions, stamps, Nythoria, far trees) that still builds them and move them to the new shapes. — Eldoria DONE 2026-12-27; Nythoria not looked at yet
+- Clothes (seen 2026-12-27, everyone but the heroes): skirts, robes and long coats flare like lampshades when walking or running and gape at the waist; sleeves that don't match the garment and bare calves on some Thalorians; plate cuirass holes; ragged waists on a belly; no real collars.
