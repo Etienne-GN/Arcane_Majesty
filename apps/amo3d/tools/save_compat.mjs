@@ -39,7 +39,8 @@ for (const f of readdirSync(dir).filter(n => n.endsWith('.json')).sort(cmp).slic
         same('level', got.level, save.level);
         same('gold', got.gold, (save.gold ?? 50) + (save.glint ?? 0));   /* (glint merged into gold, 0.63) */
         const holds = (a, b) => b && typeof b === 'object' ? !!a && typeof a === 'object' && Object.keys(b).every(k => holds(a[k], b[k])) : JSON.stringify(a) === JSON.stringify(b);   /* (the game may add to what was saved, never lose it) */
-        for (const [k, v] of Object.entries(save.flags ?? {})) if (!holds(got.flags?.[k], v)) problems.push(`flag ${k}: saved ${JSON.stringify(v)}, now ${JSON.stringify(got.flags?.[k])}`);
+        const grazed = (k, a, b) => k === 'horse' && Number.isFinite(a?.x) && Number.isFinite(a?.z) && Math.hypot(a.x - b.x, a.z - b.z) < 20;   /* (2026-12-27: at home the horse grazes and goes in at night: a few metres, never lost) */
+        for (const [k, v] of Object.entries(save.flags ?? {})) if (!grazed(k, got.flags?.[k], v) && !holds(got.flags?.[k], v)) problems.push(`flag ${k}: saved ${JSON.stringify(v)}, now ${JSON.stringify(got.flags?.[k])}`);
         same('quests', got.quests, Object.keys(save.questLog ?? {}).sort());
         const savedInv = (save.inventory ?? []).map(i => i.id + 'x' + (i.qty ?? 1)).sort();
         for (const it of savedInv) if (!got.inv.includes(it)) problems.push(`item ${it} lost`);
