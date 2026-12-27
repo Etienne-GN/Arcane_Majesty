@@ -21,6 +21,7 @@ import { viaductCut, buildViaduct } from './thaloriaViaduct.js';
 import { portFill, buildThaloriaPort, buildCityBirds, buildWildBirds } from './thaloriaPort.js';
 import { stoneBridge } from './stoneBridge.js';
 import { createOutdoor } from '../glade.js';
+import { copses, dressTile, wildMaterial } from './wildDress.js';
 import { craterWall, CRATER_FLOOR } from '../craterRim.js';
 import { createEastRoad, EAST_ROAD_OUTER, EAST_ROAD_SCALE } from '../eastRoad.js';
 import { createMountain } from '../mountain.js';
@@ -255,7 +256,20 @@ function coastX(z) {
 // The land with every landform (landHeight), then the highland rivers carved into it (their surfaces come from the land:
 // landforms.js riverProfiles).
 setNaturalLand((x, z) => landHeight(x, z), (x, z) => riverDist(x, z));   // (the Summit's road is laid on the land as it stands: summit.js)
-export function eldoriaHeight(x, z) { const h = landHeight(x, z); return mainChannel(carveRivers(riverProfiles(landHeight), h, x, z), x, z); }
+// The unevenness of open ground (2026-12-27, the user: "we should have more irregularities on the ground"): knolls a few
+// metres high in loose groups, and here and there a bank — a short steep side, a long gentle one. Only ever added, before
+// the rivers cut; none on roads, by water, round a place, nor up in the mountains (they have their own relief).
+function lumps(x, z, h) {
+    let k = smooth(WATER + 2.2, WATER + 5, h) * smooth(95, 65, h); if (k <= 0) return h;
+    k *= smooth(9, 34, roadNear(x, z)); if (k <= 0) return h;
+    for (const p of LAYOUT.places) { const d = Math.hypot(x - p.world[0], z - p.world[1]); if (d < 300) { k *= smooth(170, 300, d); if (k <= 0) return h; } }
+    k *= smooth(420, 640, Math.hypot(x - CITY.x, z - CITY.z)) * smooth(380, 560, Math.hypot(x - GLADE.x, z - GLADE.z)); if (k <= 0) return h;
+    const knoll = Math.pow(smooth(0.5, 0.78, fbm(x * 0.03 + 71, z * 0.03 - 33, 2)), 1.2) * 4.2 * smooth(0.4, 0.58, fbm(x * 0.0055 - 9, z * 0.0055 + 27, 2));
+    const s = fbm(x * 0.0105 + 5, z * 0.0105 + 88, 3), saw = v => { const u = ((v % 1) + 1) % 1; return u < 0.16 ? smooth(0, 0.16, u) : 1 - smooth(0.16, 1, u); };
+    const bank = saw(s * 5.5) * 2.8 * smooth(0.47, 0.6, fbm(x * 0.008 + 140, z * 0.008 - 61, 2));
+    return h + (knoll + bank) * k;
+}
+export function eldoriaHeight(x, z) { const h = lumps(x, z, landHeight(x, z)); return mainChannel(carveRivers(riverProfiles(landHeight), h, x, z), x, z); }
 const ROAD_D = (x, z) => { try { return roadDist(x, z); } catch { return Infinity; } };   /* (0.69: the canal passes under the roads) */
 // The main river's channel (Plan B): its control points' width and banks along a smooth course (the west part, from the
 // lake to the junction, as wide), cut after every landform so nothing refills it: a deep bed (navigable), the banks
@@ -692,7 +706,7 @@ import { addVeil, RELIQUARY } from './veil.js';
 export { BIOME_MAP };
 const BIOME_MAP_E = BIOME_MAP;
 export function makeBiomes(stamps, BIOME_MAP = BIOME_MAP_E) {   // (a world's biome map: Eldoria's by default; Nythoria passes its own)
-    const mk = (b, x, z, core, R) => ({ b, x, z, core, R, gA: new THREE.Color(b.palette.grassA), gB: new THREE.Color(b.palette.grassB), rock: new THREE.Color(b.palette.rock), fog: new THREE.Color(b.mood.fog) });
+    const mk = (b, x, z, core, R) => ({ b, x, z, core, R, gA: new THREE.Color(b.palette.grassA), gB: new THREE.Color(b.palette.grassB), rock: new THREE.Color(b.palette.rock), dirt: new THREE.Color(b.palette.dirt ?? '#7a6848'), fog: new THREE.Color(b.mood.fog) });
     const srcs = [];
     for (const st of stamps) { const b = BIOMES[BIOME_MAP.places?.[st.id]]; if (b) srcs.push(mk(b, st.cx, st.cz, Math.min(st.ha, st.hb) * 0.9, b.radius ?? 600)); }
     // (a zone with "edge": strong rules its own land fully — no meadow trees in its snow or sand — and gives way to its
@@ -707,11 +721,11 @@ export function makeBiomes(stamps, BIOME_MAP = BIOME_MAP_E) {   // (a world's bi
         for (const s0 of srcs) { const d = Math.max(0, Math.hypot(x - s0.x, z - s0.z) - s0.core + (s0.wob ? (fbm(x * 0.0022 + s0.x * 0.001, z * 0.0022, 2) - 0.5) * 2 * s0.wob - s0.wob * 0.9 * (0.17 * Math.sin(3 * Math.atan2(z - s0.z, x - s0.x) + s0.x * 0.001) + 0.1 * Math.sin(5 * Math.atan2(z - s0.z, x - s0.x) + 1.3 + s0.z * 0.001)) / 0.2 : 0)); if (d < s0.R * 1.6) { const e = Math.exp(-2.5 * (d / s0.R) ** 2); ws.push([s0, e * (s0.wob ? 2.5 : 1)]); if (s0.wob) sharp = Math.max(sharp, e); } }
         ws[0][1] = baseW * (1 - sharp);
         const tot = ws.reduce((a, w) => a + w[1], 0);
-        r = { gA: new THREE.Color(0, 0, 0), gB: new THREE.Color(0, 0, 0), rock: new THREE.Color(0, 0, 0), fogC: new THREE.Color(0, 0, 0), density: 0, treeLine: 0, clearing: 0, kinds: {}, mood: { fogNear: 0, fogFar: 0, fogMix: 0, light: 0, nightFloor: 0, grade: 0 } };
+        r = { gA: new THREE.Color(0, 0, 0), gB: new THREE.Color(0, 0, 0), rock: new THREE.Color(0, 0, 0), dirt: new THREE.Color(0, 0, 0), fogC: new THREE.Color(0, 0, 0), density: 0, treeLine: 0, clearing: 0, kinds: {}, mood: { fogNear: 0, fogFar: 0, fogMix: 0, light: 0, nightFloor: 0, grade: 0 } };
         let top = null, tw = 0;
         for (const [s0, w0] of ws) {
             const w = w0 / tot, B = s0.b;
-            for (const k of ['gA', 'gB', 'rock']) { r[k].r += s0[k].r * w; r[k].g += s0[k].g * w; r[k].b += s0[k].b * w; }
+            for (const k of ['gA', 'gB', 'rock', 'dirt']) { r[k].r += s0[k].r * w; r[k].g += s0[k].g * w; r[k].b += s0[k].b * w; }
             r.fogC.r += s0.fog.r * w; r.fogC.g += s0.fog.g * w; r.fogC.b += s0.fog.b * w;
             r.density += (B.vegetation?.density ?? 1) * w; r.treeLine += (B.vegetation?.treeLine ?? 86) * w; r.clearing += (B.vegetation?.clearing ?? 0.5) * w;
             for (const [k, v] of Object.entries(B.vegetation?.kinds ?? {})) r.kinds[k] = (r.kinds[k] ?? 0) + v * w;
@@ -851,7 +865,7 @@ export function createEldoriaWorld({ quality } = {}) {
     // how much of the glade's day each land takes is its biome's own (mood.grade)
     const lookGlade = stamps.find(s => s.id === 'outdoor'), lookAt = () => 1;
     lookAt.open = (x, z) => (lookGlade ? smooth(0, 120, edgeDist(lookGlade, x, z)) : 1);   /* (0 in the glade's bowl, 1 in open country: thinner haze, long views) */
-    world = createStreamWorld({ bake: 'land/eldoria/', lookAt, grassClear: (x, z) => roadDist(x, z) < 2.7 || lateDist(x, z) < 4, steep: 1.1, steepOff: (x, z) => (nearTrail(x, z, 8)?.d ?? 99) < TRAIL_HALF + 0.6,   // (~48°: the horns of the Divide can't be climbed — you slide; the Summit's road always walks; 2026-12-06)
+    world = createStreamWorld({ bake: 'land/eldoria/', landDress: { copses, dressTile, wildMaterial }, lookAt, grassClear: (x, z) => roadDist(x, z) < 2.7 || lateDist(x, z) < 4, steep: 1.1, steepOff: (x, z) => (nearTrail(x, z, 8)?.d ?? 99) < TRAIL_HALF + 0.6,   // (~48°: the horns of the Divide can't be climbed — you slide; the Summit's road always walks; 2026-12-06)
         walls: divideWalls(), levelAt: levelAtEldoria,
         /* (2026-12-13, the user: "roads defined") the roads as strips on the near ground (engine/roadStrips.js): cobbles
            near the towns, packed earth beyond — the earth darker or lighter than the land it crosses, so it always reads */

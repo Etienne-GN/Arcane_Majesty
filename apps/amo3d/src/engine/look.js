@@ -9,6 +9,7 @@
 //   shade   a little sky light in the shadows, so what is dark keeps its colour
 //   beasts  animals lit as round bodies (engine/softBeasts.js)
 //   props   rounder logs, posts, rails, bales and standing stones (content/gladeProps.js)
+//   wild    what lies on the open land: outcrops, stones, thickets, logs, ferns, clumps of trees (content/world/wildDress.js)
 //   paths   roads and paths broken into the grass instead of blurred (engine/pathLook.js; the world's roads too, everywhere)
 //   clouds  heaped clouds lit by the sun (engine/clouds.js; everywhere)
 //   far     the mountains beyond the last tile, and summits clear of the mist (engine/farLand.js; everywhere)
@@ -20,7 +21,7 @@
 import * as THREE from 'three';
 import { settings, setSetting } from './settings.js';
 
-export const LOOK_PARTS = [['light', 'Light and colour'], ['haze', 'Haze'], ['grass', 'Grass and wind'], ['rim', 'Edge light'], ['trees', 'Trees and bushes'], ['props', 'Logs, fences and stones'], ['land', 'Slopes and cliffs'], ['shade', 'Lighter shadows'], ['beasts', 'Animals'], ['water', 'Water'], ['paths', 'Roads and paths'], ['clouds', 'Clouds'], ['far', 'Distant mountains']];
+export const LOOK_PARTS = [['light', 'Light and colour'], ['haze', 'Haze'], ['grass', 'Grass and wind'], ['rim', 'Edge light'], ['trees', 'Trees and bushes'], ['props', 'Logs, fences and stones'], ['wild', 'Rocks, logs and thickets'], ['land', 'Slopes and cliffs'], ['shade', 'Lighter shadows'], ['beasts', 'Animals'], ['water', 'Water'], ['paths', 'Roads and paths'], ['clouds', 'Clouds'], ['far', 'Distant mountains']];
 const urlLook = (() => { try { return new URLSearchParams(location.search).get('look'); } catch { return null; } })();
 let forced = urlLook == null ? null : Object.fromEntries(LOOK_PARTS.map(([id]) => [id, urlLook.split(',').includes(id) || urlLook === 'all']));
 const key = id => 'look_' + id;

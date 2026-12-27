@@ -25,7 +25,7 @@ import { splitBigSteps } from './batch.js';
 import { treeKinds, treeLods } from '../content/models/flora.js';
 import { coreOf, registerCore, CORPSE_S } from '../content/actors/enemyCore.js';
 import { createRoadStrips, tileSampler } from './roadStrips.js';
-import { look, windy } from './look.js';
+import { look, windy, forcedLook } from './look.js';
 
 const TILE = 128, VIEW = 6, SLICE_MS = 6, WATER = -2, SWIM_DEPTH = 1.35, NOSLOPE = { k: 0, dx: 0, dz: 0 };
 const KIND_ORDER = ['pine', 'broad', 'birch', 'dead', 'palm', 'banana', 'cactus', 'bush'];   // (the tree kinds a biome may grow: content/models/flora.js)
@@ -91,6 +91,9 @@ export function naturalLines(x, z) {
 }
 export function naturalGround(b, x, z, h, slope, col, L = naturalLines(x, z)) {
     if (b) col.copy(b.gA).lerp(b.gB, fbm(x * 0.02, z * 0.02, 2)); else col.setRGB(0.36, 0.52, 0.25);
+    /* (2026-12-27: never one flat colour — bare earth worn through, dry and lush patches, a paler crest) */
+    const m1 = fbm(x * 0.055 + 13, z * 0.055 - 7, 3), m2 = fbm(x * 0.16 - 4, z * 0.16 + 19, 2);
+    if (b?.dirt) col.lerp(b.dirt, 0.42 * sm(0.66, 0.74, m1 * 0.6 + m2 * 0.4 + slope * 0.1));
     const r = Math.max(sm(L.rock - 10, L.rock + 8, h), sm(0.6, 0.95, slope));
     if (r > 0) col.lerp(b ? b.rock : NG_ROCK, r);
     const sn = sm(L.snow - 7, L.snow + 8, h) * (1 - sm(0.9, 1.4, slope));
@@ -153,7 +156,7 @@ export function stampHeights(worldH, stamps, B = 60, keepAt = null, forceAt = nu
 // Hooks for a real world (content/world/eldoria.js): spawn {x,z,facing}; clearAt(x,z) — no trees here (roads, a town's
 // plateau); groundColor(x,z,h,col) — paint a road or a place (return true when painted); places [{name,x,z}] — markers
 // standing where a place will be built (W2.1), named when you come near.
-export function createStreamWorld({ id = 'stream_test', name = 'Open world test', size = 4096, seed = 4242, heightAt = continentHeight(size), spawn = null, clearAt = null, groundColor = null, places = [], stamps = [], chart = null, mood = null, biomeAt = null, lookAt = null, grassClear = null, spawnWild = null, extraGather = [], haunts = [], walls = [], levelAt = null, roads = null, bake = null, steep = Infinity, steepOff = null, quality = { foliage: 1, shadows: true, shadowMap: 2048, shadowRange: 48, fogFar: 1, particles: 1 } } = {}) {
+export function createStreamWorld({ id = 'stream_test', name = 'Open world test', size = 4096, seed = 4242, heightAt = continentHeight(size), spawn = null, clearAt = null, groundColor = null, places = [], stamps = [], chart = null, mood = null, biomeAt = null, lookAt = null, grassClear = null, spawnWild = null, extraGather = [], haunts = [], walls = [], levelAt = null, roads = null, bake = null, landDress = null, steep = Infinity, steepOff = null, quality = { foliage: 1, shadows: true, shadowMap: 2048, shadowRange: 48, fogFar: 1, particles: 1 } } = {}) {
     const scene = new THREE.Scene();
     // (2026-12-10) the per-frame matrix pass walks only what is shown: ~85% of the world's objects are hidden at any time
     // (sleeping places, far people, small props past their reach) and three updated them all. A hidden branch whose
@@ -695,6 +698,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             if (groundColor && groundColor(xw, zw, h, col)) { /* painted by the world */ }
             else if (h < WATER + 0.8) col.copy(cSand);
             else naturalGround(biomeAt ? biomeAt(xw, zw) : null, xw, zw, h, slope, col);   // the land's biome (a place's, spreading and blending), rock and snow above it in ragged bands
+            { const br = Math.max(col.r, col.g, col.b), up = 1 + ((fbm(xw * 0.05 + 13, zw * 0.05 - 7, 3) - 0.5) * 0.46 + (fbm(xw * 0.17 - 4, zw * 0.17 + 19, 2) - 0.5) * 0.28) * (1 - 0.7 * sm(0.6, 0.85, br)); col.multiplyScalar(up); }   /* (lighter and darker patches: no land is one flat colour; snow far less) */
             C[k * 3] = col.r; C[k * 3 + 1] = col.g; C[k * 3 + 2] = col.b;
             if ((i & 7) === 7 && due()) { yield 'c'; ty = performance.now(); }
         }
@@ -796,7 +800,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             const L = naturalLines(x, z), top = (b?.treeLine ?? 86) + (L.rock - 92), up = h - top;   // (the tree line wanders as the rock line does)
             if (up > 0 || (up > -16 && rng() < (up + 16) / 16)) continue;   // thinning out over 16 m below it
             if (fbm(x * 0.012 + 3, z * 0.012 + 9, 3) < (b?.clearing ?? 0.5)) continue;   // woods and clearings
-            let Bk = b?.biome ?? null; if (b?.mix) { let r = rng(); for (const [B2, w] of b.mix) { Bk = B2; if ((r -= w) <= 0) break; } }
+            let Bk = b?.biome ?? null; if (b?.mix) { let r = rng(); for (const [B2, w] of b.mix) { Bk = B2; if ((r -= w) <= 0) break; } const own = b.mix.find(([B2, w]) => w > 0.38 && (B2.winter || B2.vegetation?.kinds?.cactus)); if (own) Bk = own[0]; }   /* (snow and desert keep to their own trees: no green oak in the snow, no pine among the cacti) */
             if (Bk?.vegetation?.slopeMax && Math.abs(heightAt(x + 2, z) - h) + Math.abs(heightAt(x, z + 2) - h) > Bk.vegetation.slopeMax) continue;   // (no trees on the canyons' walls)
             if (clearAt && clearAt(x, z)) continue;   // roads, a town's ground
             if (stamped(x, z, 1)) continue;   // a stamped place brings its own (the land's forest runs right up to its edge)
@@ -816,6 +820,23 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         if (!m) fineMats.set(k, m = part === 'trunk' ? flat(color, { vertexColors: true, flatShading: !WILD_KIND.has(kind) }) : WILD_WIND[kind] ? windy(flat(0xffffff, { vertexColors: true, flatShading: false }), ...WILD_WIND[kind]) : windy(flat(0xffffff, { vertexColors: true, flatShading: false }), 1.6, 5.2, kind === 'birch' ? 0.34 : kind === 'pine' ? 0.16 : 0.24)); return m; };
     const fineAt = t => !!lookAt && lookAt(t.tx * TILE - half + TILE / 2, t.tz * TILE - half + TILE / 2) > 0;
     const shapesOf = kind => (fineShapes ??= worldTreeShapes({ K, MID, LO, LO_TRUNK, CHEAP, detail: TREE_DETAIL }))[kind];
+    // What lies on the open land (Look › Rocks, logs and thickets; `landDress`: content/world/wildDress.js): a mesh a tile, built with
+    // its trees; switched off it is hidden at once, and the tile built again without its stones' collisions
+    const woods = (x, z) => fbm(x * 0.012 + 3, z * 0.012 + 9, 3) - (biomeAt?.(x, z)?.clearing ?? 0.5), wildOk = (x, z) => !stamped(x, z, 3) && !cleared(x, z) && !(clearAt && clearAt(x, z)) && heightAt(x, z) > WATER + 1;
+    let wildOn = !!landDress && look.on('wild');
+    function dressWild(P) {
+        if (!landDress) return; const want = look.on('wild'), NEAR = LITE ? 45 : 75;
+        for (const t of tiles.values()) if (t.wild) for (const m of t.wild) m.visible = want && (!m.userData.near || Math.max(Math.abs(P.x - m.position.x), Math.abs(P.z - m.position.z)) < TILE / 2 + NEAR);   /* (the small things: the tiles close by) */
+        if (want === wildOn) return; wildOn = want;
+        for (const t of tiles.values()) { if (!forcedLook() && t.lod !== null && t.lod <= 2) { t.reflora = true; if (active?.t === t) active = null; queue.push({ t, lod: t.lod, d: 1e8 }); } }
+    }
+    function* tileWildGen(t, far) {
+        let ty = performance.now(); const due = () => { const t2 = performance.now(); if (t2 - ty < 1.5) return false; ty = t2; return true; };
+        const x0 = t.tx * TILE - half, z0 = t.tz * TILE - half, R = yield* landDress.dressTile({ x0, z0, size: TILE, seed: (seed + t.tx * 7919 + t.tz * 104729 + 5) >>> 0, far, biomeAt, woods, heightAt, sample: (x, z) => groundSample(x, z), ok: wildOk, due });
+        for (const c of R.colliders) t.colliders.push(c); collFrame = -1;
+        t.wild = [];
+        for (const part of ['big', 'small']) { if (!R[part]) continue; const m = new THREE.Mesh(R[part], landDress.wildMaterial()); m.position.set(R.mx, 0, R.mz); m.receiveShadow = !far; m.castShadow = !far && part === 'big'; m.userData.dynamic = true; m.userData.near = part === 'small'; m.visible = false; scene.add(m); freeze(m); t.wild.push(m); }
+    }
     function dressWorldTrees() {
         const want = look.on('trees'); if (want === fineTrees) return; fineTrees = want;
         for (const t of tiles.values()) for (const im of t.trees) if (im.userData.shape) { im.geometry = im.userData.shape[+want]; im.boundingSphere = null; im.computeBoundingSphere(); }
@@ -897,6 +918,9 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             byKind[tr.kind].push(tr);
             t.treePts.push([tr.x, tr.z, tr.kind === 'pine' || tr.kind === 'dead' || tr.kind === 'cactus']);   // (the minimap draws them)
         }
+        if (landDress && (wildOn || forcedLook())) for (const tr of landDress.copses({ x0, z0, size: TILE, seed: (seed + t.tx * 7919 + t.tz * 104729 + 3) >>> 0, biomeAt, woods, heightAt, ok: wildOk, rockLine: (x, z) => naturalLines(x, z).rock })) {   /* (clumps of trees in the open) */
+            if (nearForest(tr.x, tr.z)) continue; byKind[tr.kind].push(tr); t.treePts.push([tr.x, tr.z, tr.kind === 'pine']);
+        }
         // a place's forest carries on past its edge: within 40 m, the land's trees as dense as the place's own there, thinning out
         for (const st of stamps) {
             if (!st.edgeTrees || !inRect(st, x0 + TILE / 2, z0 + TILE / 2, TILE * 0.71 + 42)) continue;
@@ -962,13 +986,13 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         t.mesh.receiveShadow = lod <= 1; t.mesh.userData.dynamic = true;
         scene.add(t.mesh); freeze(t.mesh);
         const wantTrees = lod <= 2, cheap = lod >= 2, mid = lod === 1;
-        if (wantTrees && t.trees.length && (t.cheap !== cheap || t.mid !== mid || t.reflora)) dropFlora(t);
+        if (wantTrees && (t.trees.length || t.wild) && (t.cheap !== cheap || t.mid !== mid || t.reflora)) dropFlora(t);
         t.reflora = false;   // near ↔ middle ↔ far: rebuilt at the other detail
-        if (wantTrees && !t.trees.length) { yield 'f'; yield* tileFloraGen(t, cheap, mid); }   // (the trees in a slice of their own)
-        if (!wantTrees && t.trees.length) dropFlora(t);
+        if (wantTrees && !t.trees.length && !t.wild) { yield 'f'; yield* tileFloraGen(t, cheap, mid); if (landDress && (wildOn || forcedLook())) yield* tileWildGen(t, cheap); }   // (the trees in a slice of their own)
+        if (!wantTrees && (t.trees.length || t.wild)) dropFlora(t);
         t.lod = lod; t.pending = false; stats.built++;
     }
-    function dropFlora(t) { collFrame = -1; for (const im of t.trees) { scene.remove(im); im.dispose(); } t.trees = []; t.colliders = []; t.treePts = []; }
+    function dropFlora(t) { collFrame = -1; for (const im of t.trees) { scene.remove(im); im.dispose(); } t.trees = []; t.colliders = []; t.treePts = []; if (t.wild) { for (const m of t.wild) { scene.remove(m); m.geometry.dispose(); } t.wild = null; } }
     function drop(key, t) { if (active?.t === t) active = null; if (t.mesh) { scene.remove(t.mesh); t.mesh.geometry.dispose(); } dropRoads(t); dropFlora(t); tiles.delete(key); }
     function dropRoads(t) { for (const m of t.roads ?? []) { scene.remove(m); m.geometry.dispose(); } t.roads = null; }
     // (2026-12-13) the ground as drawn at a point: its tile's mesh when built, else the land itself
@@ -1220,7 +1244,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
                 shell.setMood({ ...cur, fog: '#' + curFog.getHexString() });
             }
             look.k = lookAt ? lookAt(P.x, P.z) : 0; look.open = lookAt?.open?.(P.x, P.z) ?? 0; look.grade = moodNow?.grade ?? 1;   /* (the refined look: the lands it has reached, eldoria.js lookAt; it fades out over their edge) */
-            dressWorldTrees(); landGrass?.update(P);
+            dressWorldTrees(); dressWild(P); landGrass?.update(P);
             shell.update(dt, ctx);
             fpsT += dt; fpsN++; worst = Math.max(worst * 0.98, dt * 1000);
             if (fpsT >= 1) { fps = Math.round(fpsN / fpsT); fpsT = 0; fpsN = 0; }
