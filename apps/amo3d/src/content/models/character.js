@@ -1222,7 +1222,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     // A staff walked with as a cane (the user, 2026-12-27: "make it touch ground comme une canne when he walks, not when he
     // runs"): its foot comes down with the left foot, stays where it is on the ground while he passes it, then is lifted and
     // swung ahead; the hand slides up the grip for it. Standing, it rests upright by him; at a run, or after a blow, it is carried.
-    const _cf = new THREE.Vector3(), _ch = new THREE.Vector3(), _cq = new THREE.Quaternion(), _cq2 = new THREE.Quaternion(), _cU = new THREE.Quaternion(), _cF = new THREE.Quaternion(), _cM = new THREE.Quaternion(), CANE_POLE = new THREE.Vector3(-0.55, -0.5, -0.65).normalize(), UP = new THREE.Vector3(0, 1, 0);
+    const _cf = new THREE.Vector3(), _ch = new THREE.Vector3(), _cq = new THREE.Quaternion(), _cq2 = new THREE.Quaternion(), _cU = new THREE.Quaternion(), _cF = new THREE.Quaternion(), _cM = new THREE.Quaternion(), CANE_POLE = new THREE.Vector3(-0.72, -0.62, -0.3).normalize(), UP = new THREE.Vector3(0, 1, 0);
     function canePose(ease, on) {
         if (!cane) { caneW = 0; return; }
         caneW += ((on ? 1 - jog : 0) - caneW) * ease(on ? 7 : 14);
@@ -1237,11 +1237,11 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         }
         if (W < 0.005) return;
         root.updateMatrixWorld(true); caneH ??= Math.min(1.1, root.worldToLocal(arms.R.upper.getWorldPosition(_ch)).y / 1.45);   /* (his height: a child's hand is lower) */
-        const u = ((stepU % 1) + 1) % 1, D = 0.62, half = strideLen(Math.max(0.3, lastSpeed), jog, 0) * D / 2, mid = 0.13;
+        const u = ((stepU % 1) + 1) % 1, D = 0.5, half = strideLen(Math.max(0.3, lastSpeed), jog, 0) * D / 2, mid = half + 0.06;   /* (set down well ahead, lifted as he comes up to it: the user, 2026-12-27, "the arm holding the staff seem to move too much backward") */
         let z = mid + half * (1 - 2 * u / D), y = 0;   /* (on the ground: straight back under him, at the ground's speed) */
         if (u > D) { const k = (u - D) / (1 - D), e = k * k * (3 - 2 * k); z = mid - half + 2 * half * e; y = 0.11 * Math.sin(Math.PI * k); }
         const Z0 = 0.24 * caneH; z = Z0 + (z - Z0) * go; y *= go;
-        _cf.set(sx * 0.37 * caneH, y, z); _ch.set(sx * 0.33 * caneH, 1.07 * caneH + y * 0.6 + body.position.y * 0.5, 0.25 * caneH + (z - Z0) * 0.42);
+        _cf.set(sx * 0.37 * caneH, y, z); _ch.set(sx * 0.33 * caneH, 1.07 * caneH + y * 0.6 + body.position.y * 0.5, 0.33 * caneH + Math.max(-0.05, Math.min(0.09, (z - mid) * 0.2)) * go);   /* (the hand stays before him; the staff turns about it) */
         const sc = root.getWorldScale(_gp).y;
         root.localToWorld(_cf); root.localToWorld(_ch);
         _cU.copy(arms.R.upper.quaternion); _cF.copy(arms.R.fore.quaternion); _cM.copy(mainMount.quaternion);
