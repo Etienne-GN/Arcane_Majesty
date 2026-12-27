@@ -241,8 +241,15 @@ export function buildEldrin({ quality, scene, heightAt, addCollider, rng, bed, l
     for (const [x, z] of [[-1.1, -0.65], [1.1, -0.65], [-1.1, 0.05], [1.1, 0.05]]) box(pav, 0.09, 0.9, 0.09, M.darkWood, x, 0.47, z);
     box(pav, 0.5, 0.3, 0.35, flat(0x8a5a30), -0.6, 1.15, -0.3);                       // open chest
     box(pav, 0.45, 0.05, 0.32, flat(0xe8dcc0), 0.5, 1.02, -0.3, 0.2);                 // book
-    const cauldron = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6, 0, Math.PI * 2, Math.PI * 0.35), M.iron);
-    cauldron.position.set(1.6, 0.45, -1.0);
+    // The cauldron: a round-bellied iron pot on three feet, on a stone slab, the brew showing under its rim.
+    const cauldron = new THREE.Group(), ironSoft = flat(0x3a3a40, { metalness: 0.35, flatShading: false, side: THREE.DoubleSide });
+    const pot = [[0.02, 0.1], [0.2, 0.12], [0.33, 0.21], [0.39, 0.34], [0.37, 0.47], [0.31, 0.56], [0.3, 0.6], [0.36, 0.64], [0.36, 0.67], [0.31, 0.67], [0.27, 0.59], [0.31, 0.5]].map(([r, y]) => new THREE.Vector2(r, y));
+    cauldron.add(new THREE.Mesh(new THREE.LatheGeometry(pot, 18), ironSoft));
+    const brew = new THREE.Mesh(new THREE.CircleGeometry(0.3, 18).rotateX(-Math.PI / 2), flat(0x4f9a5a, { emissive: 0x1f5a34, emissiveIntensity: 0.7, roughness: 0.25 })); brew.position.y = 0.53; cauldron.add(brew);
+    for (let k = 0; k < 3; k++) { const a = k * 2.094 + 0.5, foot = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.03, 0.24, 7), ironSoft); foot.position.set(Math.cos(a) * 0.24, 0.1, Math.sin(a) * 0.24); foot.rotation.set(Math.sin(a) * 0.2, 0, -Math.cos(a) * -0.2); cauldron.add(foot); }
+    for (const sd of [-1, 1]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.014, 6, 12), ironSoft); ring.position.set(sd * 0.39, 0.5, 0); ring.rotation.y = Math.PI / 2; cauldron.add(ring); }
+    const slab = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.53, 0.07, 14), flat(0x857e70)); slab.position.y = -0.02; cauldron.add(slab);
+    cauldron.position.set(1.6, 0.19, -1.0);
     pav.add(cauldron);
     const SF = new THREE.Vector3(-PW / 2 - 1.3, 0, -0.6);   /* the small forge, in the pavilion's frame */
     { const f = buildCraftStation('forge'); f.scale.setScalar(0.75); f.position.copy(SF); f.rotation.y = Math.PI; pav.add(f); }   /* the small forge (0.63 S5), its working side toward the meadow */

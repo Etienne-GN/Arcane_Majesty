@@ -72,6 +72,15 @@ function wayDist(x, z) {   // metres from its edge (negative: on it)
     }
     return Math.min(best - 1.35 - 1.35 * smoothstep(64, 108, z), Math.hypot(x - FIRE.x, z - FIRE.z) - 1.9 - (fbm(x * 0.6, z * 0.6, 2) - 0.5) * 1.2);   /* (worn bare round the fire too) */
 }
+// Through the pass the road lies level from side to side, on a smooth climb, as the world's road that meets it (2026-12-27: it
+// leaned with the crater's foot, half a metre off the world's road at the join). Its height every 2 m, worked out once.
+let wayBed = null;
+function passBed(x, z) {   // [metres from the road's middle, its height there]
+    if (!wayBed) { const P = []; for (let q = 48; q <= 128; q += 2) { let i = 0; while (i < WAY.length - 2 && WAY[i + 1][1] < q) i++; const k = (q - WAY[i][1]) / (WAY[i + 1][1] - WAY[i][1]), px = WAY[i][0] + (WAY[i + 1][0] - WAY[i][0]) * k; P.push([px, q, valeHeight(rawHeight(px, q), px, q)]); }
+        wayBed = P.map(([px, q], i) => { let s = 0, n = 0; for (let j = Math.max(0, i - 4); j <= Math.min(P.length - 1, i + 4); j++) { s += P[j][2]; n++; } return [px, s / n]; }); }
+    const f = Math.max(0, Math.min(wayBed.length - 1.001, (z - 48) / 2)), i = Math.floor(f), u = f - i, A = wayBed[i], B = wayBed[i + 1];
+    return [Math.abs(x - A[0] - (B[0] - A[0]) * u), A[1] + (B[1] - A[1]) * u];
+}
 function roadDist(x, z) {
     let best = Infinity;
     for (const R of ROADS) for (let i = 0; i < R.length - 1; i++) {
@@ -107,6 +116,7 @@ export function heightAt(x, z) {
     let h = rawHeight(x, z);
     h -= smoothstep(STONES.r + 4, STONES.r - 1, Math.hypot(x - STONES.x, z - STONES.z)) * (h - 0.4);
     h = valeHeight(h, x, z);
+    if (z > 50 && Math.abs(x + 16) < 16) { const [pd, ph] = passBed(x, z); h += (ph - h) * smoothstep(11, 4, pd) * smoothstep(50, 78, z); }
     const fs = farmSkirt(x, z); if (fs < 11) { const k = smoothstep(11, 0.5, fs) * smoothstep(0, 4, terraceDist(x, z)); h += (FARM.y + fbm(x * 0.15, z * 0.15, 2) * 0.15 - h) * k * k * (3 - 2 * k); }   // (eased twice: the field rolls up into the hillside)
     const rd = roadDist(x, z);
     if (rd < 4) h = Math.max(h, h + (WATER + 1.1 - h) * smoothstep(4, 1.6, rd));   // a dry road along the shore
@@ -233,7 +243,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         const inside = Math.max(-d, shore); if (inside > -2.6) { groundAt(x, z, h, false); out.copy(col); }
         return inside;
     });
-    const terrain = new THREE.Mesh(tGeo, landLook(groundLook(flat(0xffffff, { vertexColors: true }), paths, { sandY: WATER + 0.35, sand: cSand, dirt: new THREE.Color(0x86704e), dirtOut: new THREE.Color(0x9b7a57), out: [62, 112] })));   /* (Options › Graphics › Look › Roads and paths, Slopes and cliffs) */
+    const terrain = new THREE.Mesh(tGeo, landLook(groundLook(flat(0xffffff, { vertexColors: true }), paths, { sandY: WATER + 0.35, sand: cSand, dirt: new THREE.Color(0x86704e), dirtOut: new THREE.Color(0x9c8460), out: [62, 112] })));   /* (Options › Graphics › Look › Roads and paths, Slopes and cliffs) */
     terrain.receiveShadow = true;
     scene.add(terrain);
 

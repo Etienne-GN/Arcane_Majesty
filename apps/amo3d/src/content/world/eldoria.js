@@ -562,7 +562,7 @@ function graded(ground, stamps) {
         const pe = placeEdge(x, z);
         if (pe < 2) return h;   // a place keeps its own streets
         const b = beds[r.ri], bed = b[r.pi] + (b[r.pi + 1] - b[r.pi]) * r.t;
-        return h + (bed - h) * (1 - smooth(4, 16, r.d)) * smooth(6, 20, riverDist(x, z));   // flat across 8 m, banks out to 16 m (its profile already meets a place's ground where it enters); at a river it fords — the channel keeps its depth (no dam)
+        return h + (bed - h) * (1 - smooth(4, 16, r.d)) * smooth(6, 20, riverDist(x, z)) * smooth(2, 8, pe);   // (eased in from the place's own ground: no step where the road enters) flat across 8 m, banks out to 16 m (its profile already meets a place's ground where it enters); at a river it fords — the channel keeps its depth (no dam)
     };
     fn.beds = beds;   // (for the checks: tools/node_world.mjs roads)
     return fn;
