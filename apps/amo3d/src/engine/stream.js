@@ -603,8 +603,8 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     // whole block gzipped. A tile asks for its block; while it loads the tile waits (buildGen yields 'wait'), at most
     // ~5 s, then works its ground out itself. Coarser tiles take every 3rd / 8th sample (48 = 16 × 3 = 6 × 8).
     /* (2026-12-27: an Int16 of centimetres ends at 327 m — every higher summit was baked flat, a table. Over 300 m a unit is now
-       10 cm: up to 576 m, nothing below changed. tools/bake_far.mjs reads them the same way) */
-    const packH = cm => (cm <= 30000 ? cm : 30000 + Math.round((cm - 30000) / 10)), openH = v => (v <= 30000 ? v : 30000 + (v - 30000) * 10);
+       25 cm: up to 991 m (the highest summit stands at 967), nothing below changed. tools/bake_far.mjs reads them the same way) */
+    const packH = cm => (cm <= 30000 ? cm : 30000 + Math.round((cm - 30000) / 25)), openH = v => (v <= 30000 ? v : 30000 + (v - 30000) * 25);
     const BAKE_SEG = 48, BB = 8, BN = BAKE_SEG + 1, BTILE = BN * BN * 5;
     const bakeBlocks = new Map();   // bx * 4096 + bz → { data: Uint8Array } | { loading: t0 } | { none: true }
     let bakeOff = !bake || typeof DecompressionStream === 'undefined';

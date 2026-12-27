@@ -5,7 +5,7 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 const id = process.argv[2] ?? 'eldoria', root = fileURLToPath(new URL('../public/', import.meta.url)), dir = `${root}land/${id}/`;
 const M = JSON.parse(readFileSync(dir + 'manifest.json')), BN = M.seg + 1, BT = BN * BN * 5, PER = 6, ST = M.seg / PER, N = M.nt * PER + 1, LOW = 52;   // PER cells a tile (~21 m); what lies lower than LOW is not kept
-const cm = v => (v <= 30000 ? v : 30000 + (v - 30000) * 10);   // (stream.js packH: 10 cm a unit over 300 m)
+const cm = v => (v <= 30000 ? v : 30000 + (v - 30000) * 25);   // (stream.js packH: 25 cm a unit over 300 m)
 const H = new Float32Array(N * N).fill(-999), C = new Uint8Array(N * N * 3), NB = Math.ceil(M.nt / M.bb);
 for (let bz = 0; bz < NB; bz++) for (let bx = 0; bx < NB; bx++) {
     const u = gunzipSync(readFileSync(`${dir}b_${bx}_${bz}.land`)), dv = new DataView(u.buffer, u.byteOffset, u.length);
