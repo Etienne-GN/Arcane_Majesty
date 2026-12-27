@@ -19,6 +19,11 @@ const wrap = x => x - Math.floor(x);
 export const HORSE_GAITS = { bands: [['walk', 0], ['trot', 2.6], ['canter', 5.6], ['gallop', 8.2]], hz: s => 0.55 + s * 0.17 };
 export const WOLF_GAITS = { bands: [['walk', 0], ['trot', 1.8], ['canter', 4.2], ['gallop', 5.8]], hz: s => 0.9 + s * 0.3 };
 export const DEER_GAITS = { bands: [['walk', 0], ['trot', 1.8], ['bound', 4.2]], hz: s => 0.8 + s * 0.2 };
+// (2026-12-26: the glade's others, on their own legs)
+export const COW_GAITS = { bands: [['walk', 0], ['trot', 2.4], ['canter', 4.6]], hz: s => 0.45 + s * 0.24 };
+export const BOAR_GAITS = { bands: [['walk', 0], ['trot', 1.5], ['gallop', 4.2]], hz: s => 0.9 + s * 0.36 };
+export const FOX_GAITS = { bands: [['walk', 0], ['trot', 1.3], ['canter', 3.4], ['gallop', 5]], hz: s => 1.1 + s * 0.42 };
+export const RABBIT_GAITS = { bands: [['bound', 0]], hz: s => 1.3 + s * 0.38 };
 const BLEND = 0.9;   // (m/s below the next gait's speed over which one turns into the other)
 
 // The gait at a speed: the band's, eased into the next one's just below it

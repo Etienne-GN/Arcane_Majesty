@@ -7,6 +7,8 @@ import { createEnemyCore, PX, CORPSE_S } from './enemyCore.js';
 import { flat } from '../../engine/lib.js';
 import { sfx } from '../../engine/sfx.js';
 import { buildAnimalV2 } from '../models/v2/creatures.js';
+import { poseWing } from '../models/v2/wild.js';
+import { stride, legAt, footOf, COW_GAITS, BOAR_GAITS, FOX_GAITS, RABBIT_GAITS } from '../models/gaits.js';
 
 export const NAMES = { rabbit: 'Rabbit', forest_fox: 'Fox', crow: 'Crow', feral_boar: 'Feral Boar', black_bear: 'Black Bear', grizzly_bear: 'Grizzly Bear',
     sheep: 'Sheep', cow: 'Cow', pig: 'Pig', chicken: 'Chicken', goat: 'Goat',
@@ -67,7 +69,7 @@ const KINDS = {
     corrupted_rabbit: { len: 0.34, h: 0.23, fur: 0x4a3458, belly: 0x6a5478, ears: 'long', tail: 'puff', legs: 0.08, eyeC: 0xd060ff },
     bird_bluejay:  { bird: true, len: 0.2, h: 0.19, fur: 0x3a6ab8, beakC: 0x2a2a2a, flies: true },
     bird_sparrow:  { bird: true, len: 0.15, h: 0.15, fur: 0x8a6a4a, beakC: 0x4a3a2a, flies: true },
-    bird_robin:    { bird: true, len: 0.17, h: 0.17, fur: 0x5a4a40, beakC: 0xd0a030, comb: 0xc8502a, flies: true },
+    bird_robin:    { bird: true, len: 0.17, h: 0.17, fur: 0x5a4a40, beakC: 0xd0a030, breast: 0xc8502a, flies: true },
     bird_cardinal: { bird: true, len: 0.18, h: 0.18, fur: 0xc02a2a, beakC: 0xe08a2a, comb: 0xa01e1e, flies: true },
     bird_eagle:    { bird: true, len: 0.55, h: 0.45, fur: 0x4a3424, beakC: 0xe0b040, flies: true },
     bird_brown:    { bird: true, len: 0.18, h: 0.17, fur: 0x7a5a3a, beakC: 0x3a2a1a, flies: true },
@@ -86,6 +88,13 @@ const KINDS = {
     glow_moth:     { bird: true, moth: true, len: 0.12, h: 0.1, fur: 0xc8e8b0, beakC: 0xa8c890, flies: true, hover: 1.6, wingK: 1.7 },
     blight_moth:   { bird: true, moth: true, len: 0.2, h: 0.16, fur: 0x4a5a2a, beakC: 0x3a4a1a, flies: true, hover: 1.4, wingK: 1.7, eyeC: 0xc0e040 },
 };
+// (2026-12-26) the kinds with their own anatomy (models/v2/wild.js), and the foxes' jointed legs
+for (const [k, sh] of [['feral_boar', 'boar'], ['boar', 'boar'], ['corrupted_boar', 'boar'], ['cow', 'cow'], ['rabbit', 'rabbit'], ['corrupted_rabbit', 'rabbit']]) KINDS[k].shape = sh;
+for (const K of Object.values(KINDS)) if (K.bird && K.flies && !K.moth && !K.neck) K.shape = 'bird';
+Object.assign(KINDS.chicken, { shape: 'hen', legC: 0xd8a040 });
+for (const k of ['forest_fox', 'arctic_fox', 'void_fox']) KINDS[k].foxy = true;
+for (const k of ['bird_sparrow', 'bird_robin', 'bird_cardinal', 'bird_brown', 'bird_blue', 'bird_bluejay', 'bird_white', 'bird_black']) KINDS[k].beakK = 0.6;
+const GAITS = { boar: BOAR_GAITS, cow: COW_GAITS, rabbit: RABBIT_GAITS };
 const FIGHTERS = new Set(['feral_boar', 'black_bear', 'grizzly_bear', 'snake', 'crocodile']);
 
 // Character models: New (2026-11-26, LAYERS_PLAN step 6) — each kind's v2 body over the same joints (models/v2/creatures.js,
@@ -112,7 +121,7 @@ function buildClassic(kind) {
         add(new THREE.ConeGeometry(0.025, 0.08, 4).rotateX(Math.PI / 2), flat(K.beakC ?? 0xe0a030), 0, -0.01, K.len * 0.3, parts.head);
         if (K.comb) add(new THREE.BoxGeometry(0.02, 0.05, 0.07), flat(K.comb), 0, K.len * 0.25, 0, parts.head);
         for (const s of [1, -1]) {
-            const w = add(new THREE.BoxGeometry(0.02, K.len * 0.45, K.len * 0.75), M.fur, s * K.len * 0.38, 0.02, -0.02); parts[s > 0 ? 'wingL' : 'wingR'] = w;
+            const w = add(new THREE.BoxGeometry(0.02, K.len * 0.45, K.len * 0.75), M.fur, s * K.len * 0.38, 0.02, -0.02); parts[s > 0 ? 'wingL' : 'wingR'] = w; if (K.shape) { const t = new THREE.Group(); w.add(t); parts[s > 0 ? 'tipL' : 'tipR'] = t; }
             const l = new THREE.Group(); l.position.set(s * 0.04, -K.len * 0.32, 0); body.add(l);
             add(new THREE.CylinderGeometry(0.008, 0.008, K.h * 0.4 * (K.legK ?? 1), 4).translate(0, -K.h * 0.2 * (K.legK ?? 1), 0), flat(0xc8a040), 0, 0, 0, l); parts.legs.push({ g: l, ph: s > 0 ? 0 : Math.PI });
         }
@@ -168,7 +177,8 @@ function buildClassic(kind) {
         const g = new THREE.Group(); g.position.set(x * K.h * 0.25 * (K.girth ?? 1), -K.h * 0.25, z * K.len * 0.35); body.add(g);
         add(new THREE.CylinderGeometry(K.legs * 0.28, K.legs * 0.22, K.h * 0.78, 6).translate(0, -K.h * 0.39, 0), M.leg, 0, 0, 0, g);
         add(new THREE.CylinderGeometry(K.legs * 0.26, K.legs * 0.26, 0.05, 6), M.dark, 0, -K.h * 0.76, 0, g);
-        parts.legs.push({ g, ph });
+        const L = { g, ph, front: z > 0 }; if (K.shape || K.foxy) { L.low = new THREE.Group(); g.add(L.low); }   /* (a knee, a hock) */
+        parts.legs.push(L);
     }
     // tail
     parts.tail = new THREE.Group(); parts.tail.position.set(0, K.h * 0.15, -K.len * (K.tail === 'thick' ? 0.42 : 0.55)); body.add(parts.tail);   // (a crocodile's tail grows out of its body)
@@ -186,7 +196,56 @@ function buildClassic(kind) {
 }
 
 // An animal's motion (0.64: shared with the Sculptor): ai = { speed, state, t, fly, legPh }; graze: it lowers its head at rest
+// Flight (2026-12-26, the user: "make sure birds do not teleport to flight, I want to see them take off"): a crouch, a leap
+// with the wings thrown open, hard beats up to its height, then beats and glides; down on open wings, a flare with its feet
+// out, a last flutter, and the wings folded. ai.alt: how high it is; up: it wants to be in the air.
+export function flight(ai, K, dt, up) {
+    ai.air ??= 'ground'; ai.alt ??= 0; ai.vy ??= 0; ai.airT = (ai.airT ?? 0) + dt; ai.cruise ??= 4.2 + ((ai.t * 7.3) % 1) * 2.6;
+    const go = s => { ai.air = s; ai.airT = 0; };
+    let flap = 0, hz = 4.5;
+    if (ai.air === 'ground') { ai.alt = ai.vy = 0; if (up) go('crouch'); }
+    else if (ai.air === 'crouch') { if (ai.airT > 0.24) { go('climb'); ai.vy = 1.7; } }
+    else if (ai.air === 'climb') { flap = 1; hz = 5.6; ai.vy += (2.1 - ai.vy) * Math.min(1, dt * 1.6); if (ai.alt > ai.cruise || (!up && ai.airT > 1.2)) go('cruise'); }
+    else if (ai.air === 'cruise') { const b = ai.airT % 2.3; flap = b < 1.3 ? 1 : 0; hz = 3.7; ai.vy += ((ai.cruise - ai.alt) * 0.5 + (flap ? 0.3 : -0.4) - ai.vy) * Math.min(1, dt * 1.5); if (!up) go('down'); }
+    else if (ai.air === 'down') { flap = ai.alt < 1.1 ? 1 : ai.airT % 1.7 < 0.4 ? 0.5 : 0; hz = ai.alt < 1.1 ? 6 : 4; ai.vy += (-Math.min(1.7, 0.45 + ai.alt * 0.6) - ai.vy) * Math.min(1, dt * 3); if (up && ai.alt > 0.5) go('climb'); }
+    else if (ai.airT > 0.35) go('ground');   /* (landed: it settles) */
+    ai.alt += ai.vy * dt; if (ai.alt <= 0 && ai.air !== 'climb') { ai.alt = 0; ai.vy = 0; if (ai.air === 'down' || ai.air === 'cruise') go('settle'); }
+    ai.alt = Math.max(0, ai.alt); ai.fly = ai.alt > 0.02 || ai.air === 'climb' ? 1 : 0;
+    ai.flapK = (ai.flapK ?? 0) + (flap - (ai.flapK ?? 0)) * Math.min(1, dt * 7); ai.flapHz = hz;
+}
+export const flightPace = ai => (ai.air === 'crouch' || ai.air === 'settle' ? 0 : ai.air === 'climb' ? Math.min(1, 0.35 + ai.airT * 0.6) : ai.air === 'down' ? Math.min(0.75, 0.22 + ai.alt * 0.22) : 1);
+const near = (o, k, to, r) => (o[k] = (o[k] ?? 0) + (to - (o[k] ?? 0)) * Math.min(1, r));
+function animateBird(d, K, ai, dt) {
+    const p = d.parts, air = ai.air ?? (ai.fly > 0.1 ? 'cruise' : 'ground'), up = !['ground', 'settle', 'crouch'].includes(air), low = air === 'down' && ai.alt < 1.3, bolt = !up && !K.flies && ai.state === 'flee';
+    if (ai.air == null) { ai.flapK = up ? 1 : bolt ? 0.7 : 0; ai.flapHz = bolt ? 7 : 3.7; }   /* (a hen runs off beating its wings) */
+    near(ai, 'open', up || bolt ? 1 : air === 'crouch' ? 0.35 : 0, dt * (up ? 11 : 6));
+    ai.wingPh = (ai.wingPh ?? 0) + dt * 2 * Math.PI * (ai.flapHz ?? 4); const f = ai.flapK ?? 0, b = Math.sin(ai.wingPh);
+    for (const s of [1, -1]) poseWing(p, s, ai.open, 0.14 + f * (0.1 + b * 0.72), -0.06 + f * Math.sin(ai.wingPh - 1.1) * 0.45, up ? 0.18 : 0);
+    // on the ground: it pecks, looks up, walks with a nod
+    const idle = !up && ai.state === 'idle' && air === 'ground', c = (ai.t * 0.31) % 1, peck = idle && c < 0.42 ? Math.max(0, Math.sin(ai.t * 6.5)) ** 0.7 : 0, look = idle && c > 0.5 ? Math.sign(Math.sin(ai.t * 1.7)) * 0.55 : 0;
+    near(ai, 'bPitch', air === 'crouch' ? 0.35 : air === 'climb' ? -0.12 : low ? -0.4 : up ? 0.34 : air === 'settle' ? 0.2 : peck * 0.75, dt * (peck || air === 'crouch' ? 16 : 6));
+    d.body.rotation.x = ai.bPitch; d.body.rotation.z = -(ai.bank ?? 0); d.body.position.y = d.bodyY + (air === 'crouch' ? -0.03 * K.len / 0.26 * Math.sin(Math.min(1, ai.airT / 0.24) * Math.PI) : air === 'settle' ? -0.018 * K.len / 0.26 * (1 - Math.min(1, ai.airT / 0.35)) : 0) + (up ? -b * f * 0.012 * K.len / 0.26 : 0);
+    const gait = up ? 0 : Math.min(1, ai.speed / 0.6), ph = (ai.legPh = (ai.legPh ?? 0) + dt * (3 + ai.speed * 9 / Math.max(0.6, K.len / 0.26)));
+    p.head.rotation.x = up ? -ai.bPitch * 0.7 : peck * 0.6 + Math.sin(ph * 2) * 0.1 * gait; near(ai, 'hYaw', look, dt * 14); p.head.rotation.y = ai.hYaw;
+    near(ai, 'legX', up ? (low ? -0.5 : 1.35) : 0, dt * 7);
+    for (const L of p.legs) L.g.rotation.x = up ? ai.legX : -ai.bPitch * 0.9 + ai.legX + Math.sin(ph + L.ph) * 0.55 * gait;
+}
+// the four-legged kinds that bend their knees: the real gaits (gaits.js), a head that eases down to feed and up to look
+function animateJointed(d, K, ai, dt, graze) {
+    const Sh = d.shape ?? { graze: 0.55 }, st = (ai.gait ??= { p: 0 }), { g, amp, ride } = stride(K.foxy ? FOX_GAITS : GAITS[K.shape], st, ai.speed, dt), wind = ai.state === 'windup', t = ai.t;
+    for (const L of d.parts.legs) { const a = legAt(g, st.p, (L.foot ??= footOf(L.g.position.x, L.front)), amp); L.g.rotation.x = a.up; L.low.rotation.x = a.low; }
+    if (wind && Sh.windup) { const L = d.parts.legs[0], q = Math.abs(Math.sin(t * 11)); L.g.rotation.x = -0.45 * q; L.low.rotation.x = 0.8 * q; }   /* (the boar paws the ground) */
+    const hop = Sh.hop ? Math.max(0, Math.sin(2 * Math.PI * (st.p - 0.1))) * amp : 0;
+    d.body.position.y = d.bodyY0 + ride.y * K.h * (Sh.hop ? 0.6 : 1) + hop * K.h * (0.35 + 0.05 * Math.min(6, ai.speed)) - (wind ? K.h * 0.07 : 0);
+    d.body.rotation.x = ride.pitch * (Sh.hop ? 1.5 : 1) + (wind ? 0.1 : 0);
+    const rest = ai.state === 'idle' && ai.speed < 0.2, feed = rest && (graze || Sh.windup) && Math.sin(t * 0.37 + d.root.id) > -0.45;
+    near(ai, 'hx', wind ? Sh.windup ?? 0.3 : feed ? Sh.graze : 0, dt * (wind ? 9 : 2.2)); near(ai, 'hy', rest && !feed ? Math.sin(t * 0.6) * 0.4 : 0, dt * 3);
+    d.parts.head.rotation.x = ai.hx + (feed ? Math.sin(t * 5) * 0.025 : 0) + ride.nod * 0.6; d.parts.head.rotation.y = ai.hy;
+    const T = d.parts.tail; if (T) { const flick = Math.max(0, Math.sin(t * 0.9 + 1)) ** 6; T.rotation.y = Math.sin(t * 2) * (K.foxy ? 0.22 : 0.06) + Math.sin(t * 9) * flick * 0.35; T.rotation.z = K.shape === 'cow' ? Math.sin(t * 6) * flick * 0.6 : 0; if (K.foxy) T.rotation.x = 0.12 * amp; }
+}
 export function animateAnimal(d, K, ai, dt, graze) {
+    if (K.shape === 'bird' || K.shape === 'hen') return animateBird(d, K, ai, dt);
+    if (K.shape || K.foxy) { d.bodyY0 ??= K.h; return animateJointed(d, K, ai, dt, graze); }
     const gait = Math.min(1, ai.speed / 1.5);
     ai.legPh = (ai.legPh ?? 0) + dt * (2 + ai.speed * 2.6 / Math.max(0.45, K.h));
     const ph = ai.legPh, swing = 0.5 + 0.2 * Math.min(1, ai.speed / 4);
@@ -276,8 +335,10 @@ function createAnimal({ scene, map, rng, type, home, layer = type }) {
         if (puppet) { /* (the host thinks; we only draw) */ }
         else if (core.stunned()) ai.state = 'idle';
         else if (!fighter) {
-            if (!T.dead && toP < FLEE && ai.state !== 'flee') { ai.state = 'flee'; ai.timer = 2.5 + rng(); if (K.flies) ai.fly = 1; }
-            if (ai.state === 'flee') { turn(away, dt * 8); want = SPEED; if ((ai.timer -= dt) <= 0 && toP > FLEE) { ai.state = 'idle'; ai.timer = 2 + rng() * 3; } }
+            if (!T.dead && toP < FLEE && ai.state !== 'flee') { ai.state = 'flee'; ai.timer = K.flies && !K.hover ? 5 + rng() * 4 : 2.5 + rng(); ai.veer = (rng() - 0.5) * 0.9; }
+            const flier = K.flies && !K.hover;
+            if (flier && ai.state !== 'flee' && ai.alt > 0) { if (fromHome > 6) turn(Math.atan2(home.x - pos.x, home.z - pos.z), dt * 0.9); want = Math.max(2.2, SPEED); }   /* (coming down: a wide turn for home) */
+            else if (ai.state === 'flee') { if (!flier) turn(away, dt * 8); else if (ai.alt < 2) turn(away, dt * 5); else if (fromHome > 32) turn(Math.atan2(home.x - pos.x, home.z - pos.z), dt * 1.1); else ai.heading += ai.veer * dt; want = flier ? Math.max(4.5, SPEED) : SPEED; if ((ai.timer -= dt) <= 0 && toP > FLEE) { ai.state = 'idle'; ai.timer = 2 + rng() * 3; } }
             else if (ai.state === 'idle') { if ((ai.timer -= dt) <= 0) { ai.state = 'wander'; ai.target = penned({ x: home.x + (rng() - 0.5) * 10, z: home.z + (rng() - 0.5) * 10 }, 0.8); } }
             else if (ai.state === 'wander') { turn(Math.atan2(ai.target.x - pos.x, ai.target.z - pos.z), dt * 3); want = SPEED * 0.25; if (Math.hypot(ai.target.x - pos.x, ai.target.z - pos.z) < 0.5) { ai.state = 'idle'; ai.timer = 2 + rng() * 5; } }
         } else {
@@ -296,21 +357,26 @@ function createAnimal({ scene, map, rng, type, home, layer = type }) {
         }
         if (!puppet) {
             s.engaged = fighter && !['idle', 'wander', 'return'].includes(ai.state);
+            if (K.flies && !K.hover && ai.air && ai.air !== 'ground') want *= flightPace(ai);
             ai.speed += (want * core.fxMult('speedMult') - ai.speed) * Math.min(1, dt * 6);
             if (want === 0 && Math.abs(ai.speed) < 0.02) ai.speed = 0;   /* (stopped: truly still, not creeping forever) */
             const px = pos.x, pz = pos.z;
             pos.x += Math.sin(ai.heading) * ai.speed * dt; pos.z += Math.cos(ai.heading) * ai.speed * dt;
             if (home.pen) { const dx = pos.x - home.pen.x, dz = pos.z - home.pen.z, dd = Math.hypot(dx, dz); if (dd > home.pen.r) { pos.x = home.pen.x + dx / dd * home.pen.r; pos.z = home.pen.z + dz / dd * home.pen.r; ai.heading = Math.atan2(-dx, -dz); if (ai.state === 'flee') { ai.state = 'idle'; ai.timer = 1 + rng() * 2; } } }   // (penned: the hens and the cow stay in their yard, even bolting from you)
-            const still = pos.x === px && pos.z === pz && ai.grounded;   /* (standing still: where it stood — no ground to look up again) */
+            const still = pos.x === px && pos.z === pz && ai.grounded && !(ai.alt > 0);   /* (standing still: where it stood — no ground to look up again) */
             if (still) { /* nothing moved */ }
-            else if (!K.flies || K.hover || ai.fly < 0.1) { ai.grounded = true; map.resolve(pos, K.len * 0.4); if (map.blockedAt(pos.x, pos.z, 0.2) === 'wall' && !map.passable(pos.x, pos.z)) { pos.x = px; pos.z = pz; ai.heading += 2; } }
+            else if (!K.flies || K.hover || !(ai.alt > 0.6)) { ai.grounded = true; map.resolve(pos, K.len * 0.4); if (map.blockedAt(pos.x, pos.z, 0.2) === 'wall' && !map.passable(pos.x, pos.z)) { pos.x = px; pos.z = pz; ai.heading += 2; } }
             if (!still) pos.y = map.heightAt(pos.x, pos.z);
         }
 
         // animate
         if (K.hover) ai.fly = 1;   // (a moth: always aloft, fluttering low)
-        else if (K.flies) ai.fly = ai.state === 'flee' ? Math.min(1, ai.fly + dt * 2) : Math.max(0, ai.fly - dt * 0.5);
-        d.root.position.set(pos.x, pos.y + ai.fly * (K.hover ? K.hover + Math.sin(ai.t * 2.3) * 0.25 : 4), pos.z);
+        else if (K.flies) {
+            const aloft = ai.air && ai.air !== 'ground'; flight(ai, K, dt, ai.state === 'flee');
+            ai.gy = aloft ? Math.max(pos.y, (ai.gy ?? pos.y) + (pos.y - (ai.gy ?? pos.y)) * Math.min(1, dt * 2.5)) : pos.y;   /* (in the air it doesn't ride every bump of the ground) */
+            const dh = ((((ai.heading - (ai.lastH ?? ai.heading)) + Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) - Math.PI; ai.lastH = ai.heading; near(ai, 'bank', aloft && dt > 0 ? Math.max(-0.6, Math.min(0.6, dh / dt * 0.3)) : 0, dt * 4);
+        }
+        d.root.position.set(pos.x, K.hover ? pos.y + K.hover + Math.sin(ai.t * 2.3) * 0.25 : K.flies ? ai.gy + ai.alt : pos.y, pos.z);
         d.root.rotation.y = ai.heading;
         // (2026-12-06, the user: "some animals… walk/run animation really fucked up") the stride's phase runs on, at a rate set by
         // the speed and the animal's size (a big one takes slower, longer strides) — it was time × speed, so every change of
@@ -326,10 +392,10 @@ function createAnimal({ scene, map, rng, type, home, layer = type }) {
         get debug() { return { state: ai.state, hp: s.hp }; },
         update,
         distract: pt => { if (!s.dead && (ai.state === 'idle' || ai.state === 'wander')) { ai.state = 'wander'; ai.target = { x: pt.x, z: pt.z }; } },   /* (a thrown stone: it goes to look) */
-        hit: (...a) => { const r = core.hit(...a); if (!s.dead) { if (fighter) ai.state = 'chase'; else { ai.state = 'flee'; ai.timer = 3; if (K.flies) ai.fly = 1; } } return r; },
+        hit: (...a) => { const r = core.hit(...a); if (!s.dead) { if (fighter) ai.state = 'chase'; else { ai.state = 'flee'; ai.timer = K.flies ? 6 : 3; ai.veer = 0.3; } } return r; },
         reset: () => { if (!s.dead) ai.state = fighter ? 'return' : 'idle'; },
         net: core.net, snapshot, applySnapshot,
-        hitFromNet: (h, attacker) => { core.hit(h.dmg, h.from ? new THREE.Vector3(h.from.x, h.from.y, h.from.z) : pos, h.burnMs, core.lastCtx, h.status, h.element, attacker); if (!s.dead) { if (fighter) ai.state = 'chase'; else { ai.state = 'flee'; ai.timer = 3; if (K.flies) ai.fly = 1; } } },
+        hitFromNet: (h, attacker) => { core.hit(h.dmg, h.from ? new THREE.Vector3(h.from.x, h.from.y, h.from.z) : pos, h.burnMs, core.lastCtx, h.status, h.element, attacker); if (!s.dead) { if (fighter) ai.state = 'chase'; else { ai.state = 'flee'; ai.timer = K.flies ? 6 : 3; ai.veer = 0.3; } } },
         credit: k => core.reward(core.lastCtx, k ?? 1),
     };
 }

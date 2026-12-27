@@ -72,6 +72,7 @@ export function buildWolf(tint, { layer = 'wolf' } = {}) {   // (layer: a Librar
         const [ex, ey, ez] = EYE_AT[layer] ?? EYE_AT.jackal;
         for (const [e, sgn] of eyes) { e.position.set(sgn * ex, ey, ez); e.rotation.set(0, sgn * 0.5, sgn * 0.3); }
         const tc = '#' + new THREE.Color(tint).getHexString();
+        if (layer === 'wolf') for (const [e] of eyes) head.remove(e);   /* (its eyes are drawn on its head: models/v2/wild.js) */
         buildWolfV2({ root, body, head, tail, legs }, { fur: tc, layer });
     }
     root.traverse(o => { if (o.isMesh) o.castShadow = true; });

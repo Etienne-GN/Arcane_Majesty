@@ -30,7 +30,6 @@ function buildDeer(stag) {
     body.add(part(new THREE.SphereGeometry(0.26, 8, 6), M.fur, 0, 0.03, -0.45));  // rump
     body.add(part(new THREE.BoxGeometry(0.3, 0.1, 0.8), M.belly, 0, -0.2, 0));
     const tail = part(new THREE.ConeGeometry(0.06, 0.18, 5), M.belly, 0, 0.12, -0.7);
-    tail.rotation.x = -2.4;
     body.add(tail);
 
     const legs = [];
@@ -76,11 +75,11 @@ function buildDeer(stag) {
         }
     }
     shadows(root, true, false);
-    // (2026-12-02, TODO §5) the v2 deer over the same joints; the stag keeps his antlers
+    // (2026-12-02, TODO §5) the v2 deer over the same joints, its antlers in its own skin
     const joints = new Set([body, neck, head, tail, ...legs.flatMap(l => [l.upper, l.lower])]), old = [];   // (a classic mesh that is a joint — the tail — stays, hidden)
-    root.traverse(o => { if (o.isMesh && o.material !== M.antler) old.push(o); });
+    root.traverse(o => { if (o.isMesh) old.push(o); });
     for (const o of old) { if (joints.has(o)) { o.material = o.material.clone(); o.material.visible = false; } else o.removeFromParent(); }
-    const out = buildDeerV2({ root, body, neck, head, tail, legs }, { fur: stag ? '#7d4f2c' : '#9a6a3e', layer: 'deer' });
+    const out = buildDeerV2({ root, body, neck, head, tail, legs }, { fur: stag ? '#8a4c28' : '#a8683a', stag, layer: 'deer' });
     return (root.userData.rig = { root, body, legs, neck, head, tail, mats: [].concat(out?.mesh?.material ?? []) });   /* (the rig left on the root: the Sculptor animates it) */
 }
 
@@ -103,7 +102,7 @@ export function animateDeer(d, s, dt, grazing, lookAtPlayer) {
     d.neck.rotation.x = 0.35 + s.graze * 1.75 - (lookAtPlayer ? 0.15 : 0) + gallop * 0.3;
     d.head.rotation.x = -0.2 - s.graze * 0.5 + (lookAtPlayer ? -0.1 : 0);
     d.head.rotation.y = grazing ? Math.sin(performance.now() / 700) * 0.2 : 0;
-    d.tail.rotation.x = -2.4 + (s.state === 'flee' ? -0.6 : 0);
+    d.tail.rotation.x = s.state === 'flee' ? 2.3 : Math.max(0, Math.sin((s.tw = (s.tw ?? 0) + dt) * 1.1)) ** 8 * 0.5 * Math.sin(s.tw * 22);   /* (its white flag up as it runs; a flick now and then) */
 }
 export const DEER_ANIMS = {
     idle: { label: 'Standing', len: 3, at: () => ({ speed: 0, state: 'idle', grazing: false, look: false }) },

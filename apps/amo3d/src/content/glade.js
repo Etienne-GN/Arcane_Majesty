@@ -679,8 +679,10 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     // the paddock (the horse waits here at first), its water trough and a hay rack
     const PAD = { u0: -34.5, u1: -26.5, v0: -1.5, v1: 7.5 };   // (its gate south, onto a 4.5 m lane that runs out east to the road)
     fence(PAD.u0, PAD.u1, PAD.v0, PAD.v1, 0, 3.2);
-    { const g = new THREE.Group(); const tr = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.45, 0.6), farmMat.dark); tr.position.y = 0.22; g.add(soft(tr, block(1.6, 0.45, 0.6, 0.07, 0x4a3220)));
-      const wt = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.05, 0.45), flat(0x3a6a8a, { roughness: 0.2 })); wt.position.y = 0.42; g.add(wt); placeLocal(g, -33.4, 1.5, Math.PI / 2);
+    { const g = new THREE.Group(); 
+      /* (2026-12-26, the user: "the water in the horse bucket is weird" — a full block with the water's top level with its own, the two flickering through each other) hollow: a floor, four sides, the water standing below their rim */
+      for (const [w, h, dd, x, y, z] of [[1.5, 0.14, 0.5, 0, 0.1, 0], [1.6, 0.46, 0.09, 0, 0.23, 0.265], [1.6, 0.46, 0.09, 0, 0.23, -0.265], [0.09, 0.45, 0.46, 0.75, 0.225, 0], [0.09, 0.45, 0.46, -0.75, 0.225, 0]]) { const tr = new THREE.Mesh(new THREE.BoxGeometry(w, h, dd), farmMat.dark); tr.position.set(x, y, z); g.add(soft(tr, block(w, h, dd, 0.025, 0x4a3220))); }
+      const wt = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.04, 0.46), flat(0x4a86a0, { roughness: 0.2 })); wt.position.y = 0.35; g.add(wt); placeLocal(g, -33.4, 1.5, Math.PI / 2);
       const p = at(-33.4, 1.5); addCollider({ x: p.x, z: p.z, r: 0.5, kind: 'hop' }, 0.5);
       const hay = new THREE.Group(); const bale = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.55, 0.7), farmMat.straw); bale.position.y = 0.28;
       const b2 = bale.clone(); b2.position.set(0.15, 0.82, 0); b2.rotation.y = 0.3; for (const b of [bale, b2]) hay.add(soft(b, block(1.14, 0.57, 0.74, 0.15, 0xd8c070, { worn: 0.05 }))); placeLocal(hay, -33.2, 5.6, 0.2);

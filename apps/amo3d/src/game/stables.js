@@ -83,7 +83,7 @@ function buildYard(heightAt, ox, oz, face) {
     for (const sz of [-1, 1]) parts.push(box(21.4, 0.16, half / Math.cos(pitch) + 0.3, 0, by + 3.95 + Math.tan(pitch) * half / 2 + 0.05, -13 + sz * half / 2, roof, 0, sz * pitch));
     parts.push(box(21.6, 0.22, 0.3, 0, by + 3.95 + Math.tan(pitch) * half, -13, dark));   // (the ridge)
     /* in the paddock: a long trough, hay bales, a hay rack; by the gate a mounting block and a sign */
-    const ty = at(6, -6.5); parts.push(box(3.2, 0.5, 0.7, 6, ty + 0.25, -6.5, dark), box(3, 0.05, 0.5, 6, ty + 0.48, -6.5, '#3a5a6a'));
+    const ty = at(6, -6.5); parts.push(box(3.2, 0.5, 0.1, 6, ty + 0.25, -6.2, dark), box(3.2, 0.5, 0.1, 6, ty + 0.25, -6.8, dark), box(0.1, 0.49, 0.5, 4.45, ty + 0.245, -6.5, dark), box(0.1, 0.49, 0.5, 7.55, ty + 0.245, -6.5, dark), box(3, 0.36, 0.5, 6, ty + 0.2, -6.5, '#4a86a0'));   /* (hollow: the water below the rim) */
     for (const [hx, hz] of [[-11, -7.2], [-9.8, -7.4], [-10.4, -7.2]]) { const hy = at(hx, hz); parts.push(box(1.1, 0.6, 0.7, hx, hy + 0.3 + (hx === -10.4 ? 0.6 : 0), hz, straw)); }
     const ry2 = at(-2, -7.8); parts.push(box(2.4, 1.1, 0.5, -2, ry2 + 0.9, -7.8, straw), box(2.6, 0.12, 0.6, -2, ry2 + 1.5, -7.8, dark));
     const sy = at(-3, 7.2); parts.push(box(0.16, 2.6, 0.16, -3, sy + 1.2, 7.2, dark), box(1.6, 0.7, 0.08, -3, sy + 2.2, 7.2, '#8a6a40'));

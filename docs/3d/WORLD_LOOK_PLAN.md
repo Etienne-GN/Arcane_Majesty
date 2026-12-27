@@ -169,3 +169,11 @@ farms included — now only inside places with a ground of their own, and it run
 glade had no road at its way out: `WAY` (glade.js), from the start through the arch and the pass, trees on it taken out. The glade's grass
 goes up to its outline, the land's grass grows on farms, and the land takes the glade's colours point by point (`map.tintAt`), not a sector's average.
 Next if the user likes it: Thaloria itself and the East Road, then region by region, one palette each; the slow part after is animation.
+
+### The glade's animals (2026-12-26)
+The boar, deer and doe, cow, rabbit, hen, crow (and every small flying bird) and the wolf have their own anatomy after the user's sheets
+(`models/v2/wild.js`); the fox got jointed legs and its coat, the horse a falling mane, hanging reins and dark stockings (their
+sculpted points kept). The wolf is drawn anew: the user said not to mind his sculpted points, which rest unused in `layers/wolf.json`
+(its parts have other names); the jackal and the stalkers keep the first shape. Real gaits for each (`gaits.js`). Birds take off:
+crouch, leap, hard beats, glides, a flare and a settle (`flight` in `actors/animals.js`). 750 to 1,850 triangles an animal.
+The troughs are hollow (the water's top was level with the block's, and flickered).
