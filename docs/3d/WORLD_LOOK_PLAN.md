@@ -185,5 +185,5 @@ tall river stones have their own. Over 120 random rocks: air that blocked you 31
 **The horse, after its sheet (2026-12-26, the user: "review the horse", "the head looks too small", "compare with ref the head shape"):**
 redrawn in `buildHorseV2`: deeper body, thick arched neck, real knees and hocks, thin cannons, flared hooves, a full tail. The head is
 `HORSE_HEAD` (half rings, poll to lips): short and deep, a blunt muzzle, a round jaw, hanging lower, ×1.1 (1.22 was a bit too big). The bridle, reins, saddle,
-girth and breast collar are laid on the body's own shape. It keeps its flat planes with soft animals on (`userData.crease`,
-engine/softBeasts.js). Bay coat lighter (`#6b4a3c`). ~2,160 triangles (was ~1,430), no added draw calls. The user's sculpted leg tops kept.
+girth and breast collar are laid on the body's own shape. Shaded soft and round like the other animals (flat planes
+tried and turned down: "we keep rounded shapes"). Bay coat lighter (`#6b4a3c`). ~2,160 triangles (was ~1,430), no added draw calls. The user's sculpted leg tops kept.

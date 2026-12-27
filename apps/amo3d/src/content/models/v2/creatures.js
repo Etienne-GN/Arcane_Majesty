@@ -220,7 +220,7 @@ export function buildHorseV2(d, { coat = '#6b4a3c', mane = '#1e1e24', hoof = '#1
         if (dry) return { points: sk.build().points, bones };
         return { mesh: sk.build() };
     };
-    const out = beast(buildLayered(root, 'horse', gen, layer)); if (out?.mesh) out.mesh.userData.crease = 28;   /* (its planes stay flat, as the sheet: engine/softBeasts.js) */
+    const out = beast(buildLayered(root, 'horse', gen, layer));
     { const low = mix(coat, '#0c0a0a', 0.55), under = mix(coat, '#0c0a0a', 0.25); if (out?.mesh) { const plain = new THREE.Color(coat), key = [plain.r, plain.g, plain.b].map(Math.fround).join(); markCoat(out.mesh, 1, (s, c, n, was) => (was !== key ? null : s === 'legs' ? (c.y < 0.5 ? low : null) : s === 'torso' && n.y < -0.6 && c.y < 1.1 ? under : null)); applyPaint(out.mesh, out.mesh.userData.paint); } }   /* (2026-12-26: a horse's dark stockings) */
     // the tack: its own pieces (not shaped by the horse's layer) — a saddle with flaps and buckles, a bridle, the reins
     if (saddled) {
