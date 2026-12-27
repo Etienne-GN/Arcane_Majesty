@@ -8,6 +8,7 @@ Every sheet is 896×1200. The Sculptor shows a body's sheet in its reference win
 | base_mesh_reference.jpg / _bald | the male and female base bodies, front, side, back (A-pose) — the first sheet |
 | base_male_reference_bald.jpg, base_female_reference_bald.jpg | (2026-12-07) one sheet per sex, no hair: front, side, back and a side without arms — the Sculptor's references |
 | base_male_reference.jpg, base_female_reference.jpg | the same sheets with the first sheet's hair laid on each figure (the female's ponytail) — shown when the hair is on |
+| eldrin_reference.png | (2026-12-27) "This is Eldrin": the picture his new model follows (models/v2/eldrin_new.js); replaces reference_v2 for him |
 | reference_v2.jpg | Eldrin, Seraphina, Anya — "this is what I want" |
 | seraphina_rebel_reference.jpg | Seraphina Rebel (a variant of Seraphina) |
 | character_variations.jpg *(to save: sent in chat 2026-12-16)* | "Character variations": 20 archetypes, 10 women and 10 men (knight/paladin, sorceress/wizard, ranger/hunter, rogue/thief, noble/lord, cleric, blacksmiths, peasant/villager, barbarians, alchemist, monk, mercenary) — "the kind of things I want in this game"; Raiment's target (RAIMENT_PLAN.md) |

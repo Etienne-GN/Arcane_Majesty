@@ -450,6 +450,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     let phase = 0, amp = 0, run = 0, air = 0, t = 0, swimW = 0, swimMove = 0, diveW = 0, stroke = 0, fallW = 0, climbW = 0, climbY = 0, climbHid = false;
     let lastYaw = null, turn = 0, lastSpeed = 0, accel = 0, idleT = 0, lookW = 0, lookY = 0, limpW = 0, stanceW = 0, shoulderW = 0, bowPull = 0, bowNock = false, fightT = -99, readyW = 0, fidget = null;   /* (0.64: turns, starts and stops, idling, looking) */
     const hipsY0 = hips.position.y;
+    let go = 0, jog = 0, reach = 0.4, plantW = 0;   /* (moving at all, at a run, how far a leg reaches (rad), the feet on the ground) */
     const GUARD_MOUNT = 2.75;   // a blade at rest: pointing ahead and a little down
     const calm = new THREE.Color(0x3ce0d0), blaze = new THREE.Color(0xff7a20);
 
@@ -535,17 +536,22 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         amp += (Math.min(1, speed / 4) - amp) * ease(10);
         run += ((sprinting && speed > 0 ? 1 : 0) - run) * ease(6);
         air += ((hopK != null ? 1 : 0) - air) * ease(18);
-        phase += dt * speed * 2.3;
+        // (2026-12-27, the basic animations reviewed) the step fits the ground: how far a leg reaches grows with the speed, and
+        // the pace follows from it (the ground covered in a cycle = two steps, plus the flight of a run) — no sliding feet.
+        go += ((speed > 0.05 ? 1 : 0) - go) * ease(10);
+        jog += (Math.min(1, Math.max(0, (speed - 2.3) / 1.4)) - jog) * ease(6);
+        if (speed > 0.05) reach += (Math.min(0.64, 0.18 + 0.135 * speed) + 0.16 * run - reach) * ease(8);
+        phase += dt * speed * Math.PI * 2 / (3.6 * Math.sin(reach) * (1 + 0.33 * jog + 0.25 * run));
 
         const s = Math.sin(phase), c = Math.cos(phase);
-        const stride = 0.55 + 0.25 * run;
+        const stride = reach * go, fwd = 0.1 * jog * go, knee = 0.62 + 0.55 * jog + 0.35 * run;   /* (fwd: at a run the knees come up in front more than the legs trail) */
         const g = 1 - air; // ground weight
 
         // Legs: positive x swings a hanging limb backward; the knee bends on the forward swing.
-        legs.L.thigh.rotation.x = g * s * stride * amp + air * -1.0;
-        legs.R.thigh.rotation.x = g * -s * stride * amp + air * -0.35;
-        legs.L.shin.rotation.x = g * amp * (0.12 + (1.0 + 0.5 * run) * Math.max(0, -c)) + air * 1.5;
-        legs.R.shin.rotation.x = g * amp * (0.12 + (1.0 + 0.5 * run) * Math.max(0, c)) + air * 0.8;
+        legs.L.thigh.rotation.x = g * (s * stride - fwd) + air * -1.0;
+        legs.R.thigh.rotation.x = g * (-s * stride - fwd) + air * -0.35;
+        legs.L.shin.rotation.x = g * go * (0.1 + 0.12 * jog + knee * Math.max(0, -c)) + air * 1.5;
+        legs.R.shin.rotation.x = g * go * (0.1 + 0.12 * jog + knee * Math.max(0, c)) + air * 0.8;
         // In the saddle: thighs forward and apart round the horse, shins hanging bent at the stirrups.
         for (const [k, sd] of [['L', 1], ['R', -1]]) { legs[k].thigh.rotation.z = seated ? sd * 0.42 : 0; legs[k].shin.rotation.z = 0; if (seated) { legs[k].thigh.rotation.x = -1.3; legs[k].shin.rotation.x = 1.35; } }
 
@@ -557,8 +563,8 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         arms.R.upper.rotation.x = g * s * SW * (rArmed ? 0.6 : 1) + air * -0.5 + breathe * 0.02;
         arms.L.upper.rotation.z = 0.12 + air * 0.5;
         arms.R.upper.rotation.z = -0.12 - air * 0.3;
-        arms.L.fore.rotation.x = -(0.2 + 0.5 * amp + 0.5 * run);
-        arms.R.fore.rotation.x = rArmed ? -(0.75 + 0.2 * run) : -(0.2 + 0.5 * amp + 0.5 * run);   /* (holding: the forearm up; empty: as the left) */
+        arms.L.fore.rotation.x = -(0.2 + 0.25 * amp + 0.7 * jog + 0.3 * run - 0.2 * jog * s);   /* (at a run the elbows bent, closing as the arm comes forward) */
+        arms.R.fore.rotation.x = rArmed ? -(0.75 + 0.2 * run) : -(0.2 + 0.25 * amp + 0.7 * jog + 0.3 * run + 0.2 * jog * s);   /* (holding: the forearm up; empty: as the left) */
         for (const Ar of [arms.L, arms.R]) { Ar.upper.rotation.y = 0; Ar.fore.rotation.y = 0; Ar.fore.rotation.z = 0; }   /* (the grip solver twists them: back to plain each frame) */
         // (2026-12-13, the user: "holding a weapon two hands should be a bit centered, not all the way to the position of a
         // single arm weapon") a two-hander at rest: the right hand drawn in before the belly, the weapon across the body,
@@ -571,7 +577,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         }
 
         body.position.y = g * (Math.abs(c) * 0.06 - 0.03) * amp - air * 0.06;
-        spine.rotation.x = 0.06 * amp + 0.16 * run + air * 0.15 + breathe * 0.015 + P.stoop;
+        spine.rotation.x = 0.05 * amp + 0.07 * jog + 0.13 * run + air * 0.15 + breathe * 0.015 + P.stoop;
         spine.rotation.y = g * s * 0.08 * amp;
         head.rotation.x = -spine.rotation.x * 0.6;
         head.rotation.y = 0;
@@ -1110,6 +1116,8 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         } else if (hips.rotation.x !== 0) hips.rotation.x = 0;
         bodyMotion(dt, ease, { swim, fallV, landing, castK, strikeK, move, rollK, seated });
         climbW += ((climb ? 1 : 0) - climbW) * ease(12); if (climb) climbY = climb.y; if (!!climb !== climbHid) { climbHid = !!climb; mainMount.visible = offMount.visible = !climbHid; }   /* (both hands for the rungs) */ if (climbW > 0.01) climbPose(climbW, climbY);
+        plantFeet(ease, !swim && !seated && !climb && hopK == null && strikeK == null && !move && castK == null && fallW < 0.05);
+        v2?.late?.({ t, dt, amp, run, jog, air, legs, hips, swim: swimW, fall: fallW, seated, climb: climbW, roll: rollK != null });
         // Two hands on a two-handed weapon (0.64): the other hand on the grip below the first (a hilt) or down the shaft
         // (a spear, a staff), wherever the blow takes the weapon — at rest and striking; not swimming, falling, in the
         // saddle, nor in a move that uses both arms its own way.
@@ -1138,6 +1146,20 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         M.crystal.emissiveIntensity = 1.8 + Math.sin(t * 3) * 0.6;
 
         if (crystal) crystal.rotation.y += dt * 1.5;
+    }
+
+    // The lower foot (or knee) on the ground: the body rides up and down on the legs, whatever the pose bends them to — a run
+    // leaves the ground a little between two steps. Not in the air, the water, the saddle, on a ladder, nor in a blow (its own poses).
+    function plantFeet(ease, on) {
+        plantW += ((on ? 1 : 0) - plantW) * ease(14); if (plantW < 0.01) return;
+        const hx = hips.rotation.x, fl = -(hipsY0 - 0.47); let low = 9;
+        const Y = (y, z, a) => y * Math.cos(a) - z * Math.sin(a);
+        for (const Lg of [legs.L, legs.R]) {
+            const a = hx + Lg.thigh.rotation.x, b = a + Lg.shin.rotation.x, ky = Y(-0.02, 0, hx) + Y(-0.45, 0, a) * Math.cos(Lg.thigh.rotation.z);
+            low = Math.min(low, ky - 0.06, ky + Y(fl, -0.06, b), ky + Y(fl, 0.17, b));
+        }
+        const y = -(hips.position.y + low) + (0.045 * jog + 0.035 * run) * go * Math.sin(phase) ** 2;
+        body.position.y += (y - body.position.y) * plantW;
     }
 
     // On a ladder: hand over hand, the other side's foot with it, two rungs (0.58 m) a step; the height drives it.
