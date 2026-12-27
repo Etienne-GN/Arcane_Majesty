@@ -11,7 +11,7 @@
    "skin": "#d8ccd6"
   },
   "face": {
-   "eyes": "#3a2a3a"
+   "eyes": "#8a4fd0"
   },
   "hair": {
    "style": "ponytail",
@@ -99,6 +99,6 @@
     "id": "dagger"
    }
   },
-  "v2": "seraphina_rebel"
+  "v2": "seraphina_rebel_new"
  }
 }

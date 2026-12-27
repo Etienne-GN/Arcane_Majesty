@@ -1,6 +1,6 @@
 {
- "id": "seraphina_rebel_new",
- "name": "Seraphina Rebel (new)",
+ "id": "seraphina_rebel_old",
+ "name": "Seraphina Rebel (old)",
  "lore": "The Queen of Carnage — Nythorian, leader of the Nythorian Resistance with Valen, later founder of the Shadow Legion and New Ravenspire. — as the rebel: the Nythorian Resistance years, twin daggers, the tattered cloak.",
  "look": {
   "body": {
@@ -11,7 +11,7 @@
    "skin": "#d8ccd6"
   },
   "face": {
-   "eyes": "#9a948c"
+   "eyes": "#3a2a3a"
   },
   "hair": {
    "style": "ponytail",
@@ -99,6 +99,6 @@
     "id": "dagger"
    }
   },
-  "v2": "seraphina_rebel_new"
+  "v2": "seraphina_rebel"
  }
 }

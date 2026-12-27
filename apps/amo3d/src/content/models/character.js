@@ -570,8 +570,8 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         const bend = 0.2 + 0.2 * amp + 0.95 * jog + 0.15 * run, shut = 0.05 * amp + 0.2 * jog + 0.12 * run, set = 0.1 * jog;   /* (at a run the elbows bent square, closing as the arm comes forward, driven back past the ribs) */
         arms.L.upper.rotation.x = g * (fr * SW + set) * (lArmed ? 0.6 : 1) + air * -1.2 + breathe * 0.03;
         arms.R.upper.rotation.x = g * (-fr * SW + set) * (rArmed ? 0.6 : 1) + air * -0.5 + breathe * 0.02;
-        arms.L.upper.rotation.z = 0.12 + air * 0.5;
-        arms.R.upper.rotation.z = -0.12 - air * 0.3;
+        arms.L.upper.rotation.z = 0.12 + (v2?.armOut ?? 0) + air * 0.5;   /* (armOut: clear of what hangs on the hips) */
+        arms.R.upper.rotation.z = -0.12 - (v2?.armOut ?? 0) - air * 0.3;
         arms.L.fore.rotation.x = -(bend - shut * fr);
         arms.R.fore.rotation.x = rArmed ? -(0.75 + 0.2 * run) : -(bend + shut * fr);   /* (holding: the forearm up; empty: as the left) */
         for (const Ar of [arms.L, arms.R]) { Ar.upper.rotation.y = 0; Ar.fore.rotation.y = 0; Ar.fore.rotation.z = 0; }

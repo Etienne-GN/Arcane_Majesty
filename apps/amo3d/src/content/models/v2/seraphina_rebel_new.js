@@ -7,7 +7,8 @@
 import * as THREE from 'three';
 import { buildBase } from './base.js';
 import { LITE } from '../../../engine/lib.js';
-import { sculptKit, dropFaces, V3, col, clamp, sm, mix, PI, TAU, rnd, curve, headPt } from './kit.js';
+import { sculptKit, dropFaces, V3, col, clamp, sm, mix, PI, TAU, rnd, curve } from './kit.js';
+import { sculptFace, hairChain } from './face.js';
 
 const C = { skin: '#d2b5a8', lip: '#33232a', ink: '#17131a', smoke: '#3a2c33', hair: '#13131a', hairHi: '#2b2e3a', scarf: '#2b3135', scarfLo: '#1a1e22', top: '#4b4339', topLo: '#332e2a', strap: '#543c2f', strapLo: '#35251d',
     metal: '#3f3c45', metalLo: '#29272e', metalHi: '#6b6774', rust: '#6d5d4b', silver: '#8f8d96', bone: '#9a9592', trousers: '#2a2622', trousersHi: '#38332c', cloak: '#23282b', cloakIn: '#121722', glove: '#3b2c24', bronze: '#6b5d4c', bronzeHi: '#978670' };
@@ -29,8 +30,6 @@ function relief(x, y) {   /* what lies on the face, out from it */
     return d + G(x, y, 0, -0.0955, 0.02, 0.006, -0.0022) + G(x, y, 0, -0.1095, 0.019, 0.011, 0.0058);   // the chin
 }
 const ROWS = [0.119, 0.114, 0.102, 0.08, 0.058, 0.04, 0.029, 0.021, 0.0135, 0.0065, 0, -0.0065, -0.0125, -0.02, -0.028, -0.0345, -0.0398, -0.0445, -0.0492, -0.0545, -0.06, -0.065, -0.069, -0.0725, -0.0762, -0.08, -0.084, -0.0885, -0.0945, -0.101, -0.1075, -0.114, -0.1205, -0.1245, -0.128, -0.1325, -0.14, -0.16, -0.178, -0.2];
-const FR = LITE ? [0, 0.1, 0.22, 0.39, 0.58, 0.78, 0.945, 1] : [0, 0.05, 0.1, 0.155, 0.22, 0.3, 0.39, 0.48, 0.58, 0.68, 0.8, 0.92, 1], BK = LITE ? [0.8, 0.28, 0] : [0.85, 0.5, 0];
-const faceAt = (x, y) => { const [w, f, , , n] = curve(HEAD, y), s = Math.min(0.999, Math.pow(Math.abs(x) / w, n / 2)); return f * Math.pow(Math.sqrt(1 - s * s), 2 / n) + relief(x, y); };
 function skinTone(x, y, z) {
     const c = col(C.skin), ax = Math.abs(x), front = sm(0, 0.05, z), g = (cx, cy, sx, sy) => Math.exp(-(((ax - cx) / sx) ** 2) - ((y - cy) / sy) ** 2);
     c.lerp(col('#b98a80'), 0.2 * g(0.042, -0.034, 0.02, 0.018) + 0.16 * g(0, -0.038, 0.012, 0.012)); c.lerp(col('#a98a8c'), 0.35 * g(0.047, -0.068, 0.017, 0.022) * front);
@@ -41,7 +40,7 @@ function skinTone(x, y, z) {
 
 const SKULL = { top: 0.3, w: 0.224, z: -0.006 };
 export function buildSeraphinaRebelNew(ctx) {
-    const { root, look, hips, spine, head, arms, legs } = ctx, eyes = look?.face?.eyes ?? '#9a948c';
+    const { root, look, hips, spine, head, arms, legs } = ctx, eyes = look?.face?.eyes ?? '#8a4fd0';
     for (const k of ['L', 'R']) for (const g of [arms[k].upper, arms[k].fore]) g.userData.kitLimb = true;
     const body0 = buildBase({ ...ctx, look: { ...look, facialHair: { style: 'none' }, hair: { ...look.hair, style: 'bald' } } }, {
         sex: 'female', skin: C.skin, cloth: C.trousers, hair: C.hair, bald: true,
@@ -57,37 +56,21 @@ export function buildSeraphinaRebelNew(ctx) {
     const K = sculptKit({ root, mesh, spine }), { at, grid, box, trace, path, soft, axial, limb, limbSurf, limbOut, cast, facesOf, tagOf, bp, bi, bw, B, CZ } = K;
     const H0 = at(head), EY = H0.y + 0.172, HZ = H0.z + 0.002, hw = [[head, 1]], tone = (c, k) => col(c).multiplyScalar(k);
 
-    // ---- the head and the neck, one skin ----
-    const half = [...FR.map(f => [f, 1]), ...BK.map(f => [f, -1])], ringHalf = [...half.map(h => [...h, 1]), ...half.slice(1, -1).reverse().map(h => [...h, -1])];
-    grid('head', ROWS.map(y => { const hd = sm(-0.2, -0.135, y); return ringHalf.map(([fr, fb, s]) => {
-        const q = headPt(HEAD, y, fr, fb, s); return { p: V3(q.x, EY + q.y, HZ + q.z + relief(q.x, y) * q.face), w: hd > 0.99 ? hw : [[head, hd], [spine, 1 - hd]].filter(([, k]) => k > 1e-3) }; }); }), (i, j, p) => skinTone(p.x, p.y - EY, p.z - HZ).multiplyScalar(1 - 0.24 * sm(-0.1205, -0.13, ROWS[i]) * (1 - 0.6 * sm(-0.14, -0.19, ROWS[i]))), { closed: true });
-    const F = (x, y, lift = 0) => ({ p: V3(x, EY + y, HZ + faceAt(x, y) + lift), w: hw }), ahead = () => V3(0, 0, 1);
+    // ---- the head, on the shared face kit ----
+    const face = sculptFace(K, { head, spine, EY, HZ, HEAD, ROWS, relief, skinTone, C }), { F, lock, cr, SC, scalp: S } = face;
     for (const s of [-1, 1]) {   // the eyes: narrowed, their outer corners up; thin angled brows
-        const ex = 0.0355, ey = -0.001, rw = 0.0196, up = 0.0072, lo = 0.0054, tilt = 0.0028, X = u => s * (ex + u * rw), top = u => ey + up * Math.pow(1 - u * u, 0.6) + tilt * u, bot = u => ey - lo * Math.pow(1 - u * u, 0.8) + tilt * u;
-        const U = [-1, -0.75, -0.42, 0, 0.42, 0.75, 1], socket = faceAt(ex, ey), dome = (x, y) => HZ + socket + 0.0052 - ((x - s * ex) ** 2 + (y - ey) ** 2) * 14, E = (x, y, l = 0) => ({ p: V3(x, EY + y, dome(x, y) + l), w: hw });
-        grid(`eye${s}`, [0, 0.33, 0.66, 1].map(v => U.map(u => E(X(u), mix(top(u), bot(u), v)))), i => col(i === 0 ? '#7d7478' : '#cbc6c6'));
-        const disc = (nm, r, l, c1, c2 = c1) => { const m = 14, ix = X(-0.03), iy = ey + 0.0006, ring = (k, ll) => Array.from({ length: m }, (_, i) => { const a = i / m * TAU; return E(ix + Math.cos(a) * r * k, clamp(iy + Math.sin(a) * r * k, bot(0) + 0.0004, top(0) - 0.0008), ll); }); grid(nm, [Array.from({ length: m }, () => ({ ...E(ix, iy, l), t: `${nm}.c` })), ring(0.62, l), ring(1, l * 0.9)], i => col(i === 2 ? c2 : c1), { closed: true }); };
-        disc(`iris${s}`, 0.0084, 0.0006, eyes, '#3b3634'); disc(`pupil${s}`, 0.0034, 0.0011, '#07090b');
-        grid(`glint${s}`, [[0, 0.0014], [0.0014, 0]].map(([a, b]) => [E(X(-0.03) - 0.0022 + a, ey + 0.0024 + b, 0.0017), E(X(-0.03) - 0.0022 - b, ey + 0.0024 - a, 0.0017)]), '#ffffff');
-        const lid = (f, d, k) => U.map(u => { const y = f(u) + d * (1 - 0.35 * u * u); return { p: V3(X(u * k), EY + y, Math.max(HZ + faceAt(X(u * k), y), dome(X(u), f(u))) + 0.0014), w: hw }; });
-        grid(`lash${s}`, [U.map(u => E(X(u * 1.03), top(u) - 0.0009, 0.0022)), U.map(u => E(X(u * 1.05 + (u === 1 ? 0.22 : 0)), top(u) + 0.0022 * (1.1 - 0.4 * Math.abs(u)) + (u === 1 ? 0.0024 : 0), 0.0026))], C.ink);
-        grid(`lid${s}`, [U.map(u => E(X(u * 1.05), top(u) + 0.0011, 0.0026)), lid(top, 0.0042, 1.1), U.map(u => F(X(u * 1.16), top(u) + 0.0088, 0.0002))], (i, j, p) => (i === 2 ? skinTone(p.x, p.y - EY, p.z - HZ) : tone(C.smoke, i ? 0.85 : 0.6)));
-        grid(`low${s}`, [U.map(u => E(X(u * 1.02), bot(u) + 0.0005, 0.0012)), lid(bot, -0.003, 1.08), U.map(u => F(X(u * 1.12), bot(u) - 0.0062, 0.0002))], (i, j, p) => (i === 2 ? skinTone(p.x, p.y - EY, p.z - HZ) : tone(C.smoke, i ? 0.8 : 0.55)));
+        face.eye(s, { ex: 0.0355, ey: -0.001, rw: 0.0196, up: 0.0072, lo: 0.0054, tilt: 0.0028, iris: 0.0084, pupil: 0.0034, eyes, rim: '#2c1840', lash: C.ink, shade: C.smoke });
         const W = [[0.0115, 0.0098, 0.0028], [0.017, 0.0092, 0.0062], [0.026, 0.0122, 0.0066], [0.037, 0.0162, 0.0056], [0.047, 0.0188, 0.0042], [0.0575, 0.0178, 0.0014]];
-        grid(`brow${s}`, [0, 0.5, 1].map(v => W.map(([x, y, t]) => F(s * x, y + t * v, v === 0.5 ? 0.003 : 0.0006))), C.hair);
+        face.brow(s, W, C.hair);
         // the paint run down from the eyes in tapering streaks; the marks over the brows
         const streak = (nm, A, l = 0.0011) => grid(nm, [-1, 1].map(e => path(A, 7).map(([x, y, w]) => F(s * x + e * w / 2, y, l))), C.ink);
         streak(`st${s}a`, [[0.029, -0.007, 0.0085], [0.0288, -0.02, 0.0062], [0.0312, -0.036, 0.004], [0.031, -0.0545, 0.0006]]); streak(`st${s}b`, [[0.0415, -0.007, 0.0105], [0.0432, -0.018, 0.0066], [0.047, -0.033, 0.0036], [0.0468, -0.047, 0.0005]]);
         streak(`st${s}c`, [[0.0355, -0.007, 0.006], [0.0362, -0.016, 0.0032], [0.0372, -0.0265, 0.0005]]); streak(`st${s}d`, [[0.031, 0.022, 0.0016], [0.0305, 0.036, 0.0052], [0.0275, 0.053, 0.0042], [0.0268, 0.067, 0.0006]]);
-        // the ear, a ring in it
-        const oc = [EY - 0.012, HZ - 0.012], O = Array.from({ length: 12 }, (_, i) => { const a = i / 12 * TAU, lobe = Math.sin(a) < 0 ? 0.76 : 1.05; return [Math.cos(a) * 0.0165 * lobe - Math.sin(a) * 0.006, Math.sin(a) * 0.029]; });
-        const er = (k, out) => O.map(([z, y]) => ({ p: V3(s * (0.0748 + out + (z < 0 ? 0.0085 * -z / 0.02 : 0)), oc[0] + y * k, oc[1] + z * k), w: hw }));
-        grid(`ear${s}`, [er(0.98, -0.006), er(1, 0.005), er(0.84, 0.0075), er(0.62, 0.003), er(0.05, 0.0015)], i => tone(C.skin, [0.8, 0.95, 1.02, 0.76, 0.62][i]), { closed: true });
-        { const c = V3(s * 0.082, oc[0] - 0.027, oc[1] + 0.004), r = 0.0066; grid(`ring${s}`, [0.75, 1, 1.25].map((k, q) => Array.from({ length: 10 }, (_, i) => { const a = i / 10 * TAU; return { p: V3(c.x + s * (q === 1 ? 0.0018 : 0), c.y - 0.005 + Math.cos(a) * r * k, c.z + Math.sin(a) * r * k), w: hw }; })), C.silver, { closed: true }); }
+        // the ear, long and pointed (the user, 2026-12-27), a ring in it
+        const lobe = face.elvenEar(s, { out: 0.046, rise: 0.046, back: 0.066 });
+        { const c = lobe.clone().add(V3(0, 0.002, 0)), r = 0.0066; grid(`ring${s}`, [0.75, 1, 1.25].map((k, q) => Array.from({ length: 10 }, (_, i) => { const a = i / 10 * TAU; return { p: V3(c.x + s * (q === 1 ? 0.0018 : 0), c.y - 0.005 + Math.cos(a) * r * k, c.z + Math.sin(a) * r * k), w: hw }; })), C.silver, { closed: true }); }
     }
-    {   // the lips: full, near black, a bow at the top, their corners down
-        const U = [-1, -0.78, -0.52, -0.26, 0, 0.26, 0.52, 0.78, 1], W = 0.0245, mid = u => -0.0768 - 0.0014 * u * u + 0.0007 * Math.cos(u * 6), up = u => mid(u) + 0.0098 * Math.pow(1 - u * u, 0.75) * (1 - 0.2 * Math.exp(-((u / 0.16) ** 2))) + 0.0004, lo = u => mid(u) - 0.0112 * Math.pow(1 - u * u, 0.62) - 0.0004, L = (f, l) => U.map(u => F(u * W, f(u), l));
-        grid('lipU', [L(up, 0.0007), L(u => mix(up(u), mid(u), 0.45), 0.0022), L(mid, 0.0009)], i => tone(C.lip, [0.9, 1.25, 0.4][i])); grid('lipL', [L(mid, 0.0009), L(u => mix(mid(u), lo(u), 0.5), 0.0026), L(lo, 0.0007)], i => tone(C.lip, [0.4, 1.4, 0.85][i])); }
+    face.lips({ W: 0.0245, y0: -0.0768, hi: 0.0098, lo: 0.0112, colour: C.lip });   // full, near black, a bow at the top, their corners down
     {   // the sigil: a small crowned head, a stem, a crescent of dots under it
         const spot = (nm, x, y, a, b = a, m = 8, l = 0.0012, k = C.ink) => grid(nm, [Array.from({ length: m }, () => ({ ...F(x, y, l + 0.0003), t: `${nm}.c` })), Array.from({ length: m }, (_, i) => F(x + Math.cos(i / m * TAU) * a, y + Math.sin(i / m * TAU) * b, l))], k, { closed: true });
         spot('sg0', 0, 0.062, 0.0036, 0.0042); spot('sg1', 0, 0.0545, 0.0024, 0.0022); for (const [i, y] of [0.049, 0.043, 0.0375].entries()) spot(`sgs${i}`, 0, y, 0.0013, 0.0024, 6);
@@ -96,17 +79,9 @@ export function buildSeraphinaRebelNew(ctx) {
     }
 
     // ---- the hair: pulled back from the brow and the temples to a ring high at the back ----
-    const SC = [EY + 0.018, HZ - 0.006], memo = new Map(), scalp = (az, el, k = 0) => {
-        const key = `${az.toFixed(3)},${el.toFixed(3)}`, ce = Math.cos(el), se = Math.sin(el), sa = Math.sin(az), ca = Math.cos(az); let r = memo.get(key);
-        if (r == null) { let lo = 0.02, hi = 0.2; for (let i = 0; i < 14; i++) { r = (lo + hi) / 2; const [w, f, bk, , nn] = curve(HEAD, 0.018 + r * se), X = Math.abs(r * ce * sa) / Math.max(1e-4, w), z = r * ce * ca - 0.006, Zz = Math.abs(z) / Math.max(1e-4, z > 0 ? f : -bk), q = z > 0 ? nn : 2; if (0.018 + r * se < 0.119 && X ** q + Zz ** q < 1) lo = r; else hi = r; } memo.set(key, r); }
-        return V3(sa * ce * (r + k), SC[0] + se * (r + k), SC[1] + ca * ce * (r + k)); };
     const hairline = az => { const a = Math.abs(Math.atan2(Math.sin(az), Math.cos(az))); return a < 0.7 ? 0.6 - 0.1 * Math.exp(-((a / 0.16) ** 2)) : a < 1.32 ? mix(0.6, -0.06, sm(0.7, 1.32, a)) : a < 1.95 ? mix(-0.06, 0.12, sm(1.32, 1.55, a)) - 0.58 * sm(1.65, 1.95, a) : -0.46 - 0.3 * sm(1.95, 2.6, a); };
-    const NA = LITE ? 24 : 36; grid('cap', Array.from({ length: 8 }, (_, i) => Array.from({ length: NA }, (_, j) => { const az = j / NA * TAU, el = mix(hairline(az), PI / 2, i / 7); return { p: scalp(az, el, i === 0 ? 0.001 : 0.008), w: hw, ...(i === 7 ? { t: 'cap.top' } : {}) }; })), (i, j) => tone(C.hair, i ? 0.85 + 0.3 * (j % 2) : 0.6), { closed: true });
+    face.cap(hairline);
     const TIE = V3(0, EY + 0.112, HZ - 0.088), TD = V3(0, 0.62, -0.78).normalize();   /* (the ring's place, the way the tail leaves it) */
-    let n = 0; const lock = (cv, w0, th, tn, wAt = () => hw, m = LITE ? 4 : 8, ctr = V3(0, SC[0], SC[1]), root0 = 0.24) => {
-        const id = `lock${n++}`, R = []; for (let i = 0; i <= m; i++) { const u = i / m, p = cv.getPoint(u), t = cv.getTangent(u), o = p.clone().sub(ctr).normalize(), sd = t.clone().cross(o).normalize(), up = sd.clone().cross(t).normalize(), k = Math.pow(Math.sin(PI * mix(root0, 1, Math.pow(u, 1.25))), 0.8) + 0.02, w = wAt(u, p); R.push([[-1, 0], [-0.4, 0.8], [0.4, 0.9], [1, 0.1], [0, -0.6]].map(([a, b]) => ({ p: p.clone().addScaledVector(sd, a * w0 * k).addScaledVector(up, b * th * k), w }))); }
-        const lo = tone(C.hair, 0.75 + tn * 0.35), hi = col(C.hair).lerp(col(C.hairHi), 0.25 + tn * 0.6); grid(id, R, (i, j) => (j === 1 || j === 2 ? lo.clone().lerp(hi, Math.sin(PI * clamp(i / m * 1.1))) : lo), { closed: true }); };
-    const cr = P => new THREE.CatmullRomCurve3(P), S = scalp;
     // swept back over the skull to the ring
     const NS = LITE ? 18 : 26, vd = (az, el) => V3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)), tieD = TIE.clone().sub(V3(0, SC[0], SC[1])).normalize(), toTie = (d, k, off) => { const v = d.clone().lerp(tieD, k).normalize(); return S(Math.atan2(v.x, v.z), Math.asin(clamp(v.y, -1, 1)), off); };
     for (let i = 0; i < NS; i++) { const az = mix(-3.05, 3.05, (i + 0.5) / NS), q = rnd(i + 3), nape = sm(1.7, 2.1, Math.abs(az)), e0 = hairline(az) - 0.1 * nape * (0.3 + q), d = vd(az, e0), hi = Math.abs(az) < 0.9 ? 0.006 : 0; lock(cr([S(az, e0 - 0.015, 0.001), toTie(d, 0.08, mix(0.007, 0.003, nape)), toTie(d, 0.26, 0.011 + hi + 0.003 * q), toTie(d, 0.52, 0.013 + hi + 0.004 * q), toTie(d, 0.78, 0.013), TIE.clone().add(V3(Math.sin(az) * 0.014, 0, -0.004))]), 0.024, 0.006, q, undefined, LITE ? 4 : 6, undefined, mix(0.26, 0.04, nape)); }
@@ -116,8 +91,7 @@ export function buildSeraphinaRebelNew(ctx) {
     // the ring: silver, worked
     { const u = V3(1, 0, 0), v = u.clone().cross(TD).normalize(), R = (r, h) => Array.from({ length: 12 }, (_, j) => { const a = j / 12 * TAU, k = r * (1 + (j % 2 ? 0.07 : 0)); return { p: TIE.clone().addScaledVector(TD, h).addScaledVector(u, Math.cos(a) * k).addScaledVector(v, Math.sin(a) * k), w: hw }; }); grid('tie', [R(0.02, -0.012), R(0.0275, -0.01), R(0.0255, 0), R(0.0285, 0.01), R(0.02, 0.013)], i => tone(C.silver, i === 2 ? 0.6 : 1), { closed: true }); }
     // the tail: up and over from the ring, then a wild fall on a chain of joints (cloth.js swings it)
-    const P0 = TIE.clone().add(V3(0, 0.022, -0.062)), LEN = [0.1, 0.1, 0.1, 0.11], chain = []; { let par = head, prev = null; LEN.forEach((l, k) => { const b = new THREE.Group(); b.name = `tail_chain_${k}`; if (k === 0) b.position.copy(head.worldToLocal(root.localToWorld(P0.clone()))); else b.position.set(0, -LEN[k - 1], 0); par.add(b); chain.push(b); par = b; }); root.updateMatrixWorld(true); }
-    const wTail = p => { const d = P0.y - p.y; if (p.z > P0.z + 0.035 && d < 0.02) return hw; if (d <= 0) return [[chain[0], 0.5], [head, 0.5]]; let k = 0, a = 0; while (k < 3 && d > a + LEN[k]) a += LEN[k++]; const t = clamp((d - a) / LEN[k]); return k < 3 ? [[chain[k], 1 - t], [chain[k + 1], t]].filter(([, w]) => w > 1e-3) : [[chain[3], 1]]; };
+    const P0 = TIE.clone().add(V3(0, 0.022, -0.062)), LEN = [0.1, 0.1, 0.1, 0.11], { chain, wAt } = hairChain(root, head, P0, LEN, 'tail_chain'), wTail = p => (p.z > P0.z + 0.035 && P0.y - p.y < 0.02 ? hw : wAt(P0.y - p.y));
     const NT = LITE ? 14 : 24; for (let i = 0; i < NT; i++) { const q = rnd(i + 50), r = rnd(i + 91), a = i / NT * TAU * 2.4, sp = 0.35 + 0.65 * r, sx = Math.cos(a) * sp, sz = Math.sin(a) * sp, L = mix(0.27, 0.45, q), wild = i % 5 === 0 ? 1.7 : 1;
         const hp = 0.02 * (rnd(i + 130) - 0.35), kink = 0.022 * Math.sin(i * 2.3), out = 0.05 + 0.06 * rnd(i + 170) * wild;
         lock(cr([TIE.clone().add(V3(sx * 0.012, sz * 0.008, 0)), TIE.clone().add(V3(sx * 0.024 * wild, 0.042 + sz * 0.02 + hp, -0.03)), P0.clone().add(V3(sx * 0.046 * wild, 0.008 + sz * 0.016 + hp, -0.01 + sz * 0.032)), P0.clone().add(V3(sx * 0.07 * wild + kink * 0.6, -L * 0.36, sz * 0.05 - 0.02 * wild)), P0.clone().add(V3(sx * 0.074 * wild - kink, -L * 0.68, sz * 0.056 - 0.03 * wild)), P0.clone().add(V3(sx * (0.06 + out) + kink * 1.4, -L * (wild > 1 ? 0.86 : 1), sz * 0.05 - 0.02 - out * 0.7))]), 0.017 + 0.009 * r, 0.0105, q, (u, p) => wTail(p), LITE ? 6 : 8, P0.clone().add(V3(0, -L * 0.4, 0.0)), 0.16); }

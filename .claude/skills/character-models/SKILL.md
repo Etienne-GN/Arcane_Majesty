@@ -100,6 +100,11 @@ Every character is to be redone this way later, each with their own face. Use `s
 - **Look at it from the front, three quarters, the side and behind, close up, BEFORE showing it.**
 - `limb()` measures between rows of points: if a wrap comes out as a blob, its centre was not found there.
 - A race's glow (nythorian) lights the whole base mesh, clothes too: switch it off on a model with its own clothes.
+- **Every character their own skull** (user, 2026-12-27: Seraphina and Anya "share the same face shape"): never start a head from
+  another character's HEAD table or relief. Set it beside the reference AND the faces already made. Shared code: `models/v2/face.js`.
+- **Don't overshoot** (same day): wide-set eyes, a flat nose bridge, puffy lids, a short round face and a tiny mouth together read
+  as a medical condition, not as youth. Keep a real nose bridge, about one eye's width between the eyes, a full-length lower face.
+- Arms clear of what hangs on the hips: return `armOut` (radians) from the model; no pouch at the sides (th near ±PI/2).
 
 ## Checks before showing ANYTHING to the user
 1. `node apps/amo3d/tools/models/verify_bodies.mjs` — male/female points unchanged (0.000 mm) unless meant to move.
