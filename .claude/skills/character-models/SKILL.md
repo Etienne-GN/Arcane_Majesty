@@ -84,6 +84,23 @@ already turned away from their `centre`.
 - `typeof x` on a `const` not yet initialised throws — guard with try/catch.
 - vite.config.js changes restart the dev server; the game server (port 3003) must be restarted by hand for server code.
 
+## A sculpted head: jaw, chin, nape (the user, 2026-12-27 — wrong on Eldrin AND Seraphina Rebel; never again)
+Every character is to be redone this way later, each with their own face. Use `sculptKit` + `headPt` (`models/v2/kit.js`).
+- **The jaw is not a funnel.** A ring's sides are lifted by `rise`, so its half-width shows at y + rise, ~3 cm higher than its
+  row. Set the widths for where they SHOW. The jaw has a CORNER under the ear, level with the mouth or just under it: about 0.7 of
+  the cheekbones' width for a woman, 0.8 for a man; from it one clean edge runs to the chin.
+- **The chin is its own form:** a small pad ahead of the lower lip, narrower than the mouth's corners are apart plus a little,
+  not a block and not a drop. Squareness (n) 1.7 for a woman's lower face, about 1.95 for a man's.
+- **Under the chin the skin climbs back** to the throat (`up`), it never sags into the neck: from the side, chin, then a clear
+  angle, then the throat. The neck is narrower than the jaw: a small shelf under the jaw's edge.
+- **The nape:** the skull curves in under the ears to the neck, then the neck runs down and a little BACK into the shoulders. One
+  skin, no crease or band. The hairline there is thin pointed locks lying flat, the roots shaded into the skin; never a thick
+  cut edge standing off the neck.
+- Give each face its own table (widths, chin, cheekbones, brow, nose, mouth) from its picture: no two characters share one.
+- **Look at it from the front, three quarters, the side and behind, close up, BEFORE showing it.**
+- `limb()` measures between rows of points: if a wrap comes out as a blob, its centre was not found there.
+- A race's glow (nythorian) lights the whole base mesh, clothes too: switch it off on a model with its own clothes.
+
 ## Checks before showing ANYTHING to the user
 1. `node apps/amo3d/tools/models/verify_bodies.mjs` — male/female points unchanged (0.000 mm) unless meant to move.
 2. `node apps/amo3d/tools/models/shots.mjs <subject> [apose|idle|walk]` — front, three-quarter, side, back, below and the

@@ -2,6 +2,7 @@
 // docs/3d/characters/base_mesh_reference.jpg
 import { buildSeraphina } from './seraphina.js';
 import { buildSeraphinaRebel } from './seraphina_rebel.js';
+import { buildSeraphinaRebelNew } from './seraphina_rebel_new.js';
 import { buildBase } from './base.js';
 import { buildEldrin } from './eldrin.js';
 import { buildEldrinNew, eldrinDressed } from './eldrin_new.js';
@@ -10,6 +11,7 @@ import { DRESSES } from './dress.js';
 export const V2_MODELS = {
     seraphina: buildSeraphina,   // (the Queen of Carnage — the 11-22 proof of concept)
     seraphina_rebel: buildSeraphinaRebel,   // (Seraphina's variants: one model each)
+    seraphina_rebel_new: buildSeraphinaRebelNew,   // (2026-12-27: after the user's sheet and painting)
     eldrin: buildEldrin,
     eldrin_new: buildEldrinNew,   // (2026-12-27: after the user's picture; the game's Eldrin since that day — 'eldrin' above is the old one)
     nychtoros: buildNychtoros,   // (2026-12-02: the tattered wraith, after the user's sheet)
@@ -22,4 +24,6 @@ export const V2_MODELS = {
 };
 
 // A character whose head stays their own on a body dressed by the wardrobe (character.js): { skin, look(L), wear(ctx, body, bald) }
+/** Models whose own sculpted ears stand in for their race's (hers are round in the user's two pictures). */
+export const V2_OWN_EARS = new Set(['seraphina_rebel_new']);
 export const V2_HEADS = { eldrin_new: eldrinDressed };

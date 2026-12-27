@@ -11,6 +11,7 @@ Every sheet is 896×1200. The Sculptor shows a body's sheet in its reference win
 | eldrin_reference.png | (2026-12-27) "This is Eldrin": the picture his new model follows (models/v2/eldrin_new.js); replaces reference_v2 for him |
 | reference_v2.jpg | Eldrin, Seraphina, Anya — "this is what I want" |
 | seraphina_rebel_reference.jpg | Seraphina Rebel (a variant of Seraphina) |
+| seraphina_rebel_painting.png | (2026-12-27) her face and mood: with the sheet above, what her new model follows (models/v2/seraphina_rebel_new.js) |
 | character_variations.jpg *(to save: sent in chat 2026-12-16)* | "Character variations": 20 archetypes, 10 women and 10 men (knight/paladin, sorceress/wizard, ranger/hunter, rogue/thief, noble/lord, cleric, blacksmiths, peasant/villager, barbarians, alchemist, monk, mercenary) — "the kind of things I want in this game"; Raiment's target (RAIMENT_PLAN.md) |
 | anya_battle_reference.jpg | Anya in battle: tattered dark cloak and purple lining, leather straps, thigh boots, white hair, pointed ears, void fire in one hand and light in the other (front three-quarter, back) |
 | anya_robed_reference.jpg | Anya robed: dark star-embroidered mantle over a gold gown, a golden leaf circlet, a book (front three-quarter, back) |

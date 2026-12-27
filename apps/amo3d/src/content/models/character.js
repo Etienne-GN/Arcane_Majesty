@@ -8,7 +8,7 @@ import { buildWeapon } from './weapons.js';
 import { ATTACKS, attackFor, attackDir, TWO_HANDED, lungePose, SPEAR_GAP } from './strikes.js';
 import { DEFAULT_LOOK, normalizeLook, BODY_PRESETS, RACES, handSpec } from './look.js';
 import { partDef, COVERING_HEADGEAR } from './parts/index.js';
-import { V2_MODELS, V2_HEADS } from './v2/index.js';
+import { V2_MODELS, V2_HEADS, V2_OWN_EARS } from './v2/index.js';
 import { buildBaseSteps, LAYERS } from './v2/base.js';
 import { wardrobeOutfit, RIGID_SLOTS } from './v2/wardrobe.js';
 import { shapeInPlace } from './v2/props.js';
@@ -123,7 +123,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     const spine = joint(hips, 0, 0.06, 0);
     const head = joint(spine, 0, 0.6, 0);
     const covered = COVERING_HEADGEAR.has(L.parts.headgear?.id);
-    if (!bodyDef.wolf && (RACES[bodyDef.race] ?? RACES.human).ears === 'elven') for (const s of [1, -1]) {   // long pointed ears, swept back and up, from the v2 head's own ear
+    if (!bodyDef.wolf && !V2_OWN_EARS.has(lookIn?.v2) && (RACES[bodyDef.race] ?? RACES.human).ears === 'elven') for (const s of [1, -1]) {   // long pointed ears, swept back and up, from the v2 head's own ear
         const ear = mesh(new THREE.ConeGeometry(0.026, 0.13, 5), M.ear, s * 0.088, 0.135, -0.03);
         ear.rotation.set(-0.5, 0, s * -1.05); head.add(ear); elvenEars.push(ear);
     }
