@@ -18,7 +18,7 @@ export const BREEDS = {
 
 // Coats: the body, the mane and tail, and the lower legs (socks) — hex colours for the 3D model.
 export const COATS = {
-    bay: { name: 'Bay', coat: '#4a3328', mane: '#1e1e24', legs: '#2a1e18' },   /* (Eldrin's horse as it always was) */
+    bay: { name: 'Bay', coat: '#6b4a3c', mane: '#1e1e24', legs: '#2a1e18' },   /* (Eldrin's horse; lighter 2026-12-26, the brown of its sheet) */
     chestnut: { name: 'Chestnut', coat: '#8a4e2a', mane: '#6a3a1e', legs: '#8a4e2a' },
     black: { name: 'Black', coat: '#24201e', mane: '#121010', legs: '#24201e' },
     grey: { name: 'Grey', coat: '#a8a6a0', mane: '#5e5c58', legs: '#7a7874' },

@@ -110,10 +110,31 @@ export function buildWolfV2(d, { fur = '#4c505a', belly = '#e0dcd4', dark = '#1c
 // legs with a knee, a fetlock and dark hooves; a long full tail. The tack (saddle, bridle, reins, gold buckles) is not
 // part of the body's shape: its own pieces on the same joints, as clothes dress the characters.
 // d: buildHorse's joints { root, body, neck, head, tail, legs: [{ g, low }] }.
-export function buildHorseV2(d, { coat = '#4a3328', mane = '#1e1e24', hoof = '#1a1614', nose = '#3a2820', tack = '#4a3020', gold = '#c8a050', saddled = true , layer = 'horse' } = {}) {
+// (2026-12-26, the user: "the face.. the head..") the horse's head, half a ring at a time from the poll to the lips: the middle of
+// the face, its edge, the cheekbone, the cheek, the edge of the jaw, the middle of the jaw — each [x, y] at a z along the head
+const HORSE_HEAD = [
+    [-0.09, [[0, 0.1], [0.055, 0.085], [0.095, 0], [0.095, -0.11], [0.05, -0.21], [0, -0.22]]],   // the poll, the back of the jaw
+    [0.03, [[0, 0.135], [0.07, 0.115], [0.122, 0.04], [0.118, -0.1], [0.07, -0.25], [0, -0.255]]],   // the forehead, the round of the jowl
+    [0.13, [[0, 0.13], [0.072, 0.112], [0.126, 0.045], [0.112, -0.085], [0.062, -0.225], [0, -0.225]]],   // the eyes: the broadest
+    [0.25, [[0, 0.1], [0.056, 0.086], [0.098, 0.02], [0.09, -0.075], [0.052, -0.165], [0, -0.165]]],   // the face narrows, the jaw rises
+    [0.36, [[0, 0.07], [0.05, 0.06], [0.08, 0.005], [0.076, -0.07], [0.05, -0.14], [0, -0.142]]],   // the nose, under the noseband
+    [0.46, [[0, 0.055], [0.052, 0.044], [0.088, -0.008], [0.082, -0.07], [0.052, -0.142], [0, -0.15]]],   // the muzzle, deep and square
+    [0.55, [[0, 0.02], [0.05, 0.012], [0.082, -0.025], [0.074, -0.075], [0.046, -0.14], [0, -0.148]]],
+    [0.59, [[0, -0.02], [0.036, -0.025], [0.056, -0.045], [0.052, -0.08], [0.032, -0.118], [0, -0.12]]],   // the lips, blunt
+];
+const HORSE_HEAD_AT = (z, u, up = 0) => {   // (a spot on it: u 0 the middle of the face … 5 the middle of the jaw, held `up` off it)
+    let i = 0; while (i < HORSE_HEAD.length - 2 && z > HORSE_HEAD[i + 1][0]) i++;
+    const [z0, A] = HORSE_HEAD[i], [z1, B] = HORSE_HEAD[i + 1], f = (z - z0) / (z1 - z0), j = Math.min(4, Math.floor(u)), g = u - j;
+    const q = k => [0, 1].map(c => A[k][c] + (B[k][c] - A[k][c]) * f), a = q(j), b = q(j + 1), x = a[0] + (b[0] - a[0]) * g, y = a[1] + (b[1] - a[1]) * g;
+    const cy = (q(0)[1] + q(5)[1]) / 2, l = Math.hypot(x, y - cy) || 1;
+    return [x + (x / l) * up, y + ((y - cy) / l) * up, z];
+};
+
+export function buildHorseV2(d, { coat = '#6b4a3c', mane = '#1e1e24', hoof = '#1a1614', nose = mix(coat, '#0c0a0a', 0.2), tack = '#6a4226', gold = '#c8a050', saddled = true , layer = 'horse' } = {}) {
     const { root, body, neck, head, tail, legs } = d;
     const bones = [body, neck, head, tail, ...legs.flatMap(l => [l.g, l.low])];
-    const N = 10;
+    const HEAD = 1.22, hung = (x, y, z) => [x * HEAD, (y * 0.985 - z * 0.174) * HEAD, (y * 0.174 + z * 0.985) * HEAD];   /* (the user: "head looks too small" — the head and all that is on it) */
+    const N = 10; for (const l of legs) if (l.g.position.z < 0) l.low.position.z = -0.13;   /* (the hock stands behind the stifle) */
     // a ring square to a joint's own z axis (the neck and head are tilted): its points made in the joint's frame
     // (sq: 2 a round ring, more a squarer one — the head's flat cheeks and face)
     const ringIn = (sk, g, cx, cy, cz, rx, ry, w, col, flatTop = 0, sq = 2) => {
@@ -127,34 +148,27 @@ export function buildHorseV2(d, { coat = '#4a3328', mane = '#1e1e24', hoof = '#1
     };
     const gen = ({ edits = null, dry = false, topo = null } = {}) => {
         root.updateMatrixWorld(true);
-        const sk = createSkin(root, bones, { edits, dry, topo }), V = (g, x, y, z) => sk.at(g, x, y, z);
+        const sk = createSkin(root, bones, { edits, dry, topo }), V = (g, x, y, z) => (g === head ? sk.at(g, ...hung(x, y, z)) : sk.at(g, x, y, z));
         // the body, rump to chest, then up the neck and down the head to the nose — one surface
         sk.section('torso');
         const B = (z, cy, rx, ry, w = [[body, 1]], col = coat) => ringIn(sk, body, 0, cy, z, rx, ry, w, col, 0.08);
         const Nk = (z, cy, rx, ry, w) => ringIn(sk, neck, 0, cy, z, rx, ry, w, coat);
-        const Hd = (z, cy, rx, ry, col = coat) => ringIn(sk, head, 0, cy, z, rx, ry, [[head, 1]], col, 0, 3.2);
+        const Hd = ([z, H], col = coat) => { const c = V(head, 0, (H[0][1] + H[5][1]) / 2, z); return { c, w: [[head, 1]], col, pts: Array.from({ length: N }, (_, i) => { const [x, y] = H[i > 5 ? 10 - i : i], p = V(head, i > 5 ? -x : x, y, z); return [p.x - c.x, p.z - c.z, p.y - c.y]; }) }; };
         sk.loft([
-            B(-0.88, 1.29, 0.11, 0.14),
-            B(-0.8, 1.25, 0.255, 0.285),   // the buttocks
-            B(-0.6, 1.235, 0.335, 0.35),   // the hindquarters, round
-            B(-0.32, 1.195, 0.3, 0.32),   // the flank
-            B(0.0, 1.16, 0.335, 0.365),   // the barrel
-            B(0.3, 1.18, 0.325, 0.375),
-            B(0.55, 1.235, 0.285, 0.375),   // the shoulder
-            B(0.72, 1.27, 0.225, 0.32, [[body, 0.8], [neck, 0.2]]),   // the chest, into the neck
+            B(-0.88, 1.275, 0.12, 0.15),
+            B(-0.8, 1.245, 0.27, 0.3),   // the buttocks
+            B(-0.6, 1.23, 0.345, 0.365),   // the hindquarters, round
+            B(-0.32, 1.175, 0.315, 0.35),   // the flank
+            B(0.0, 1.13, 0.34, 0.4),   // the barrel
+            B(0.3, 1.15, 0.33, 0.41),
+            B(0.55, 1.215, 0.3, 0.405),   // the shoulder
+            B(0.72, 1.265, 0.24, 0.345, [[body, 0.8], [neck, 0.2]]),   // the chest, into the neck
             Nk(0.12, -0.02, 0.22, 0.31, [[body, 0.3], [neck, 0.7]]),   // the neck: deep at the shoulders
-            Nk(0.36, 0.015, 0.172, 0.255, [[neck, 1]]),
-            Nk(0.6, 0.025, 0.128, 0.195, [[neck, 1]]),
-            Nk(0.8, 0.03, 0.1, 0.12, [[neck, 0.6], [head, 0.4]]),   // the throat latch: narrow, where the head hangs from the neck
-            // (2026-11-26: "it looks like a tapir" — the head was the neck carried on as one tube to a snout. A horse's head is a
-            // wedge: deep flat cheeks (the jowl) at the back, a broad flat forehead, a straight face narrowing, a blunt nose)
-            Hd(-0.06, -0.07, 0.1, 0.17),   // the back of the jowl, deep below
-            Hd(0.07, -0.08, 0.125, 0.2),   // the cheeks: the deepest, under the eyes
-            Hd(0.21, -0.05, 0.11, 0.15),
-            Hd(0.36, -0.03, 0.085, 0.105),   // the long straight face
-            Hd(0.5, -0.035, 0.078, 0.088),
-            Hd(0.6, -0.04, 0.088, 0.088, nose),   // the nose, a little broader (the nostrils)
-            Hd(0.67, -0.045, 0.072, 0.07, nose),   // blunt
+            Nk(0.36, 0.03, 0.188, 0.3, [[neck, 1]]),
+            Nk(0.6, 0.045, 0.152, 0.262, [[neck, 1]]),
+            Nk(0.8, 0.03, 0.125, 0.195, [[neck, 0.6], [head, 0.4]]),   // the throat latch: narrow, where the head hangs from the neck
+            // (2026-11-26: "it looks like a tapir" — a horse's head is a wedge: deep flat cheeks, a broad forehead, a straight face, a blunt nose)
+            ...HORSE_HEAD.map((h, i) => Hd(h, i > 5 ? nose : coat)),
         ], { seg: N, mat: 'double', cap: true, capStart: true });
         // the ears, upright, and the eyes on the sides of the head
         sk.section('ears');
@@ -162,70 +176,91 @@ export function buildHorseV2(d, { coat = '#4a3328', mane = '#1e1e24', hoof = '#1
             // (2026-12-02, the user: "the horse's ears are broken" — needles) a long pointed ear with thickness, cupped to the
             // front, its inside dark (as the sheet)
             const P = (x, y, z) => ({ p: V(head, s * x, y, z), w: [[head, 1]] });
-            const E = [[0.042, 0.095, 0.012], [0.108, 0.09, -0.024], [0.088, 0.27, -0.06], [0.062, 0.2, -0.008]];
-            slab(sk, E.map(([x, y, z]) => P(x, y, z)), coat, 0.026);
+            const E = [[0.03, 0.1, 0.022], [0.108, 0.085, -0.03], [0.108, 0.17, -0.05], [0.082, 0.285, -0.055], [0.042, 0.18, 0]];
+            slab(sk, E.map(([x, y, z]) => P(x, y, z)), coat, 0.036);
             const m = E.reduce((a, q) => a.map((v, i) => v + q[i] / E.length), [0, 0, 0]);
-            sk.poly(E.map(([x, y, z]) => P(m[0] + (x - m[0]) * 0.7, m[1] + (y - m[1]) * 0.7, m[2] + (z - m[2]) * 0.7 + 0.018)), '#24180f', V(head, s * 0.07, 0.16, -0.1));
-            const e = (x, y, z) => ({ p: V(head, s * x, y, z), w: [[head, 1]] }), ec = V(head, 0, 0.03, 0.12);
-            sk.poly([e(0.126, 0.07, 0.08), e(0.128, 0.045, 0.12), e(0.126, 0.025, 0.08), e(0.123, 0.05, 0.04)], hoof, ec);   // (high on the side of the head, at the top of the cheek)
-            const n = (x, y, z) => ({ p: V(head, s * x, y, z), w: [[head, 1]] });
-            sk.poly([n(0.05, 0.02, 0.665), n(0.075, -0.01, 0.66), n(0.05, -0.05, 0.665), n(0.03, -0.02, 0.672)], hoof, V(head, 0, -0.04, 0.6));   // a nostril
+            sk.poly(E.map(([x, y, z]) => P(m[0] + (x - m[0]) * 0.7, m[1] + (y - m[1]) * 0.7, m[2] + (z - m[2]) * 0.7 + 0.021)), '#24180f', V(head, s * 0.07, 0.16, -0.1));
+            const F = (z, u, up) => { const [x, y, zz] = HORSE_HEAD_AT(z, u, up); return { p: V(head, s * x, y, zz), w: [[head, 1]] }; }, hc = V(head, 0, -0.04, 0.3), dark = mix(coat, '#0c0a0a', 0.5);
+            for (const E2 of [[[0.085, 2], [0.105, 1.74], [0.15, 1.7], [0.185, 2]], [[0.085, 2], [0.185, 2], [0.155, 2.22], [0.105, 2.18]]]) sk.poly(E2.map(([z, u]) => F(z, u, 0.008)), '#15131a', hc);   // the eye, one dark plane under the forelock (as the sheet)
+            sk.poly([F(0.128, 1.8, 0.013), F(0.146, 1.79, 0.013), F(0.148, 1.88, 0.013), F(0.131, 1.89, 0.013)], '#c8c4c0', hc);   // its glint
+            for (const E2 of [[[0.49, 1.8], [0.53, 1.5], [0.548, 1.75], [0.548, 2], [0.497, 2]], [[0.497, 2], [0.548, 2], [0.532, 2.4], [0.51, 2.3]]]) sk.poly(E2.map(([z, u]) => F(z, u, 0.006)), '#0e0a0c', hc);   // the nostril
+            sk.poly([F(0.45, 3.2, 0.003), F(0.53, 3.05, 0.003), F(0.588, 3.0, 0.003), F(0.588, 3.18, 0.003), F(0.53, 3.24, 0.003)], dark, hc);   // the mouth
         }
         // the legs: forearm or gaskin to the knee or hock, the cannon to the fetlock, the hoof
         sk.section('legs');
+        // (2026-12-26, the user: "review the horse" — they were posts: now a gaskin into a hock set back, a forearm into a knee, thin
+        // cannons, fetlocks and flared hooves; the same rings, so his sculpted tops hold)
         legs.forEach(({ g, low }) => {
             const hind = g.position.z < 0;   // (the hind legs: the big thigh and gaskin — "the rear legs are usually larger")
-            sk.tube([
-                { c: V(g, 0, 0.14, hind ? -0.04 : 0), r: hind ? 0.19 : 0.14, rz: hind ? 0.25 : 0.17, w: [[body, 0.7], [g, 0.3]], col: coat },
-                { c: V(g, 0, -0.08, hind ? -0.06 : 0), r: hind ? 0.16 : 0.11, rz: hind ? 0.21 : 0.13, w: [[g, 1]], col: coat },
-                ...(hind ? [{ c: V(g, 0, -0.22, -0.04), r: 0.11, rz: 0.14, w: [[g, 1]], col: coat }] : []),
-                { c: V(g, 0, -0.36, 0), r: 0.078, rz: 0.092, w: [[g, 1]], col: coat },
-                { c: V(low, 0, 0.0, 0), r: 0.074, rz: 0.086, w: [[g, 0.5], [low, 0.5]], col: coat },   // the knee / hock
-                { c: V(low, 0, -0.1, 0), r: 0.06, rz: 0.068, w: [[low, 1]], col: coat },
-                { c: V(low, 0, -0.33, 0.01), r: 0.06, rz: 0.07, w: [[low, 1]], col: coat },   // the fetlock
-                { c: V(low, 0, -0.39, 0.02), r: 0.066, rz: 0.075, w: [[low, 1]], col: hoof },   // the hoof
-                { c: V(low, 0, -0.49, 0.03), r: 0.08, rz: 0.088, w: [[low, 1]], col: hoof },
+            const R = (j, y, z, r, rz, col = coat, w = [[j, 1]]) => ({ c: V(j, 0, y, z), r, rz, w, col }), K = [[g, 0.5], [low, 0.5]];
+            sk.tube(hind ? [
+                R(g, 0.14, -0.04, 0.19, 0.25, coat, [[body, 0.7], [g, 0.3]]), R(g, -0.08, -0.03, 0.165, 0.235), R(g, -0.23, 0.01, 0.12, 0.165), R(g, -0.38, -0.07, 0.076, 0.1),
+                R(low, 0, 0, 0.064, 0.09, coat, K), R(low, -0.13, 0.025, 0.047, 0.058), R(low, -0.32, 0.05, 0.058, 0.068), R(low, -0.385, 0.075, 0.062, 0.075, hoof), R(low, -0.45, 0.1, 0.085, 0.108, hoof),
+            ] : [
+                R(g, 0.14, 0, 0.14, 0.17, coat, [[body, 0.7], [g, 0.3]]), R(g, -0.08, 0.01, 0.118, 0.15), R(g, -0.32, 0, 0.076, 0.09),
+                R(low, 0, 0.01, 0.07, 0.078, coat, K), R(low, -0.13, 0, 0.047, 0.054), R(low, -0.32, 0.005, 0.058, 0.066), R(low, -0.385, 0.03, 0.062, 0.073, hoof), R(low, -0.45, 0.055, 0.085, 0.105, hoof),
             ], { seg: 7, cap: true, mat: 'double' });
         });
         // the mane along the neck's crest (and the forelock), and the long tail
         sk.section('mane');
-        sk.tube([[0.02, 0.32], [0.2, 0.3], [0.4, 0.26], [0.6, 0.22], [0.8, 0.18]].map(([z, y]) => ({ c: V(neck, 0, y, z), r: 0.045, rz: 0.1, w: [[neck, 1]], col: mane })), { seg: 5, cap: true, mat: 'double' });   // (standing on the crest, clear of the neck)
-        sk.tube([{ c: V(head, 0, 0.13, -0.02), r: 0.035, rz: 0.04, w: [[head, 1]], col: mane }, { c: V(head, 0, 0.12, 0.12), r: 0.03, rz: 0.03, w: [[head, 1]], col: mane }], { seg: 5, cap: true, mat: 'double' });
+        sk.tube([[0.02, 0.32], [0.2, 0.3], [0.4, 0.26], [0.6, 0.22], [0.76, 0.15]].map(([z, y]) => ({ c: V(neck, 0, y, z), r: 0.045, rz: 0.1, w: [[neck, 1]], col: mane })), { seg: 5, cap: true, mat: 'double' });   // (standing on the crest, clear of the neck)
+        sk.tube([{ c: V(head, 0, -0.03, -0.17), r: 0.055, rz: 0.07, w: [[head, 1]], col: mane }, { c: V(head, 0, 0.09, -0.09), r: 0.058, rz: 0.055, w: [[head, 1]], col: mane }, { c: V(head, 0, 0.13, -0.02), r: 0.055, rz: 0.045, w: [[head, 1]], col: mane }, { c: V(head, 0, 0.14, 0.05), r: 0.045, rz: 0.035, w: [[head, 1]], col: mane }], { seg: 5, cap: true, mat: 'double' });
         // (2026-12-26) the mane falls: locks from the crest down one side of the neck, their ends ragged
-        { const T = tools(sk, 1), dk = mix(mane, '#000000', 0.25); sk.section('locks');
-          const NR = [[0.0, -0.03, 0.235, 0.33], [0.12, -0.02, 0.22, 0.31], [0.36, 0.015, 0.172, 0.255], [0.6, 0.025, 0.128, 0.195], [0.8, 0.03, 0.1, 0.13]], nr = z => { let i = 0; while (i < 3 && z > NR[i + 1][0]) i++; const f = Math.max(-0.4, Math.min(1.1, (z - NR[i][0]) / (NR[i + 1][0] - NR[i][0]))); return NR[i].map((v, k) => v + (NR[i + 1][k] - v) * f); };
+        { const T = tools(sk, 1), dk = mix(mane, '#5a6a80', 0.11); sk.section('locks');
+          const NR = [[0.0, -0.03, 0.235, 0.33], [0.12, -0.02, 0.22, 0.31], [0.36, 0.03, 0.188, 0.3], [0.6, 0.045, 0.152, 0.262], [0.8, 0.03, 0.125, 0.195]], nr = z => { let i = 0; while (i < 3 && z > NR[i + 1][0]) i++; const f = Math.max(-0.4, Math.min(1.1, (z - NR[i][0]) / (NR[i + 1][0] - NR[i][0]))); return NR[i].map((v, k) => v + (NR[i + 1][k] - v) * f); };
           for (const [s, len] of [[1, 100], [-1, 46]]) {   // (it falls to one side; a short fringe on the other)
-              const n = 12, at = (i, r) => { const z = 0.03 + i * 0.066 - r * 0.028, rag = r === 3 ? [1, 0.8, 1.12, 0.86, 1.05, 0.76][i % 6] : 1, th = (6 + (len - 6) * r / 3 * rag) * Math.PI / 180, [, cy, rx, ry] = nr(z), up = [0.034, 0.036, 0.03, 0.012][r]; return { p: V(neck, s * Math.sin(th) * (rx + up), cy + Math.cos(th) * (ry + up), z), w: [[neck, 1]] }; };
-              for (let i = 0; i < n; i++) for (let r = 0; r < 3; r++) sk.poly([at(i, r), at(i + 1, r), at(i + 1, r + 1), at(i, r + 1)], (i * 5 + r) % 4 === 0 ? dk : mane, V(neck, 0, 0, 0.03 + i * 0.066));
+              const n = 12, at = (i, r) => { const z = 0.03 + i * 0.0645 - r * 0.028, rag = r === 3 ? [1, 0.8, 1.12, 0.86, 1.05, 0.76][i % 6] : 1, th = (len * r / 3 * rag) * Math.PI / 180, [, cy, rx, ry] = nr(z), up = [0.034 + 0.04 * Math.sin(Math.PI * Math.min(1, Math.max(0, z / 0.85))), 0.036, 0.03, 0.012][r]; return { p: V(neck, s * Math.sin(th) * (rx + up), cy + Math.cos(th) * (ry + up), z), w: [[neck, 1]] }; };
+              for (let i = 0; i < n; i++) for (let r = 0; r < 3; r++) sk.poly([at(i, r), at(i + 1, r), at(i + 1, r + 1), at(i, r + 1)], i % 3 === 1 ? dk : mane, V(neck, 0, 0, 0.03 + i * 0.066));
           }
-          T.leaf([V(head, -0.04, 0.15, -0.03), V(head, 0.04, 0.15, -0.03), V(head, 0.045, 0.125, 0.08), V(head, 0.0, 0.1, 0.2), V(head, -0.045, 0.125, 0.08)], [[head, 1]], mane, 0.024); }
+          T.leaf([V(head, -0.05, 0.165, -0.03), V(head, 0.05, 0.165, -0.03), V(head, 0.07, 0.135, 0.06), V(head, 0.035, 0.137, 0.12), V(head, 0.01, 0.108, 0.23), V(head, -0.02, 0.137, 0.13), V(head, -0.065, 0.135, 0.07)], [[head, 1]], mane, 0.03);
+        }
         sk.section('tail');
-        sk.tube([
-            { c: V(tail, 0, 0.0, 0.03), r: 0.06, w: [[body, 0.5], [tail, 0.5]], col: mane },
-            { c: V(tail, 0, -0.12, -0.1), r: 0.1, rz: 0.08, w: [[tail, 1]], col: mane },
-            { c: V(tail, 0, -0.38, -0.16), r: 0.13, rz: 0.1, w: [[tail, 1]], col: mane },
-            { c: V(tail, 0, -0.68, -0.16), r: 0.11, rz: 0.08, w: [[tail, 1]], col: mane },
-            { c: V(tail, 0, -0.92, -0.12), r: 0.03, w: [[tail, 1]], col: mane },
-        ], { seg: 6, cap: true, mat: 'double' });
+        { const at = (y, z) => V(tail, 0, y * 0.921 + z * 0.389, -y * 0.389 + z * 0.921), dk = mix(mane, '#000000', 0.25);   /* (from its root, straight down and back: the joint rests tilted) */
+          sk.tube([[0.045, 0.06, 0.06, 0.06], [-0.01, -0.07, 0.085, 0.08], [-0.15, -0.15, 0.115, 0.095], [-0.36, -0.185, 0.135, 0.11, dk], [-0.6, -0.175, 0.115, 0.095], [-0.78, -0.155, 0.07, 0.06, dk], [-0.92, -0.14, 0.008, 0.008, dk]].map(([y, z, r, rz, c], i) => ({ c: at(y, z), r, rz, w: i ? [[tail, 1]] : [[body, 0.5], [tail, 0.5]], col: c ?? mane })), { seg: 7, cap: true, mat: 'double' }); }
         if (dry) return { points: sk.build().points, bones };
         return { mesh: sk.build() };
     };
-    const out = beast(buildLayered(root, 'horse', gen, layer));
-    { const low = mix(coat, '#0c0a0a', 0.55); if (out?.mesh) { const plain = new THREE.Color(coat), key = [plain.r, plain.g, plain.b].map(Math.fround).join(); markCoat(out.mesh, 1, (s, c, n, was) => (s === 'legs' && c.y < 0.52 && was === key ? low : null)); applyPaint(out.mesh, out.mesh.userData.paint); } }   /* (2026-12-26: a horse's dark stockings) */
+    const out = beast(buildLayered(root, 'horse', gen, layer)); if (out?.mesh) out.mesh.userData.crease = 28;   /* (its planes stay flat, as the sheet: engine/softBeasts.js) */
+    { const low = mix(coat, '#0c0a0a', 0.55), under = mix(coat, '#0c0a0a', 0.25); if (out?.mesh) { const plain = new THREE.Color(coat), key = [plain.r, plain.g, plain.b].map(Math.fround).join(); markCoat(out.mesh, 1, (s, c, n, was) => (was !== key ? null : s === 'legs' ? (c.y < 0.5 ? low : null) : s === 'torso' && n.y < -0.6 && c.y < 1.1 ? under : null)); applyPaint(out.mesh, out.mesh.userData.paint); } }   /* (2026-12-26: a horse's dark stockings) */
     // the tack: its own pieces (not shaped by the horse's layer) — a saddle with flaps and buckles, a bridle, the reins
     if (saddled) {
         root.updateMatrixWorld(true);
-        const tk = createSkin(root, [body, neck, head]), V = (g, x, y, z) => tk.at(g, x, y, z);
-        tk.tube([0.32, 0.18, 0.0, -0.16, -0.3].map((z, i) => ({ c: V(body, 0, 1.5 + (i === 0 || i === 4 ? 0.05 : 0), z), r: 0.3, rz: 0.05, w: [[body, 1]], col: tack })), { seg: 8, cap: true, mat: 'double' });   // the seat, cantle and pommel raised
+        const tk = createSkin(root, [body, neck, head]), V = (g, x, y, z) => (g === head ? tk.at(g, ...hung(x, y, z)) : tk.at(g, x, y, z));
+        // the body's own rings (as above): a spot on it at ring k, th degrees round from the back
+        const RB = [[-0.88, 1.275, 0.12, 0.15], [-0.8, 1.245, 0.27, 0.3], [-0.6, 1.23, 0.345, 0.365], [-0.32, 1.175, 0.315, 0.35], [0, 1.13, 0.34, 0.4], [0.3, 1.15, 0.33, 0.41], [0.55, 1.215, 0.3, 0.405], [0.72, 1.265, 0.24, 0.345]];
+        const ring = (i, a) => { if (i > 7) return V(neck, Math.sin(a) * 0.22, -0.02 + Math.cos(a) * 0.31, 0.12); const [z, cy, rx, ry] = RB[i]; return V(body, Math.sin(a) * rx, cy + Math.cos(a) * ry * (Math.cos(a) > 0 ? 0.92 : 1), z); };
+        const on = (k, th, up) => { const i = Math.min(7, Math.floor(k)), f = k - i, a = th * Math.PI / 180, p = ring(i, a).lerp(ring(i + 1, a), f), m = ring(i, 0).add(ring(i, Math.PI)).lerp(ring(i + 1, 0).add(ring(i + 1, Math.PI)), f).multiplyScalar(0.5); return p.add(p.clone().sub(m).normalize().multiplyScalar(up)); };
+        const mid = V(body, 0, 1.15, 0.1), W = k => (k > 7 ? [[body, 0.7], [neck, 0.3]] : [[body, 1]]), pad = mix(tack, '#1a1210', 0.45), strap = mix(tack, '#1a1210', 0.2);
+        const sheet = (ks, ths, up, col) => { for (let i = 0; i + 1 < ks.length; i++) for (let j = 0; j + 1 < ths.length; j++) tk.poly([[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => ({ p: on(ks[a], ths[b], up), w: W(ks[a]) })), col, mid); };
+        const band = (pts, half, up, col) => { const P = pts.map(([k, th]) => on(k, th, up)), Q = P.map((p, i) => { const t = P[Math.min(P.length - 1, i + 1)].clone().sub(P[Math.max(0, i - 1)]), n = on(pts[i][0], pts[i][1], 0.2).sub(on(pts[i][0], pts[i][1], 0)); return t.cross(n).normalize().multiplyScalar(half); }); for (let i = 0; i + 1 < P.length; i++) tk.poly([P[i].clone().add(Q[i]), P[i + 1].clone().add(Q[i + 1]), P[i + 1].clone().sub(Q[i + 1]), P[i].clone().sub(Q[i])].map((p, j) => ({ p, w: W(pts[j === 1 || j === 2 ? i + 1 : i][0]) })), col, mid); };
+        const buckle = (k, th, r, up) => { const o = on(k, th, up), n = on(k, th, up + 0.2).sub(o).normalize(), t = on(k + 0.1, th, up).sub(o).normalize(), v = n.clone().cross(t), q = (a, b) => ({ p: o.clone().addScaledVector(t, a * r).addScaledVector(v, b * r), w: W(k) }), C = [[1, 1], [-1, 1], [-1, -1], [1, -1]]; for (let i = 0; i < 4; i++) { const [a, b] = C[i], [c, d2] = C[(i + 1) % 4]; tk.poly([q(a, b), q(c, d2), q(c * 0.55, d2 * 0.55), q(a * 0.55, b * 0.55)], gold, mid); } };
+        const hs = (z, u, up, s) => { const [x, y, zz] = HORSE_HEAD_AT(z, u, up); return { p: V(head, s * x, y, zz), w: [[head, 1]] }; };
+        // a flat strap on the head along [z, u] spots, its edges turned down to the skin
+        const strapOn = (pts, s, half) => {
+            const P = pts.map(([z, u]) => hs(z, u, 0.012, s).p), O = pts.map(([z, u], i) => { const t = P[Math.min(P.length - 1, i + 1)].clone().sub(P[Math.max(0, i - 1)]), n = hs(z, u, 0.1, s).p.sub(hs(z, u, 0, s).p); return t.cross(n).normalize().multiplyScalar(half); });
+            const at = (i, k, up) => ({ p: hs(...pts[i], up, s).p.addScaledVector(O[i], k), w: [[head, 1]] }), m = V(head, 0, -0.06, 0.25);
+            for (let i = 0; i + 1 < pts.length; i++) { tk.poly([at(i, 1, 0.014), at(i + 1, 1, 0.014), at(i + 1, -1, 0.014), at(i, -1, 0.014)], tack, m); for (const k of [1, -1]) tk.poly([at(i, k, 0.014), at(i + 1, k, 0.014), at(i + 1, k, -0.006), at(i, k, -0.006)], strap, P[i].clone().addScaledVector(O[i], -k)); }
+        };
         for (const s of [1, -1]) {
-            const P = (x, y, z) => ({ p: V(body, s * x, y, z), w: [[body, 1]] }), c = V(body, 0, 1.2, 0.0);
-            tk.poly([P(0.33, 1.48, 0.22), P(0.35, 1.2, 0.2), P(0.35, 1.2, -0.12), P(0.33, 1.48, -0.16)], tack, c);   // the flap
-            tk.poly([P(0.36, 1.32, 0.07), P(0.365, 1.27, 0.07), P(0.365, 1.27, 0.02), P(0.36, 1.32, 0.02)], gold, c);   // a buckle
-            tk.tube([{ c: V(body, s * 0.34, 1.2, 0.05), r: 0.012, w: [[body, 1]], col: tack }, { c: V(body, s * 0.3, 0.92, 0.05), r: 0.012, w: [[body, 1]], col: tack }], { seg: 4, cap: false, mat: 'double' });   // the girth
+            sheet([3, 3.3, 3.65, 4, 4.35, 4.7, 5.1], [0, 14, 28, 42, 56, 70, 80].map(a => a * s), 0.026, pad);   // the cloth under the saddle
+            sheet([3.5, 3.8, 4.1, 4.4, 4.75], [14, 32, 50, 68, 90].map(a => a * s), 0.044, tack);   // the flap
+            band([[4.3, 78], [4.3, 95], [4.3, 112], [4.3, 130], [4.3, 148], [4.3, 165], [4.3, 180]].map(([k, a]) => [k, a * s]), 0.045, 0.02, strap);   // the girth
+            band([[4.9, 50], [5.2, 54], [5.6, 60], [6, 67], [6.4, 76], [6.8, 87], [7.1, 100], [7.35, 116], [7.5, 134], [7.55, 150], [7.55, 166], [7.55, 180]].map(([k, a]) => [k, a * s]), 0.042, 0.04, strap);   // the breast collar
+            buckle(4.3, 98 * s, 0.05, 0.034); buckle(4.55, 30 * s, 0.034, 0.056); buckle(3.68, 30 * s, 0.034, 0.056); buckle(5.7, 61.5 * s, 0.052, 0.052);
+            strapOn([[-0.03, 0], [-0.03, 1], [-0.01, 1.6], [0.01, 2.1]], s, 0.022);   // the headpiece, behind the ears
+            strapOn([[0.085, 0], [0.08, 1], [0.05, 1.6], [0.01, 2.1]], s, 0.02);   // the browband, crossing it under the ear
+            strapOn([[0.01, 2.1], [0.13, 2.45], [0.25, 2.7], [0.36, 2.85], [0.42, 2.95]], s, 0.02);   // the cheekpiece, down to the bit
+            strapOn([[0.01, 2.1], [0.0, 2.8], [0.005, 3.5], [0.02, 4.1], [0.02, 5]], s, 0.02);   // the throat lash, round the jaw
+            strapOn([[0.345, 0], [0.35, 1], [0.365, 2], [0.4, 2.9], [0.4, 4], [0.4, 5]], s, 0.024);   // the noseband
+            { const C = [[1, 0], [0.5, 0.87], [-0.5, 0.87], [-1, 0], [-0.5, -0.87], [0.5, -0.87]], q = ([a, b], r) => hs(0.42 + a * r, 2.95 + b * r * 14, 0.02, s); for (let i = 0; i < 6; i++) tk.poly([q(C[i], 0.038), q(C[(i + 1) % 6], 0.038), q(C[(i + 1) % 6], 0.02), q(C[i], 0.02)], gold, V(head, 0, -0.04, 0.53)); }   // the bit's ring
         }
-        tk.tube(Array.from({ length: 9 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return { c: V(head, Math.sin(a) * 0.095, -0.035 + Math.cos(a) * 0.1, 0.44), r: 0.012, w: [[head, 1]], col: tack }; }), { seg: 4, cap: false, mat: 'double' });   // the noseband
-        tk.tube(Array.from({ length: 9 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return { c: V(head, Math.sin(a) * 0.14, -0.07 + Math.cos(a) * 0.215, 0.05), r: 0.012, w: [[head, 1]], col: tack }; }), { seg: 4, cap: false, mat: 'double' });   // the headpiece, behind the eyes
-        for (const s of [1, -1]) tk.tube([{ c: V(head, s * 0.1, -0.06, 0.46), r: 0.012, w: [[head, 1]], col: tack }, { c: V(neck, s * 0.17, -0.2, 0.62), r: 0.011, w: [[neck, 1]], col: tack }, { c: V(neck, s * 0.225, -0.13, 0.34), r: 0.011, w: [[neck, 1]], col: tack }, { c: V(neck, s * 0.235, 0.12, 0.1), r: 0.011, w: [[neck, 0.5], [body, 0.5]], col: tack }, { c: V(body, s * 0.1, 1.58, 0.36), r: 0.011, w: [[body, 1]], col: tack }], { seg: 4, cap: false, mat: 'double' });   // the reins
+        tk.tube([[0.33, 1.63, 0.1, 0.03], [0.27, 1.575, 0.15, 0.05], [0.14, 1.525, 0.19, 0.045], [-0.04, 1.515, 0.21, 0.045], [-0.18, 1.545, 0.22, 0.05], [-0.27, 1.63, 0.18, 0.035]].map(([z, y, r, rz]) => ({ c: V(body, 0, y, z), r, rz, w: [[body, 1]], col: tack })), { seg: 8, cap: true, mat: 'double' });   // the seat between its pommel and cantle
+        // the reins: from the bit in one soft hanging curve along the neck to the withers
+        for (const s of [1, -1]) {
+            const bit = V(head, s * 0.1, -0.07, 0.42), nk = V(neck, s * 0.24, -0.16, 0.36), sag = bit.clone().lerp(nk, 0.5); sag.y -= 0.07; sag.x += s * 0.03;
+            const K = [[bit, head], [sag, head], [nk, neck], [V(neck, s * 0.265, 0.04, 0.14), neck], [V(body, s * 0.2, 1.52, 0.5), body], [V(body, s * 0.07, 1.62, 0.36), body]], cv = new THREE.CatmullRomCurve3(K.map(k => k[0]), false, 'centripetal'), n = 14;
+            tk.tube(Array.from({ length: n + 1 }, (_, i) => { const t = (i / n) * (K.length - 1), a = Math.min(K.length - 2, Math.floor(t)), f = t - a, A = K[a][1], B = K[a + 1][1]; return { c: cv.getPoint(i / n), r: 0.02, w: A === B ? [[A, 1]] : [[A, 1 - f], [B, f]], col: tack }; }), { seg: 4, cap: false, mat: 'double' });
+        }
         const tm = tk.build(); tm.userData.tack = true;
     }
     return out;

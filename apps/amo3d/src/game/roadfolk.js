@@ -15,7 +15,7 @@ import { ROAD_CURVES } from '../content/world/eldoria.js';
 const BUILD_R = 300, SHOW_R = 340, ANIM_R = 130;
 const R = 0.55, BED = R + 0.25;   // (the wagon's wheels; its bed)
 const RIDE_V = 7;                  // (a carter's pace, m/s)
-const COATS = [['#4a3328', '#1e1e24'], ['#7a4a2a', '#3a2418'], ['#8a8478', '#d8d4cc'], ['#b89a68', '#4a3a28'], ['#2a2420', '#151215']];
+const COATS = [['#6b4a3c', '#1e1e24'], ['#7a4a2a', '#3a2418'], ['#8a8478', '#d8d4cc'], ['#b89a68', '#4a3a28'], ['#2a2420', '#151215']];
 const CANVAS = ['#d8cfb4', '#c9b98e', '#b8c0b0', '#d4c4a0'];
 
 const box = (w, h, d, x, y, z, col, rx = 0) => { const g = new THREE.BoxGeometry(w, h, d).toNonIndexed(); if (rx) g.rotateX(rx); g.translate(x, y, z);
