@@ -18,6 +18,7 @@ import { createStreamWorld, prepStamp, stampHeights, edgeDist, naturalGround } f
 import { createThaloriaCity, cityGround, buildThaloriaCanal, thaloriaCanalCut } from '../thaloriaCity.js';
 import { viaductCut, buildViaduct } from './thaloriaViaduct.js';
 import { portFill, buildThaloriaPort, buildCityBirds, buildWildBirds } from './thaloriaPort.js';
+import { stoneBridge } from './stoneBridge.js';
 import { createOutdoor } from '../glade.js';
 import { createEastRoad, EAST_ROAD_OUTER, EAST_ROAD_SCALE } from '../eastRoad.js';
 import { createMountain } from '../mountain.js';
@@ -776,7 +777,7 @@ export function roadLife(stamps, heightAt) {
     let choosing = true;
     const H = (x, z) => { if (!choosing) return heightAt(x, z); const k = x + ',' + z; let v = HB ? HB[k] : undefined; if (v === undefined) v = Math.round(heightAt(x, z) * 1000) / 1000; rec[k] = v; return v; };
     try {
-        const W = waysideStamps({ H, prepStamp, roads: ROAD_CURVES, riverDist, roadNear, WATER, memo: (k, f) => landMemo(k, () => { const c = choosing; choosing = false; try { return f(); } finally { choosing = c; } }),
+        const W = waysideStamps({ H, prepStamp, roads: ROAD_CURVES, riverDist, roadNear, WATER, bigBridge: (x, z) => { const r = mainRiverAt(x, z); return !!r && r.d < r.hw + 6 && H(x, z) < WATER + 0.2; }, memo: (k, f) => landMemo(k, () => { const c = choosing; choosing = false; try { return f(); } finally { choosing = c; } }),
             places: LAYOUT.places.map(p => ({ name: p.name, x: p.world[0], z: p.world[1] })).concat([{ name: 'Coldhearth', x: VILLAGE.x, z: VILLAGE.z }]),
             avoid: (x, z, m) => nearTown(x, z, m) || z < northFoot(x) + 60 || x < westFoot(z) + 60 || (nearTrail(x, z, m + 30)?.d ?? 999) < m + 30 || Math.hypot(x - LAB.x, z - LAB.z) < 600 + m || polyDist(RIFT, x, z) < 160 + m });
         added = W.stamps; stamps.push(...added); fieldAt = W.fieldAt;
@@ -1227,14 +1228,7 @@ export function createEldoriaWorld({ quality } = {}) {
               let j = i; while (j < c.length - 1 && heightAt(c[j + 1][0], c[j + 1][1]) < WATER + 1.2) j++;
               const a = c[Math.max(0, i - 2)], b = c[Math.min(c.length - 1, j + 2)]; i = j + 3;
               const ya = heightAt(a[0], a[1]), yb = heightAt(b[0], b[1]), L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 8) continue;
-              const ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, ang = Math.atan2(ux, uz), mid = Math.max(ya, yb, WATER + 3.5);
-              const yAt = t => { const e = Math.min(t, L - t), ramp = Math.min(1, e / 10); return (t < L / 2 ? ya : yb) + (mid - (t < L / 2 ? ya : yb)) * ramp * (2 - ramp); };   // (level over the water, easing down to each bank)
-              const n = Math.ceil(L / 3);
-              for (let k = 0; k < n; k++) { const t0 = k * L / n, t1 = (k + 1) * L / n, y0 = yAt(t0), y1 = yAt(t1), tm = (t0 + t1) / 2, x = a[0] + ux * tm, z = a[1] + uz * tm, len = Math.hypot(t1 - t0, y1 - y0) + 0.05, tilt = Math.atan2(y1 - y0, t1 - t0);
-                  const deck = new THREE.BoxGeometry(6.4, 0.9, len).rotateX(tilt).rotateY(ang).translate(x, (y0 + y1) / 2 - 0.45, z); geoA.push(deck);
-                  for (const sd of [-1, 1]) geoB.push(new THREE.BoxGeometry(0.5, 1.0, len).rotateX(tilt).rotateY(ang).translate(x + Math.cos(ang) * 2.95 * sd, (y0 + y1) / 2 + 0.5, z - Math.sin(ang) * 2.95 * sd)); }
-              for (let t = 10; t < L - 6; t += 13) { const x = a[0] + ux * t, z = a[1] + uz * t, y = yAt(t); if (heightAt(x, z) > y - 2) continue; geoB.push(new THREE.BoxGeometry(5.6, y - 1 - (WATER - 8), 3).rotateY(ang).translate(x, (y - 1 + WATER - 8) / 2, z)); }   // the piers
-              decks.push({ a, ux, uz, L, yAt });
+              const D = stoneBridge({ a, b, ya, yb, mid: Math.max(ya, yb, WATER + 3.5), ground: heightAt, foot: WATER - 8 }); geoA.push(D.stone); geoB.push(D.dark); decks.push(D);
           }
       });
       if (decks.length) {

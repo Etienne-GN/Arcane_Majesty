@@ -19,7 +19,7 @@ const hash = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.54
 
 // roads: the curves [[x, z]…] (8 m steps); places [{ name, x, z }]; avoid(x, z, m): inside or within m of a place;
 // roadNear(x, z): about how far the nearest road is; riverDist(x, z); H: the world's height; WATER: the sea's level.
-export function waysideStamps({ H, prepStamp, roads, places, avoid, roadNear, riverDist, WATER, memo = (k, f) => f() }) {   // memo(key, work): a result kept with the baked land (eldoria.js)
+export function waysideStamps({ H, prepStamp, roads, places, avoid, roadNear, riverDist, WATER, bigBridge = () => false, memo = (k, f) => f() }) {   // memo(key, work): a result kept with the baked land (eldoria.js)
     const out = [], fields = [], taken = [];
     const free = (x, z, r) => taken.every(t => Math.hypot(t.x - x, t.z - z) > t.r + r);
     const take = (x, z, r) => taken.push({ x, z, r });
@@ -43,7 +43,8 @@ export function waysideStamps({ H, prepStamp, roads, places, avoid, roadNear, ri
         let run = null;
         const finish = (i0, i1) => {
             const a = c[Math.max(0, i0 - 2)], b = c[Math.min(c.length - 1, i1 + 2)], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-            const ha = Math.max(H(a[0], a[1]), WATER + 1.0) + 0.2, hb = Math.max(H(b[0], b[1]), WATER + 1.0) + 0.2;
+            if (c.slice(i0, i1 + 1).some(p => bigBridge(p[0], p[1]))) { take(mx, mz, (L / 2 + 12) * 0.8); return; }   /* (the main river's own bridge stands here: eldoria.js — two bridges stood one in the other; its spot stays taken, so nothing else moves) */
+            const ha = Math.max(H(a[0], a[1]), WATER + 1.0), hb = Math.max(H(b[0], b[1]), WATER + 1.0);
             place(`bridge_${ri}_${i0}`, 'A stone bridge', mx, mz, L / 2 + 12, (K, map) => { map.deckAt = K.bridge(a[0] - mx, a[1] - mz, ha, b[0] - mx, b[1] - mz, hb); });
         };
         for (let i = 0; i < c.length; i++) { const wet = H(c[i][0], c[i][1]) < WATER + 0.6; if (wet && run == null) run = i; if (!wet && run != null) { if (i - run >= 1) finish(run, i - 1); run = null; } }

@@ -1000,12 +1000,20 @@ function seedChest(station) {
         box.push({ ...e });
     }
 }
+// Where it is cold — a winter land, the snowy peaks — rain falls as snow and a storm is a snowstorm (looked up twice a
+// second; 14 m of play, so walking along the snow's edge doesn't flicker)
+let cold = false, coldNext = 0, coldMap = null;
+function snowed(w) {
+    const m = world.current, P = player?.state?.pos; if (!m?.coldAt || !P) return w;
+    const now = performance.now(); if (now > coldNext || m !== coldMap) { coldNext = now + 500; coldMap = m; cold = m.coldAt(P.x, P.z, P.y) > (cold ? -14 : 0); }
+    return cold ? (w === 'rain' ? 'snow' : w === 'storm' ? 'snowstorm' : w) : w;
+}
 function clock(min = stats.gameMinutes ?? clockRules.START_MINUTES) {
     // online (§3, 2026-11-26): the server's sky — everyone on it sees the same hour and weather (the save keeps its own clock)
     let sky = null; try { sky = net.worldSky(); } catch { /* (before the net exists) */ }
     if (sky) { min = sky.minutes; }
-    const weather = world.current?.terrain ? (weatherOverride || (sky ? weatherRules.weatherAt({ ...(world.current.weatherDef ?? GLADE_WEATHER), id: `${(world.current.weatherDef ?? GLADE_WEATHER).id}#${sky.seed}` }, min).id : weatherOf(world.current.weatherDef ?? GLADE_WEATHER, min))) : 'clear';
-    return { minutes: min, hour: clockRules.gameHour(min), weather, voidMult: clockRules.isNight(min) ? clockRules.NIGHT_DAMAGE_MULT : 1 };
+    const weather = world.current?.terrain ? (weatherOverride || (sky ? weatherRules.weatherAt({ ...(world.current.weatherDef ?? GLADE_WEATHER), id: `${(world.current.weatherDef ?? GLADE_WEATHER).id}#${sky.seed}` }, min).id : weatherOf(world.current.weatherDef ?? GLADE_WEATHER, min))) : 'clear', felt = snowed(weather);
+    return { minutes: min, hour: clockRules.gameHour(min), weather: felt, voidMult: clockRules.isNight(min) ? clockRules.NIGHT_DAMAGE_MULT : 1 };
 }
 
 let simT = 0, airSlow = 0;

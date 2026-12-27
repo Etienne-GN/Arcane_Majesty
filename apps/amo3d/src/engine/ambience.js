@@ -27,7 +27,7 @@ export function updateAmbience(dt, s) {
     if (!A) { if (beds) { beds.wind.g.gain.value = 0; beds.water.g.gain.value = 0; } return; }
     beds ??= makeBeds(A);
     gap -= dt; if (gap > 0) return; gap = 0.25;
-    const t = beds.c.currentTime, out = s.outdoor, storm = s.weather === 'storm' ? 1 : s.weather === 'rain' || s.weather === 'snow' ? 0.5 : 0;
+    const t = beds.c.currentTime, out = s.outdoor, storm = s.weather === 'storm' || s.weather === 'snowstorm' ? 1 : s.weather === 'rain' || s.weather === 'snow' ? 0.5 : 0;
     /* wind: a breath everywhere outside, stronger up high and in bad weather, gusting slowly */
     const gust = 0.75 + 0.25 * Math.sin(t * 0.21) * Math.sin(t * 0.07 + 1);
     const wind = out ? (0.025 + 0.07 * clamp01((s.y - 15) / 90) + 0.05 * storm) * gust : 0;

@@ -89,7 +89,7 @@ const KEYS = [
 ];
 const G = { top: c(0), bottom: c(0), sun: c(0), sky: c(0), gnd: c(0) }, grey = c(0x7d848c);
 const HEMI_SKY = c(0xbfd8ff), HEMI_GND = c(0x5c4e36);
-const wetness = w => (w === 'rain' ? 0.6 : w === 'storm' ? 0.85 : w === 'snow' ? 0.5 : w === 'fog' ? 0.4 : 0);
+const wetness = w => (w === 'rain' ? 0.6 : w === 'storm' || w === 'snowstorm' ? 0.85 : w === 'snow' ? 0.5 : w === 'fog' ? 0.4 : 0);
 // S (engine/sky.js skyState) taken toward the glade's own day; bad weather greys it as it greys the world's
 export function gradeLight(S, hour, weather, hemi) {
     const k = look.on('light') ? look.k : 0;
@@ -145,7 +145,7 @@ export function setWater(dt, top, bottom) {
 export const windOn = () => look.on('grass') && look.k > 0;
 let blow = 0.5;
 export function setWind(dt, weather, x, y, z) {
-    const want = weather === 'storm' ? 1.7 : weather === 'rain' ? 1.0 : 0.6;
+    const want = weather === 'storm' || weather === 'snowstorm' ? 1.7 : weather === 'rain' ? 1.0 : 0.6;
     blow += (want - blow) * Math.min(1, dt * 0.4);
     WIND[0] = (WIND[0] + dt * (0.7 + 0.5 * blow)) % 6283.1853; WIND[1] = windOn() ? blow * look.k : 0; WIND[2] = 0.86; WIND[3] = 0.51;
     EYE[0] = x; EYE[1] = y; EYE[2] = z;

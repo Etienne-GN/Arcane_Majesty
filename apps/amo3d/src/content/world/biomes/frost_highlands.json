@@ -2,6 +2,7 @@
   "id": "frost_highlands",
   "name": "Frost Highlands",
   "description": "The high snow country north-west of the lake: two great terraces under a ring of peaks, frosted pines, a river falling off the cliffs, a village on the upper terrace (2026-12-06; working name, pending the canon check).",
+  "winter": true,
   "radius": 900,
   "palette": {
     "grassA": "#e2e8ee",

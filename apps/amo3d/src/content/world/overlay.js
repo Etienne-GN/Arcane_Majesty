@@ -4,6 +4,7 @@
 // Everything is placed in the place's own frame (x, z from its middle; y is the world's height: oy 0).
 import * as THREE from 'three';
 import { flat, colliderAt, pushOut } from '../../engine/lib.js';
+import { stoneBridge } from './stoneBridge.js';
 
 const MATS = new Map();
 export const mat = (c, extra) => { const k = c + (extra ? JSON.stringify(extra) : ''); if (!MATS.has(k)) MATS.set(k, flat(c, extra)); return MATS.get(k); };
@@ -166,14 +167,9 @@ export function kit(map) {
         },
         // a stone bridge along a straight run (local a → b), its deck from ha to hb with a little arch; returns deckAt(x, z)
         bridge(ax, az, ha, bx, bz, hb, W = 4.4) {
-            const L = Math.hypot(bx - ax, bz - az), ry = Math.atan2(bx - ax, bz - az), n = Math.max(2, Math.ceil(L / 4));
-            const deckH = t => ha + (hb - ha) * t + Math.sin(Math.PI * t) * Math.min(2.2, L * 0.04);
-            for (let k = 0; k < n; k++) {
-                const t0 = k / n, t1 = (k + 1) / n, tm = (t0 + t1) / 2, x = ax + (bx - ax) * tm, z = az + (bz - az) * tm, y = deckH(tm);
-                box(C.stone, x, y - 0.5, z, W, 0.5, L / n + 0.05, ry);
-                for (const s of [-1, 1]) { const [px, pz] = rot(s * (W / 2 - 0.15), 0, ry); box(C.darkStone, x + px, y, z + pz, 0.3, 0.75, L / n + 0.05, ry); }
-                if (k % 3 === 1 && k < n - 1) { const gy = H(x, z); if (y - gy > 1.5) box(C.darkStone, x, gy - 1.5, z, W * 0.7, y - gy + 1.0, 1.4, ry); }
-            }
+            const L = Math.hypot(bx - ax, bz - az), ry = Math.atan2(bx - ax, bz - az), D = stoneBridge({ a: [ax, az], b: [bx, bz], ya: ha, yb: hb, mid: Math.max(ha, hb) + Math.min(2.2, L * 0.04), W, ground: H });
+            const deckH = t => D.yAt(t * L);
+            put(D.stone, mat(C.stone), 0, 0, 0); put(D.dark, mat(C.darkStone), 0, 0, 0);
             for (const s of [-1, 1]) { const [px, pz] = rot(s * (W / 2 - 0.15), 0, ry); wallSeg(ax + px, az + pz, bx + px, bz + pz, Math.min(ha, hb) - 6, Math.max(ha, hb) + 3.5, 0.2); }
             return (x, z) => {
                 const dx = bx - ax, dz = bz - az, t = ((x - ax) * dx + (z - az) * dz) / (L * L); if (t < -0.02 || t > 1.02) return null;

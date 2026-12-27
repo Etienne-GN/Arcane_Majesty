@@ -52,7 +52,7 @@ export function createClouds({ count = 1 } = {}) {
         update(dt, S, top, air, weather, cam) {
             mesh.visible = look.on('clouds') && !!tex.userData.ready;
             turn += dt * 0.0022; if (!mesh.visible) return;
-            const wet = weather === 'rain' || weather === 'storm' ? 1 : weather === 'fog' || weather === 'snow' ? 0.7 : 0;
+            const wet = weather === 'rain' || weather === 'storm' || weather === 'snowstorm' ? 1 : weather === 'fog' || weather === 'snow' ? 0.7 : 0;
             dir.copy(S.dir).normalize();
             U.uAir.value.copy(air);
             const day = Math.min(1, Math.max(0, S.day));

@@ -4,7 +4,7 @@
 // Pure — tools/test_phase5_world.mjs. GameScene applies the effects.
 import { seededRng } from './bounties.js';
 
-export const WEATHER = { clear: 'Clear', rain: 'Rain', storm: 'Storm', snow: 'Snow', sandstorm: 'Sandstorm' };
+export const WEATHER = { clear: 'Clear', rain: 'Rain', storm: 'Storm', snow: 'Snow', snowstorm: 'Snowstorm', sandstorm: 'Sandstorm' };
 
 export const BIOME_WEATHER = {
     temperate: { clear: 6, rain: 3, storm: 1 },
