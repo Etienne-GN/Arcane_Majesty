@@ -465,7 +465,7 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         group.add(gripGroup, heldGroup); placeGrips();
     }
     /* moving the grips (2026-12-13, the user: "I want to be able to move those grip dots"): Move drags a grip ball like a
-       point, its mirror following; Save writes them into the layer's "@grip" (the game's hands hold there) */
+       point, its mirror following; Save writes them into the layer's "@fist" (the game's hands hold there) */
     let grips = {}, gripDirty = false;
     const gripAt = (G, off = G.off) => new THREE.Vector3(G.base[0] + off[0], G.base[1] + off[1], G.base[2] + off[2]).applyMatrix4(G.fore);
     function placeGrips() {
@@ -1321,9 +1321,9 @@ export function createPointEditor({ refAlias = {}, hairless = false, THREE, scen
         }
         if (Object.keys(paintEdits).length) { const P = { ...(points['@paint'] ?? {}) }; for (const [k, v] of Object.entries(paintEdits)) { if (v === null && !Object.values(others).some(L => L?.['@paint']?.[k])) delete P[k]; else P[k] = v; } if (Object.keys(P).length) points['@paint'] = P; else delete points['@paint']; changed += Object.keys(paintEdits).length; paintEdits = {}; }   // (painted faces: into this layer; erasing a face another layer paints keeps a null that clears it)
         if (gripDirty) {   /* (the grips: this layer's own share changed by what was moved here) */
-            const own = points['@grip'] ?? {}, out = {};
+            const own = points['@fist'] ?? {}, out = {};
             for (const [h, G] of Object.entries(grips)) { const v = [0, 1, 2].map(i => +((own[h]?.[i] ?? 0) + G.off[i] - G.off0[i]).toFixed(4)); if (v.some(x => Math.abs(x) > 1e-4)) out[h] = v; }
-            if (Object.keys(out).length) points['@grip'] = out; else delete points['@grip']; changed++; gripDirty = false;
+            if (Object.keys(out).length) points['@fist'] = out; else delete points['@fist']; changed++; gripDirty = false;
         }
         if (topoAdd) points['@topo'] = [...(points['@topo'] ?? []), ...topoAdd];
         if (replace) { Object.assign(points, replace); for (const [k, v] of Object.entries(replace)) if (v === null) delete points[k]; }   /* (null: the entry goes) */

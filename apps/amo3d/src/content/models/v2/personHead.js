@@ -39,11 +39,11 @@ function bodyFace({ kid, elder, fat, thin }, T = {}) {
 }
 export const bodyTraits = look => { const s = look?.body?.shape ?? '', p = look?.body?.preset ?? ''; return { female: /female/.test(p), kid: /child/.test(p), elder: /elder/.test(p) || /elder/.test(s), fat: /fat/.test(s) ? 1 : 0, thin: /skinny/.test(s) ? 1 : 0 }; };
 
-export function wearPersonHead(ctx, body0, { covered = false } = {}) {
+export function wearPersonHead(ctx, body0, { covered = false, peek = false } = {}) {
     const { root, look, spine, head, arms, preset: PR } = ctx, B0 = bodyTraits(look), F_ = B0.female;
     const T = { w: 0, len: 0, jaw: 0, chin: 0, chinF: 0, cheek: 0, hollow: 0, brow: 0, browT: 0, browA: 0, nose: 0, noseL: 0, noseW: 0, hump: 0, bulb: 0, mouth: 0, lips: 0, mouthY: 0, eye: 0, eyeX: 0, eyeT: 0, hood: 0, ear: 0, ruddy: 0.3, smile: 0, age: 0, kid: 0, dbl: 0, neck: 0, freckles: 0, ...bodyFace(B0), ...look.face.sculpt };
     const kid = T.kid, skin = look.body.skin, H = look.body.height * PR.height, W = look.body.width * PR.width, k = B0.kid ? mix(0.9, 0.98, clamp((H - 0.66) / 0.2)) : 0.985 * mix(1, H / (F_ ? 0.97 : 1), 0.45), race = look.body.race ?? 'human', elven = !!T.elven || ['aurorian', 'nythorian', 'fallen_aurorian'].includes(race);
-    const STY = look.hair?.style ?? 'short', HC = look.hair?.color ?? '#3a2418', bald = covered || STY === 'bald' || STY === 'none', C = { skin, hair: HC, hairHi: `#${col(HC).lerp(col('#e8cfa8'), 0.09).getHexString()}` };
+    const STY0 = look.hair?.style ?? 'short', STY = peek && ['topknot', 'top_tail', 'mohawk', 'crown_braid', 'undercut', 'tousled', 'messy', 'ponytail'].includes(STY0) ? 'short' : STY0, HC = look.hair?.color ?? '#3a2418', bald = (covered && !peek) || STY === 'bald' || STY === 'none', C = { skin, hair: HC, hairHi: `#${col(HC).lerp(col('#e8cfa8'), 0.09).getHexString()}` };
     const { mesh } = body0;
     for (const o of [...root.children]) if (o.isSkinnedMesh && o !== mesh && (o.skeleton.bones.length === 1 && o.skeleton.bones[0] === head)) { root.remove(o); o.geometry.dispose(); }   /* (the base's drawn eyes, brows and mouth) */
     for (const s of ['L', 'R']) for (const g of [arms[s].upper, arms[s].fore]) g.userData.kitLimb = true;
@@ -72,7 +72,7 @@ export function wearPersonHead(ctx, body0, { covered = false } = {}) {
         if (age > 1) { const fx = 0.024 + (nt - y) * 0.42; if (y < nt + 0.004 && y > my - 0.012) d += 0.0022 * Math.exp(-(((Math.abs(x) - fx - 0.006) / 0.005) ** 2)) - 0.0008 * Math.exp(-(((Math.abs(x) - fx) / 0.006) ** 2)); d += G(x, y, 0.047, F_ ? -0.097 : -0.107, 0.012, 0.012, 0.0032); d += G(x, y, 0.036, -0.0155, 0.014, 0.004, 0.0018); }   // the folds, the jowls, the bags
         return d;
     };
-    const BEARD = F_ || kid ? 'none' : (look.facialHair?.style ?? 'none'), BC = look.facialHair?.color ?? HC, warm = col('#c0604e'), hasHair = !bald && !covered;
+    const BEARD = F_ || kid ? 'none' : (look.facialHair?.style ?? 'none'), BC = look.facialHair?.color ?? HC, warm = col('#c0604e'), hasHair = !bald;
     const shadow = BEARD === 'stubble' ? 0.34 : BEARD !== 'none' ? 0.5 : 0;
     const skinTone = (x, yy, z) => {
         const y = inv(yy), c = col(skin), ax = Math.abs(x), front = sm(0, 0.05, z), g = (cx, cy, sx, sy) => Math.exp(-(((ax - cx) / sx) ** 2) - ((y - cy) / sy) ** 2), ru = T.ruddy + 0.25 * kid;
@@ -82,7 +82,8 @@ export function wearPersonHead(ctx, body0, { covered = false } = {}) {
         if (hasHair) c.lerp(col(HC).multiplyScalar(0.75), 0.55 * sm(-0.092, -0.052, y) * sm(-0.012, -0.045, z));
         return c;
     };
-    const face = sculptFace(K, { head, spine, EY, HZ, HEAD, ROWS, relief, skinTone, C, det: DET }), { F, lock, cr, scalp: S } = face, tone = (c, q) => col(c).multiplyScalar(q);
+    const face = sculptFace(K, { head, spine, EY, HZ, HEAD, ROWS, relief, skinTone, C, det: DET }), { F, lock, cr } = face, S = peek ? (az, el, off, ...r) => face.scalp(az, el, el > 0.3 ? Math.min(off, 0.002) : off * 0.8, ...r) : face.scalp,   /* (peek: under an open hat the hair lies flat, and shows below it) */
+         tone = (c, q) => col(c).multiplyScalar(q);
 
     // ---- the features ----
     const eyes = look.face?.eyes ?? '#5a3b22', es = (1 + T.eye) * (1 + 0.52 * kid), lash = tone(HC, 0.3).lerp(col('#120c0a'), 0.5), BT = { thick: 1.5, thin: 0.6, none: 0 }[look.face?.brows] ?? 1, browC = age > 1 || STY === 'bald' ? (BEARD !== 'none' ? BC : HC) : HC;
@@ -177,6 +178,8 @@ export function wearPersonHead(ctx, body0, { covered = false } = {}) {
     const bones = [...B]; for (const c of CH) bones.push(...c.chain);
     const own = K0.finish(bones, 'person_head');
     const sx = Math.max(0.5, W * PR.head), sy = Math.max(0.5, H * PR.head), hr = curve(HEAD, 0.05)[0] / 0.0784;
-    return { ...body0, own, skull: covered || bald ? { top: (0.306 * k + OY - H0.y) / sy, w: 0.226 * k * hr / sx, z: -0.006 } : { top: (0.3 * k + OY - H0.y) / sy, w: 0.238 * k * hr / sx, z: -0.004 },
+    const rootY = OY + (EY - (F_ ? 0.136 : 0.146) * len - H0.y) * k, neckZ = H0.z + (HZ - H0.z) * k;
+    const neck = { y: rootY, at: h => { const [w, f, b] = curve(HEAD, Y(F_ ? -0.165 : -0.175) + h / k); return { rx: w * k, rz: (f - b) / 2 * k, z: neckZ + (f + b) / 2 * k }; } };   /* (its neck, for a collar: v2/collar.js) */
+    return { ...body0, own, neck, skull: covered || bald ? { top: (0.306 * k + OY - H0.y) / sy, w: 0.226 * k * hr / sx, z: -0.006 } : { top: (0.3 * k + OY - H0.y) / sy, w: 0.238 * k * hr / sx, z: -0.004 },
         chains: [...(body0.chains ?? []), ...CH.map(({ chain, seg }) => ({ bones: chain, tip: V3(0, -seg, 0), thick: 0.12 * k }))] };
 }

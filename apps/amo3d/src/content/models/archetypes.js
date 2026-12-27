@@ -181,7 +181,7 @@ export const ARCHETYPES = {
             parts: {
                 torso: { id: 'peasant_shirt', colors: { primary: '#9c855f', collar: '#6a5538', trim: '#c4b896', shirt: '#9c855f' } },
                 legs: { id: 'linen_trousers', colors: { primary: '#cfc2a4', dark: '#9a8e74' } },
-                feet: { id: 'bare' },
+                feet: { id: 'shoes', colors: { primary: '#5a4030', dark: '#3a2818' } },
                 arms: { id: 'sleeves', colors: { primary: '#9c855f', trim: '#6a5538' } },
                 waist: { id: 'belt', colors: { primary: '#5a3520', trim: '#b89a5a', dark: '#3a2214' } },
                 back: { id: 'none' },

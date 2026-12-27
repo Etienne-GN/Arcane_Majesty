@@ -125,6 +125,7 @@ export function normalizeLook(lookIn = {}) {
         },
         look.parts
     );
+    if (look.parts?.torso && !look.parts.arms?.colors?.sleeve && parts.arms?.colors) delete parts.arms.colors.sleeve;   /* (a garment without a sleeve colour: its own sleeves (v2/wardrobe.js), never the default coat's red) */
     applyOutfit(parts, look.outfit, look);
     for (const [slot, w] of Object.entries(look.wear ?? {})) if (slot !== 'under') parts[slot] = { ...w, colors: { ...(w.colors ?? {}) } };   // worn items: one part each
     for (const [slot, w] of Object.entries(look.wear?.under ?? {})) if (parts[slot]) parts[slot].under = { id: w.id, colors: { ...(w.colors ?? {}) } };   /* (0.66) the clothing under the armour (v2 wardrobe) */

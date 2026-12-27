@@ -28,13 +28,11 @@ export const CAPE = [
         },
     },
     {
-        id: 'hooded_cloak', label: 'Hooded cloak',
+        id: 'hooded_cloak', label: 'Hooded cloak', cowl: true,
         colors: { primary: '#3a4a2a', trim: '#8a6a44' },
         build(ctx) {   // (0.66 P1, the ranger, the hunter) a long cloak, its hood down on the shoulders, a clasp at the throat
-            const cloth = ctx.mat(ctx.colors.primary, { side: THREE.DoubleSide, roughness: 0.92 }), clasp = ctx.mat(ctx.colors.trim, { metalness: 0.5, roughness: 0.4 });
+            const clasp = ctx.mat(ctx.colors.trim, { metalness: 0.5, roughness: 0.4 });
             ctx.cloth({ cols: 7, rows: 10, len: 1.18, flare: 1.3, width: 0.95, colors: { body: ctx.colors.primary }, stiff: 0.5, rough: 0.92 });
-            const hood = ctx.add(ctx.spine, new THREE.SphereGeometry(0.13, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), cloth, 0, 0.5, -0.17); hood.rotation.x = -2.2; hood.scale.set(1.05, 0.75, 0.55);
-            const cowl = ctx.add(ctx.spine, new THREE.TorusGeometry(0.11, 0.04, 6, 14).rotateX(Math.PI / 2), cloth, 0, 0.555, -0.01); cowl.scale.set(1.15, 1, 1);
             ctx.add(ctx.spine, new THREE.CylinderGeometry(0.022, 0.022, 0.012, 8).rotateX(Math.PI / 2), clasp, 0, 0.53, 0.12);
         },
     },

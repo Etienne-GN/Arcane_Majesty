@@ -26,13 +26,13 @@ export const headPt = (T, y, fr, fb, s) => {
 };
 /** Faces of a base mesh taken away (gone(v): that corner is), its groups kept right. */
 export function dropFaces(m, gone) {
-    const g = m.geometry, K = m.userData.editKeys, keep = [];
-    for (let v = 0; v < K.length; v += 3) if (![0, 1, 2].every(k => gone(v + k))) keep.push(v);
+    const g = m.geometry, K = m.userData.editKeys, keep = [], N = g.attributes.position.count;   /* (past the body's own corners K come the garments' shells — boots, plate, mail — merged in: never dropped, 2026-12-27) */
+    for (let v = 0; v < N; v += 3) if (v >= K.length || ![0, 1, 2].every(k => gone(v + k))) keep.push(v);
     const was = g.groups.map(q => ({ ...q })), NG = was.map(q => ({ start: 0, count: 0, materialIndex: q.materialIndex }));
     for (const v of keep) { const q = was.findIndex(r => v >= r.start && v < r.start + r.count); if (q >= 0) NG[q].count += 3; }
     let at0 = 0; for (const q of NG) { q.start = at0; at0 += q.count; } g.groups = NG;
     for (const [nm, A] of Object.entries(g.attributes)) { const z = A.itemSize, out = new A.array.constructor(keep.length * 3 * z); keep.forEach((v, i) => out.set(A.array.subarray(v * z, (v + 3) * z), i * 3 * z)); g.setAttribute(nm, new THREE.BufferAttribute(out, z, A.normalized)); }
-    m.userData.editKeys = keep.flatMap(v => [K[v], K[v + 1], K[v + 2]]);
+    m.userData.editKeys = keep.filter(v => v < K.length).flatMap(v => [K[v], K[v + 1], K[v + 2]]);
 }
 
 export function sculptKit({ root, mesh, spine }) {

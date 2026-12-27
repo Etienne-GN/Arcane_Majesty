@@ -4,6 +4,7 @@
 // made of locks, stubble shaded into the skin, a crimson coat with a tall collar and wide lapels, a black waistcoat with gold
 // scrolls under two crossed straps, a wide belt, a satchel, tooled bracers. Lit round (softNormals): no facets.
 // Everything of his is one mesh on the body's joints, plus three for the coat's tails.
+import { dropFaces } from './kit.js';
 import * as THREE from 'three';
 import { buildBase } from './base.js';
 import { createSkin } from './skin.js';
@@ -58,13 +59,10 @@ function skinTone(x, y, z) {   /* the skin's colour there: warm cheeks, shaded s
     return c;
 }
 
-const drop = (m, gone) => { const g = m.geometry, K = m.userData.editKeys, keep = []; for (let v = 0; v < K.length; v += 3) if (![0, 1, 2].every(k => gone(v + k))) keep.push(v);
-    const was = g.groups.map(q => ({ ...q })), NG = was.map(q => ({ start: 0, count: 0, materialIndex: q.materialIndex })); for (const v of keep) { const q = was.findIndex(r => v >= r.start && v < r.start + r.count); if (q >= 0) NG[q].count += 3; } let at0 = 0; for (const q of NG) { q.start = at0; at0 += q.count; } g.groups = NG;
-    for (const [nm, A] of Object.entries(g.attributes)) { const z = A.itemSize, out = new A.array.constructor(keep.length * 3 * z); keep.forEach((v, i) => out.set(A.array.subarray(v * z, (v + 3) * z), i * 3 * z)); g.setAttribute(nm, new THREE.BufferAttribute(out, z, A.normalized)); }
-    m.userData.editKeys = keep.flatMap(v => [K[v], K[v + 1], K[v + 2]]); };
+const drop = dropFaces;
 
 // His head, hair and skin on a body dressed by the wardrobe (armour, a robe, a hood…): whatever he wears, it is still him.
-export const eldrinDressed = { skin: C.skin, look: L => ({ ...L, facialHair: { style: 'none' }, hair: { ...L.hair, style: 'bald' } }), wear: (ctx, body, bald) => buildEldrinNew(ctx, { body, bald }) };
+export const eldrinDressed = { skin: C.skin, look: L => ({ ...L, facialHair: { style: 'none' }, hair: { ...L.hair, style: 'bald' } }), wear: (ctx, body, bald, peek) => buildEldrinNew(ctx, { body, bald: bald && !peek, peek, bare: bald }) };
 // what headgear sits on (the head joint's frame): under a hood or a helmet the bare skull; a hat pressed down into his hair
 const SKULL = { bare: { top: 0.3080, w: 0.226, z: -0.006 }, hair: { top: 0.3000, w: 0.236, z: -0.004 } };
 export function buildEldrinNew(ctx, onto = null) {
@@ -139,7 +137,7 @@ export function buildEldrinNew(ctx, onto = null) {
         const lo = col(C.hair).multiplyScalar(0.7 + tone * 0.35), hi = col(C.hair).lerp(col(C.hairHi), 0.25 + tone * 0.6);
         grid(id, R, (i, j) => (j === 2 || j === 1 ? lo.clone().lerp(hi, Math.sin(PI * clamp(i / m * 1.1))) : lo), { closed: true });
     };
-    const S = (az, el, k) => scalp(az, el, k), PART = -0.42;
+    const S = (az, el, k) => scalp(az, el, onto?.peek ? (el > 0.3 ? Math.min(k, 0.002) : k * 0.7) : k), PART = -0.42;
     // over the brow: the front wave rises from the parting and falls to his left
     for (let i = 0; i < 6; i++) { const q = rnd(i), d = i * 0.13; lock([S(PART + d * 0.7, 0.6 + i * 0.07, 0.004), S(PART + 0.2 + d, 0.86 + i * 0.03, 0.044 - i * 0.002), S(0.34 + d, 0.8, 0.044 - i * 0.003), S(0.82 + d * 0.8, 0.56, 0.026), S(1.16 + d * 0.5, 0.24 - i * 0.05, 0.016)], 0.021, 0.0095, q); }
     lock([S(0.0, 0.94, 0.036), S(0.28, 0.74, 0.042), S(0.47, 0.46, 0.025), S(0.42, 0.25, 0.011), S(0.36, 0.13, 0.009)], 0.0085, 0.005, 0.35);   // the lock on his forehead
@@ -154,7 +152,7 @@ export function buildEldrinNew(ctx, onto = null) {
         drop(mesh, v => { let w = 0; for (let q = 0; q < 4; q++) if (I.getComponent(v, q) === hb) w += Wt.getComponent(v, q); return w > 0.35; });
         const sk = createSkin(root, bones); sk.section('eldrin'); sk.faces(list); const own = sk.build(), ca = own.geometry.attributes.color; cols.forEach((c, i) => ca.setXYZ(i, c.r, c.g, c.b)); own.userData.eldrin = true;
         softNormals(own.geometry); for (const q of [].concat(own.material)) { q.flatShading = false; q.needsUpdate = true; }
-        return { ...body0, skull: onto.bald ? SKULL.bare : SKULL.hair };
+        return { ...body0, skull: onto.bare ? SKULL.bare : SKULL.hair };
     }
 
     // ---- the body measured: where a line from inside leaves it (the point, the joints there) ----

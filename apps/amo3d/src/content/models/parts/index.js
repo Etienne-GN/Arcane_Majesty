@@ -43,5 +43,6 @@ export function partDef(slot, id) {
     return PART_CATALOG[slot]?.find(p => p.id === id) ?? null;
 }
 
+export const OPEN_HATS = new Set(['kettle_hat', 'morion', 'fur_hat', 'leather_cap']);   /* (2026-12-27: covering hats the hair shows under, pressed flat) */
 export const COVERING_HEADGEAR = new Set(['hood', 'helmet', 'coif', 'great_helm', 'kettle_hat', 'veil',
     'cowl', 'leather_cap', 'fur_hat', 'ranger_hood', 'nasal_helm', 'spangenhelm', 'coif_circlet', 'sallet', 'barbute', 'morion', 'bascinet', 'visored_bascinet', 'armet', 'horned_helm', 'crowned_helm']);   /* (0.66 Armoury) */

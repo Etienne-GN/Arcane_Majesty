@@ -1,6 +1,7 @@
 // Weapon models, built in code — one per amo weapon type. Each is a group whose grip sits at the
 // origin and whose length runs along +y (the hand mounts tilt it). `tip` marks where spells leave.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { shapedProp } from './v2/props.js';
 
 const mat = (color, opts = {}) => new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.6, ...opts });
@@ -299,7 +300,39 @@ function bowLimbs(g, m, reach = 0.76, back = 0.15, flick = 0.05, r = 0.016) {   
     for (const sy of [1, -1]) part(g, new THREE.TubeGeometry(limb(sy), 16, r, 6), m);
     const string = part(g, new THREE.CylinderGeometry(0.0025, 0.0025, reach * 1.79, 3), mat(0xece4d0), 0, 0, -back + flick - 0.04); string.name = 'bowString';
 }
+// A round-lit tube along points [x, y, z, radius, colour]: smooth from ring to ring (Eldrin's staff).
+function limb(pts, seg, n = 7) {
+    const cv = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2]))), F = cv.computeFrenetFrames(seg), pos = [], col = [], idx = [], v = new THREE.Vector3(), c = new THREE.Color(), c2 = new THREE.Color();
+    for (let i = 0; i <= seg; i++) {
+        const u = i / seg, q = u * (pts.length - 1), k = Math.min(pts.length - 2, Math.floor(q)), f = q - k, r = pts[k][3] + (pts[k + 1][3] - pts[k][3]) * f;
+        cv.getPoint(u, v); c.set(pts[k][4]).lerp(c2.set(pts[k + 1][4]), f);
+        for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2, x = Math.cos(a) * r, y = Math.sin(a) * r, N = F.normals[i], B = F.binormals[i]; pos.push(v.x + N.x * x + B.x * y, v.y + N.y * x + B.y * y, v.z + N.z * x + B.z * y); col.push(c.r, c.g, c.b); }
+    }
+    for (let i = 0; i < seg; i++) for (let j = 0; j < n; j++) { const a = i * n + j, b = i * n + (j + 1) % n; idx.push(a, b, a + n, b, b + n, a + n); }
+    for (const [e, up] of [[0, 0], [seg, 1]]) { cv.getPoint(e / seg, v); const m = pos.length / 3; pos.push(v.x, v.y, v.z); col.push(...col.slice(e * n * 3, e * n * 3 + 3)); for (let j = 0; j < n; j++) { const a = e * n + j, b = e * n + (j + 1) % n; idx.push(...(up ? [m, a, b] : [m, b, a])); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
 const VARIANTS = {
+    // Eldrin's own (the user, 2026-12-27: "give Eldrin a new staff"): ash wood bound in old silver, its head three living
+    // branches closing round a pale crystal; a long leather grip, so the hand can slide up it to walk with it as a cane.
+    'staff:eldrin': (g, tip, { glow }) => {
+        const A = '#8a6c4a', D = '#5e4630', L = '#4a2c1c', L2 = '#6a4228', R = '#8c1a22', S = [];
+        S.push(limb([[0, -0.72, 0, 0.021, D], [0.006, -0.55, 0.003, 0.024, A], [-0.005, -0.38, 0.004, 0.022, A], [0.004, -0.2, -0.003, 0.025, D], [0, 0, 0, 0.022, A], [0, 0.3, 0, 0.022, A], [0, 0.55, 0, 0.023, A], [0.007, 0.7, -0.003, 0.027, D], [-0.004, 0.84, 0.004, 0.024, A], [0, 0.98, 0, 0.034, D]], 30));
+        const wrap = []; for (let i = 0; i <= 20; i++) wrap.push([0, -0.1 + i * 0.031, 0, i % 2 ? 0.0295 : 0.0265, i % 2 ? L2 : L]); S.push(limb(wrap, 20));
+        S.push(limb([[0, 0.535, 0, 0.0305, R], [0, 0.55, 0, 0.033, R], [0, 0.565, 0, 0.0305, R]], 2));
+        for (let k = 0; k < 3; k++) {
+            const at = (a, r, y, w, c) => [Math.cos(k * 2.094 + a) * r, y, Math.sin(k * 2.094 + a) * r, w, c];
+            S.push(limb([at(0, 0.014, 0.94, 0.02, D), at(0.35, 0.05, 1.02, 0.017, A), at(0.8, 0.082, 1.1, 0.015, A), at(1.25, 0.082, 1.2, 0.012, A), at(1.7, 0.052, 1.29, 0.009, D), at(2.3, 0.04, 1.36, 0.006, D), at(3.0, 0.058, 1.41, 0.003, D)], 14, 6));
+        }
+        S.push(limb([[0.018, 0.72, 0.008, 0.013, D], [0.05, 0.77, 0.018, 0.008, A], [0.062, 0.82, 0.014, 0.003, D]], 4, 5));   /* (a twig cut short) */
+        const wood = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }), silver = new THREE.MeshStandardMaterial({ color: 0x8f949a, metalness: 0.7, roughness: 0.38 });
+        part(g, mergeGeometries(S), wood);
+        const ring = (y, r, h) => { const q = new THREE.LatheGeometry([[r - 0.004, -h], [r + 0.003, -h * 0.8], [r, -h * 0.4], [r, h * 0.4], [r + 0.003, h * 0.8], [r - 0.004, h]].map(p => new THREE.Vector2(...p)), 9); q.translate(0, y, 0); return q; };
+        const foot = new THREE.LatheGeometry([[0, -0.79], [0.012, -0.785], [0.02, -0.76], [0.025, -0.7], [0.029, -0.66], [0.022, -0.655]].map(p => new THREE.Vector2(...p)), 9);
+        part(g, mergeGeometries([foot, ring(-0.125, 0.029, 0.018), ring(0.6, 0.029, 0.014), ring(0.955, 0.04, 0.03)]), silver);
+        const c = part(g, new THREE.LatheGeometry([[0, -0.085], [0.03, -0.045], [0.04, 0.02], [0.027, 0.07], [0, 0.115]].map(p => new THREE.Vector2(...p)), 6), glow, 0, 1.14, 0);
+        tip.position.set(0, 1.15, 0); g.userData.foot = -0.79; return { crystal: c };
+    },
     'wand:rod': (g, tip, { glow }) => { part(g, new THREE.CylinderGeometry(0.01, 0.014, 0.44, 6), STEEL(), 0, 0.15, 0); part(g, new THREE.TorusGeometry(0.026, 0.006, 4, 10), GOLD(), 0, 0.34, 0, Math.PI / 2);
         part(g, new THREE.CylinderGeometry(0.018, 0.018, 0.08, 6), LEATHER(), 0, 0.0, 0); const c = part(g, new THREE.SphereGeometry(0.022, 6, 4), glow, 0, 0.39, 0); tip.position.set(0, 0.4, 0); return { crystal: c }; },
     'wand:branch': (g, tip, { glow }) => { const w = WOOD(); [[0, 0.06, 0, 0.1], [0.008, 0.2, 0, -0.12], [-0.004, 0.32, 0, 0.1]].forEach(([x, y, z, rz]) => part(g, new THREE.CylinderGeometry(0.011, 0.015, 0.15, 5), w, x, y, z, 0, 0, rz));

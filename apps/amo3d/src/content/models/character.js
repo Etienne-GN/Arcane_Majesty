@@ -7,11 +7,13 @@ import { bakeRig } from '../../engine/batch.js';
 import { buildWeapon } from './weapons.js';
 import { ATTACKS, attackFor, attackDir, TWO_HANDED, lungePose, SPEAR_GAP } from './strikes.js';
 import { DEFAULT_LOOK, normalizeLook, BODY_PRESETS, RACES, handSpec } from './look.js';
-import { partDef, COVERING_HEADGEAR } from './parts/index.js';
+import { partDef, COVERING_HEADGEAR, OPEN_HATS } from './parts/index.js';
+import { measures } from './parts/hatKit.js';
 import { V2_MODELS, V2_HEADS, V2_OWN_EARS } from './v2/index.js';
 import { wearPersonHead } from './v2/personHead.js';
-import { buildBaseSteps, LAYERS } from './v2/base.js';
-import { wardrobeOutfit, RIGID_SLOTS } from './v2/wardrobe.js';
+import { buildBaseSteps, LAYERS, mergeShells, garmentsKept } from './v2/base.js';
+import { wardrobeOutfit, RIGID_SLOTS, collarOf } from './v2/wardrobe.js';
+import { collarMesh } from './v2/collar.js';
 import { shapeInPlace } from './v2/props.js';
 import { createCloth, createChain } from './cloth.js';
 
@@ -64,6 +66,20 @@ function v2Shoulder(mesh) {
     mesh.parent.updateMatrixWorld(true); const q = spine.worldToLocal(mesh.parent.localToWorld(best.clone()));
     return { x: q.x, y: q.y, up };
 }
+// the middle of a body's fists, in each forearm's frame (2026-12-27, the user: "hand anchor points need fine tuning"): where
+// a handle passes through the hand, measured on the hand as it is modelled, whatever the body type — read from the bind pose
+function v2Fists(mesh, fores) {
+    const g = mesh.geometry, p = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, out = {}, v = new THREE.Vector3(), M = new THREE.Matrix4();
+    for (const h of ['R', 'L']) {
+        const b = mesh.skeleton.bones.indexOf(fores[h]); if (b < 0) return null;
+        M.multiplyMatrices(mesh.skeleton.boneInverses[b], mesh.bindMatrix); const pts = []; let lo = 9;
+        for (let i = 0; i < p.count; i++) { let w = 0; for (let q = 0; q < 4; q++) if (si.getComponent(i, q) === b) w += sw.getComponent(i, q); if (w < 0.9) continue; v.fromBufferAttribute(p, i).applyMatrix4(M); if (v.y < -0.2) { pts.push([v.x, v.y, v.z]); lo = Math.min(lo, v.y); } }
+        const F = pts.filter(q => q[1] < lo + 0.1 && q[1] > lo + 0.012); if (F.length < 6) return null;
+        const mid = k => (Math.min(...F.map(q => q[k])) + Math.max(...F.map(q => q[k]))) / 2;
+        out[h] = [mid(0), lo + 0.056, mid(2)];
+    }
+    return out;
+}
 // the skull of a v2 body, in the head joint's frame (0.66 Raiment: the headgear fitted to it): the top, the width, the depth
 // and the middle of the cranium (above the brows — not the nose or the jaw)
 function v2Skull(mesh, head) {
@@ -85,6 +101,7 @@ const THROW_KEYS = [
     [0.7, { ux: -0.6, uz: 0.45, fx: -0.3, bx: -0.4, bz: -0.3, bf: -1.0, sy: 0.6, sx: 0.25, st: 0.7 }],
     [1, { ux: -0.2, uz: -0.15, fx: -0.3, bx: -0.2, bz: -0.15, bf: -0.3, sy: 0, sx: 0, st: 0 }]];
 
+const bodyMeshes = root => { const o = []; root.traverse(m => { if (m.isSkinnedMesh) o.push(m); }); return o; };
 export function createCharacter(lookIn) { const it = createCharacterSteps(lookIn); let r; while (!(r = it.next()).done); return r.value; }
 // The same in steps (2026-12-10, perf): a v2 body built over a few frames (v2/base.js buildBaseSteps) — a town's people,
 // a place's soldiers (engine/region.js runs them within its build steps)
@@ -144,7 +161,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     body.scale.set(W, H, W);
 
     // ---- the body ----
-    const hooks = [], clothSpecs = [];
+    const hooks = [], lates = [], clothSpecs = [];
     const ctx = {
         look: bodyDef.wolf ? { ...L, body: { ...L.body, shape: /female/.test(bodyDef.preset) ? 'female_werewolf' : 'male_werewolf' } } : L,   /* (the wolf form: the werewolf body type — 2026-12-09) */ preset: P, mats: M, mat, mesh, darker, root, body, hips, spine, head, arms, legs,
         torsoPrimary: L.parts.torso?.colors?.primary ?? '#a3141f',
@@ -152,6 +169,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         makePanel: coatPanel,
         ripple,
         onUpdate: fn => hooks.push(fn),
+        onLate: fn => lates.push(fn),   /* (after the last pose: cloth on the legs) */
         cloth: spec => clothSpecs.push(spec),   /* (a cape: hung as cloth, cloth.js — made once the body is known, below) */
     };
     // A model of its own (a look's v2 key: Eldrin, Seraphina…), else the base body of its sex and age with its clothes
@@ -170,8 +188,8 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     const PERSON = !OWN && !HEAD && !bodyDef.wolf && !lookIn?.v2 && !!L.face.sculpt;   // (2026-12-27: everyone's own sculpted head, by their traits — v2/personHead.js)
     if (PERSON) base.bald = true;
     let v2 = OWN ? OWN(ctx) : yield* buildBaseSteps(HEAD ? { ...ctx, look: HEAD.look(ctx.look) } : PERSON ? { ...ctx, look: { ...ctx.look, facialHair: { style: 'none' }, hair: { ...ctx.look.hair, style: 'bald' } } } : ctx, base);
-    if (HEAD) v2 = HEAD.wear(ctx, v2, covered);
-    if (PERSON) { yield 'head'; v2 = wearPersonHead(ctx, v2, { covered }); }
+    if (HEAD) v2 = HEAD.wear(ctx, v2, covered, OPEN_HATS.has(L.parts.headgear?.id));
+    if (PERSON) { yield 'head'; v2 = wearPersonHead(ctx, v2, { covered, peek: OPEN_HATS.has(L.parts.headgear?.id) }); }
     if (typeof v2?.update === 'function') hooks.push(v2.update);
     // (0.66 Armoury) an Epic piece shimmers, a Legendary or a Unique glows: its own materials lit in the rarity's colour,
     // breathing slowly (one hook for all, the materials only — no light, no extra draw)
@@ -184,6 +202,18 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         for (const m of mats) { m.emissive.set(c); m.emissiveIntensity = base; glowing.push([m, base, amp]); }
         if (first) hooks.push(({ t }) => { const k = 0.5 + 0.5 * Math.sin(t * 2.2); for (const [m, b, a] of glowing) m.emissiveIntensity = b + a * k; });
     };
+    let skull0; const skullOf = () => (skull0 === undefined ? skull0 = v2?.mesh ? v2.skull ?? v2Skull(v2.mesh, head) : null : skull0);
+    { let F = null; const fit = () => F ??= measures(bodyMeshes(root), head, spine, skullOf()); ctx.headR = (y, a) => fit().headR(y, a); ctx.drape = (x, z) => fit().drape(x, z); }   /* (hats and mantles are laid on this very head and these shoulders: parts/hatKit.js) */
+    for (const [sd, A] of Object.entries(arms)) void sd, A.upper.userData.limb = A.fore.userData.limb = true;
+    if (v2?.mesh) {   // its collar (or a hood let down), one mesh with the body; then where the neck stands, for what is hung on it
+        const O = spine.worldToLocal(root.localToWorld(new THREE.Vector3())), nk = v2.neck ?? { y: 0.565 - O.y, at: () => ({ rx: 0.066, rz: 0.072, z: 0.012 - O.z }) };
+        const cw = [['neck', L.parts.neck], ['cape', L.parts.cape]].map(([sl, e]) => { const d = e?.id && e.id !== 'none' && (!OWN || worn(sl)) ? partDef(sl, e.id) : null; return d?.cowl ? { kind: 'cowl', col: e.colors?.primary ?? d.colors.primary } : null; }).find(Boolean);
+        const c = cw ?? (OWN ? null : collarOf(L)), own = L.parts.neck?.id, m = c && !(own === 'gorget' || (own === 'scarf' && c.kind !== 'cowl')) ? collarMesh({ root, spine, head }, v2.mesh, nk, c, L.parts.headgear?.id) : null;
+        if (m && !garmentsKept()) mergeShells(v2.mesh, [m]);
+        let F = null; const fit = () => F ??= measures(bodyMeshes(root).filter(o => o === v2.mesh || o.userData.garment), head, spine, null);
+        ctx.girth = (y, a) => fit().girth(y, a);
+        ctx.neckAt = (a, out = 0.02) => { const r = nk.at(0), t = a * Math.PI / 180, x = Math.sin(t) * (r.rx + out) + O.x, z = r.z + Math.cos(t) * (r.rz + out) + O.z, y = nk.y + O.y; return [x, Math.min(y, Math.max(y - 0.05, ctx.drape(x, z))), z]; };
+    } else { ctx.girth = () => 0.19; ctx.neckAt = (a, out = 0.02) => [Math.sin(a * Math.PI / 180) * (0.07 + out), 0.56, Math.cos(a * Math.PI / 180) * (0.07 + out)]; }
     for (const slot of RIGID_SLOTS) {
         if (OWN && !worn(slot)) continue;   /* (its own clothes are its own: only what it wears on top) */
         const entry = L.parts[slot];
@@ -197,14 +227,14 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         const made = newMeshes(root, () => { res = def.build({ ...ctx, colors, slot, entry, sides, mat: (c, o) => { const k = `${c}|${JSON.stringify(o ?? {})}`; let m = memo.get(k); if (!m) { m = ctx.mat(c, o); memo.set(k, m); keepMats.add(m); } return m; } }); });   /* (one material per colour within a piece: its meshes merge — bakeRig) */
         pieces.push({ key: `piece_${slot}_${entry.id}`, meshes: made });
         if (slot === 'headgear' && v2?.mesh) {   // (0.66) made for the old skull (top 0.26 above the joint, 0.22 wide, centred): moved and scaled onto this head's
-            const sk = v2.skull ?? v2Skull(v2.mesh, head);
+            const sk = skullOf();
             if (sk) { const k = sk.w / 0.22; for (const o of head.children) if (!headBefore.has(o)) {   /* (groups too: the wizard hat's crown, 2026-12-16) */ o.position.set(o.position.x * k, sk.top + (o.position.y - 0.26) * k, sk.z + o.position.z * k); o.scale.multiplyScalar(k); } }
         }
         if (res?.update) hooks.push(res.update);
         if (entry.glow) glowPiece(made, entry.glow);
         if (/^shoulder/.test(slot) && v2?.mesh) {   // (2026-11-26: seated on this body's own shoulders — the classic spot is a fixed 0.25 m out, 0.52 up)
             const sh = v2Shoulder(v2.mesh);
-            for (const o of spine.children) if (!before.has(o)) {
+            for (const o of spine.children) if (!before.has(o) && !o.userData.laid) {
                 if (Math.abs(o.position.x) > 0.1) { o.position.x += Math.sign(o.position.x) * (sh.x - 0.25); o.position.y += sh.y - 0.03 - 0.52; o.scale.multiplyScalar(F2 ? 0.88 : 1); }   // (pauldrons: on the deltoid; smaller on a woman's shoulders)
                 else { o.position.y += sh.y + 0.04 - 0.55; if (o.geometry?.type === 'TorusGeometry') o.scale.x = 0.92 * (sh.x / 0.25); }   // (a mantle: round the neck, on the trapezius, no wider than the shoulders)
             }
@@ -212,10 +242,12 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     }
 
     // ---- weapon mounts: each hand has a grip and a forearm mount ----
+    let fists = null; const fistAt = h => { fists ??= (v2?.mesh?.isSkinnedMesh && v2Fists(v2.mesh, { R: arms.R.fore, L: arms.L.fore })) || {}; return fists[h] ?? [0, -0.31, 0]; };
     const mainMount = new THREE.Group();
     const offMount = new THREE.Group();
     arms.R.fore.add(mainMount);
     arms.L.fore.add(offMount);
+    let cane = null, caneW = 0, carryW = 0, caneH = null;   /* a staff in the main hand: walked with (canePose) */
     let crystal = null, tip = null, offTip = null, mainType = 'fists', offType = null;
 
     root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
@@ -422,16 +454,17 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
                 grp.position.set(0.06, -0.2, 0.05);
                 grp.rotation.set(0, 0, 0);
             } else {
-                grp.position.set(0, -0.31, 0); const gd = v2?.grip?.[isMain ? 'R' : 'L']; if (gd) grp.position.x += gd[0], grp.position.y += gd[1], grp.position.z += gd[2];   /* (the body's grips as sculpted: base.js "@grip") */
+                grp.position.fromArray(fistAt(isMain ? 'R' : 'L')); const gd = v2?.grip?.[isMain ? 'R' : 'L']; if (gd) grp.position.x += gd[0], grp.position.y += gd[1], grp.position.z += gd[2];   /* (the body's grips as sculpted: base.js "@fist") */
                 grp.rotation.set(isMain ? (type === 'bow' || type === 'crossbow' ? 0.1 : 0.75) : 0, 0, 0);
             }
         };
-        if (!main) { crystal = null; tip = null; mainType = 'fists'; mount(mainMount, 'fists', true); }
+        cane = null; if (!main) { crystal = null; tip = null; mainType = 'fists'; mount(mainMount, 'fists', true); }
         else {
             const type = main?.type ?? 'staff';
-            const m = v2?.weapon?.(type) ?? buildWeapon(type, { accent: main?.accent, model: main?.model, crystalMat: type === 'staff' && (!main?.model || main.model === type) ? M.crystal : null });   /* (I6: its model; a Unique's crystal its own) */
+            const model = main?.model ?? (type === 'staff' && /^eldrin/.test(L.v2 ?? '') ? 'eldrin' : null);   /* (his own staff) */
+            const m = v2?.weapon?.(type) ?? buildWeapon(type, { accent: main?.accent, model, crystalMat: type === 'staff' && (!model || model === type || model === 'eldrin') ? M.crystal : null });   /* (I6: its model; a Unique's crystal its own) */
             const bare = m.group, wg = wrapHold(bare, type);   /* (a weapon object is not changed: it may be shared) */
-            mainMount.add(wg); if (main.glow) glowWeapon(wg, main.glow);
+            mainMount.add(wg); cane = type === 'staff' ? { g: wg, foot: model === 'eldrin' ? -0.79 : -0.675 } : null; if (main.glow) glowWeapon(wg, main.glow);
             crystal = m.crystal; tip = m.tip; mainType = type;
             mount(mainMount, type, true);
             if (EDGED.has(type)) wg.rotation.y = edgeTurn(type);   // the edge leads the cut, not the flat
@@ -527,12 +560,18 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         _gv.set(0, -gap, 0); mount.localToWorld(_gv);
         solveArm(Ar, _gv, GRIP_POLE);
     }
-    function solveArm(Ar, target, pole) {   /* (target: a world point for the hand — moved; pole: where the elbow points, in the shoulder's frame) */
+    const _st = new THREE.Vector3(), _sa = new THREE.Vector3();
+    function solveArm(Ar, target, pole) {   /* (once, then again for what the hand is off the arm's plane) */
+        _st.copy(target); reachArm(Ar, _st, pole);
+        Ar.upper.updateMatrixWorld(true); (Ar === arms.R ? mainMount : offMount).getWorldPosition(_sa); _sa.subVectors(_st, _sa);
+        if (_sa.lengthSq() > 1e-5 && _sa.lengthSq() < 0.01) reachArm(Ar, _sa.add(_st), pole);
+    }
+    function reachArm(Ar, target, pole) {   /* (target: a world point for the hand — moved; pole: where the elbow points, in the shoulder's frame) */
         _gv.copy(target); Ar.upper.parent.worldToLocal(_gv); _gv.sub(Ar.upper.position);
-        const ls = Ar.upper.scale.y, L1 = -Ar.fore.position.y * ls, L2 = 0.31 * ls;
+        const hp = (Ar === arms.R ? mainMount : offMount).position, ls = Ar.upper.scale.y, L1 = -Ar.fore.position.y * ls, L2 = Math.hypot(hp.y, hp.z) * ls, off = Math.atan2(hp.z, -hp.y);   /* (off: the fist's middle is a little off the forearm's line) */
         const d = Math.min(L1 + L2 - 1e-3, Math.max(0.06, _gv.length()));
         const bend = Math.PI - Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2))));
-        Ar.fore.rotation.set(-bend, 0, 0);
+        Ar.fore.rotation.set(-bend + off, 0, 0);
         _gh.set(0, -L1 - L2 * Math.cos(bend), L2 * Math.sin(bend)).normalize();
         Ar.upper.quaternion.setFromUnitVectors(_gh, _gv.normalize());
         // (2026-12-13) the arm turned about the shoulder-to-hand line so the elbow points to the pole
@@ -678,6 +717,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         const offArmed = !!offType && offType !== 'shield' && offType !== 'fists';
         if (offArmed) arms.L.fore.rotation.x = -0.75;
         const mainShield = mainType === 'shield';
+        mainMount.rotation.y = mainMount.rotation.z = 0;   /* (canePose turns it) */
         mainMount.rotation.x = mainShield ? 0 : mainType === 'bow' || mainType === 'crossbow' ? 0.1 : 0.75;
         offMount.rotation.x = 0;
         /* (the user's shield sheet) 06 sprinting behind the shield, held up before you; 07 in a jump, held before the body angled down */
@@ -1131,6 +1171,8 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         bodyMotion(dt, ease, { swim, fallV, landing, castK, strikeK, move, rollK, seated });
         climbW += ((climb ? 1 : 0) - climbW) * ease(12); if (climb) climbY = climb.y; if (!!climb !== climbHid) { climbHid = !!climb; mainMount.visible = offMount.visible = !climbHid; }   /* (both hands for the rungs) */ if (climbW > 0.01) climbPose(climbW, climbY);
         plantFeet(ease, !swim && !seated && !climb && hopK == null && strikeK == null && !move && castK == null && fallW < 0.05);
+        canePose(ease, plantW > 0.5 && !busy && rollK == null && !swim && !seated && !climb && hopK == null && t - fightT > 3);
+        for (const fn of lates) fn({ t, dt, amp, run, air, seated });
         v2?.late?.({ t, dt, amp, run, jog, air, legs, hips, swim: swimW, fall: fallW, seated, climb: climbW, roll: rollK != null });
         // Two hands on a two-handed weapon (0.64): the other hand on the grip below the first (a hilt) or down the shaft
         // (a spear, a staff), wherever the blow takes the weapon — at rest and striking; not swimming, falling, in the
@@ -1175,6 +1217,39 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         }
         const y = -(hips.position.y + low) + liftAt(stepU, jog, skirted ? 0 : run) * go;
         body.position.y += (y - body.position.y) * plantW;
+    }
+
+    // A staff walked with as a cane (the user, 2026-12-27: "make it touch ground comme une canne when he walks, not when he
+    // runs"): its foot comes down with the left foot, stays where it is on the ground while he passes it, then is lifted and
+    // swung ahead; the hand slides up the grip for it. Standing, it rests upright by him; at a run, or after a blow, it is carried.
+    const _cf = new THREE.Vector3(), _ch = new THREE.Vector3(), _cq = new THREE.Quaternion(), _cq2 = new THREE.Quaternion(), _cU = new THREE.Quaternion(), _cF = new THREE.Quaternion(), _cM = new THREE.Quaternion(), CANE_POLE = new THREE.Vector3(-0.55, -0.5, -0.65).normalize(), UP = new THREE.Vector3(0, 1, 0);
+    function canePose(ease, on) {
+        if (!cane) { caneW = 0; return; }
+        caneW += ((on ? 1 - jog : 0) - caneW) * ease(on ? 7 : 14);
+        carryW += ((on ? jog : 0) - carryW) * ease(on ? 7 : 14);
+        const W = caneW * caneW * (3 - 2 * caneW); cane.g.position.y = 0;
+        const sx = arms.R.upper.position.x < 0 ? -1 : 1;
+        if (carryW > 0.005) {   /* (running: carried low along his side, steady whatever the arm does, its tail out clear of the coat) */
+            const U = arms.R.upper.rotation; U.z += sx * 0.2 * carryW; if (U.x > 0) U.x *= 1 - 0.6 * carryW;
+            root.updateMatrixWorld(true); root.getWorldQuaternion(_cM); _ch.set(-sx * 0.3, 0.46, 0.9).normalize().applyQuaternion(_cM);
+            arms.R.fore.getWorldQuaternion(_cq).invert(); _cq.multiply(_cq2.setFromUnitVectors(UP, _ch).multiply(_cM));
+            mainMount.quaternion.slerp(_cq, carryW * 0.88); cane.g.position.y = -0.12 * carryW;
+        }
+        if (W < 0.005) return;
+        root.updateMatrixWorld(true); caneH ??= Math.min(1.1, root.worldToLocal(arms.R.upper.getWorldPosition(_ch)).y / 1.45);   /* (his height: a child's hand is lower) */
+        const u = ((stepU % 1) + 1) % 1, D = 0.62, half = strideLen(Math.max(0.3, lastSpeed), jog, 0) * D / 2, mid = 0.13;
+        let z = mid + half * (1 - 2 * u / D), y = 0;   /* (on the ground: straight back under him, at the ground's speed) */
+        if (u > D) { const k = (u - D) / (1 - D), e = k * k * (3 - 2 * k); z = mid - half + 2 * half * e; y = 0.11 * Math.sin(Math.PI * k); }
+        const Z0 = 0.24 * caneH; z = Z0 + (z - Z0) * go; y *= go;
+        _cf.set(sx * 0.37 * caneH, y, z); _ch.set(sx * 0.33 * caneH, 1.07 * caneH + y * 0.6 + body.position.y * 0.5, 0.25 * caneH + (z - Z0) * 0.42);
+        const sc = root.getWorldScale(_gp).y;
+        root.localToWorld(_cf); root.localToWorld(_ch);
+        _cU.copy(arms.R.upper.quaternion); _cF.copy(arms.R.fore.quaternion); _cM.copy(mainMount.quaternion);
+        solveArm(arms.R, _ch, CANE_POLE);
+        arms.R.upper.quaternion.slerp(_cU, 1 - W); arms.R.fore.quaternion.slerp(_cF, 1 - W); arms.R.upper.updateMatrixWorld(true);
+        mainMount.getWorldPosition(_ch); const d = _ch.distanceTo(_cf) / sc;
+        _ch.sub(_cf).normalize(); arms.R.fore.getWorldQuaternion(_cq).invert(); _cq.multiply(_cq2.setFromUnitVectors(UP, _ch).multiply(root.getWorldQuaternion(_cM.clone())));
+        mainMount.quaternion.copy(_cM).slerp(_cq, W); cane.g.position.y += (-d - cane.foot - cane.g.position.y) * W;
     }
 
     // On a ladder: hand over hand, the other side's foot with it, two rungs (0.58 m) a step; the height drives it.
@@ -1255,7 +1330,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     return {
         root, update, setWeapons, setSheathed, setScabbard, get scabbard() { return scabbardAt; },
         rig: { hips, spine, head, arms, legs },   // (the joints: the Sculptor poses them)
-        mounts: { R: mainMount, L: offMount }, get grip() { return v2?.grip ?? null; }, fore: { R: arms.R.fore, L: arms.L.fore },   /* (the hands' grips: the Sculptor shows and moves them, 2026-12-13) */
+        mounts: { R: mainMount, L: offMount }, get grip() { return v2?.grip ?? null; }, fistAt, fore: { R: arms.R.fore, L: arms.L.fore },   /* (the hands' grips: the Sculptor shows and moves them, 2026-12-13) */
         get mainType() { return mainType; },
         bladeWorld: (hand, base, tipV) => { const m = hand === 'L' ? offMount : mainMount, tp = hand === 'L' ? offTip : tip; if (!tp) return false; m.getWorldPosition(base); tp.getWorldPosition(tipV); return true; },
         crystalWorld: (v, hand = 'R') => (hand === 'L' ? (offTip ?? arms.L.fore) : (tip ?? arms.R.fore)).getWorldPosition(v),

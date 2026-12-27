@@ -5,6 +5,7 @@
 // stay the classic parts, on the same joints (character.js). Not yet: elven ears, the hair styles (the v2 hair for all,
 // none under a covering hat), facial hair on v2 faces.
 import * as THREE from 'three';
+import { softNormals } from '../../../engine/softNormals.js';
 import { partDef } from '../parts/index.js';
 import { profile, cloth } from './skin.js';
 import { buildLayered } from './creatures.js';
@@ -30,9 +31,9 @@ const TORSO = {
     paladin_plate: c => ({ ...TORSO.plate_cuirass(c), decor: (o) => { plateDecor(c)(o); tabardDecor(c)(o); }, tabard: c }),   // (the paladin: plate under a tabard with a sun)
     leather_jerkin: c => ({ chest: (y, th) => (Math.abs(th) < 0.06 && y > 1.15 ? c.collar : c.primary), skirt: { len: 0.3, open: 0.04, col: c.primary }, decor: both(seams(c), baldric(c)) }),   /* (0.66: a strap across it, the user's ranger and hunter) */
     tabard: c => ({ chest: (y, th) => (Math.abs(th) < 0.75 || Math.abs(th) > Math.PI - 0.75 ? c.primary : c.steel), skirt: { len: 0.55, open: 0.02, col: c.primary } }),
-    gown: c => ({ chest: (y, th) => (y > 1.5 && Math.abs(th) < 0.9 ? c.trim : c.primary), belt: c.trim, skirt: { len: 1.0, open: 0, col: c.primary } }),
+    gown: c => ({ chest: () => c.primary, belt: c.trim, skirt: { len: 1.0, open: 0, col: c.primary } }),
     vest: c => ({ chest: (y, th) => (Math.abs(th) < 0.05 && y > 1.15 && ((y * 1000 | 0) % 75 < 14) ? c.trim : y > 1.5 && Math.abs(th) < 0.5 ? c.shirt : c.primary) }),
-    apron: c => ({ chest: (y, th) => (Math.abs(th) < 0.62 && y < 1.5 ? c.primary : c.shirt), belt: c.trim, skirt: { len: 0.5, open: 0, col: c.primary } }),
+    apron: c => ({ chest: (y, th) => (Math.abs(th) < 0.62 && y < 1.5 ? c.primary : c.shirt), belt: c.trim, skirt: { len: 0.52, open: 0, col: c.primary, front: 1.2, out: 0.02 }, over: true }),   /* (a panel in front, over the breeches or the skirt) */
     vestment: c => ({ chest: (y, th) => (Math.abs(Math.abs(th) - 0.3) < 0.1 ? c.stole : c.primary), skirt: { len: 0.95, open: 0, col: c.primary, trim: c.trim } }),
     brigandine: c => ({ chest: () => c.primary, belt: c.trim, skirt: { len: 0.26, open: 0, col: c.primary, trim: c.trim }, decor: rivets(c) }),   /* (P3: the plates' rivets in rows, gold) */
     // (0.66 P1, the user's character variations) — a chest returning null leaves the skin bare
@@ -40,9 +41,9 @@ const TORSO = {
     monk_robe: c => ({ chest: () => c.primary, belt: c.sash ?? c.trim, skirt: { len: 0.78, open: 0.03, col: c.primary }, decor: wrapFront(c) }),   // wrapped across the chest, a sash
     ranger_jerkin: c => ({ chest: (y, th) => (Math.abs(th) < 0.05 && y > 1.2 ? c.collar : c.primary), belt: c.collar, skirt: { len: 0.42, open: 0.07, col: c.primary, trim: c.trim }, decor: both(lacing(c), baldric(c)) }),   // laced, split skirts, a strap across
     rogue_vest: c => ({ chest: (y, th) => (y > 1.52 && Math.abs(th) < 0.35 ? c.shirt : c.primary), belt: c.collar, skirt: { len: 0.24, open: 0.05, col: c.primary }, decor: crossStraps(c) }),   // dark, two straps crossed, buckles
-    doublet: c => ({ chest: (y, th) => ((Math.abs(th) * 100 | 0) % 26 < 5 && y < 1.5 ? c.trim : c.primary), belt: c.collar, skirt: { len: 0.2, open: 0.02, col: c.primary, trim: c.trim }, decor: buttons(c), sleeves: 'puff' }),   // the noble, the lord: slashed, buttoned, puffed sleeves
-    noble_gown: c => ({ chest: (y, th) => (y > 1.15 && Math.abs(th) < 0.32 ? c.collar : c.primary), belt: c.trim, skirt: { len: 1.0, open: 0, col: c.primary, trim: c.trim }, decor: lacing(c, 0.006) }),   // a laced bodice, a hem band
-    peasant_dress: c => ({ chest: (y, th) => (y > 1.47 ? c.shirt : Math.abs(th) < 0.4 ? c.collar : c.primary), belt: c.trim, skirt: { len: 0.92, open: 0, col: c.primary }, decor: lacing(c, 0.004) }),   // a laced bodice over a shirt
+    doublet: c => ({ chest: () => c.primary, belt: c.collar, skirt: { len: 0.2, open: 0.02, col: c.primary, trim: c.trim }, decor: both(buttons(c), ({ lay, poly }) => { for (const back of [false, true]) for (const x of [-0.12, -0.075, 0.075, 0.12]) strip(lay, poly, [[x * 0.8, 1.12], [x, 1.3], [x, 1.47]], 0.012, c.trim, 0.003, back); }), sleeves: 'puff' }),   // the noble, the lord: slashed, buttoned, puffed sleeves
+    noble_gown: c => ({ chest: () => c.primary, belt: c.trim, skirt: { len: 1.0, open: 0, col: c.primary, trim: c.trim }, decor: both(bodice(c.collar), lacing(c, 0.006)) }),   // a laced bodice, a hem band
+    peasant_dress: c => ({ chest: (y, th) => (y > 1.47 ? c.shirt : c.primary), belt: c.trim, skirt: { len: 0.92, open: 0, col: c.primary }, decor: both(bodice(c.collar, 1.45), lacing(c, 0.004)) }),   // a laced bodice over a shirt
     patched_tunic: c => ({ chest: () => c.primary, belt: c.collar, skirt: { len: 0.44, open: 0.02, col: c.primary }, decor: patches(c) }),   // the villager's: patched and mended
     fur_harness: c => ({ chest: y => (c.F && y > 1.27 && y < 1.47 ? c.primary : null),   /* (a woman's: a fur band across the breast) */ belt: c.collar, skirt: { len: 0.42, open: 0.05, col: c.primary }, decor: harness(c) }),   // the barbarian: bare-chested, straps crossed on a ring, a fur kilt
     // (0.66 Armoury: the families' new chest models — docs/3d/ITEMS_PLAN.md)
@@ -76,6 +77,7 @@ function panel(lay, poly, x0, x1, y0, y1, col, lift, back = false) {   // a clot
         const q = [lay(xa, ya, lift, back), lay(xb, ya, lift, back), lay(xb, yb, lift, back), lay(xa, yb, lift, back)]; poly(back ? q.reverse() : q, col);
     }
 }
+const bodice = (col, top = 1.5) => ({ lay, poly }) => { for (let y = 1.1; y < top - 1e-6; y += 0.04) { const w = v => 0.03 + 0.05 * (v - 1.1) / 0.4, b = Math.min(top, y + 0.04), N = 6; for (let i = 0; i < N; i++) { const X = (v, k) => w(v) * (k / N * 2 - 1); poly([lay(X(y, i), y, 0.0025), lay(X(y, i + 1), y, 0.0025), lay(X(b, i + 1), b, 0.0025), lay(X(b, i), b, 0.0025)], col); } } };   // a laced stomacher
 // a strap from the right shoulder across to the left hip, front and back, a buckle on the breast (lifted over a jerkin)
 const baldric = c => ({ lay, poly }) => {
     const strapC = c.collar ?? '#3e2416', lift = 0.011;
@@ -231,15 +233,6 @@ const tabardDecor = c => ({ lay, poly }) => {
     for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, d = 0.06, w = 0.012; poly([S(Math.cos(a + 0.25) * 0.03, 1.34 + Math.sin(a + 0.25) * 0.03), S(Math.cos(a) * d, 1.34 + Math.sin(a) * d), S(Math.cos(a - 0.25) * 0.03, 1.34 + Math.sin(a - 0.25) * 0.03)].reverse(), g); void w; }
 };
 // (0.66 Armoury) a hood let down on the back (a hooded robe, jerkin or mail): a cowl round the neck, the crown behind
-function hoodExtra(col, mail = false) {
-    return ({ spine, root }) => {
-        const m = new THREE.MeshStandardMaterial({ color: col, flatShading: true, roughness: mail ? 0.5 : 0.95, metalness: mail ? 0.35 : 0, side: THREE.DoubleSide });
-        const add = (geo, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; o.userData.v2 = o.userData.keep = o.userData.bake = true; spine.add(o); return o; };
-        const cowl = add(new THREE.TorusGeometry(0.115, 0.04, 6, 14).rotateX(Math.PI / 2), 0, 0.555, -0.012); cowl.scale.set(1.15, 1, 1.05);
-        const hood = add(new THREE.SphereGeometry(0.13, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), 0, 0.5, -0.16); hood.rotation.x = -2.2; hood.scale.set(1, 0.75, 0.55);
-        if (!mail) { const tip = add(new THREE.ConeGeometry(0.06, 0.16, 6), 0, 0.36, -0.2); tip.rotation.x = Math.PI - 0.15; }
-    };
-}
 // spikes on the breastplate and the back, in two arcs (the spiked plate)
 function spikeExtra(c) {
     return ({ spine, body, root, V }) => {
@@ -249,28 +242,6 @@ function spikeExtra(c) {
             o.position.copy(spine.worldToLocal(root.localToWorld(V(body, x, y, z)))); o.rotation.x = back ? -Math.PI / 2 : Math.PI / 2;
             o.castShadow = true; o.userData.v2 = o.userData.keep = o.userData.bake = true; spine.add(o);
         }
-    };
-}
-// the tabard's flaps below the belt, front and back, swinging with the thighs (the paladin)
-function tabardExtra(c, F) {
-    return ctx => {
-        const { root, V, body, hips, legs } = ctx, fit = bodyFit(ctx);
-        root.updateMatrixWorld(true);
-        const m = new THREE.MeshStandardMaterial({ color: c.primary, flatShading: true, roughness: 0.85, side: THREE.DoubleSide });
-        const gm = new THREE.MeshStandardMaterial({ color: c.trim ?? '#d4a84a', flatShading: true, roughness: 0.5, metalness: 0.3, side: THREE.DoubleSide });
-        const flap = back => {
-            const [, , df, db] = rowAt(1.0), z = (back ? -(db * fit.b + 0.035) : df * fit.f + 0.035);
-            const g = new THREE.Group(); g.position.copy(hips.worldToLocal(root.localToWorld(V(body, 0, 1.04, z)))); hips.add(g);
-            const shape = (w0, w1, h) => { const s = new THREE.Shape(); s.moveTo(-w0, 0); s.lineTo(w0, 0); s.lineTo(w1, -h); s.lineTo(0, -h - 0.03); s.lineTo(-w1, -h); s.closePath(); return new THREE.ShapeGeometry(s); };
-            for (const [geo, mat, dz] of [[shape(0.095, 0.105, 0.46), gm, 0], [shape(0.083, 0.092, 0.445), m, back ? -0.003 : 0.003]]) { const o = new THREE.Mesh(geo, mat); o.position.z = dz; o.castShadow = o.receiveShadow = true; o.userData.v2 = o.userData.keep = true; g.add(o); }
-            return g;
-        };
-        const front = flap(false), back = flap(true);
-        return { update({ t = 0, amp = 0, run = 0, air = 0 }) {
-            const tL = legs.L.thigh.rotation.x, tR = legs.R.thigh.rotation.x;
-            front.rotation.x = Math.min(0, Math.min(tL, tR) * 1.05) - air * 0.3;
-            back.rotation.x = Math.max(0.03 + amp * 0.15 + run * 0.3 + air * 0.3 + Math.sin(t * 3.1) * 0.02, Math.max(tL, tR) + 0.08);
-        } };
     };
 }
 // The skirt below the waist: rows from the waist down to the hem, hung from three joints at the waist (a flap following
@@ -283,56 +254,82 @@ const rowAt = y => { for (let i = 0; i < ROWS.length - 1; i++) { const a = ROWS[
 const FITS = new WeakMap();
 function bodyFit({ sk, root, V, body, arms, F: fem }) {
     const g = fem ? 1.07 : 1, R = fem ? FIT_REF.female : FIT_REF.male;   /* (a woman's cloth drawn a touch fuller, as before) */
-    if (!sk?.live) return { g, x: g, f: g, b: g, fore: 1, upper: 1 };
+    if (!sk?.live) return { g, x: g, f: g, b: g, fore: 1, upper: 1, waist: null };
     if (FITS.has(sk)) return FITS.get(sk);
     root.updateMatrixWorld(true);
     const P = sk.live(), c = V(body, 0, 1.0, -0.005), y0 = V(body, 0, 0.92, 0).y, y1 = V(body, 0, 1.1, 0).y;
     let hx = 0, hf = 0, hb = 0;
     for (const { t, bone, p } of P) if ((t.startsWith('torso.') || t.startsWith('legs.')) && (bone === 0 || bone === 7 || bone === 9) && p.y > y0 && p.y < y1) { hx = Math.max(hx, Math.abs(p.x - c.x)); hf = Math.max(hf, p.z - c.z); hb = Math.max(hb, c.z - p.z); }
+    const u1 = V(body, 0, 1, 0), RY = [1.1, 1.07, 1.04, 1.0, 0.96, 0.92, 0.88], ring = RY.map(h => { const y = V(body, 0, h, 0).y, dy = (u1.y - V(body, 0, 0, 0).y) * 0.034; let x = 0, f = 0, b = 0; for (const { t, bone, p } of P) if ((t.startsWith('torso.') || t.startsWith('legs.')) && (bone < 2 || bone === 7 || bone === 9) && Math.abs(p.y - y) < dy) { x = Math.max(x, Math.abs(p.x - c.x)); f = Math.max(f, p.z - c.z); b = Math.max(b, c.z - p.z); } return [x, f, b]; });
+    for (let k = 0; k < 3; k++) { for (let i2 = 1; i2 < RY.length; i2++) if (!ring[i2][k]) ring[i2][k] = ring[i2 - 1][k]; for (let i2 = RY.length - 2; i2 >= 0; i2--) if (!ring[i2][k]) ring[i2][k] = ring[i2 + 1][k]; }   /* (the body's own size from the waist to the seat: what a skirt hangs from) */
     const [, w, df, db] = rowAt(1.0), ux = V(body, 1, 1, 0).x - V(body, 0, 1, 0).x, uz = V(body, 0, 1, 1).z - V(body, 0, 1, 0).z;
     const rad = (bone, j, a, b) => { let s = 0, n = 0; const q = new THREE.Vector3(); for (const o of P) if (o.bone === bone && o.t.startsWith('arms.')) { j.worldToLocal(root.localToWorld(q.copy(o.p))); if (q.y > a && q.y < b) { s += Math.hypot(q.x, q.z); n++; } } return n ? s / n : 0; };
     const fore = rad(4, arms.L.fore, -0.2, -0.08), upper = rad(3, arms.L.upper, -0.12, -0.03);
     const cl = (v, r, k = 1) => k * (v > 0 ? Math.min(1.6, Math.max(0.8, v / r)) : 1);
-    const F = { g, x: cl(hx / (w * ux), R.x, g), f: cl(hf / (df * uz), R.f, g), b: cl(hb / (db * uz), R.b, g), fore: cl(fore, R.fore), upper: cl(upper, R.upper) };
+    const F = { g, x: cl(hx / (w * ux), R.x, g), f: cl(hf / (df * uz), R.f, g), b: cl(hb / (db * uz), R.b, g), fore: cl(fore, R.fore), upper: cl(upper, R.upper), waist: ring[0][0] ? y => { let i = 0; while (i < RY.length - 2 && RY[i + 1] > y) i++; const t = Math.min(1, Math.max(0, (RY[i] - y) / (RY[i] - RY[i + 1]))); return [0, 1, 2].map(k => (ring[i][k] + (ring[i + 1][k] - ring[i][k]) * t) / (k ? uz : ux)); } : null };
     FITS.set(sk, F); return F;
 }
 // (the plain bases' own ratios as measured 2026-12-16: on them the cloth is as it was drawn)
 const FIT_REF = { male: { x: 0.919, f: 0.759, b: 0.992, fore: 0.0529, upper: 0.0897 }, female: { x: 1.087, f: 0.967, b: 0.809, fore: 0.053, upper: 0.0739 } };
 // (2026-12-02) a garment of its own in the Sculptor: shaped in its layer garment_skirt_<the torso garment, or 'skirt'>
-function skirtExtra({ len, open, col, trim }, F, layer) {
+// (2026-12-27, the user: the skirts "flare like lampshades") it hangs in four quarters, each hinged at the hip and at the knee:
+// above the knee a quarter rides on its thigh, below it the cloth falls straight again (pushed out only by the shin), in
+// soft pleats that open toward the hem; from the waist up it starts inside the belt, so it never gapes.
+// front: an apron's panel, that half-angle wide; out: how far it stands off what is under it; flaps: a tabard's two strips over it
+function skirtExtra({ len, open, col, trim, full = 0, front = 0, out = 0, flaps = null, belt = null, thick = 0 }, F, layer) {
     return ctx => {
-        const { root, createSkin, V, body, hips, legs } = ctx, fit = bodyFit(ctx);
+        const { root, createSkin, V, body, hips, legs } = ctx, fit = bodyFit(ctx), KNEE = 0.52, HIP = 0.95;
         root.updateMatrixWorld(true);
-        const pivot = () => { const g = new THREE.Group(); g.position.copy(hips.worldToLocal(root.localToWorld(V(body, 0, 1.07, -0.005)))); hips.add(g); return g; };
-        const back = pivot(), flapL = pivot(), flapR = pivot(), joints = [hips, back, flapL, flapR];
+        const pivot = (parent, y) => { const g = new THREE.Group(); parent.updateWorldMatrix(true, false); g.position.copy(parent.worldToLocal(root.localToWorld(V(body, 0, y, -0.005)))); parent.add(g); return g; };
+        const hem = Math.max(0.05, 0.99 - len), long = hem < 0.44, Q = {}; for (const k of ['FL', 'FR', 'BL', 'BR']) { const up = pivot(hips, HIP); Q[k] = { up, lo: long ? pivot(up, KNEE) : null }; }
+        const joints = [hips, ctx.spine, ...Object.values(Q).flatMap(q => (q.lo ? [q.up, q.lo] : [q.up]))];
+        const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+        const hang = y => { const k = 1 - smooth(0.76, 1.07, y), l = long ? 1 - smooth(KNEE - 0.09, KNEE + 0.09, y) : 0; return th => {
+            const a = Math.atan2(Math.sin(th), Math.cos(th)), L = smooth(-0.5, 0.5, Math.sin(a)), B = smooth(1.1, 2.05, Math.abs(a)), o = [[hips, 1 - k]];
+            for (const [n, w] of [['FL', L * (1 - B)], ['FR', (1 - L) * (1 - B)], ['BL', L * B], ['BR', (1 - L) * B]]) { o.push([Q[n].up, k * w * (1 - l)]); if (l) o.push([Q[n].lo, k * w * l]); }
+            const m = o.filter(([, w]) => w > 0.004).sort((x, y2) => y2[1] - x[1]).slice(0, 4), s = m.reduce((t, x) => t + x[1], 0); return m.map(([j, w]) => [j, w / s]); }; };
         const gen = ({ edits = null, dry = false, topo = null } = {}) => {
         const cs = createSkin(root, joints, { edits, dry, topo }); cs.section('skirt');
-        const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-        const tailW = k => th => {
-            const a = th > Math.PI ? th - 2 * Math.PI : th, b = smooth(1.75, 2.35, Math.abs(a)), flap = a > 0 ? flapL : flapR;
-            return [[hips, 1 - k], [flap, k * (1 - b)], [back, k * b]].filter(([, w]) => w > 1e-3);
-        };
-        const hem = Math.max(0.05, 0.99 - len), ys = [1.07, 1.01, 0.95]; for (let y = 0.85; y > hem + 0.04; y -= 0.15) ys.push(y); ys.push(hem);
+        const ys = [1.085, 1.05, 1.0, 0.94]; for (let y = 0.84; y > hem + 0.05; y -= long ? 0.115 : 0.1) ys.push(y); ys.push(hem);
         const [, W0, D0, B0] = rowAt(1.0);   /* (the hips' difference carried down the skirt, not multiplied: a wider hip does not flare the hem more) */
         const fk = Math.min(1, (V(body, 0, 1, 0).y - V(body, 0, 0, 0).y) / (V(body, 1, 1, 0).x - V(body, 0, 1, 0).x));   /* (the flare to the height: a child, stockier, not belled out) */
-        const OPEN = Math.max(0, open * Math.PI * 1.4), closed = OPEN < 0.01;
-        const rows = ys.filter((y, i) => i < 3 ? y > hem : true).map(y => { const [, w, df, db, k] = rowAt(y); const fl = (v, v0) => (v0 + (v - v0) * fk) * fit.g; return { y, w: fl(w, W0) + W0 * (fit.x - fit.g), df: fl(df, D0) + D0 * (fit.f - fit.g), db: fl(db, B0) + B0 * (fit.b - fit.g), k }; });
-        cs.loft(rows.map(r => ({ c: V(body, 0, r.y, -0.005), shape: profile(r.w, r.df, r.db), w: tailW(r.k), col })), closed ? { seg: 16, mat: 'double' } : { seg: 14, from: OPEN, to: Math.PI * 2 - OPEN, mat: 'double' });
+        const OPEN = Math.max(0, open * Math.PI * 1.4), closed = OPEN < 0.01 && !front, A0 = front ? -front : closed ? 0 : OPEN, A1 = front ? front : closed ? Math.PI * 2 : Math.PI * 2 - OPEN, seg = front ? 12 : long ? 24 : 18, slim = 0.62 + full;   /* (slim: how much of the old flare below the hips is kept) */
+        const row = (y, i) => { const [, w, df, db] = rowAt(Math.min(1.07, y)); const fl = (v, v0) => (v0 + (v - v0) * (v > v0 ? fk * slim : 1)) * fit.g, fl0 = fl, tuck = i === 0 ? 0.95 : 1, q = fit.waist ? 1 : 0, y9 = Math.max(y, 0.88), [, wq, dq, bq] = rowAt(Math.min(1.07, y9)), Z = [fl0(wq, W0), fl0(dq, D0), fl0(bq, B0)], low = 0.012 * (1 - smooth(1.02, 1.07, y)) + out, at = q ? fit.waist(y9) : null; const mix = (v, k, more, v0) => ((q ? at[k] * 1.03 + 0.007 + v0 - Z[k] : v) * tuck + low + more); return { y, w: mix(fl(w, W0) + W0 * (fit.x - fit.g), 0, 0, fl(w, W0)), df: mix(fl(df, D0) + D0 * (fit.f - fit.g), 1, 0, fl(df, D0)), db: mix(fl(db, B0) + B0 * (fit.b - fit.g), 2, low ? 0.004 : 0, fl(db, B0)), h: hang(y), pl: (long ? 0.034 : 0.024) * (1 + full) * smooth(1.0, hem + 0.05, y) }; }, rows = ys.map(row); for (let i = 2; i < rows.length; i++) for (const k of ['w', 'df', 'db']) rows[i][k] = Math.max(rows[i][k], rows[i - 1][k] * 0.985);   /* (it hangs: never drawn in again under a belly or the hips) */
+        const onRows = y => { let i = 0; while (i < rows.length - 2 && rows[i + 1].y > y) i++; const a = rows[i], b = rows[i + 1], t = Math.min(1, Math.max(0, (a.y - y) / (a.y - b.y))), m = k => a[k] + (b[k] - a[k]) * t; return { y, w: m('w'), df: m('df'), db: m('db'), pl: 0, h: hang(y) }; };
+        const SQ = 0.12, step = (A1 - A0) / seg, fold = (r, k = 1, d = 0) => { const p = profile(r.w * k, r.df * k, r.db * k); return th => { const n = Math.round((th - A0) / step), q = 1 + (n % 2 ? -1 : 1) * r.pl * (closed || (n > 0 && n < seg) ? 1 : 0.2) + SQ * smooth(0.68, 0.88, r.y) * (1 - smooth(1.0, 1.06, r.y)) * Math.abs(Math.sin(2 * th)), [x, z] = p(th);   /* (SQ: the seat is squarer than an oval) */ return [x * q + Math.sin(th) * d, z * q + Math.cos(th) * d]; }; };
+        const C = r => V(body, 0, r.y, -0.005), arc = closed ? { seg, mat: 'double' } : { seg, from: A0, to: A1, mat: 'double' }, dip = r => (r.pl > 0.01 ? th => { const n = Math.round((th - A0) / step); return n % 2 ? 0.004 : -0.004; } : undefined);
+        cs.loft(rows.map(r => ({ c: C(r), shape: fold(r), dy: dip(r), w: r.h, col })), arc);
+        const last = rows.at(-1); { const c1 = darker(col, 0.6), r = { ...last, y: last.y + 0.05, h: hang(last.y + 0.05) }; cs.loft([{ c: C(last), shape: fold(last), dy: dip(last), w: last.h, col: c1 }, { c: C(last), shape: fold(last, 1, -0.008), dy: dip(last), w: last.h, col: c1 }, { c: C(r), shape: fold({ ...r, pl: last.pl * 0.9 }, 0.985, -0.01), w: r.h, col: c1 }], arc); }   /* (the hem turned under) */
         if (trim) {   // a band at the hem, and down the opening's edges
-            const r = rows.at(-1), H = (y, s) => ({ c: V(body, 0, y, -0.005), shape: profile(r.w * s, r.df * s, r.db * s), w: tailW(1), col: trim });
-            cs.loft([H(r.y + 0.035, 1.012), H(r.y - 0.003, 1.018)], closed ? { seg: 16, mat: 'double' } : { seg: 14, from: OPEN, to: Math.PI * 2 - OPEN, mat: 'double' });
-            if (!closed) for (const th of [OPEN, Math.PI * 2 - OPEN]) cs.loft(rows.map(q => { const [x, z] = profile(q.w * 1.015, q.df * 1.015, q.db * 1.015)(th), c = V(body, 0, q.y, -0.005); return { c: new THREE.Vector3(c.x + x, c.y, c.z + z), shape: profile(0.013, 0.007, 0.007), w: tailW(q.k)(th), col: trim }; }), { seg: 4, cap: true, capStart: true });
+            const H = (dy, d) => ({ c: V(body, 0, last.y + dy, -0.005), shape: fold(last, 1, d), dy: dip(last), w: hang(last.y + dy), col: trim });
+            cs.loft([H(0.042, 0.002), H(0.04, 0.0055), H(-0.002, 0.006), H(-0.004, 0)], arc);
+            if (!closed) for (const th of [A0, A1]) cs.loft(rows.slice(1).map(q => { const [x, z] = fold(q, 1, 0.003)(th), c = C(q); return { c: new THREE.Vector3(c.x + x, c.y, c.z + z), shape: profile(0.013, 0.006, 0.006), w: q.h(th), col: trim }; }), { seg: 4, cap: true, capStart: true });
+        }
+        if (belt) {   // the belt over the seam: a strap round the waist, a buckle in front, standing off a plate or a thick coat
+            const B = (y, d) => ({ c: V(body, 0, y, -0.005), shape: fold({ ...onRows(y), ...(y > 1.06 ? { w: Math.max(onRows(1.05).w, onRows(y).w), df: Math.max(onRows(1.05).df, onRows(y).df), db: Math.max(onRows(1.05).db, onRows(y).db) } : {}) }, 1, d + thick), w: [[hips, 0.6], [ctx.spine, 0.4]], col: belt });
+            const top = thick > 0.01 ? 1.105 : 1.092; cs.loft([B(top, -0.004), B(top, 0.007), B(1.05, 0.008), B(1.05, -0.004)], { seg: 20, mat: 'double' });
+        }
+        if (flaps) for (const mid of [0, Math.PI]) {   // a tabard's strips, front and back: they hang from the belt with the skirt under them
+            const R = [1.07, 1.02, 0.96, 0.88, 0.79, 0.7, flaps.hem ?? 0.6].map(onRows), half = 0.42;
+            const lay = (k, d, c, cut) => cs.loft(R.map((r, i) => ({ c: V(body, 0, i === R.length - 1 ? r.y + cut : r.y, -0.005), shape: fold({ ...r, pl: 0 }, 1, d), dy: i === R.length - 1 ? th => -0.03 * (1 - Math.abs(Math.atan2(Math.sin(th - mid), Math.cos(th - mid))) / half) : undefined, w: r.h, col: c })), { seg: 4, from: mid - half * k, to: mid + half * k, mat: 'double' });
+            lay(1, 0.012, flaps.trim, 0); lay(0.86, 0.0155, flaps.col, 0.014);
         }
         if (dry) return { points: cs.build().points, bones: joints };
         return { mesh: cs.build() };
         };
-        const made = buildLayered(root, layer, gen, layer); if (made?.mesh) made.mesh.userData.garment = 'skirt';
-        return { update({ t = 0, amp = 0, run = 0, air = 0 }) {   // (as Eldrin's tails: the flaps follow the thighs, the back clears them)
-            const tL = legs.L.thigh.rotation.x, tR = legs.R.thigh.rotation.x;
-            flapL.rotation.x = Math.min(0.2, tL * 1.1) - 0.04 - air * 0.3;
-            flapR.rotation.x = Math.min(0.2, tR * 1.1) - 0.04 - air * 0.3;
-            back.rotation.x = Math.max(0.04 + amp * 0.22 + run * 0.35 + air * 0.35 + Math.sin(t * 3.1) * 0.02, Math.max(tL, tR) * 1.0 + 0.1);
-        } };
+        const made = buildLayered(root, layer, gen, layer); if (made?.mesh) { made.mesh.userData.garment = long ? 'skirt' : 'kilt'; softNormals(made.mesh.geometry); for (const q of [].concat(made.mesh.material)) { q.flatShading = false; q.needsUpdate = true; } }   /* (lit round, as the body) */
+        ctx.onLate(({ t = 0, amp = 0, run = 0, air = 0, seated = false }) => {   // (after the legs have their last word: the planted feet, a seat, a climb)
+            const sway = Math.sin(t * 3.1) * 0.012, h = hips.rotation.x;   /* (h: the hips' lean — cloth hangs from the world's up, not theirs) */
+            for (const s of ['L', 'R']) {
+                const th = legs[s].thigh.rotation.x, sh = th + legs[s].shin.rotation.x, f = Q['F' + s], b = Q['B' + s];
+                const aF = Math.min(-0.015 - h * 0.5, th * 1.02 - 0.03) - air * 0.12, aB = Math.max(0.02 - h * 0.5, th * 1.02 + 0.03) + run * 0.09 + air * 0.16 + sway;
+                f.up.rotation.x = aF; b.up.rotation.x = aB; f.up.rotation.z = b.up.rotation.z = legs[s].thigh.rotation.z * (seated ? 0.8 : 1.1);   /* (a wide stance opens it) */
+                if (!f.lo) continue;
+                const wF = Math.min(-h - 0.02 + 0.25 * aF * (seated ? 0 : 1), sh - 0.03), wB = Math.max(-h + 0.03 + 0.3 * aB + run * 0.12 + air * 0.2 + sway * 2, Math.min(sh + 0.05, 1.25));
+                f.lo.rotation.x = Math.min(1.7, wF - aF); b.lo.rotation.x = Math.max(-1.5, wB - aB);
+            }
+        });
+        return {};
     };
 }
 
@@ -553,11 +550,29 @@ function limbExtra({ bell: bells, puff: puffs, fur, trim, bootTop }) {
 const both = (a, b) => (a && b ? ctx => { const r = a(ctx), q = b(ctx); return r?.update && q?.update ? { update(x) { r.update(x); q.update(x); } } : r?.update ? r : q; } : a ?? b);
 export const GARMENT_KINDS = { torso: Object.keys(TORSO), skirted: Object.keys(TORSO).filter(k => TORSO[k]({}).skirt), arms: ['sleeves', 'bracers', 'gloves', 'gauntlets', 'wraps', 'wide_sleeves', 'puffed_sleeves', ...Object.keys(ARM_KIND)] };
 /** A look's clothes as an outfit for buildBase (null: nothing worn on the body). */
+const BELTED = new Set(['belt', 'sash', 'rope_belt', 'pouches', 'tassets', 'potion_belt']);   /* (a belt of its own is worn) */
+const SLEEVELESS = new Set(['vest', 'apron', 'leather_jerkin', 'rogue_vest', 'plated_jerkin', 'peasant_dress', 'brigandine']);
+const STEEL = new Set(['armour', 'plate_cuirass', 'paladin_plate', 'half_plate', 'fluted_plate', 'spiked_plate', 'engraved_plate', 'tabard', 'lamellar']);
+// each garment's collar (v2/collar.js): its kind, and which of its colours
+const COLLARS = {
+    fold: { vest: 'shirt', apron: 'shirt', peasant_shirt: 'collar', linen: 'primary', leather_jerkin: 'shirt', ranger_jerkin: 'collar', rogue_vest: 'shirt', plated_jerkin: 'shirt', peasant_dress: 'shirt' },
+    stand: { longcoat: 'collar', doublet: 'collar', gambeson: 'collar', studded_coat: 'collar', brigandine: 'primary', mage_robe: 'collar' },
+    band: { tunic: 'collar', patched_tunic: 'collar', robe: 'collar', monk_robe: 'sash', gown: 'trim', noble_gown: 'trim', vestment: 'trim' },
+    gorget: { armour: 'steel', plate_cuirass: 'steel', paladin_plate: 'steel', half_plate: 'steel', fluted_plate: 'steel', spiked_plate: 'steel', engraved_plate: 'steel' },
+    mail: { chain_shirt: 'primary', hauberk: 'mail', scale_shirt: 'primary', lamellar: 'lace', tabard: 'steel' },
+};
+export function collarOf(L) {
+    const T = colorsOf(L, 'torso'); if (!T || !TORSO[T.id]) return null;
+    const t = TORSO[T.id](T.c); if (t.hood) return { kind: t.hoodMail ? 'mail' : 'cowl', col: t.hood };
+    for (const [kind, m] of Object.entries(COLLARS)) if (m[T.id]) return { kind, col: T.c[m[T.id]] ?? darker(T.c.primary ?? '#6a5a4a', 0.8), trim: kind === 'gorget' ? T.c.trim : null };
+    return null;
+}
 export function wardrobeOutfit(L, F) {
     const T = colorsOf(L, 'torso'), G = colorsOf(L, 'legs'), Ft = colorsOf(L, 'feet');
     // (0.66 Armoury) each arm its own piece (arm_l / arm_r), else the pair (arms)
     const AS = { L: L.parts.arm_l ? colorsOf(L, 'arm_l') : colorsOf(L, 'arms'), R: L.parts.arm_r ? colorsOf(L, 'arm_r') : colorsOf(L, 'arms') }, A = AS.L ?? AS.R;
     for (const a of [AS.L, AS.R]) if (a && !a.K) { a.K = ARM_KIND[a.id] ?? null; a.k = a.K?.as ?? a.id; }   /* (k: the kind it draws as; K: an Armoury model's rules) */
+    for (const [a, sl] of [[AS.L, L.parts.arm_l ?? L.parts.arms], [AS.R, L.parts.arm_r ?? L.parts.arms]]) if (a) a.c.sleeve = sl?.colors?.sleeve === '#a3141f' && T && T.c.primary !== '#a3141f' ? undefined : sl?.colors?.sleeve;   /* (only a sleeve colour someone chose: the pieces' stock one is a red coat's) */
     const armThick = A => A.K?.thick ?? THICK.arms[A.k];
     // (0.66 Armoury) the clothing under the armour: the shirt shows where the armour leaves the body (its front, the
     // arms of a sleeveless jerkin, under the plates), the trousers above a greave.
@@ -569,9 +584,11 @@ export function wardrobeOutfit(L, F) {
     const legSkirt = G?.K?.skirt ? { len: G.K.skirt, open: 0, col: G.c.primary, trim: G.c.trim ?? darker(G.c.primary, 0.7) } : G?.k === 'skirt' ? { len: 0.62, open: 0, col: G.c.primary, trim: G.c.trim } : G?.k === 'kilt' ? { len: 0.4, open: 0, col: G.c.primary, trim: G.c.trim } : null;
     const legCol = G && !legSkirt ? (G.k === 'greaves' ? hoseCol ?? G.c.dark : G.c.primary) : hoseCol && legSkirt ? hoseCol : G?.K?.skirt && (G.k === 'greaves' || G.k === 'plate_legs') ? G.c.dark ?? ARMING0 : null;   /* (plate legs: steel all down) */
     const legLow = G?.K?.low ? G.c[G.K.low] ?? G.c.primary : G?.k === 'breeches' ? G.c.hose : G?.k === 'greaves' || G?.k === 'plate_legs' ? G.c.primary : null;   // (below the knee: hose, or the shin greave)
-    const skirt = tor?.skirt ?? legSkirt;
+    const skirt = tor?.skirt && tor0?.tabard ? { ...tor.skirt, flaps: { col: T.c.primary, trim: T.c.trim ?? '#d4a84a' } } : tor?.skirt ?? legSkirt;
+    const under = tor0?.over ? legSkirt ?? (F ? { len: 0.9, open: 0, col: darker(T.c.shirt ?? T.c.primary, 0.62) } : null) : null;   /* (what an apron is worn over) */
     const tp = L.parts.torso?.colors?.primary ?? T?.c.primary ?? '#a3141f';   // (the classic parts' rule: plain sleeves take their own colour, the others their sleeve colour)
-    const sleeveOf = A => { const s0 = A ? (A.id === 'sleeves' ? A.c.primary ?? tp : (shirtCol ?? A.c.sleeve ?? tp)) : null; return s0 === 'none' ? null : s0; };   /* ('none': bare above the bracer — the barbarian) */
+    const ownSleeve = T?.id === 'fur_harness' ? 'none' : T && SLEEVELESS.has(T.id) ? T.c.shirt ?? '#d8ccb0' : T && STEEL.has(T.id) ? T.c.mail ?? ARMING0 : tp;   /* (no sleeve colour given: the shirt under a vest, the mail or the arming doublet under a plate, else the garment's own) */
+    const sleeveOf = A => { const s0 = A ? (A.id === 'sleeves' ? A.c.sleeve ?? A.c.primary ?? tp : (shirtCol ?? A.c.sleeve ?? ownSleeve)) : null; return s0 === 'none' ? null : s0; };   /* ('none': bare above the bracer — the barbarian) */
     const foot = Ft && Ft.id !== 'bare' ? FOOT_KIND[Ft.id]?.foot ?? Ft.c.primary : null;
     if (Ft && !Ft.K) { Ft.K = FOOT_KIND[Ft.id] ?? null; Ft.k = Ft.K?.as ?? Ft.id; }
     const bootTop = Ft?.K?.top ?? (Ft?.k === 'boots' ? -0.2 : Ft?.k === 'riding_boots' ? -0.04 : Ft?.k === 'sabatons' ? -0.36 : Ft?.k === 'fur_boots' ? -0.16 : null);
@@ -624,7 +641,7 @@ export function wardrobeOutfit(L, F) {
         arm: (part, y, side = 'L') => { const A = AS[side], c0 = armCol(part, y, A), pat = A?.K?.pat && c0 === A.c.primary ? ARM_PAT[A.K.pat] : null, c = pat ? pat(part, y, c0, A.c.trim ?? '#c9a24a') : c0; return plateArm(c0, A) ? Wc(c, armTag(side), ARMING) : Wc(c, 4, skin); },
         leg: (part, y, base) => (bootTop != null && part === 'shin' && y < bootTop ? Wc(bootCol(y), 3, base) : garments[6] && plateLeg(part, y) ? Wc(G.K?.pat ? LEG_PAT[G.K.pat](part, y, G.c.primary) : G.c.primary, 6, hoseCol ?? ARMING) : legLow && part === 'shin' && y < -0.09 ? Wc(legLat(part, y, legLow), 2, base) : legCol ? Wc(legLat(part, y, legCol), 2, base) : base),
         foot: foot ? Wc(foot, 3, darker(foot, 0.55)) : foot,   /* (under a boot's shell: its own shadow, not skin showing between the plates) */
-        extra: both(both(tor0?.hood ? hoodExtra(tor0.hood, tor0.hoodMail) : undefined, tor0?.spikes ? spikeExtra(tor0.spikes) : undefined), both(limbs, both(tor0?.tabard ? tabardExtra(tor0.tabard, F) : undefined, both(skirt ? skirtExtra(skirt, F, `garment_skirt_${tor?.skirt ? T.own : G.own}`) : undefined, both(copsL || copsR || kneeCops ? armourExtra({ elbows: { L: copsL?.e, R: copsR?.e }, cuffs: { L: copsL?.c, R: copsR?.c }, knees: kneeCops, col: (kneeCops ? G : copsL ? AS.L : AS.R).c.primary }) : undefined, both(decoL || decoR ? armDeco({ L: decoL, R: decoR }) : undefined, both(legD0, footD))))))),
+        extra: both(tor0?.spikes ? spikeExtra(tor0.spikes) : undefined, both(limbs, both(under ? skirtExtra(under, F, 'garment_skirt_under') : undefined, both(skirt ? skirtExtra({ ...skirt, belt: tor?.skirt && !BELTED.has(L.parts.waist?.id) ? tor.belt ?? (garments[1]?.thick ? darker(skirt.col, 0.7) : null) : null, thick: garments[1]?.thick ?? 0 }, F, `garment_skirt_${tor?.skirt ? T.own : G.own}`) : undefined, both(copsL || copsR || kneeCops ? armourExtra({ elbows: { L: copsL?.e, R: copsR?.e }, cuffs: { L: copsL?.c, R: copsR?.c }, knees: kneeCops, col: (kneeCops ? G : copsL ? AS.L : AS.R).c.primary }) : undefined, both(decoL || decoR ? armDeco({ L: decoL, R: decoR }) : undefined, both(legD0, footD))))))),
         decor: both(tor0?.decor, tor0 && fin ? finishDecor(fin, T.c) ?? undefined : undefined),
         garments,
     };

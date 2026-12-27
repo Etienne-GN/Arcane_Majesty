@@ -163,7 +163,7 @@ function godSpells() {
 // Eldrin's own staff and coat, as items you can take off (and put back on).
 Object.assign(itemRules.ITEMS, {
     eldrin_staff: { id: 'eldrin_staff', name: "Eldrin's Staff", description: 'Ash wood bound in old silver, a pale crystal at its head. The focus he has carried since the tower. +2 INT.',
-        color: 0x6a4a2e, icon: 'itm_wand_01', stackable: false, slot: 'weapon', tier: 1, weaponType: 'staff', rarity: 'uncommon', stats: { intelligence: 2 }, buyPrice: 0, sellPrice: 0,
+        color: 0x6a4a2e, icon: 'itm_wand_01', stackable: false, slot: 'weapon', tier: 1, weaponType: 'staff', weaponModel: 'eldrin', rarity: 'uncommon', stats: { intelligence: 2 }, buyPrice: 0, sellPrice: 0,
         onUse: st => st.equipItem('eldrin_staff') },
     eldrin_coat: { id: 'eldrin_coat', name: "Eldrin's Coat", description: 'A long red scholar\'s coat with a high collar and gold trim, over a dark vest. Worn at every desk and on every road.',
         color: 0xa3141f, icon: 'itm_mantua', stackable: false, slot: 'body', tier: 1, rarity: 'uncommon', keepsLook: true, stats: {}, buyPrice: 0, sellPrice: 0,

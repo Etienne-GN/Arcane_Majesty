@@ -75,6 +75,16 @@ skin.js turns every loft and tube face away from its rings' centre (triOut) — 
 which draws front faces only). `inward: true` still means a lining seen from inside. Hand-placed `poly` faces were
 already turned away from their `centre`.
 
+## Clothes, hats, hands (2026-12-27)
+- **Hats** fit each head: `parts/hatKit.js` (`kit(ctx)`, `measures()`), never fixed sizes; covering hats drop the hair, open ones keep it (`OPEN_HATS`).
+- **Collars** (`v2/collar.js`) are laid on the head's real neck; hoods and mail (`MANTLED`) bring their own. **Belts, pouches, mantles**
+  use the kit's `girdle` / `on` / `loop` / `mantle` on `ctx.girth` and `ctx.drape`: pulled tight round what is worn, on every body type.
+- A trim is the last rows of the same sheet (`edge`), never a second sheet laid over it (ragged edge).
+- Pauldrons are deep caps sitting on the deltoid, their lames tucked under: no saucers.
+- **A handle goes through the middle of the fist**: `v2Fists` in character.js measures the hand; "@fist" in a layer moves it by hand.
+- A staff in the main hand is a cane at a walk (`canePose`): planted with the left foot, still on the ground, lifted, swung ahead; at a run carried low.
+- Look at every garment standing, walking, running and in a wide stance (spear, axe), on a man, a woman, a heavy one and a child.
+
 ## Traps already hit
 - `sk.tube` winding can face inward → creature tubes use `mat: 'double'`. Lofts on tilted joints (neck, head): build the
   rings in the joint's frame (`ringIn`), not root axes. Loft caps take a plain colour (no colour function on end rings).

@@ -195,4 +195,7 @@ The lore DB already has 7: **Werewolf** (Guardians of the Wild, the Emerald Fiel
 
 ## Next, after the characters (the user, 2026-12-27)
 - Back to the open world's look: some places still have the OLD trees, not the round ones — find every place (regions, stamps, Nythoria, far trees) that still builds them and move them to the new shapes. — Eldoria DONE 2026-12-27; Nythoria not looked at yet
+- **The bar for 1.0's look (the user, 2026-12-27):** once the three things below are done and approved, the visuals are good enough for 1.0 and work moves to the CAMPAIGN (Acts I–III); not the end of the visual work, and other work remains before 1.0.
+- [x] **Eldrin's new staff** (2026-12-27): ash, old silver, a pale crystal; walked with as a cane, carried low at a run. Weapons held in the middle of the fist on every body.
+- **The user's order, 2026-12-27:** (1) clothes and armour, "especially hats and helmets, is a must"; (2) the glade's rim: white summits only if higher and steeper (an old volcano's or a meteor's crater), else no snow; (3) the open land must feel like the glade: "once I get out of it, it suddenly feels cheap" — rock piles, clumps of trees, props, irregular ground on the plains, coherent with each biome.
 - Clothes (seen 2026-12-27, everyone but the heroes): skirts, robes and long coats flare like lampshades when walking or running and gape at the waist; sleeves that don't match the garment and bare calves on some Thalorians; plate cuirass holes; ragged waists on a belly; no real collars.

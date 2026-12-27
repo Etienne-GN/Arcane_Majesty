@@ -191,8 +191,8 @@ function v2EditsApi() {
                                 if (!v || typeof v !== 'object' || Array.isArray(v) || !Object.entries(v).every(([fk, n]) => (fk === 'noMouth' && typeof n === 'boolean') || typeof n === 'number' && ((OFF.includes(fk) && Math.abs(n) < 0.04) || (K.includes(fk) && n > 0.3 && n < 3)))) return send(400, { error: 'bad @face' });
                                 out[k] = v; continue;
                             }
-                            if (k === '@grip') {   // the hands' grips moved (2026-12-13): { R: [x, y, z], L: [x, y, z] } metres in the forearm's frame
-                                if (!v || typeof v !== 'object' || Array.isArray(v) || !Object.entries(v).every(([h, d]) => ['R', 'L'].includes(h) && Array.isArray(d) && d.length === 3 && d.every(n => typeof n === 'number' && Math.abs(n) < 0.25))) return send(400, { error: 'bad @grip' });
+                            if (k === '@fist') {   // the hands' grips moved (2026-12-13): { R: [x, y, z], L: [x, y, z] } metres in the forearm's frame
+                                if (!v || typeof v !== 'object' || Array.isArray(v) || !Object.entries(v).every(([h, d]) => ['R', 'L'].includes(h) && Array.isArray(d) && d.length === 3 && d.every(n => typeof n === 'number' && Math.abs(n) < 0.25))) return send(400, { error: 'bad @fist' });
                                 out[k] = v; continue;
                             }
                             if (k === '@hold') {   // a weapon held in the hand (2026-12-13): { at: [x, y, z] metres, rot: [x, y, z] radians }

@@ -693,8 +693,8 @@ function posedTable(i) {
     const grips = [], held = [];
     for (const h of ['R', 'L']) {
         const g = m.mounts?.[h], fore = m.fore?.[h]; if (!g || !fore) continue;
-        const off = m.grip?.[h] ?? [0, 0, 0], foreM = fore.matrixWorld.clone();   /* (the grip: 0.31 m down the forearm, moved by the layers' "@grip") */
-        grips.push({ hand: h, fore: foreM, off: [...off], base: [0, -0.31, 0], turn: 0.75 });
+        const off = m.grip?.[h] ?? [0, 0, 0], foreM = fore.matrixWorld.clone();   /* (the grip: the middle of the fist, moved by the layers' "@fist") */
+        grips.push({ hand: h, fore: foreM, off: [...off], base: m.fistAt?.(h) ?? [0, -0.31, 0], turn: 0.75 });
         g.traverse(o => { if (!o.isMesh || !o.visible) return; const c = new THREE.Mesh(o.geometry, o.material); c.matrixAutoUpdate = false; c.matrix.copy(o.matrixWorld); held.push(c); });
     }
     /* the right hand's weapon and its hold (character.js wrapHold: "@hold" in the weapon's layer), for the editor's sliders */

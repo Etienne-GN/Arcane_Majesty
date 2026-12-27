@@ -99,11 +99,12 @@ export function stackFace(layers) {
         if (typeof F.noMouth === 'boolean') f.noMouth = F.noMouth; }   /* (2026-12-13, the user: the drawn mouth removed, saved — the last layer that says wins) */
     return f;
 }
-// the hands' grips (2026-12-13, the user: "move those grip dots"): each layer's "@grip" — { R: [x, y, z], L: [x, y, z] },
-// metres in the forearm's frame, added up the stack: where a weapon's handle sits (character.js mount)
+// the hands' grips (2026-12-13, the user: "move those grip dots"): each layer's "@fist" — { R: [x, y, z], L: [x, y, z] },
+// metres in the forearm's frame, added up the stack: where a weapon's handle sits, from the fist's
+// middle (character.js v2Fists; the older "@grip", from a point at the wrist, is no longer read)
 export function stackGrip(layers) {
     const g = { R: [0, 0, 0], L: [0, 0, 0] };
-    for (const L of layers) { const G = L?.['@grip']; if (!G || typeof G !== 'object') continue;
+    for (const L of layers) { const G = L?.['@fist']; if (!G || typeof G !== 'object') continue;
         for (const h of ['R', 'L']) if (Array.isArray(G[h]) && G[h].length === 3 && G[h].every(n => Number.isFinite(n) && Math.abs(n) < 0.25)) G[h].forEach((n, i) => { g[h][i] += n; }); }
     return g;
 }
@@ -177,7 +178,8 @@ const CLOTH_OFF = 0.006;
 // skeleton); a change of clothes rebuilds the character, so it merges again. The Sculptor keeps them apart to edit them.
 let keepGarments = false;
 export function setKeepGarments(v) { keepGarments = !!v; }
-function mergeShells(mesh, shells) {
+export const garmentsKept = () => keepGarments;
+export function mergeShells(mesh, shells) {
     const g = mesh.geometry, list = shells.filter(s => s.geometry.attributes.position?.count);
     for (const n of ['clothSlot', 'clothUnder']) g.deleteAttribute(n);   // (read: no longer needed)
     if (!list.length) return;
@@ -216,7 +218,7 @@ function garmentShells(ctx, opts, mesh) {
         a.fromBufferAttribute(pos, v); b.fromBufferAttribute(pos, v + 1).sub(a); c.fromBufferAttribute(pos, v + 2).sub(a); const n = b.cross(c);
         for (let j = 0; j < 3; j++) { const k = keys[v + j]; if (!nrm.has(k)) nrm.set(k, new THREE.Vector3()); nrm.get(k).add(n); }
     }
-    const shells = [];
+    const shells = [], hide = [];
     for (const [sn, g] of Object.entries(G)) {
         const s = +sn, faces = [];
         for (let v = 0; v + 2 < pos.count; v += 3) if (cs.getX(v) === s) faces.push(v);
@@ -245,11 +247,18 @@ function garmentShells(ctx, opts, mesh) {
             for (const e of seen.values()) if (e) { const [A, B, c0] = e, Ai = inner(A), Bi = inner(B), rc = edge ?? c0.clone().multiplyScalar(g.rimK ?? 0.62); list.push([A, Bi, B, rc], [A, Ai, Bi, rc]); border.add(keys[A.i]).add(keys[B.i]); }
             if (edge) for (const f of list) if (f[0].i != null && border.has(keys[f[0].i]) + border.has(keys[f[1].i]) + border.has(keys[f[2].i]) >= 2) f[3] = edge;   // (a plate's edge in its trim: the faces lying along it)
         }
+        if (g.thick && !keepGarments) {   // (2026-12-27: the body wholly under a plate or a padded coat is folded away — it showed through as dark holes wherever the plate runs flat over a muscle)
+            const n = new Map(); for (const v of faces) for (let e = 0; e < 3; e++) { const ka = keys[v + e], kb = keys[v + (e + 1) % 3], id = ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`; n.set(id, n.has(id) ? null : [ka, kb]); }
+            const rim = new Set(); for (const e of n.values()) if (e) rim.add(e[0]).add(e[1]);
+            for (const v of faces) if (![0, 1, 2].some(e => rim.has(keys[v + e]))) hide.push(v);
+        }
         const gen = ({ edits = null, dry = false, topo = null } = {}) => { const sk = createSkin(root, bones, { edits, dry, topo }); sk.section('cloth'); sk.faces(list); return dry ? { points: sk.build().points, bones } : { mesh: sk.build() }; };
         const out = buildLayered(root, layer, gen, layer);
         if (out?.mesh) { out.mesh.userData.garment = g.slot; out.mesh.name = layer; shells.push(out.mesh); }
     }
     for (let v = 0; v < pos.count; v++) if (G[cs.getX(v)]) col.setXYZ(v, cu.getX(v), cu.getY(v), cu.getZ(v));   // (the body under them: plain)
+    for (const v of hide) for (const e of [1, 2]) pos.setXYZ(v + e, pos.getX(v), pos.getY(v), pos.getZ(v));
+    if (hide.length) pos.needsUpdate = true;
     col.needsUpdate = true;
     if (!keepGarments) { mergeShells(mesh, shells); return []; }
     return shells;
@@ -675,7 +684,7 @@ function* genBaseSteps(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530',
             { c: V(head, s * 0.078 * hk, 0.04 * hk, 0.02 * hk), rx: 0.004, rz: 0.006, w: [[head, 1]], col: HAIR },
         ], { seg: 5, cap: true });
     }
-    const extraOut = dry ? null : outfit?.extra?.({ sk, V, root, createSkin, body, hips, spine, head, arms, legs, hk, F });   // the outfit's own pieces (may return { update } for pieces of their own that move, e.g. a coat's tails)
+    const extraOut = dry ? null : outfit?.extra?.({ sk, V, root, createSkin, body, hips, spine, head, arms, legs, hk, F, onLate: ctx.onLate ?? (() => {}) });   // the outfit's own pieces (may return { update } for pieces of their own that move, e.g. a coat's tails)
     if (dry) return { points: sk.build().points, bones };   // (the first passes: the map only)
     yield 'faces';   /* (the faces made: built next frame) */
     const mesh = sk.build(); mesh.userData.editSex = F ? 'female' : 'male';
