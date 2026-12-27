@@ -94,6 +94,21 @@ export function block(w, h, d, r, tone, { worn = 0, taper = 0, ny = 3, moss = 0 
     g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
     return finish(g);
 }
+// A box of level boards, each a little proud of the next and its own shade of the wood
+export function planked(w, h, d, tone, n = 5) {
+    const list = [], c = new THREE.Color(tone), bh = h / n;
+    for (let i = 0; i < n; i++) { const k = 0.82 + rng() * 0.34, o = (rng() - 0.5) * 0.05; list.push(block(w + o, bh * 1.04, d + o, 0.03, c.clone().multiplyScalar(k)).translate(0, -h / 2 + bh * (i + 0.5), 0)); }
+    for (const x of [-1, 1]) for (const z of [-1, 1]) list.push(post(0.13, h + 0.06, 0x4a3220).translate(x * w / 2, 0, z * d / 2));
+    return mergeGeometries(list);
+}
+// A slope of a straw roof (w along x, d down the slope): thick, its courses overlapping
+export function thatch(w, d, tone, n = 3) {
+    const list = [], c = new THREE.Color(tone);
+    for (let i = 0; i < n; i++) list.push(block(w + (rng() - 0.5) * 0.08, 0.15, d / n * 1.35, 0.065, c.clone().multiplyScalar(0.84 + rng() * 0.3), { worn: 0.03 }).rotateX((rng() - 0.5) * 0.04).translate(0, 0.02 + (i % 2) * 0.035, (i + 0.5) * d / n - d / 2));
+    return mergeGeometries(list);
+}
+export const fireStone = r => block(r * 2.1, r * 1.5, r * 1.7, r * 0.6, 0x77736c, { worn: 0.2 }).rotateY(rng() * 6.28);
+export const archStone = m => { const p = m.geometry.parameters; return m.geometry.type === 'BoxGeometry' && block(p.width * 1.04, p.height, p.depth * 1.04, 0.15, 0x76716a, { worn: 0.09, ny: p.height > 1 ? 7 : 3, moss: 0.6 }); };
 // A cabbage or a clump of leaves
 export function leafBall(r, tone) {
     const g = finish(new THREE.IcosahedronGeometry(r, 1)), p = g.attributes.position, n = g.attributes.normal, c = new THREE.Color(tone), C = [], v = new THREE.Vector3();

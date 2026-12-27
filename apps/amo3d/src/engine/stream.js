@@ -9,6 +9,7 @@
 //   · one water plane follows the player;
 //   · no floating origin: at Eldoria's planned size (±3.75 km) float precision stays ~0.5 mm — not needed yet.
 // The map object has the same shape as a region's, so the player, the camera and the HUD use it unchanged.
+import { landLook } from './landLook.js';
 import { createLightPool } from './lightPool.js';
 import { setLevelContext } from '../content/actors/enemyCore.js';
 import * as THREE from 'three';
@@ -186,7 +187,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     }
     const queue = [];
     const K = treeKinds();
-    const terrainMat = flat(0xffffff, { vertexColors: true });
+    const terrainMat = landLook(flat(0xffffff, { vertexColors: true }));
     /* (2026-12-13, the user: "roads defined") each road a strip of its own on the near tiles (engine/roadStrips.js) */
     const roadStrips = roads ? createRoadStrips({ ...roads, TILE, half, skip: (x, z, h) => h < WATER + 0.8 || stamps.some(st => inShape(st, x, z, 1)) || !!roads.skip?.(x, z, h) }) : null;   /* (none on water, none in a place: it has its own streets) */
     const cGrassA = new THREE.Color('#4d7a35'), cGrassB = new THREE.Color('#7aa04a'), cRock = new THREE.Color('#77726b'), cSand = new THREE.Color('#9a8a62'), cSnow = new THREE.Color('#e8ecf0'), col = new THREE.Color();

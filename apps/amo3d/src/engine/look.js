@@ -1,10 +1,13 @@
-// The refined look, tried in the glade first (2026-12-26, docs/3d/WORLD_LOOK_PLAN.md › The glade trial): eight parts,
+// The refined look, tried in the glade first (2026-12-26, docs/3d/WORLD_LOOK_PLAN.md › The glade trial): eleven parts,
 // each switched on its own and at once (Options › Graphics › Look; ?look=none | all | light,haze… for tests):
 //   light   warm sun against cool shade, its own colours for dawn, noon, dusk and night
 //   haze    the air between you and what is far: distance takes the sky's colour, warmer toward the sun
 //   grass   blades round you (content/gladeGrass.js) and the wind in them, the trees and the bushes
 //   rim     a soft edge of sky light on people and creatures (never on the land or the houses)
 //   trees   finer crowns and trunks for the glade's trees (content/gladeTrees.js)
+//   land    slopes and cliffs lit round, their steep faces layered rock (engine/landLook.js)
+//   shade   a little sky light in the shadows, so what is dark keeps its colour
+//   beasts  animals lit as round bodies (engine/softBeasts.js)
 //   props   rounder logs, posts, rails, bales and standing stones (content/gladeProps.js)
 //   paths   roads and paths broken into the grass instead of blurred (engine/pathLook.js; the world's roads too, everywhere)
 //   water   depth, foam at the shore, slow swells and the sky on the lake and the stream (content/gladeWater.js)
@@ -15,7 +18,7 @@
 import * as THREE from 'three';
 import { settings, setSetting } from './settings.js';
 
-export const LOOK_PARTS = [['light', 'Light and colour'], ['haze', 'Haze'], ['grass', 'Grass and wind'], ['rim', 'Edge light'], ['trees', 'Trees and bushes'], ['props', 'Logs, fences and stones'], ['water', 'Water'], ['paths', 'Roads and paths']];
+export const LOOK_PARTS = [['light', 'Light and colour'], ['haze', 'Haze'], ['grass', 'Grass and wind'], ['rim', 'Edge light'], ['trees', 'Trees and bushes'], ['props', 'Logs, fences and stones'], ['land', 'Slopes and cliffs'], ['shade', 'Lighter shadows'], ['beasts', 'Animals'], ['water', 'Water'], ['paths', 'Roads and paths']];
 const urlLook = (() => { try { return new URLSearchParams(location.search).get('look'); } catch { return null; } })();
 let forced = urlLook == null ? null : Object.fromEntries(LOOK_PARTS.map(([id]) => [id, urlLook.split(',').includes(id) || urlLook === 'all']));
 const key = id => 'look_' + id;
@@ -25,10 +28,10 @@ export function forceLook(parts) { forced = parts; }   /* (the measure: engine/l
 export const forcedLook = () => forced;
 
 // ---------- the uniforms ----------
-const HZ = new Float32Array(4), HZ_FAR = new Float32Array(4), HZ_AIR = new Float32Array(4), HZ_GLOW = new Float32Array(4), HZ_SUN = new Float32Array(4), RIM = new Float32Array(4);
+const HZ = new Float32Array(4), HZ_FAR = new Float32Array(4), HZ_AIR = new Float32Array(4), HZ_GLOW = new Float32Array(4), HZ_SUN = new Float32Array(4), RIM = new Float32Array(4), SHADE = new Float32Array(4);
 export const HZ_GLOW_LIN = new Float32Array(4);   // the glow for the sky dome (before tone mapping)
 export const WIND = new Float32Array(4), EYE = new Float32Array(4);   // time, strength, direction x z · the player
-const UNI = { uHz: { value: HZ }, uHzFar: { value: HZ_FAR }, uHzAir: { value: HZ_AIR }, uHzGlow: { value: HZ_GLOW }, uHzSun: { value: HZ_SUN }, uRim: { value: RIM } };
+const UNI = { uHz: { value: HZ }, uHzFar: { value: HZ_FAR }, uHzAir: { value: HZ_AIR }, uHzGlow: { value: HZ_GLOW }, uHzSun: { value: HZ_SUN }, uRim: { value: RIM }, uShade: { value: SHADE } };
 export const SKY_UNI = { uHz: { value: HZ }, uHzSun: { value: HZ_SUN }, uHzGL: { value: HZ_GLOW_LIN } };
 
 let installed = false;
@@ -49,7 +52,15 @@ export function installLook() {   // (the game only, before anything is drawn)
             gl_FragColor.rgb = mix( gl_FragColor.rgb, mix( mix( fogColor, uHzFar.rgb, uHz.w ), uHzGlow.rgb, hg ), fogFactor );
         } else gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );`);
     C.normal_pars_fragment += '\n#ifdef LOOK_RIM\n uniform vec4 uRim;\n#endif\n';
+    /* the shadows' own light: only where a surface is dark, more for a dark colour (which the tone curve crushes to black) */
+    C.normal_pars_fragment += '\n#if defined( LAMBERT ) || defined( STANDARD )\n uniform vec4 uShade;\n#endif\n';
     C.opaque_fragment = `
+#if defined( LAMBERT ) || defined( STANDARD )
+    if ( uShade.w > 0.0 ) {
+        vec3 lw = vec3( 0.3, 0.59, 0.11 );
+        outgoingLight += uShade.rgb * uShade.w * diffuseColor.rgb / sqrt( dot( diffuseColor.rgb, lw ) + 0.004 ) * exp( - 9.0 * dot( outgoingLight, lw ) );
+    }
+#endif
 #ifdef LOOK_RIM
     if ( uRim.w > 0.0 ) {
         float rf = smoothstep( 0.5, 1.0, 1.0 - max( dot( normal, normalize( vViewPosition ) ), 0.0 ) );
@@ -119,9 +130,11 @@ export function setHaze(S, top, bottom, weather, exposure = 1.05) {
 // ---------- water ----------
 const WAT = new Float32Array(4), WAT_TOP = new Float32Array(4), WAT_LOW = new Float32Array(4);   // amount, time · the sky over it, high and low
 export const WATER_UNI = { uWater: { value: WAT }, uWatTop: { value: WAT_TOP }, uWatLow: { value: WAT_LOW } };
-const PATH = new Float32Array(4);
+const PATH = new Float32Array(4), LAND = new Float32Array(4);
+export const LAND_UNI = { uLand: { value: LAND } };
 export const PATH_UNI = { uPath: { value: PATH } };
 export function setWater(dt, top, bottom) {
+    LAND[0] = look.on('land') ? look.k : 0;
     PATH[0] = look.on('paths') ? 1 : 0;   /* (every road, not the glade's only) */
     WAT[0] = look.on('water') ? look.k : 0; WAT[1] = (WAT[1] + dt) % 3600;
     WAT_TOP[0] = top.r; WAT_TOP[1] = top.g; WAT_TOP[2] = top.b; WAT_LOW[0] = bottom.r; WAT_LOW[1] = bottom.g; WAT_LOW[2] = bottom.b;
@@ -166,8 +179,10 @@ export function windy(m, y0, y1, amp) {
 }
 
 // ---------- the edge light ----------
-const rimC = c(0);
+const rimC = c(0), shadeC = c(0);
 export function setRim(S) {
+    SHADE[3] = look.on('shade') ? look.k * (0.022 + 0.05 * S.day) : 0;
+    if (SHADE[3] > 0) { shadeC.copy(S.top).lerp(S.sun, 0.55); const m = Math.max(shadeC.r, shadeC.g, shadeC.b, 0.001); SHADE[0] = shadeC.r / m; SHADE[1] = shadeC.g / m; SHADE[2] = shadeC.b / m; }
     const k = look.on('rim') ? look.k : 0;
     RIM[3] = k * (0.35 + 0.75 * S.day);
     if (k <= 0) return;

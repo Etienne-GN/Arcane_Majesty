@@ -8,7 +8,7 @@ import { LOOK_PARTS, look, forceLook, forcedLook } from './look.js';
 
 const median = l => { const s = l.slice().sort((a, b) => a - b); return s.length ? s[s.length >> 1] : NaN; };
 let running = false;
-export async function measureLook(perf, { settle = 200, frames = 20, turns = 3, warm = 2500 } = {}) {
+export async function measureLook(perf, { settle = 200, frames = 14, turns = 3, warm = 2500 } = {}) {
     if (running || look.k < 0.5) return null;
     running = true;
     const was = forcedLook(), none = Object.fromEntries(LOOK_PARTS.map(([id]) => [id, false])), all = Object.fromEntries(LOOK_PARTS.map(([id]) => [id, true]));

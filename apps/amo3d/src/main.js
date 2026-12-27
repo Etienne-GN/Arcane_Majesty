@@ -9,6 +9,7 @@ import { tradeSkills } from '@rules';
 import { movementRules, PlayerStats as PS, items as itemRules, weapons as weaponRules, talents as talentRules } from '@rules';
 import { pickQuality, nextQuality, setQualityName, setTweaks } from './engine/quality.js';
 import { installLook, look, stepRim, setLook } from './engine/look.js';
+import { stepBeasts } from './engine/softBeasts.js';
 import { measureLook, showMeasure } from './engine/lookMeasure.js';
 import { settings } from './engine/settings.js';
 import { createOptions } from './game/options.js';
@@ -112,6 +113,7 @@ import * as OUT from './game/outsider.js';
 import { createSight } from './game/sight.js';
 import { createScent } from './game/scent.js';
 import { createCrossing } from './game/crossing.js';
+function* beastRoots(map) { if (horse?.model) yield horse.model.root; for (const h of map.hittables ?? []) yield h.root; }   // (engine/softBeasts.js)
 // amo's Thaloria interiors, each built on first entry; inner doors (the inn's cellar) lead on and back.
 const INTERIORS = Object.fromEntries(Object.entries(import.meta.glob(['../../../packages/rules/src/data/maps/interiors/thaloria_*.js', '../../../packages/rules/src/data/maps/interiors/east_road_cave.js'], { eager: true, import: 'MAP' }))
     .map(([path, def]) => [path.split('/').pop().replace('.js', ''), def]));
@@ -864,7 +866,7 @@ const debugApi = {
 };
 const options = createOptions({ quality, debug: debugApi, onQuality: name => { save(); setQualityName(name); location.reload(); },
     onApply: (name, tw) => { save(); setQualityName(name); setTweaks(tw); location.reload(); },   /* a preset, then its tweaks (setQualityName clears them) */
-    onMeasure: () => { options.toggle(false); hud.message('Measuring the look — stand still for about twenty seconds.'); measureLook(perf).then(showMeasure); },
+    onMeasure: () => { options.toggle(false); hud.message('Measuring the look — stand still for about a minute.'); measureLook(perf).then(showMeasure); },
     onFps: v => perf.set(v), onOnline: v => (v ? net.connect() : net.disconnect()), onlineHero: () => ({ name: settings.onlineName || HERO_NAME, level: stats.level }) });
 if (settings.online) net.connect();
 if (settings.showFps) perf.set(true);
@@ -1196,6 +1198,7 @@ function tick(dt) {
     map.update(simT, dt, booting ? { ...ctx, player: { pos: p.pos, dead: true, speed: 0 }, hurtPlayer: () => false } : ctx);
     if (!map.streamStats) look.k = 0;   /* (indoors, a dungeon: none of the glade's look) */
     stepRim(dt, hero.root, map.hittables ?? [], p.pos);
+    stepBeasts(dt, beastRoots(map), p.pos);
     chapters?.update(dt, { ...ctx, t: simT });
     updateAmbience(dt, { outdoor: !booting && !!world.current?.terrain && !p.dead, umbral: map.plane === 'nythoria' || map.mood?.plane === 'nythoria', x: p.pos.x, y: p.pos.y, z: p.pos.z, hour: ctx.hour, weather: ctx.weather, wet: map.wading, swimming: !!map.swimming?.(p.pos.x, p.pos.z) });
     if (!CUSTOM) prologue?.update(dt, { ...ctx, t: simT });

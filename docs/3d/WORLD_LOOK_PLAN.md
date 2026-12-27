@@ -138,7 +138,13 @@ Then, before spreading it ("work on the trees a bit, don't make them too heavy �
 - **Logs, fences and stones** (content/gladeProps.js; the user: "the props like the big log in the ground needs rounder shapes too") —
   logs with moss, stubs and sawn ends, the stump and woodpile, round posts and rails, the dock's piles, bales, trough, pail, cabbages,
   the standing stones and their altar. Colliders as they were; no draw added; on Low about +14k triangles, +0.09 ms on the PC.
-  Left plain: the henhouse, planks, the campfire (shared with the whole world).
+  Since: the henhouse (boards, thatch), the campfire, arches and monolith too — in the glade only, their builders are the world's.
+- **Slopes and cliffs** (engine/landLook.js; the user: "do 1-4") — the glade's ground and the world's land round it lit as smooth land,
+  steep faces broken into flat facets like the rocks, a ragged line where grass meets rock. Pixels only. The dearest part on Low:
+  +0.45 ms on the PC (one set of facets there, two on High).
+- **Lighter shadows** (look.js uShade) — a little sky light where a surface is dark, more for dark colours: trunks no longer black. ~0 ms.
+- **Animals** (engine/softBeasts.js) — smooth normals but across creases over 65°; one animal at a time within 70 m. No triangle, ~0 ms.
+  All eleven parts on Low: 1.9 → 3.5 ms on the PC (lake view, 1280×720).
 - **Water** (content/gladeWater.js) — clear at the shore and deep blue farther out by the bed's real depth, a thin lapping foam line,
   slow swells that are gone by 45 m (never 0.69's far ripples), a little sky at a low angle; the stream in smooth threads. No triangle
   or draw added. The falls are as they were.

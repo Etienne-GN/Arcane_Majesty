@@ -8,8 +8,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { flat, tuftGeometry, tuftMaterial, mulberry32, colliderAt, pushOut, fbm, smoothstep, NO_DECOR, DECOR, collGrid } from '../engine/lib.js';
 import { placeRock, mergeRocks } from './rockShapes.js';
 import { pathMask, groundLook } from '../engine/pathLook.js';
+import { landLook } from '../engine/landLook.js';
 import { gladeTreeShapes, bushShapes } from './gladeTrees.js';
-import { fallenLog, stump as roundStump, billet, split, post as roundPost, rail as roundRail, wood, block, leafBall, propMeshes } from './gladeProps.js';
+import { fallenLog, stump as roundStump, billet, split, post as roundPost, rail as roundRail, wood, block, planked, thatch, fireStone, archStone, leafBall, propMeshes } from './gladeProps.js';
 import { bedTexture, lakeLook } from './gladeWater.js';
 import { valeHeight, valeReserved, valeColor, valePathDist, valeTreeOK, bridgeDeck, terraceDist, inStream, buildEldrin, STAIR_BASE, ELDRIN, toWorld, toLocal } from './eldrinVale.js';
 import { buildProp } from './models/buildings.js';
@@ -190,7 +191,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         const inside = Math.max(-d, shore); if (inside > -2.6) { groundAt(x, z, h, false); out.copy(col); }
         return inside;
     });
-    const terrain = new THREE.Mesh(tGeo, groundLook(flat(0xffffff, { vertexColors: true }), paths, { sandY: WATER + 0.35, sand: cSand, dirt: new THREE.Color(0x86704e) }));   /* (Options › Graphics › Look › Roads and paths) */
+    const terrain = new THREE.Mesh(tGeo, landLook(groundLook(flat(0xffffff, { vertexColors: true }), paths, { sandY: WATER + 0.35, sand: cSand, dirt: new THREE.Color(0x86704e) })));   /* (Options › Graphics › Look › Roads and paths, Slopes and cliffs) */
     terrain.receiveShadow = true;
     scene.add(terrain);
 
@@ -692,12 +693,12 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     const HEN = { u0: -24.5, u1: -19.5, v0: 0.5, v1: 7.5 };   // (north-east of the lane, its gate onto the open ground)
     fence(HEN.u0, HEN.u1, HEN.v0, HEN.v1, 0, 1.6);
     { const g = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.3, 1.6), farmMat.wood); body.position.y = 1.15; g.add(body);
-      for (const [lx, lz] of [[-1, -0.7], [1, -0.7], [-1, 0.7], [1, 0.7]]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 0.12), farmMat.dark); leg.position.set(lx, 0.25, lz); g.add(leg); }
-      for (const sx of [-1, 1]) { const r = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.08, 1.15), farmMat.roof); r.position.set(0, 2.02, sx * 0.48); r.rotation.x = sx * 0.55; g.add(r); }
-      const ramp = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.05, 1.2), farmMat.dark); ramp.position.set(0.5, 0.35, -1.25); ramp.rotation.x = -0.45; g.add(ramp);
-      const door = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.45, 0.04), farmMat.dark); door.position.set(0.5, 0.8, -0.81); g.add(door);
-      for (const nx of [-0.9, -0.45]) { const nest = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 0.4), farmMat.straw); nest.position.set(nx, 0.95, -0.95); g.add(nest);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.3, 1.6), farmMat.wood); body.position.y = 1.15; g.add(soft(body, planked(2.2, 1.3, 1.6, 0x7a5634)));
+      for (const [lx, lz] of [[-1, -0.7], [1, -0.7], [-1, 0.7], [1, 0.7]]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 0.12), farmMat.dark); leg.position.set(lx, 0.25, lz); g.add(soft(leg, roundPost(0.13, 0.5, 0x4a3220))); }
+      for (const sx of [-1, 1]) { const r = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.08, 1.15), farmMat.roof); r.position.set(0, 2.02, sx * 0.48); r.rotation.x = sx * 0.55; g.add(soft(r, thatch(2.6, 1.22, 0xa8874a))); }
+      const ramp = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.05, 1.2), farmMat.dark); ramp.position.set(0.5, 0.35, -1.25); ramp.rotation.x = -0.45; g.add(soft(ramp, block(0.42, 0.06, 1.2, 0.025, 0x6a4a2e, { worn: 0.04 })));
+      const door = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.45, 0.04), farmMat.dark); door.position.set(0.5, 0.8, -0.81); g.add(soft(door, block(0.4, 0.46, 0.07, 0.03, 0x3a2618)));
+      for (const nx of [-0.9, -0.45]) { const nest = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 0.4), farmMat.straw); nest.position.set(nx, 0.95, -0.95); g.add(soft(nest, block(0.41, 0.3, 0.41, 0.07, 0xd8c070, { worn: 0.05 })));
           for (let e = 0; e < 2; e++) { const egg = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), flat(0xe8d8b8)); egg.scale.y = 1.3; egg.position.set(nx - 0.08 + e * 0.15, 1.12, -0.95); g.add(egg); } }
       placeLocal(g, -21.8, 5.8, Math.PI);
       const c = at(-21.8, 5.8); addCollider({ x: c.x, z: c.z, r: 1.25, kind: 'wall' }, 2.2);
@@ -705,8 +706,8 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
       // the cow's lean-to: a roof on posts over a hay manger, a stool and a pail
       const lean = new THREE.Group();
       for (const [px, pz, ph] of [[-1.3, -0.9, 2.0], [1.3, -0.9, 2.0], [-1.3, 0.9, 1.6], [1.3, 0.9, 1.6]]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, ph, 0.14), farmMat.dark); post.position.set(px, ph / 2, pz); lean.add(soft(post, roundPost(0.14, ph, 0x4a3220))); }
-      const lr = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.08, 2.3), farmMat.roof); lr.position.set(0, 1.85, 0); lr.rotation.x = 0.2; lean.add(lr);
-      const manger = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.5, 0.5), farmMat.dark); manger.position.set(0, 0.4, 0.75); lean.add(manger);
+      const lr = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.08, 2.3), farmMat.roof); lr.position.set(0, 1.85, 0); lr.rotation.x = 0.2; lean.add(soft(lr, thatch(3.1, 2.4, 0xa8874a)));
+      const manger = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.5, 0.5), farmMat.dark); manger.position.set(0, 0.4, 0.75); lean.add(soft(manger, block(2.2, 0.5, 0.5, 0.06, 0x5a3e28)));
       const hay = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.12, 0.4), farmMat.straw); hay.position.set(0, 0.68, 0.75); lean.add(soft(hay, block(2.0, 0.16, 0.42, 0.075, 0xd8c070, { worn: 0.06 })));
       const pail = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.13, 0.3, 8), farmMat.wood); pail.position.set(0.9, 0.15, -0.3); lean.add(soft(pail, wood({ r0: 0.13, r1: 0.17, len: 0.3, sides: 14, bev: 0.05, wob: 0, bark: 0x7a5634 })));
       const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.06, 8), farmMat.wood); stool.position.set(0.4, 0.3, -0.3); lean.add(soft(stool, wood({ r0: 0.17, r1: 0.17, len: 0.06, sides: 14, bev: 0.05, wob: 0.02, bark: 0x7a5634 })));
@@ -721,6 +722,9 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     let fireAt = { x: 4, z: -5 };
     for (let i = 0; i < 40 && map.blockedAt(fireAt.x, fireAt.z, 1.2); i++) fireAt = { x: 4 + (rng() - 0.5) * 8, z: -5 + (rng() - 0.5) * 8 };
     map.campfire = buildCampfire(scene, fireAt, heightAt(fireAt.x, fireAt.z));
+    // (its stones and logs rounder, in the glade only: buildCampfire is the whole world's; then the same for the arches and the monolith)
+    const softIn = (g, f) => { for (const m of g.children.slice()) { const r = m.isMesh && f(m); if (r) soft(m, r); } };
+    softIn(scene.children.at(-1), m => m.geometry.type === 'DodecahedronGeometry' ? fireStone(0.17) : m.geometry.type === 'CylinderGeometry' ? wood({ r0: 0.075, r1: 0.06, len: 0.8, sides: 8, wob: 0.1, bark: 0x4a301c, cut: 0x8a6a44 }) : null);
     addCollider({ x: fireAt.x, z: fireAt.z, r: 0.6, kind: 'hop' }, 0.6);
     map.stations = [{ mode: 'campfire', pos: map.campfire.pos }, ...eldrin.stations];
 
@@ -772,18 +776,19 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         addCollider({ x: g.x, z: g.z, r: 0.55, kind: 'wall' }, 3.2);
         map.stations.push({ mode: 'gate', key: g.id, pos: new THREE.Vector3(g.x, heightAt(g.x, g.z), g.z) });
         map.spawns[`gate:${g.id}`] = gateSpawn(g, undefined, (x, z, r) => !colliderAt(colliders, x, z, r, heightAt(x, z) + 1));   // arrive beside the stone
-        return { g, m: buildMonolith(scene, g, heightAt(g.x, g.z)) };
+        const m = buildMonolith(scene, g, heightAt(g.x, g.z)); softIn(scene.children.at(-1), o => o.geometry.type === 'CylinderGeometry' && wood({ r0: 0.5, r1: 0.3, len: 3.2, sides: 9, rings: 4, bev: 0.25, wob: 0.07, bark: 0x4a4654 }));
+        return { g, m };
     });
     // The archway east to Whisper-Wood.
     const archRy = Math.atan2(-ARCH.x, -ARCH.z);   // it faces the middle of the glade
-    const archVeil = buildArch(scene, ARCH.x, heightAt(ARCH.x, ARCH.z), ARCH.z, archRy);
+    const archVeil = buildArch(scene, ARCH.x, heightAt(ARCH.x, ARCH.z), ARCH.z, archRy); softIn(archVeil.parent, archStone);
     for (const s of [-1, 1]) addCollider({ x: ARCH.x + Math.cos(archRy) * 1.8 * s, z: ARCH.z - Math.sin(archRy) * 1.8 * s, r: 0.5, kind: 'wall' }, 4);
     map.triggers.push({ x: ARCH.x, z: ARCH.z, r: 1.2, label: 'To Whisper-Wood', to: 'whisper_wood', spawn: 'from_glade' });
     map.spawns.from_wood = { x: ARCH.x + Math.sin(archRy) * 3.2, z: ARCH.z + Math.cos(archRy) * 3.2, facing: archRy };
     animated.push(t => { archVeil.material.opacity = 0.14 + Math.sin(t * 2) * 0.06; });
     // …and north, the road to Thaloria (amo: Thaloria's West Gate is the road to Eldrin's Tower).
     const thRy = Math.atan2(-ARCH_THALORIA.x, -ARCH_THALORIA.z);
-    const thVeil = buildArch(scene, ARCH_THALORIA.x, heightAt(ARCH_THALORIA.x, ARCH_THALORIA.z), ARCH_THALORIA.z, thRy);
+    const thVeil = buildArch(scene, ARCH_THALORIA.x, heightAt(ARCH_THALORIA.x, ARCH_THALORIA.z), ARCH_THALORIA.z, thRy); softIn(thVeil.parent, archStone);
     for (const s of [-1, 1]) addCollider({ x: ARCH_THALORIA.x + Math.cos(thRy) * 1.8 * s, z: ARCH_THALORIA.z - Math.sin(thRy) * 1.8 * s, r: 0.5, kind: 'wall' }, 4);
     map.triggers.push({ x: ARCH_THALORIA.x, z: ARCH_THALORIA.z, r: 1.2, label: 'The road to Thaloria', to: 'thaloria', spawn: 'from_glade' });
     map.spawns.from_thaloria = { x: ARCH_THALORIA.x + Math.sin(thRy) * 3.2, z: ARCH_THALORIA.z + Math.cos(thRy) * 3.2, facing: thRy };

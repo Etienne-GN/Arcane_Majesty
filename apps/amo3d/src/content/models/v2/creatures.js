@@ -12,6 +12,7 @@ import { LAYERS } from './base.js';
 // The kind's layer turned into positions for this body, then the real build (as buildBase: a dry pass maps the points).
 // gen({ edits, dry, topo }) builds the body with createSkin and returns { mesh } (or { points, bones } when dry).
 // layer: the layer it is shaped by — a Library clone's own (its id; until it has one, its kind's)
+const beast = out => { if (out?.mesh) out.mesh.userData.beast = true; return out; };   // (an animal's body: engine/softBeasts.js)
 export function buildLayered(root, kind, gen, layer = kind) {
     if (!LAYERS[layer]) layer = kind;
     const L = LAYERS[layer] ?? {}, topo = Array.isArray(L['@topo']) ? L['@topo'] : null, edits = {};
@@ -92,7 +93,7 @@ export function buildWolfV2(d, { fur = '#4c505a', belly = '#e0dcd4', dark = '#1c
         if (dry) return { points: sk.build().points, bones };
         return { mesh: sk.build() };
     };
-    return buildLayered(root, 'wolf', gen, layer);
+    return beast(buildLayered(root, 'wolf', gen, layer));
 }
 
 // The horse (2026-11-26, after the user's sheet docs/3d/creatures/horse_reference.jpg): a deep barrel, rounded
@@ -192,7 +193,7 @@ export function buildHorseV2(d, { coat = '#4a3328', mane = '#1e1e24', hoof = '#1
         if (dry) return { points: sk.build().points, bones };
         return { mesh: sk.build() };
     };
-    const out = buildLayered(root, 'horse', gen, layer);
+    const out = beast(buildLayered(root, 'horse', gen, layer));
     // the tack: its own pieces (not shaped by the horse's layer) — a saddle with flaps and buckles, a bridle, the reins
     if (saddled) {
         root.updateMatrixWorld(true);
@@ -381,7 +382,7 @@ export function buildAnimalV2(d, kind, layer = kind) {
         if (dry) return { points: sk.build().points, bones };
         return { mesh: sk.build() };
     };
-    const out = buildLayered(root, kind, gen, layer);
+    const out = beast(buildLayered(root, kind, gen, layer));
     if (out?.mesh && (K.patches || K.saddle || K.stripes || K.underside)) {   // (markings painted on the body's own colours — kept under the Sculptor's paint)
         const col = out.mesh.geometry.attributes.color, base = out.mesh.geometry.attributes.colorBase; if (base) col.copy(base);
         if (K.patches) paintPatches(out.mesh, root, body, K, hex(K.patches), fur, head, parts.legs.map(l => l.g));
@@ -474,7 +475,7 @@ export function buildSpiderV2(root, legs, { k = 1, queen = false, colors = null,
         });
         return dry ? { points: sk.build().points, bones } : { mesh: sk.build() };
     };
-    return buildLayered(root, layer, gen, layer);
+    return beast(buildLayered(root, layer, gen, layer));
 }
 
 // The hawks on v2 (2026-12-02, after the user's red-tailed hawk sheet, docs/3d/creatures/hawk_reference.jpg): a teardrop body,
@@ -509,7 +510,7 @@ export function buildBirdV2(root, wingL, wingR, { k = 1, back = '#6a4228', belly
         }
         return dry ? { points: sk.build().points, bones } : { mesh: sk.build() };
     };
-    return buildLayered(root, layer, gen, layer);
+    return beast(buildLayered(root, layer, gen, layer));
 }
 
 // The deer on v2 (2026-12-02, TODO §5; the user's deer sheet, a stag): over the deer's own joints — the body, the neck it
@@ -545,5 +546,5 @@ export function buildDeerV2(d, { fur = '#7d4f2c', belly = '#d9c3a0', dark = '#2a
         }
         return dry ? { points: sk.build().points, bones } : { mesh: sk.build() };
     };
-    return buildLayered(root, layer, gen, layer);
+    return beast(buildLayered(root, layer, gen, layer));
 }
