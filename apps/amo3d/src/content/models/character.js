@@ -1,6 +1,7 @@
 // A character built in code: a joint hierarchy of simple meshes, animated in code — idle, walk,
 // sprint, hop, cast, strike. The body is a bare skin rig; clothing and gear are independent parts
 // (content/models/parts) mounted on its sockets. Both hands accept any handheld item.
+import { addAnkles, legAt, liftAt, strideLen, shortAt } from './stride.js';
 import * as THREE from 'three';
 import { bakeRig } from '../../engine/batch.js';
 import { buildWeapon } from './weapons.js';
@@ -221,6 +222,8 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         pc.meshes.forEach((o, i) => { if (kept[i]) keepMats.add(o.material); });
     }
     bakeRig(root);
+    const feet = pieceCapture || bodyDef.wolf ? null : addAnkles(root, legs);
+    let skirted = !!OWN && !v2?.late; root.traverse(o => { if (o.isSkinnedMesh && o.userData.garment === 'skirt') skirted = true; });   /* (in a robe or a long skirt the knees stay low at a sprint: quicker steps instead) */
     root.traverse(o => { if (o.isMesh && !o.userData.v2) o.visible = keepMats.has(o.material); });   // (only the body and its pieces show)
     let cloths = null;   /* (made at the first frame: the capsules and pins below are declared later in this function) */
 
@@ -453,7 +456,8 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     let phase = 0, amp = 0, run = 0, air = 0, t = 0, swimW = 0, swimMove = 0, diveW = 0, stroke = 0, fallW = 0, climbW = 0, climbY = 0, climbHid = false;
     let lastYaw = null, turn = 0, lastSpeed = 0, accel = 0, idleT = 0, lookW = 0, lookY = 0, limpW = 0, stanceW = 0, shoulderW = 0, bowPull = 0, bowNock = false, fightT = -99, readyW = 0, fidget = null;   /* (0.64: turns, starts and stops, idling, looking) */
     const hipsY0 = hips.position.y;
-    let go = 0, jog = 0, reach = 0.4, plantW = 0;   /* (moving at all, at a run, how far a leg reaches (rad), the feet on the ground) */
+    let go = 0, jog = 0, short = 0.6, plantW = 0, stepU = 0;   /* (moving at all, at a run, a slow walk's shorter steps, the feet on the ground, where the step is) */
+    const _leg = {};
     const GUARD_MOUNT = 2.75;   // a blade at rest: pointing ahead and a little down
     const calm = new THREE.Color(0x3ce0d0), blaze = new THREE.Color(0xff7a20);
 
@@ -543,32 +547,35 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         // the pace follows from it (the ground covered in a cycle = two steps, plus the flight of a run) — no sliding feet.
         go += ((speed > 0.05 ? 1 : 0) - go) * ease(10);
         jog += (Math.min(1, Math.max(0, (speed - 2.3) / 1.4)) - jog) * ease(6);
-        if (speed > 0.05) reach += (Math.min(0.64, 0.18 + 0.135 * speed) + 0.16 * run - reach) * ease(8);
-        phase += dt * speed * Math.PI * 2 / (3.6 * Math.sin(reach) * (1 + 0.33 * jog + 0.25 * run));
+        if (speed > 0.05) short += (shortAt(speed) - short) * ease(8);
+        phase += dt * speed * Math.PI * 2 / strideLen(speed, jog, skirted ? 0 : run);
 
         const s = Math.sin(phase), c = Math.cos(phase);
-        const stride = reach * go, fwd = 0.1 * jog * go, knee = 0.62 + 0.55 * jog + 0.35 * run;   /* (fwd: at a run the knees come up in front more than the legs trail) */
         const g = 1 - air; // ground weight
 
         // Legs: positive x swings a hanging limb backward; the knee bends on the forward swing.
-        legs.L.thigh.rotation.x = g * (s * stride - fwd) + air * -1.0;
-        legs.R.thigh.rotation.x = g * (-s * stride - fwd) + air * -0.35;
-        legs.L.shin.rotation.x = g * go * (0.1 + 0.12 * jog + knee * Math.max(0, -c)) + air * 1.5;
-        legs.R.shin.rotation.x = g * go * (0.1 + 0.12 * jog + knee * Math.max(0, c)) + air * 0.8;
+        const uL = phase / (Math.PI * 2) + 0.25; stepU = uL;   /* (stride.js: 0 as the left foot lands) */
+        for (const [k, u, tA, kA] of [['L', uL, -1.0, 1.5], ['R', uL + 0.5, -0.35, 0.8]]) {
+            const q = legAt(u, jog, skirted ? 0 : run, short, _leg);
+            legs[k].thigh.rotation.x = g * go * q.thigh + air * tA; legs[k].shin.rotation.x = g * go * q.knee + air * kA;
+            if (feet) feet[k].rotation.x = g * go * Math.max(-0.55, Math.min(0.75, q.pitch - q.thigh - q.knee)) + air * 0.35;
+        }
         // In the saddle: thighs forward and apart round the horse, shins hanging bent at the stirrups.
         for (const [k, sd] of [['L', 1], ['R', -1]]) { legs[k].thigh.rotation.z = seated ? sd * 0.42 : 0; legs[k].shin.rotation.z = 0; if (seated) { legs[k].thigh.rotation.x = -1.3; legs[k].shin.rotation.x = 1.35; } }
 
         // Arms counter-swing, both of them, wider at a run; an arm holding something swings less (2026-12-07, the user: the
         // right arm hardly moved at a run — a fixed small swing for the staff, even with empty hands).
         const breathe = Math.sin(t * 2.1) * (1 - amp);
-        const SW = (0.45 + 0.4 * run) * amp, rArmed = mainType !== 'fists', lArmed = !!offType && offType !== 'fists';
-        arms.L.upper.rotation.x = g * -s * SW * (lArmed ? 0.6 : 1) + air * -1.2 + breathe * 0.03;
-        arms.R.upper.rotation.x = g * s * SW * (rArmed ? 0.6 : 1) + air * -0.5 + breathe * 0.02;
+        const fr = Math.cos((uL - 0.9) * Math.PI * 2), SW = (0.4 + 0.2 * jog + 0.32 * run) * amp, rArmed = mainType !== 'fists', lArmed = !!offType && offType !== 'fists';   /* (fr: 1 the left leg ahead, the left arm back) */
+        const bend = 0.2 + 0.2 * amp + 0.95 * jog + 0.15 * run, shut = 0.05 * amp + 0.2 * jog + 0.12 * run, set = 0.1 * jog;   /* (at a run the elbows bent square, closing as the arm comes forward, driven back past the ribs) */
+        arms.L.upper.rotation.x = g * (fr * SW + set) * (lArmed ? 0.6 : 1) + air * -1.2 + breathe * 0.03;
+        arms.R.upper.rotation.x = g * (-fr * SW + set) * (rArmed ? 0.6 : 1) + air * -0.5 + breathe * 0.02;
         arms.L.upper.rotation.z = 0.12 + air * 0.5;
         arms.R.upper.rotation.z = -0.12 - air * 0.3;
-        arms.L.fore.rotation.x = -(0.2 + 0.25 * amp + 0.7 * jog + 0.3 * run - 0.2 * jog * s);   /* (at a run the elbows bent, closing as the arm comes forward) */
-        arms.R.fore.rotation.x = rArmed ? -(0.75 + 0.2 * run) : -(0.2 + 0.25 * amp + 0.7 * jog + 0.3 * run + 0.2 * jog * s);   /* (holding: the forearm up; empty: as the left) */
-        for (const Ar of [arms.L, arms.R]) { Ar.upper.rotation.y = 0; Ar.fore.rotation.y = 0; Ar.fore.rotation.z = 0; }   /* (the grip solver twists them: back to plain each frame) */
+        arms.L.fore.rotation.x = -(bend - shut * fr);
+        arms.R.fore.rotation.x = rArmed ? -(0.75 + 0.2 * run) : -(bend + shut * fr);   /* (holding: the forearm up; empty: as the left) */
+        for (const Ar of [arms.L, arms.R]) { Ar.upper.rotation.y = 0; Ar.fore.rotation.y = 0; Ar.fore.rotation.z = 0; }
+        if (jog > 0.01) { if (!lArmed) arms.L.upper.rotation.y = -0.3 * jog * g; if (!rArmed) arms.R.upper.rotation.y = 0.3 * jog * g; }   /* (a runner's hands come in toward the middle) */   /* (the grip solver twists them: back to plain each frame) */
         // (2026-12-13, the user: "holding a weapon two hands should be a bit centered, not all the way to the position of a
         // single arm weapon") a two-hander at rest: the right hand drawn in before the belly, the weapon across the body,
         // the left hand meeting it there (gripWith below) — swinging less as you walk
@@ -580,9 +587,9 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         }
 
         body.position.y = g * (Math.abs(c) * 0.06 - 0.03) * amp - air * 0.06;
-        spine.rotation.x = 0.05 * amp + 0.07 * jog + 0.13 * run + air * 0.15 + breathe * 0.015 + P.stoop;
-        spine.rotation.y = g * s * 0.08 * amp;
-        head.rotation.x = -spine.rotation.x * 0.6;
+        spine.rotation.x = 0.05 * amp + 0.1 * jog + 0.2 * run + air * 0.15 + breathe * 0.015 + P.stoop;
+        spine.rotation.y = g * -fr * 0.08 * amp;
+        head.rotation.x = -spine.rotation.x * (0.6 + 0.2 * jog);
         head.rotation.y = 0;
 
         // (0.64 A1) The step's weight: the pelvis turns against the shoulders and drops on the side of the swinging leg. A
@@ -594,7 +601,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         accel += (Math.max(-12, Math.min(12, (speed - lastSpeed) * iv)) - accel) * ease(6); lastSpeed = speed;
         hips.rotation.y = g * -s * 0.035 * amp;   /* (was 0.09 and 0.045: the user, 2026-12-17 — "from below he swings right and left while walking") */
         hips.rotation.z = g * c * 0.012 * amp;
-        spine.rotation.y += g * s * 0.08 * amp;
+        spine.rotation.y += g * -fr * (0.08 + 0.1 * jog) * amp; head.rotation.y -= spine.rotation.y * 0.8 * jog;   /* (the shoulders turn with the arms, the eyes stay ahead) */
         spine.rotation.x += g * Math.max(-0.1, Math.min(0.14, accel * 0.018));
         body.rotation.z = Math.max(-0.16, Math.min(0.16, -turn * 0.06 * amp));
         // (0.64 A5) A limp, badly hurt: the step on one leg short and sagging, the body hunched over it.
@@ -1159,9 +1166,10 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         const Y = (y, z, a) => y * Math.cos(a) - z * Math.sin(a);
         for (const Lg of [legs.L, legs.R]) {
             const a = hx + Lg.thigh.rotation.x, b = a + Lg.shin.rotation.x, ky = Y(-0.02, 0, hx) + Y(-0.45, 0, a) * Math.cos(Lg.thigh.rotation.z);
-            low = Math.min(low, ky - 0.06, ky + Y(fl, -0.06, b), ky + Y(fl, 0.17, b));
+            const f = b + (feet ? feet[Lg === legs.L ? 'L' : 'R'].rotation.x : 0), ay = ky + Y(-0.38, 0, b);
+            low = Math.min(low, ky - 0.06, ay + Y(fl + 0.38, -0.06, f), ay + Y(fl + 0.38, 0.15, f));
         }
-        const y = -(hips.position.y + low) + (0.045 * jog + 0.035 * run) * go * Math.sin(phase) ** 2;
+        const y = -(hips.position.y + low) + liftAt(stepU, jog, skirted ? 0 : run) * go;
         body.position.y += (y - body.position.y) * plantW;
     }
 

@@ -21,11 +21,12 @@ const curve = (T, v) => {   /* a table [[v, ...values]…], v falling: eased bet
     } return T.at(-1).slice(1); };
 
 // ---- the head: y from the eyes' line, z from the head's middle; [y, half-width, front, back, the jaw's rise at the sides, squareness] ----
+const LOW = 0.022;   /* (the head seated this much lower: the user, 2026-12-27, the neck too long) */
 const HEAD = [
     [0.126, 0.0038, 0.0, -0.022, 0, 2], [0.121, 0.0304, 0.036, -0.062, 0, 2], [0.108, 0.0532, 0.066, -0.091, 0, 2.05], [0.085, 0.0703, 0.09, -0.109, 0, 2.15],
     [0.055, 0.0784, 0.102, -0.118, 0, 2.3], [0.025, 0.0808, 0.107, -0.119, 0, 2.35], [0, 0.0808, 0.105, -0.115, 0, 2.35], [-0.03, 0.0798, 0.103, -0.106, 0, 2.25],
     [-0.06, 0.0745, 0.101, -0.094, 0.002, 2.2], [-0.08, 0.0715, 0.1, -0.084, 0.007, 2.2], [-0.1, 0.0665, 0.099, -0.075, 0.016, 2.2], [-0.118, 0.0595, 0.0965, -0.069, 0.027, 2.25], [-0.131, 0.052, 0.09, -0.066, 0.036, 2.3],
-    [-0.1385, 0.0465, 0.079, -0.064, 0.04, 2.25], [-0.1425, 0.045, 0.064, -0.063, 0.04, 2.1], [-0.146, 0.047, 0.048, -0.063, 0.036, 2], [-0.152, 0.0475, 0.038, -0.063, 0.029, 2], [-0.17, 0.0495, 0.034, -0.064, 0.016, 2], [-0.21, 0.046, 0.032, -0.056, 0, 2],
+    [-0.1385, 0.0465, 0.079, -0.064, 0.04, 2.25], [-0.1425, 0.045, 0.064, -0.063, 0.04, 2.1], [-0.146, 0.051, 0.05, -0.066, 0.036, 2], [-0.152, 0.054, 0.042, -0.067, 0.029, 2], [-0.17, 0.0565, 0.039, -0.068, 0.016, 2], [-0.21, 0.054, 0.037, -0.06, 0, 2],
 ];
 const G = (x, y, cx, cy, sx, sy, a) => a * (Math.exp(-(((Math.abs(x) - cx) / sx) ** 2) - ((y - cy) / sy) ** 2));
 function relief(x, y) {   /* what lies on the face, out from it */
@@ -64,7 +65,7 @@ const drop = (m, gone) => { const g = m.geometry, K = m.userData.editKeys, keep 
 // His head, hair and skin on a body dressed by the wardrobe (armour, a robe, a hood…): whatever he wears, it is still him.
 export const eldrinDressed = { skin: C.skin, look: L => ({ ...L, facialHair: { style: 'none' }, hair: { ...L.hair, style: 'bald' } }), wear: (ctx, body, bald) => buildEldrinNew(ctx, { body, bald }) };
 // what headgear sits on (the head joint's frame): under a hood or a helmet the bare skull; a hat pressed down into his hair
-const SKULL = { bare: { top: 0.33, w: 0.226, z: -0.006 }, hair: { top: 0.322, w: 0.236, z: -0.004 } };
+const SKULL = { bare: { top: 0.3080, w: 0.226, z: -0.006 }, hair: { top: 0.3000, w: 0.236, z: -0.004 } };
 export function buildEldrinNew(ctx, onto = null) {
     const { root, look } = ctx, eyes = look?.face?.eyes ?? '#3f9fc4';
     const body0 = onto?.body ?? buildBase({ ...ctx, look: { ...look, facialHair: { style: 'none' }, hair: { ...look.hair, style: 'bald' } } }, {
@@ -82,7 +83,7 @@ export function buildEldrinNew(ctx, onto = null) {
     for (const o of [...root.children]) if (o.isSkinnedMesh && o !== mesh && o.skeleton.bones.length === 1) { root.remove(o); o.geometry.dispose(); }   /* (the base's drawn eyes, brows and mouth: his are sculpted) */
     root.updateMatrixWorld(true);
     const at = (g, x = 0, y = 0, z = 0) => root.worldToLocal(g.localToWorld(V3(x, y, z)));
-    const H0 = at(head), EY = H0.y + 0.1925, HZ = H0.z + 0.004, hw = [[head, 1]];
+    const H0 = at(head), EY = H0.y + 0.1925 - LOW, HZ = H0.z + 0.004, hw = [[head, 1]];
 
     // ---- his own faces, gathered: three corners { p, w }, a colour each ----
     const list = [], cols = []; let n = 0;
@@ -100,9 +101,9 @@ export function buildEldrinNew(ctx, onto = null) {
 
     // ---- the head ----
     const half = [...FR.map(f => [f, 1]), ...BK.map(f => [f, -1])], ringHalf = [...half.map(h => [...h, 1]), ...half.slice(1, -1).reverse().map(h => [...h, -1])];
-    grid('head', ROWS.map(y => { const [w, f, b, rise, nn] = curve(HEAD, y); return ringHalf.map(([fr, fb, s]) => {
+    grid('head', ROWS.filter(y => onto || y > -0.16).map(y => { const [w, f, b, rise, nn] = curve(HEAD, y); return ringHalf.map(([fr, fb, s]) => {
         const sn = Math.pow(fr, nn / 2), cs = Math.sqrt(Math.max(0, 1 - sn * sn)), x = s * w * fr, z0 = fb > 0 ? f * Math.pow(cs, 2 / nn) : b * cs, k = fb > 0 ? sm(0.45, 1, fr) : 1, fwd = fb > 0 ? 1 - sm(0.8, 1, fr) : 0;
-        return { p: V3(x, EY + y + rise * k, HZ + z0 + relief(x, y) * fwd), w: y < -0.15 ? [[head, 0.6], [spine, 0.4]] : hw }; }); }), (i, j, p) => skinTone(p.x, p.y - EY, p.z - HZ), { closed: true });
+        return { p: V3(x, EY + y + rise * k, HZ + z0 + relief(x, y) * fwd), w: onto && y < -0.15 ? [[head, 0.6], [spine, 0.4]] : hw }; }); }), (i, j, p) => skinTone(p.x, p.y - EY, p.z - HZ), { closed: true });
     const F = (x, y, lift = 0) => ({ p: V3(x, EY + y, HZ + faceAt(x, y) + lift), w: hw });
     for (const s of [-1, 1]) {   // the eyes, under heavy lids, looking level; the brows low, thick and nearly straight
         const ex = 0.0385, ey = -0.0015, rw = 0.0178, up = 0.0056, lo = 0.0052, X = u => s * (ex + u * rw), top = u => ey + up * Math.pow(1 - u * u, 0.62) + 0.0012 * u, bot = u => ey - lo * Math.pow(1 - u * u, 0.8) + 0.0012 * u;
@@ -199,11 +200,12 @@ export function buildEldrinNew(ctx, onto = null) {
     // ---- the waistcoat's gold scrolls, the crossed straps, the necklace ----
     const VN = y => (y < 1.31 ? 0.012 : 0.012 + (y - 1.31) * 2.3) + 0.5 * sm(1.42, 1.505, y), VY = [1.05, 1.12, 1.19, 1.25, 1.31, 1.35, 1.39, 1.43, 1.47, 1.505];
     // the throat and the open chest in one skin: the two cords from behind the jaw to the hollow, the collarbones, the breastbone's groove
-    { const TY = [1.575, 1.562, 1.548, 1.532, 1.516, 1.5, 1.488, 1.477, 1.465, 1.45, 1.43, 1.405, 1.375, 1.34, 1.3, 1.25], TT = [-1, -0.8, -0.6, -0.42, -0.26, -0.12, 0, 0.12, 0.26, 0.42, 0.6, 0.8, 1], g = (x, c, w) => Math.exp(-(((x - c) / w) ** 2)),
-        wide = y => mix(VN(y) + 0.05, 1.3, sm(1.498, 1.515, y)), nk = (y, th) => { const [w, f, b] = curve(HEAD, Math.max(-0.168, y - EY)), dz = CZ - HZ, sx = Math.sin(th), cz = Math.cos(th); let t = 0.09; for (let i = 0; i < 24; i++) { const z = dz + cz * t, e = ((sx * t) / w) ** 2 + (z / (z > 0 ? f : -b)) ** 2; t *= 1 / Math.sqrt(e); } return t * (1 - 0.35 * sm(1.52, 1.44, y)); }, cord = y => mix(0.13, 0.95, clamp((y - 1.485) / 0.105)), bone = a => 1.482 + 0.022 * clamp(a / 0.9);
+    { const TY = [EY - 0.137, EY - 0.148, EY - 0.16, 1.548, 1.532, 1.516, 1.5, 1.488, 1.477, 1.465, 1.45, 1.43, 1.405, 1.375, 1.34, 1.3, 1.25], TT = [-1, -0.8, -0.6, -0.42, -0.26, -0.12, 0, 0.12, 0.26, 0.42, 0.6, 0.8, 1], g = (x, c, w) => Math.exp(-(((x - c) / w) ** 2)),
+        wide = y => mix(VN(y) + 0.05, 2.3, sm(1.498, 1.53, y)), nk = (y, th) => { const [w, f, b] = curve(HEAD, clamp(y - EY, -0.168, -0.153)), dz = CZ - HZ, sx = Math.sin(th), cz = Math.cos(th); let t = 0.09; for (let i = 0; i < 24; i++) { const z = dz + cz * t, e = ((sx * t) / w) ** 2 + (z / (z > 0 ? f : -b)) ** 2; t *= 1 / Math.sqrt(e); } return t * (1 - 0.35 * sm(1.52, 1.44, y)); }, cord = y => mix(0.13, 0.95, clamp((y - 1.485) / 0.105)), bone = a => 1.482 + 0.022 * clamp(a / 0.9);
       grid('throat', TY.map(y => TT.map(k => { const th = k * wide(y), a = Math.abs(th), q = on(y, th); let r = 0; for (const [dy, dt, w] of [[0, 0, 0.3], [0.022, 0, 0.2], [-0.022, 0, 0.2], [0, 0.18, 0.15], [0, -0.18, 0.15]]) r += w * on(y + dy, th + dt).p.distanceTo(V3(0, y + dy, CZ));
-          r = Math.max(r, q.p.distanceTo(V3(0, y, CZ)), mix(nk(y, th), 0, sm(1.46, 1.42, y))); r = mix(r, Math.min(r, mix(Math.max(nk(y, th), 0.058), nk(y, th), sm(1.492, 1.518, y))), sm(1.485, 1.512, y)); r += 0.0022 - 0.0045 * sm(1.515, 1.56, y) + 0.0042 * g(a, cord(y), 0.15) * sm(1.478, 1.5, y) * (1 - sm(1.512, 1.545, y)) + 0.006 * g(y, bone(a), 0.009) * sm(0.1, 0.25, a) + 0.004 * g(y, 1.548, 0.014) * g(a, 0, 0.16) - 0.0015 * g(a, 0, 0.1) * (1 - sm(1.42, 1.46, y));
-          return { p: V3(Math.sin(th) * r, y, CZ + Math.cos(th) * r), w: q.w }; })), (i, j, p) => { const y = TY[i], a = Math.abs(TT[j]) * wide(y); return col(C.skin).lerp(skinTone(p.x, p.y - EY, p.z - HZ), sm(1.505, 1.55, y)).multiplyScalar(0.95 - 0.13 * g(y, 1.484, 0.012) * g(a, 0, 0.13) - 0.07 * g(a, 0, 0.09) * (1 - sm(1.42, 1.46, y)) - 0.05 * g(y, bone(a) - 0.017, 0.009) * sm(0.15, 0.3, a)); }); }
+          r = Math.max(r, q.p.distanceTo(V3(0, y, CZ)), mix(nk(y, th), 0, sm(1.46, 1.42, y))); r = mix(r, Math.min(r, mix(Math.max(nk(y, th), 0.058), nk(y, th), sm(1.492, 1.518, y))), sm(1.485, 1.512, y)); r += 0.0022 + 0.0042 * g(a, cord(y), 0.15) * sm(1.478, 1.5, y) * (1 - sm(1.512, 1.545, y)) + 0.006 * g(y, bone(a), 0.009) * sm(0.1, 0.25, a) + 0.004 * g(y, 1.548, 0.014) * g(a, 0, 0.16) - 0.0015 * g(a, 0, 0.1) * (1 - sm(1.42, 1.46, y));
+          if (y > 1.487) r = mix(r, Math.min(r, mix(0.08, 0.062, sm(1.49, 1.535, y))), sm(0.36, 0.5, a));   /* (inside the shirt's collar) */ const hd = sm(1.47, EY - 0.15, y), up = 0.034 * Math.sin(Math.min(a, PI / 2)) ** 2 * sm(1.53, EY - 0.137, y);   /* (one skin from the chest to the jaw: it turns with the head little by little; its top under the jaw, higher at the sides) */
+          return { p: V3(Math.sin(th) * r, y + up, CZ + Math.cos(th) * r), w: hd > 0 ? [...q.w.map(([b, k]) => [b, k * (1 - hd)]), [head, hd]] : q.w }; })), (i, j, p) => { const y = TY[i], a = Math.abs(TT[j]) * wide(y); return col(C.skin).lerp(skinTone(p.x, p.y - EY, p.z - HZ), sm(1.505, 1.55, y)).multiplyScalar(0.95 - 0.13 * g(y, 1.484, 0.012) * g(a, 0, 0.13) - 0.07 * g(a, 0, 0.09) * (1 - sm(1.42, 1.46, y)) - 0.05 * g(y, bone(a) - 0.017, 0.009) * sm(0.15, 0.3, a)); }); }
     for (const s of [-1, 1]) {
         grid(`shirtF${s}`, [0, 0.5, 1].map(k => VY.slice(4).map(y => soft(y, s * mix(Math.max(0.0, VN(y) - 0.06), Math.max(0.66, VN(y) + 0.12), k), 0.0035 + 0.003 * (1 - k)))), C.shirt);
         grid(`vest${s}`, [0, 0.33, 0.66, 1].map(k => VY.map(y => soft(y, s * mix(VN(y), Math.max(0.68, VN(y) + 0.1), k), 0.0075))), (i, j) => col(C.vest).multiplyScalar(1 + 0.1 * Math.sin(i * 2 + j)));
@@ -237,9 +239,9 @@ export function buildEldrinNew(ctx, onto = null) {
     grid('hem', [skRow(0.002, 0.24, 0.016), skRow(0.004, 0.24, 0.008), skRow(0.002, 0.24, -0.002)], C.gold);
     for (const s of [1, -1]) { const th = y => (s > 0 ? OP(y) : TAU - OP(y)); grid(`tailEdge${s}`, [0.035, 0, -0.012].map((d, i) => SY.map(y => skirt(y, th(y) + s * d, i === 1 ? 0.005 : 0.001))), C.gold);
         // the waistcoat's long skirts under it: black, edged and scrolled in gold
-        const py = [1.05, 0.98, 0.9, 0.8, 0.7, 0.62, 0.575], a = s > 0 ? t => t : t => TAU - t, pr = (t, o) => py.map((y, i) => skirt(y, a(t * (i === 6 ? 0.9 : 1)), o));
-        grid(`skirt${s}`, [0.07, 0.22, 0.38, 0.58].map(t => pr(t, -0.014)), C.vest); grid(`skirtT${s}`, [0.065, 0.1].map(t => pr(t, -0.011)), C.gold); grid(`skirtB${s}`, [0, 1].map(k => [0.07, 0.2, 0.34, 0.5].map(t => skirt(0.575 + k * 0.012, a(t), -0.011))), C.gold);
-        vine(`skirtV${s}`, (y, t) => skirt(y, a(t), -0.0105), 0.95, 0.3, 0.61, 0.27, 8, 0.022, 0.075);
+        const py = [1.05, 0.98, 0.9, 0.8, 0.7, 0.62, 0.575], a = s > 0 ? t => t : t => TAU - t, th1 = (s > 0 ? legs.L : legs.R).thigh, onLeg = q => { const k = 0.82 * sm(1.02, 0.82, q.p.y); q.p.z -= 0.062 * sm(1.02, 0.72, q.p.y); q.w = [[hips, 1 - k], [th1, k]].filter(([, w]) => w > 1e-3); return q; }, pr = (t, o) => py.map((y, i) => onLeg(skirt(y, a(t * (i === 6 ? 0.9 : 1)), o)));   /* (they lie on the thighs and move with them) */
+        grid(`skirt${s}`, [0.07, 0.22, 0.38, 0.58].map(t => pr(t, -0.014)), C.vest); grid(`skirtT${s}`, [0.065, 0.1].map(t => pr(t, -0.011)), C.gold); grid(`skirtB${s}`, [0, 1].map(k => [0.07, 0.2, 0.34, 0.5].map(t => onLeg(skirt(0.575 + k * 0.012, a(t), -0.011)))), C.gold);
+        vine(`skirtV${s}`, (y, t) => onLeg(skirt(y, a(t), -0.0105)), 0.95, 0.3, 0.61, 0.27, 8, 0.022, 0.075);
         grid(`skirtO${s}`, [0.125, 0.138].map(t => pr(t, -0.0108)), C.gold); }
     { const hang = (nm, t0, t1, w0, y0, y1, o, k) => { const Y = [0, 0.25, 0.5, 0.75, 0.92, 1], q = (u, e) => skirt(mix(y0, y1, u), TAU - mix(t0, t1, u) + e * w0 * (u > 0.95 ? 0.15 : 1), o); grid(nm, [-1, 0, 1].map(e => Y.map(u => q(u, e))), k); return q; };
       const q1 = hang('tongue', 0.26, 0.3, 0.075, 0.99, 0.7, -0.004, C.oxblood); for (const e of [-0.86, 0.86]) trace(`tongueE${e}`, [0, 0.25, 0.5, 0.75, 0.92].map(u => q1(u, e)), axial, 0.003, C.gold);
@@ -291,17 +293,19 @@ export function buildEldrinNew(ctx, onto = null) {
     const sk = createSkin(root, [...B, back, flapL, flapR]); sk.section('eldrin'); sk.faces(list); const own = sk.build(), ca = own.geometry.attributes.color;
     cols.forEach((c, i) => ca.setXYZ(i, c.r, c.g, c.b)); own.userData.eldrin = true;
     for (const m of [mesh, own]) { softNormals(m.geometry); for (const q of [].concat(m.material)) { q.flatShading = false; q.needsUpdate = true; } }
+    let tail = 0;
     return { ...body0, skull: SKULL.hair, hipOut: 0.085, update(a) {
         body0.update?.(a); 
-    }, late({ t, amp = 0, run = 0, jog = 0, air = 0, legs, hips, swim = 0, fall = 0, seated, climb = 0 }) {
+    }, late({ t, dt = 0.016, amp = 0, run = 0, jog = 0, air = 0, legs, hips, swim = 0, fall = 0, seated, climb = 0 }) {
         // the coat hangs, whatever the hips do, and trails with the speed; the back keeps clear of the leg behind; the two
         // fronts don't ride on the knees (a bell): they part, and the leg comes out between them
         const hx = hips.rotation.x, tL = legs.L.thigh.rotation.x, tR = legs.R.thigh.rotation.x, wave = Math.sin(t * 3.1) * 0.02 + Math.sin(t * 9) * 0.03 * jog;
-        const trail = 0.05 * amp + 0.14 * jog + 0.16 * run + 0.25 * air + 0.55 * fall + 0.5 * swim, behind = Math.max(tL, tR);
-        back.rotation.x = seated ? 0.12 : Math.max(trail + wave - hx * 0.75 * (1 - swim), behind * 0.62 + 0.02, -hx * 0.18);
+        const trail = 0.05 * amp + 0.14 * jog + 0.16 * run + 0.25 * air + 0.55 * fall + 0.5 * swim, behind = Math.max(tL, tR), clear = L => { const a = hx + L.thigh.rotation.x, b = a + L.shin.rotation.x, kz = 0.45 * Math.sin(a), ky = 0.14 + 0.45 * Math.cos(a), fz = kz + 0.4 * Math.sin(b), fy = ky + 0.4 * Math.cos(b); return Math.max(0, Math.atan2(kz + 0.07, ky) - 0.24, fz > 0 ? Math.atan2(fz + 0.09, fy) - 0.29 : 0); }, cL = jog * clear(legs.L), cR = jog * clear(legs.R);   /* (at a run: how far back the coat must hang to clear that knee and heel) */
+        tail += (Math.min(0.95, Math.max(cL, cR)) - tail) * (1 - Math.exp(-dt * 16));
+        back.rotation.x = seated ? 0.12 : Math.max(trail + wave - hx * 0.75 * (1 - swim), behind * 0.62 + 0.02, tail, -hx * 0.18);
         for (const [f, th, sd] of [[flapL, tL, 1], [flapR, tR, -1]]) {
             const up = Math.max(0, -th - Math.max(0, hx) * 0.4);
-            f.rotation.x = seated ? -0.45 : Math.max(-0.22, Math.min(0.5, trail * 0.7 + wave - hx * 0.6 * (1 - swim) + (th > 0 ? th * 0.4 : th * 0.16)));
+            f.rotation.x = seated ? -0.45 : Math.max(-0.22, Math.min(0.62, trail * 0.7 + wave - hx * 0.6 * (1 - swim) + (th > 0 ? th * 0.4 : th * 0.16), 0.75 * (sd > 0 ? cL : cR)));
             f.rotation.z = sd * (seated ? 0.62 : Math.min(0.55, 0.03 + up * 0.34 + 0.4 * fall + 0.12 * air));
         }
     } };
