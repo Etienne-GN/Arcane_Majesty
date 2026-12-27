@@ -51,7 +51,8 @@ function cobbleTex() {
 
 // curves: [[x, z]…] per road (already smooth); styleAt(x, z) → 'cobble' | 'dirt'; skip(x, z, h) → true where no strip
 // (inside a place, on water); colourAt(x, z, ground, out) → the bed's colour for that ground.
-export function createRoadStrips({ curves, TILE, half, styleAt, skip, colourAt, hw = 2.7 }) {
+// plainAt(x, z) → 0…1: how far its ruts and stones have faded there (it meets a place's own path, which has none)
+export function createRoadStrips({ curves, TILE, half, styleAt, skip, colourAt, plainAt = () => 0, hw = 2.7 }) {
     const mats = {
         dirt: stripLook(flat(0xffffff, { vertexColors: true, map: dirtTex(), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }), false),
         cobble: stripLook(flat(0xffffff, { vertexColors: true, map: cobbleTex(), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }), true),
@@ -79,7 +80,7 @@ export function createRoadStrips({ curves, TILE, half, styleAt, skip, colourAt, 
         (byTile.get(k) ?? byTile.set(k, []).get(k)).push(ri, pi);
     }));
 
-    const ground = new THREE.Color(), bed = new THREE.Color(), gl = new THREE.Color(), gr = new THREE.Color();
+    const ground = new THREE.Color(), bed = new THREE.Color(), gl = new THREE.Color(), gr = new THREE.Color(), near = new THREE.Color();
     // build(tx, tz, sample): sample(x, z, outColour) → the ground mesh's height there (and its colour) — any tile's, the
     // land's own past the built ones (a strip crosses into the next tile to meet its own there)
     function build(tx, tz, sample) {
@@ -101,10 +102,13 @@ export function createRoadStrips({ curves, TILE, half, styleAt, skip, colourAt, 
                blur that the strip's outer bands cover */
             const wide = !crossing(sec.ri, sec.x, sec.z), side = (c, o) => { if (!wide || sample(sec.x + sec.nx * o, sec.z + sec.nz * o, c) == null) sample(sec.x + sec.nx * Math.sign(o) * (hw + VERGE), sec.z + sec.nz * Math.sign(o) * (hw + VERGE), c); };
             side(gl, -9.2); side(gr, 9.2);
+            /* (in a narrow pass 9 m out is the rock wall: the greener ground at the road's own side, then) */
+            if (wide) for (const [c, o] of [[gl, -4.4], [gr, 4.4]]) if (sample(sec.x + sec.nx * o, sec.z + sec.nz * o, near) != null && near.g / Math.max(near.r, 0.001) > 1.08 * c.g / Math.max(c.r, 0.001)) c.copy(near);
+            const plain = plainAt(sec.x, sec.z);
             const e1 = wide ? 1.7 : 0.7, e2 = wide ? 3.8 : VERGE;
             for (const [o, u, edge] of [[-(wl + e2), -0.12, 2], [-(wl + e1), -0.06, 1], [-wl, 0, 0], [wr, 1, 0], [wr + e1, 1.06, 1], [wr + e2, 1.12, 2]]) {
                 const x = sec.x + sec.nx * o, z = sec.z + sec.nz * o, h = sample(x, z, ground) ?? 0, c = edge === 2 ? ground : o < 0 ? gl : gr;
-                buf.c.push(c.r, c.g, c.b); buf.b.push(bed.r, bed.g, bed.b, wide ? 0 : 1); buf.x.push(o < 0 ? -hw - (-o - wl) : hw + (o - wr), hw);
+                buf.c.push(c.r, c.g, c.b); buf.b.push(bed.r, bed.g, bed.b, wide ? 0 : 1); buf.x.push(o < 0 ? -hw - (-o - wl) : hw + (o - wr), hw, 1 - plain);
                 buf.p.push(x, h + (edge === 2 ? 0.02 : 0.05), z); buf.uv.push(u, sec.s * V);
             }
             return base;
@@ -127,7 +131,7 @@ export function createRoadStrips({ curves, TILE, half, styleAt, skip, colourAt, 
             g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3));
             g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3));
             g.setAttribute('aBed', new THREE.Float32BufferAttribute(b.b, 4));
-            g.setAttribute('aX', new THREE.Float32BufferAttribute(b.x, 2));
+            g.setAttribute('aX', new THREE.Float32BufferAttribute(b.x, 3));
             g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
             g.setIndex(b.i); g.computeVertexNormals(); g.computeBoundingSphere();
             const m = new THREE.Mesh(g, mats[k]); m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.dynamic = true;

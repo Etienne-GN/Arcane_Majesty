@@ -164,4 +164,8 @@ walls): the next land is one more term there. Light, haze, shadows, edge light, 
 - PC, 1280×720: High +200–350k triangles a view, +2 draws; Low, all twelve parts 1.03 → 1.55 ms; walking it, +1.5 ms of game time a step.
 **Clouds** (engine/clouds.js, tools/bake_clouds.py; the user: "they look like Mario bros clouds lol"): eight clouds worked out as
 volumes, their light from three sides kept in one picture (141 KB), lit by the real sun. Everywhere but Nythoria. One draw, ~0 ms; off = no clouds.
+**What changed too fast** (the user's three pictures, 2026-12-26): a road's strip was left out inside any place, signposts, milestones and
+farms included — now only inside places with a ground of their own, and it runs 5 m under their edge, its ruts fading (`plainAt`). The
+glade had no road at its way out: `WAY` (glade.js), from the start through the arch and the pass, trees on it taken out. The glade's grass
+goes up to its outline, the land's grass grows on farms, and the land takes the glade's colours point by point (`map.tintAt`), not a sector's average.
 Next if the user likes it: Thaloria itself and the East Road, then region by region, one palette each; the slow part after is animation.

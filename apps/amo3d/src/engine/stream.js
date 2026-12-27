@@ -191,7 +191,8 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     const K = treeKinds();
     const terrainMat = landLook(flat(0xffffff, { vertexColors: true })); terrainMat.userData.horizon = true;   /* (engine/fogCull.js) */
     /* (2026-12-13, the user: "roads defined") each road a strip of its own on the near tiles (engine/roadStrips.js) */
-    const roadStrips = roads ? createRoadStrips({ ...roads, TILE, half, skip: (x, z, h) => h < WATER + 0.8 || stamps.some(st => inShape(st, x, z, 1)) || !!roads.skip?.(x, z, h) }) : null;   /* (none on water, none in a place: it has its own streets) */
+    const roadStrips = roads ? createRoadStrips({ ...roads, TILE, half, skip: (x, z, h) => h < WATER + 0.8 || stamps.some(st => !st.overlay && inShape(st, x, z) && edgeDist(st, x, z) < -5) || !!roads.skip?.(x, z, h),   /* (none on water, none in a place but its first 5 m, under its ground: no gap where the land shows through at the outline; it has its own streets; past a signpost, a milestone or a farm it runs on: they stand on the land itself) */
+        plainAt: (x, z) => { let k = 0; for (const st of stamps) if (!st.overlay && inRect(st, x, z, 20)) k = Math.max(k, 1 - sm(2, 18, edgeDist(st, x, z))); return k; } }) : null;
     const cGrassA = new THREE.Color('#4d7a35'), cGrassB = new THREE.Color('#7aa04a'), cRock = new THREE.Color('#77726b'), cSand = new THREE.Color('#9a8a62'), cSnow = new THREE.Color('#e8ecf0'), col = new THREE.Color();
     const water = new THREE.Mesh(new THREE.PlaneGeometry(VIEWQ * TILE * 2.4, VIEWQ * TILE * 2.4).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2b6480, transparent: true, opacity: 0.82, roughness: 0.12, metalness: 0.15 }));
     water.position.y = WATER; water.userData.dynamic = true; scene.add(water);
@@ -707,8 +708,11 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
                 if (!st.edgeCol || !inRect(st, x, z, 34)) continue;
                 const d = edgeDist(st, x, z) + (fbm(x * 0.06, z * 0.06, 2) - 0.5) * 12;
                 if (d > 32) continue;
+                if (d < 12 && grassClear?.(x, z)) break;   /* (a road keeps its earth right up to the place: painted over, it showed as green patches at the outline) */
                 const f = 0.9 * (1 - sm(-3, 32, d)), sec = st.edgeCol[((Math.round((Math.atan2(z - st.cz, x - st.cx) + Math.PI) / (Math.PI * 2) * 72) % 72) + 72) % 72];
-                if (sec) col.lerp(tmpC.setRGB(sec[0], sec[1], sec[2]), f);
+                /* (a place that knows its ground point by point: its colour just inside the outline there — a sector's average mixed its cliffs into the grass) */
+                if (st.map?.tintAt) { const r = Math.hypot(x - st.cx, z - st.cz) || 1, q = Math.max(0.5, 1 - (Math.max(0, edgeDist(st, x, z)) + 2.5) / r); st.map.tintAt(st.cx + (x - st.cx) * q - st.ox, st.cz + (z - st.cz) * q - st.oz, tmpC); col.lerp(tmpC, f); }
+                else if (sec) col.lerp(tmpC.setRGB(sec[0], sec[1], sec[2]), f);
                 break;
             }
             colr[k * 3] = col.r; colr[k * 3 + 1] = col.g; colr[k * 3 + 2] = col.b;
@@ -912,9 +916,10 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             Q.h = hp * w0 + hx * wx + hz * wz; Q.nx = -s * (hx - hp) / gstep; Q.nz = -s * (hz - hp) / gstep;
             Q.r = C[p * 3] * w0 + C[qx * 3] * wx + C[qz * 3] * wz; Q.g = C[p * 3 + 1] * w0 + C[qx * 3 + 1] * wx + C[qz * 3 + 1] * wz; Q.b = C[p * 3 + 2] * w0 + C[qx * 3 + 2] * wx + C[qz * 3 + 2] * wz;
             if (Q.g < Q.r * 1.2 || Q.h < WATER + 0.5 || Math.hypot(Q.nx, Q.nz) > 0.95) return false;   /* (green, dry, not a cliff — asked first: cheap) */
-            for (const st of stamps) if (inShape(st, x, z, 0.5) && !(st.overlay && st.ha < 10 && Math.hypot(x - st.cx, z - st.cz) > 1.2)) return false;   /* (a place has its own ground; round a signpost it grows) */
+            for (const st of stamps) if (inShape(st, x, z, 0.5)) { if (!st.overlay) return false; if (st.built && colliderAt(coll(x, z), x, z, 0.35, Q.h + 0.2)) return false; }   /* (a place has its own ground; a farm or a signpost stands on the land's: it grows up to their walls) */
             return !(grassClear?.(x, z));
         } });
+    if (lookAt) for (const st of stamps) if (st.map?.gladeGrass) st.map.gladeGrass.limit.inside = (x, z) => edgeDist(st, x + st.ox, z + st.oz) < -0.2;
     let cx = null, cz = null, lastP = null;
     function stream(px, pz) {
         const tx = Math.floor((px + half) / TILE), tz = Math.floor((pz + half) / TILE);

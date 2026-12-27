@@ -47,6 +47,17 @@ function rawHeight(x, z) {
 }
 // The road from the start, round the lake's south shore, to the tower stairs.
 const ROAD = [[-6, -3], [-26, 2], [-48, -2], [-63, -13], [-67, -27], [STAIR_BASE.x, STAIR_BASE.z]];
+// The way out (2026-12-26, the user: the road "changes too fast" at the vale's edge — it stopped there, pines across it):
+// from the start past the arch and through the pass, as wide as the world's road by the time it meets it
+const WAY = [[-6, -3], [-9, 12], [-14, 32], [-16, 56], [-15, 80], [-16.5, 100], [-16, 128]];
+function wayDist(x, z) {   // metres from its edge (negative: on it)
+    let best = Infinity;
+    for (let i = 0; i < WAY.length - 1; i++) {
+        const [ax, az] = WAY[i], dx = WAY[i + 1][0] - ax, dz = WAY[i + 1][1] - az, k = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+        best = Math.min(best, Math.hypot(x - ax - dx * k, z - az - dz * k));
+    }
+    return best - 1.35 - 1.35 * smoothstep(64, 108, z);
+}
 function roadDist(x, z) {
     let best = Infinity;
     for (let i = 0; i < ROAD.length - 1; i++) {
@@ -171,7 +182,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         else col.copy(cGrassA).lerp(cGrassB, n).lerp(cDirt, Math.max(0, fbm(x * 0.03 + 50, z * 0.03, 3) - 0.62) * 2.5);
         const e = 0.6, slope = Math.hypot(heightAt(x + e, z) - heightAt(x - e, z), heightAt(x, z + e) - heightAt(x, z - e)) / (2 * e);
         if (slope > 0.9 && h > 1) col.lerp(cRock, smoothstep(0.9, 1.6, slope));        // cliffs read as rock
-        if (bare && roadDist(x, z) < 1.4) col.lerp(cDirt, 0.8);
+        if (bare && (roadDist(x, z) < 1.4 || wayDist(x, z) < 0)) col.lerp(cDirt, 0.8);
         valeColor(x, z, col, cDirt, cMoss, !bare);
         return slope;
     };
@@ -186,12 +197,12 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     tGeo.computeVertexNormals();
     const groundGrid = { size: SIZE, seg: SEG, C: colors, H: Float32Array.from({ length: tp.count }, (_, i) => tp.getY(i)) };   /* (the grass stands on it: gladeGrass.js) */
     const paths = pathMask(SIZE, 400, (x, z, out) => {
-        const d = Math.min(roadDist(x, z) - 1.35, valePathDist(x, z)), h = d < 3 || Math.hypot(x, z) < 95 ? heightAt(x, z) : 9;
+        const d = Math.min(roadDist(x, z) - 1.35, wayDist(x, z), valePathDist(x, z)), h = d < 3 || Math.hypot(x, z) < 95 ? heightAt(x, z) : 9;
         const shore = h < WATER + 1.6 ? (WATER + 0.35 - h) / Math.max(0.12, Math.hypot(heightAt(x + 0.6, z) - h, heightAt(x, z + 0.6) - h) / 0.6) : -9;   /* (metres from the sand's edge, by the slope of the shore) */
         const inside = Math.max(-d, shore); if (inside > -2.6) { groundAt(x, z, h, false); out.copy(col); }
         return inside;
     });
-    const terrain = new THREE.Mesh(tGeo, landLook(groundLook(flat(0xffffff, { vertexColors: true }), paths, { sandY: WATER + 0.35, sand: cSand, dirt: new THREE.Color(0x86704e) })));   /* (Options › Graphics › Look › Roads and paths, Slopes and cliffs) */
+    const terrain = new THREE.Mesh(tGeo, landLook(groundLook(flat(0xffffff, { vertexColors: true }), paths, { sandY: WATER + 0.35, sand: cSand, dirt: new THREE.Color(0x86704e), dirtOut: new THREE.Color(0x9b7a57), out: [62, 112] })));   /* (Options › Graphics › Look › Roads and paths, Slopes and cliffs) */
     terrain.receiveShadow = true;
     scene.add(terrain);
 
@@ -279,6 +290,8 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         if (!roomFor(x, z, kind, ts)) continue;
         plant({ x, z, h, kind, s: ts, rot: rng() * 6.28, tint: rng() }); n++;
     }
+    const offWay = (list, r) => { for (let i = list.length - 1; i >= 0; i--) if (wayDist(list[i].x, list[i].z) < r(list[i])) list.splice(i, 1); };   /* (taken out once drawn: every other tree, bush and stone stays where it was) */
+    offWay(trees, () => 1.5);
     const groups = {
         pine: { trunkH: 2.0, lift: 1.3, trunk: G.pineTrunk, crown: G.pine, trunkColor: 0x5a3d26, r: 0.3, list: [] },
         broad: { trunkH: 2.8, lift: 1.1, trunk: G.broadTrunk, crown: G.broad, trunkColor: 0x5e4630, r: 0.38, list: [] },
@@ -330,6 +343,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         if (bushList.length < 220 * quality.foliage && fbm(x * 0.035 + 7, z * 0.035 - 3, 3) > 0.47 && rng() < 0.3) bushList.push({ x, z, h, s: 0.5 + rng() * 0.6 });
         else if (!NO_DECOR && flowerList.length < 300 * DECOR && Math.hypot(x, z) < 60) flowerList.push({ x, z, h });
     }
+    offWay(bushList, b => 0.7 * b.s); offWay(flowerList, () => 0.1);
     const bushShape = bushShapes(mergeGeometries([new THREE.IcosahedronGeometry(0.7, LOWPOLY ? 0 : 1).translate(0, 0.45, 0), new THREE.IcosahedronGeometry(0.5, LOWPOLY ? 0 : 1).translate(0.5, 0.35, 0.2)]));   /* (low graphics: fewer faces, as many bushes) */
     const bushes = new THREE.InstancedMesh(bushShape[0], windy(flat(0xffffff, { vertexColors: true, flatShading: false }), 0.1, 1.1, 0.12), bushList.length);
     bushes.userData.shape = bushShape;
@@ -366,6 +380,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         rockList.push({ x, z, h, s });
     }
     const rockRng = mulberry32(8123), stones = [];   /* (their shapes: rockShapes.js, on random numbers of their own) */
+    offWay(rockList, r => r.s + 0.3);
     rockList.forEach(r => {
         rng(); rng(); rng();   /* (the old shapes' turn: the draws stay, or everything after would move) */
         placeRock(stones, rockRng, heightAt, r.x, r.z, r.s, { tone: col.setHSL(0.08, 0.05, 0.3 + rng() * 0.12).getStyle(), moss: r.h > 6 ? 0.1 : 0.5 });
@@ -383,6 +398,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         if (h < WATER + 0.4 || h > 6 || valeReserved(x, z, -1)) continue;
         tufts.push({ x, z, h });
     }
+    offWay(tufts, () => 0.1);
     const tuftMat = tuftMaterial(), grass = new THREE.InstancedMesh(
         tuftGeometry(0.06, 0.32, 0.14), tuftMat, tufts.length);
     tufts.forEach((g, i) => {
@@ -801,6 +817,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         clear: (x, z) => { if (valeReserved(x, z, -1) || near(x, z, STONES, 1.5) || near(x, z, map.campfire.pos, 1.0) || near(x, z, WELL, 1.3) || near(x, z, CHOP, 1.4) || bigStones.some(r => near(x, z, r, r.s * 0.8))) return true;
             const { u, v } = toLocal(x, z); return inBox(GAR, u, v) || inBox(HEN, u, v); } });
     map.gladeGrass = blades;
+    map.tintAt = (x, z, out) => { const n = SEG + 1, at = v => Math.max(0, Math.min(SEG, Math.round((v + SIZE / 2) / SIZE * SEG))), k = (at(z) * n + at(x)) * 3; return out.setRGB(colors[k], colors[k + 1], colors[k + 2]); };   /* (the land round the vale takes its colours up: engine/stream.js) */
 
     // Batch every static mesh into one draw per material (phones care about draw calls).
     sky.userData.dynamic = true;

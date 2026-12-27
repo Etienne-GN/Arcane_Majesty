@@ -53,8 +53,9 @@ export function createGladeGrass({ scene, ground, clear, minY, edge, preset = 'h
     const { size, seg, H, C } = ground, step = size / seg, n = seg + 1, half = size / 2;
     const bare = new Uint8Array(n * n);   // (asked once a grid point, not once a blade)
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) bare[j * n + i] = clear(i * step - half, j * step - half) ? 1 : 0;
+    const limit = { inside: null };   /* (in the open world: up to the place's own outline, where the land's grass takes over — engine/stream.js) */
     function sample(x, z, Q) {   // the drawn triangle under a point: its height, slope and colour (false: nothing grows)
-        if (Math.hypot(x, z) >= edge) return false;
+        if (limit.inside ? !limit.inside(x, z) : Math.hypot(x, z) >= edge) return false;
         const u = (x + half) / step, v = (z + half) / step, i = Math.floor(u), j = Math.floor(v);
         if (i < 0 || j < 0 || i >= seg || j >= seg) return false;
         const fx = u - i, fz = v - j, a = j * n + i, d = a + 1, b = a + n, e = b + 1;
@@ -66,7 +67,7 @@ export function createGladeGrass({ scene, ground, clear, minY, edge, preset = 'h
         for (let ch = 0; ch < 3; ch++) Q['rgb'[ch]] = C[p * 3 + ch] * w0 + C[qx * 3 + ch] * wx + C[qz * 3 + ch] * wz;
         return Q.h > minY && Math.hypot(Q.nx, Q.nz) < 0.95;
     }
-    return createGrass({ scene, sample, preset, within: (P, r) => Math.hypot(P.x, P.z) < edge + r });
+    return Object.assign(createGrass({ scene, sample, preset, within: (P, r) => Math.hypot(P.x, P.z) < (limit.inside ? half : edge) + r }), { limit });
 }
 
 // sample(x, z, Q): the ground there into Q { h, nx, nz, r, g, b }, false where nothing grows · within(P, r): any grass within r of you ·

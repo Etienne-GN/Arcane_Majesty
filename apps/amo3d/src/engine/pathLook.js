@@ -19,12 +19,12 @@ vec3 pEarth( vec3 c, vec2 p ) { float a = pN( p * 0.23 + 4.0 ), b = pN( p * 1.1 
 `;
 const VERT = (decl, set) => sh => { sh.vertexShader = decl + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + set); };
 
-// The strips' material: aBed (the earth's colour; w: 1 where another road meets it — there only its earth is drawn, no grass over the other's), aX (metres from the road's middle, its half-width there)
+// The strips' material: aBed (the earth's colour; w: 1 where another road meets it — there only its earth is drawn, no grass over the other's), aX (metres from the road's middle, its half-width there, its ruts' strength)
 export function stripLook(m, cobble) {
     m.onBeforeCompile = sh => {
         Object.assign(sh.uniforms, PATH_UNI);
-        VERT('attribute vec4 aBed; attribute vec2 aX; varying vec4 vBed; varying vec2 vX; varying vec2 vWp;\n', 'vBed = aBed; vX = aX; vWp = position.xz;')(sh);
-        sh.fragmentShader = 'varying vec4 vBed; varying vec2 vX; varying vec2 vWp;\n' + NOISE + sh.fragmentShader
+        VERT('attribute vec4 aBed; attribute vec3 aX; varying vec4 vBed; varying vec3 vX; varying vec2 vWp;\n', 'vBed = aBed; vX = aX; vWp = position.xz;')(sh);
+        sh.fragmentShader = 'varying vec4 vBed; varying vec3 vX; varying vec2 vWp;\n' + NOISE + sh.fragmentShader
             .replace('#include <map_fragment>', '')
             .replace('#include <color_fragment>', `
                 vec3 tx = texture2D( map, vMapUv ).rgb, grass = vColor.rgb;
@@ -34,11 +34,11 @@ export function stripLook(m, cobble) {
                     float w = 0.05 + far * 0.004, near = 1.0 - smoothstep( 35.0, 90.0, far ), rag = pRag( vWp );
                     float on = smoothstep( - w, w, in0 + rag * ${cobble ? '0.45' : '0.8'} + 0.1 );
                     ${cobble ? 'vec3 e = vBed.rgb * tx * ( 0.86 + 0.2 * pN( vWp * 0.3 ) );' : `
-                    vec3 e = pEarth( vBed.rgb, vWp ) * mix( vec3( 1.0 ), tx, near );
+                    vec3 e = pEarth( vBed.rgb, vWp ) * mix( vec3( 1.0 ), tx, near * vX.z );
                     float wob = ( pN( vWp * 0.35 ) - 0.5 ) * 0.5, rut = abs( abs( vX.x + wob ) - 1.0 );
-                    e *= 1.0 - 0.16 * near * smoothstep( 0.42, 0.05, rut );
+                    e *= 1.0 - 0.16 * near * vX.z * smoothstep( 0.42, 0.05, rut );
                     float mid = smoothstep( 0.62, 0.15, abs( vX.x + wob ) ) * smoothstep( 0.42, 0.6, pN( vWp * 0.16 + 20.0 ) );   /* grass between the ruts, in stretches */
-                    on *= 1.0 - 0.9 * near * smoothstep( 0.3, 0.0, vBed.w ) * smoothstep( - 0.12, 0.12, mid - 0.55 + rag * 0.75 );`}
+                    on *= 1.0 - 0.9 * near * vX.z * smoothstep( 0.3, 0.0, vBed.w ) * smoothstep( - 0.12, 0.12, mid - 0.55 + rag * 0.75 );`}
                     if ( vBed.w > 0.5 && on * uPath.x < 0.5 ) discard;
                     float tuft = smoothstep( 0.55, 0.0, abs( in0 + rag * 0.85 ) );
                     vec3 gr = grass * ( 0.92 + 0.16 * pN( vWp * 2.3 ) ) * ( 1.0 - 0.14 * tuft * near );   /* (the grass a little darker where it ends: it stands above the earth) */
@@ -62,7 +62,7 @@ export function pathMask(size, n, at) {
     const t = new THREE.DataTexture(D, n, n); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
     return { value: t, size };
 }
-export function groundLook(m, mask, { sandY, sand, dirt }) {
+export function groundLook(m, mask, { sandY, sand, dirt, dirtOut = dirt, out = [1e6, 1e7] }) {   // (dirtOut: the earth out where the world's road takes over, between out[0] and out[1] metres from the middle)
     const v = c => `vec3( ${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)} )`;
     m.onBeforeCompile = sh => {
         Object.assign(sh.uniforms, PATH_UNI, { uMask: mask });
@@ -75,7 +75,7 @@ export function groundLook(m, mask, { sandY, sand, dirt }) {
                     vec2 p = vGp.xz; float far = length( vViewPosition ), w = 0.05 + far * 0.004, in0 = ( k.a - 0.5 ) * 4.0, rag = pRag( p );
                     float sandy = smoothstep( ${(sandY + 0.25).toFixed(2)}, ${(sandY - 0.05).toFixed(2)}, vGp.y + rag * 0.12 );
                     float on = smoothstep( - w, w, in0 + rag * mix( 0.75, 0.5, sandy ) );
-                    vec3 e = mix( pEarth( ${v(dirt)}, p ), ${v(sand)} * ( 0.86 + 0.12 * pN( p * 0.5 ) + 0.06 * pN( p * 6.0 ) ), sandy );
+                    vec3 e = mix( pEarth( mix( ${v(dirt)}, ${v(dirtOut)}, smoothstep( ${out[0].toFixed(1)}, ${out[1].toFixed(1)}, length( p ) ) ), p ), ${v(sand)} * ( 0.86 + 0.12 * pN( p * 0.5 ) + 0.06 * pN( p * 6.0 ) ), sandy );
                     vec3 gr = k.rgb * k.rgb * ( 0.93 + 0.14 * pN( p * 2.3 ) ) * ( 1.0 - 0.14 * smoothstep( 0.5, 0.0, abs( in0 + rag * 0.75 ) ) );
                     diffuseColor.rgb = mix( diffuseColor.rgb, mix( gr, e, on ), reach );
                 }
