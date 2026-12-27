@@ -187,7 +187,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     }
     const queue = [];
     const K = treeKinds();
-    const terrainMat = landLook(flat(0xffffff, { vertexColors: true }));
+    const terrainMat = landLook(flat(0xffffff, { vertexColors: true })); terrainMat.userData.horizon = true;   /* (engine/fogCull.js) */
     /* (2026-12-13, the user: "roads defined") each road a strip of its own on the near tiles (engine/roadStrips.js) */
     const roadStrips = roads ? createRoadStrips({ ...roads, TILE, half, skip: (x, z, h) => h < WATER + 0.8 || stamps.some(st => inShape(st, x, z, 1)) || !!roads.skip?.(x, z, h) }) : null;   /* (none on water, none in a place: it has its own streets) */
     const cGrassA = new THREE.Color('#4d7a35'), cGrassB = new THREE.Color('#7aa04a'), cRock = new THREE.Color('#77726b'), cSand = new THREE.Color('#9a8a62'), cSnow = new THREE.Color('#e8ecf0'), col = new THREE.Color();

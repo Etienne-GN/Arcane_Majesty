@@ -1,25 +1,26 @@
 // What each part of the look costs, on this device (2026-12-26, the user: "make sure everything we add is toggable, so we
 // can see the load it brings"): Options › Graphics › Look › Measure. Standing where you are, the frame is timed with every
 // part off, each part alone, and all of them; the picture is held still between them only by you standing still.
-// Times are medians, in ms: the graphics card's own clock where the browser gives it, else (the S8) the draw timed until
+// Times are medians (the card's: the quarter mark), in ms: the graphics card's own clock where the browser gives it, else (the S8) the draw timed until
 // the card is done — good to compare two rows, not a frame rate. A graphics card changes its own speed as it goes (one
 // "all off" read 1.9 ms, the next 3.8), so each part is switched off, on, off, on… and compared with its own "off"s only.
 import { LOOK_PARTS, look, forceLook, forcedLook } from './look.js';
 
 const median = l => { const s = l.slice().sort((a, b) => a - b); return s.length ? s[s.length >> 1] : NaN; };
+const low = l => { const s = l.slice().sort((a, b) => a - b); return s.length ? s[s.length >> 2] : NaN; };   /* (the card's time: the quarter mark — a phone's slow frames are its clock, not the picture's work) */
 let running = false;
 export async function measureLook(perf, { settle = 200, frames = 14, turns = 3, warm = 2500 } = {}) {
     if (running || look.k < 0.5) return null;
     running = true;
     const was = forcedLook(), none = Object.fromEntries(LOOK_PARTS.map(([id]) => [id, false])), all = Object.fromEntries(LOOK_PARTS.map(([id]) => [id, true]));
     const block = async parts => { forceLook({ ...parts }); await new Promise(r => setTimeout(r, settle)); return perf.sample(frames); };
-    const sum = got => ({ gpu: median(got.map(f => f.gpu).filter(v => v != null)), cpu: median(got.map(f => f.cpu)), calls: median(got.map(f => f.calls)), tris: median(got.map(f => f.tris)) });
+    const sum = got => ({ gpu: low(got.map(f => f.gpu).filter(v => v != null)), cpu: median(got.map(f => f.cpu)), calls: median(got.map(f => f.calls)), tris: median(got.map(f => f.tris)) });
     const rows = [], offs = [];
     try {
         forceLook({ ...all }); await new Promise(r => setTimeout(r, warm));   /* (the grass sown, every shader made) */
         for (const [label, parts] of [...LOOK_PARTS.map(([id, l]) => [l, { ...none, [id]: true }]), ['All of them', all]]) {
             const off = [], on = [];
-            for (let i = 0; i < turns; i++) { off.push(...await block(none)); on.push(...await block(parts)); }
+            for (let i = 0; i < turns; i++) for (const s of i % 2 ? [1, 0] : [0, 1]) (s ? on : off).push(...await block(s ? parts : none));   /* (off on, on off…: a phone slowly changing its speed weighs on both alike) */
             offs.push(...off); const a = sum(off), b = sum(on);
             rows.push({ label, ...b, d: { gpu: b.gpu - a.gpu, cpu: b.cpu - a.cpu, calls: b.calls - a.calls, tris: b.tris - a.tris } });
         }

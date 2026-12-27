@@ -207,3 +207,13 @@ draws; a 61k-triangle ground at 1 m) — needs its own pass.
 **Godot: not needed.** The test was "JS-bound below ~30 fps with the budget met → a 2–3 day Godot spike"; a mid-range
 phone holds 30+ on Medium, so the game stays on Three.js. Still open, no hurry: the S8 before/after on a standalone APK
 (0.61.3's 84 s start vs now); the 4 big places built lazily stays in reserve, only if a phone needs it.
+
+## 2026-12-26 — draw calls in the glade, measured on the S25 Ultra
+High, by the lake: ~1,000 draws, 11 ms of game code and draw calls (31.7 ms in the phone's low power mode). 932 on the PC, now 416 (Low: ~295 → 212):
+- **Gathering spots** (game/gathering.js `mergeNode`): a herb was ten meshes, each drawn again in the shadows. One mesh a spot (one more
+  for a shiny material), its shadow only within 32 m: −405.
+- **What the fog hides whole** (engine/fogCull.js): inside three's own in-view test, a thing wholly past the fog's far end that does not
+  rise above the horizon is not drawn (Thaloria's harbour and boats from the glade). Follows the weather. The land itself always is: it
+  draws the horizon. Compared pixel by pixel on and off, clear and storm, four ways round at two places: ≤ 90 faint pixels of 920k.
+  `__poc.fogCull.on = false` turns it off.
+- Measure: off/on in alternating order, the card's time read at the quarter mark (a phone changes its own clock).

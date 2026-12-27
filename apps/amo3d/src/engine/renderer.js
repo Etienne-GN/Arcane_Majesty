@@ -1,5 +1,6 @@
 // WebGL renderer + perspective camera, sized to the window and set up from a quality preset.
 import * as THREE from 'three';
+import { installFogCull } from './fogCull.js';
 
 export function createRenderer(quality) {
     const renderer = new THREE.WebGLRenderer({ antialias: quality.antialias, powerPreference: 'high-performance' });
@@ -20,6 +21,7 @@ export function createRenderer(quality) {
         into.userData.adoptLights?.(); if (target) scene.traverse(hide);   /* (the scene's own lamps: taken into the pool now; a piece not in it yet: hidden while it compiles) */
         try { return compile(scene, cam, target); } finally { for (const o of hid) o.visible = true; }
     };
+    installFogCull(renderer);
     renderer.localClippingEnabled = true;   // the open world clips a stamped place's ground to its footprint
     renderer.shadowMap.enabled = quality.shadows;
     renderer.shadowMap.type = THREE.PCFShadowMap;

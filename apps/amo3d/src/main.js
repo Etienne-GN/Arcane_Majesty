@@ -20,6 +20,7 @@ import { updateAmbience } from './engine/ambience.js';
 // Every button in every menu clicks.
 addEventListener('click', e => { if (e.target.closest?.('button, #tmenu button, .tool')) sfx.click(); }, true);
 import { createRenderer } from './engine/renderer.js';
+import { fogCull } from './engine/fogCull.js';
 import { createTeleport } from './game/teleport.js';
 import { createOrbitCamera } from './engine/camera.js';
 import { createInput } from './engine/input.js';
@@ -1265,7 +1266,7 @@ const loop = startLoop({ renderer, tick: dt => { perf.tickStart(); tick(dt); }, 
 
 // Handle for headless checks.
 window.__poc = {
-    look, setLook, perf, measureLook: o => measureLook(perf, o),
+    look, setLook, fogCull, perf, measureLook: o => measureLook(perf, o),
     player: player.state, stats, input, cam, quality, save, skills, playerApi: player, quests,
     advance: s => loop.advance(s), renderer, camera, tickOnly: dt => tick(dt), showWeapons: () => showWeapons(), coreOf, debugMagic,
     hurtPlayer: player.hurt,

@@ -3,6 +3,7 @@
 // near one, G / Enter / gamepad A / tapping the prompt harvests it into the satchel (rollHarvest),
 // it thins out, and grows back after its regrowMs.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { gathering as G, items as itemRules } from '@rules';
 import { flat } from '../engine/lib.js';
 import { LITE } from '../engine/lib.js';
@@ -23,6 +24,31 @@ const SHINY = {
     crystal: once(() => new THREE.MeshStandardMaterial({ color: 0xbfe8ff, emissive: 0x6ac8ff, emissiveIntensity: 0.8, flatShading: true })),
     web: once(() => new THREE.MeshBasicMaterial({ color: 0xe8e8f0, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })),
 };
+// A node's still parts as one mesh (one more a shiny material): a herb was ten draws, each again in the shadows — in the
+// glade ~40 nodes were 400 of the frame's ~1,000 draws (2026-12-26, measured on an S25 Ultra).
+let nodeMat = null;
+function mergeNode(g) {
+    const by = new Map();
+    for (const o of g.children) {
+        const m = o.material; if (m.transparent) continue;
+        const plain = !m.metalness && !(m.emissive?.getHex()) || m === NODE_MAT[m.color.getHex()], key = plain ? 'plain' : m;
+        (by.get(key) ?? by.set(key, []).get(key)).push(o);
+    }
+    for (const [key, list] of by) {
+        if (list.length < 2 && key !== 'plain') continue;
+        const geos = list.map(o => {
+            o.updateMatrix(); const q = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrix); q.deleteAttribute('uv');
+            if (key === 'plain') { const n = q.attributes.position.count, c = o.material.color, C = new Float32Array(n * 3); for (let i = 0; i < n; i++) C.set([c.r, c.g, c.b], i * 3); q.setAttribute('color', new THREE.BufferAttribute(C, 3)); }
+            return q;
+        });
+        const m = new THREE.Mesh(mergeGeometries(geos), key === 'plain' ? (nodeMat ??= flat(0xffffff, { vertexColors: true })) : key);
+        m.userData.shades = true;
+        for (const o of list) { g.remove(o); o.geometry.dispose(); }
+        g.add(m);
+    }
+    return g;
+}
+const SHADE_M = 32;   // (and cast their shadow only this close)
 function buildNode(type, rng) {
     const g = new THREE.Group();
     const add = (geo, m, x, y, z, s = 1) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.scale.setScalar(s); o.castShadow = true; g.add(o); return o; };
@@ -92,7 +118,7 @@ function buildNode(type, rng) {
             for (let i = 0; i < 14; i++) { const r = add(new THREE.ConeGeometry(0.025, 1.2 + rng() * 0.5, 3), nm(0x9aab5c), (rng() - 0.5) * 0.7, 0.6, (rng() - 0.5) * 0.7); r.rotation.set((rng() - 0.5) * 0.3, 0, (rng() - 0.5) * 0.3); }
             break;
     }
-    return g;
+    return type === 'fishing' || type === 'seaweed' ? g : mergeNode(g);   /* (rings and kelp move part by part) */
 }
 
 const SHOW_M = LITE ? 60 : 90;   // nodes are drawn only this close (small things: no one sees a herb at 200 m)
@@ -296,6 +322,7 @@ export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd
             const d = Math.hypot(n.pos.x - player.pos.x, n.pos.z - player.pos.z), reach = n.def.type === 'fishing' ? 3.4 : REACH;   // (a line reaches further than a hand)
             n.mesh.visible = d < SHOW_M;   // (2026-11-25: every node of the open world was drawn, ~1,000 draw calls of reeds and herbs km away)
             if (!n.mesh.visible) continue;
+            const sh = d < SHADE_M; if (n.shade !== sh) { n.shade = sh; for (const c of n.mesh.children) if (c.userData.shades || c.userData.sway !== undefined) c.castShadow = sh; }
             const ready = now >= n.readyAt;
             if (n.dive) { if (n.mesh.children[0]?.userData.sway !== undefined) for (const c of n.mesh.children) c.rotation.z = Math.sin(now / 900 + c.userData.sway) * 0.18; if (!player.diving) continue; }   /* (under water: kelp sways; reached only diving) */
             const k = ready ? 1 : 0.35;   // harvested nodes thin out until they regrow
