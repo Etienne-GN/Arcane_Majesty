@@ -163,10 +163,10 @@ export function buildHorseV2(d, { coat = '#6b4a3c', mane = '#1e1e24', hoof = '#1
             B(0.3, 1.15, 0.33, 0.41),
             B(0.55, 1.215, 0.3, 0.405),   // the shoulder
             B(0.72, 1.265, 0.24, 0.345, [[body, 0.8], [neck, 0.2]]),   // the chest, into the neck
-            Nk(0.12, -0.02, 0.22, 0.31, [[body, 0.3], [neck, 0.7]]),   // the neck: deep at the shoulders
-            Nk(0.36, 0.03, 0.188, 0.3, [[neck, 1]]),
-            Nk(0.6, 0.045, 0.152, 0.262, [[neck, 1]]),
-            Nk(0.8, 0.03, 0.125, 0.195, [[neck, 0.6], [head, 0.4]]),   // the throat latch: narrow, where the head hangs from the neck
+            Nk(0.12, -0.02, 0.21, 0.295, [[body, 0.3], [neck, 0.7]]),   // the neck: deep at the shoulders
+            Nk(0.36, 0.03, 0.168, 0.25, [[neck, 1]]),
+            Nk(0.6, 0.045, 0.134, 0.212, [[neck, 1]]),
+            Nk(0.8, 0.035, 0.114, 0.168, [[neck, 0.6], [head, 0.4]]),   // the throat latch: narrow, where the head hangs from the neck
             // (2026-11-26: "it looks like a tapir" — a horse's head is a wedge: deep flat cheeks, a broad forehead, a straight face, a blunt nose)
             ...HORSE_HEAD.map((h, i) => Hd(h, i > 5 ? nose : coat)),
         ], { seg: N, mat: 'double', cap: true, capStart: true });
@@ -203,13 +203,13 @@ export function buildHorseV2(d, { coat = '#6b4a3c', mane = '#1e1e24', hoof = '#1
         });
         // the mane along the neck's crest (and the forelock), and the long tail
         sk.section('mane');
-        sk.tube([[0.02, 0.32], [0.2, 0.3], [0.4, 0.26], [0.6, 0.22], [0.76, 0.15]].map(([z, y]) => ({ c: V(neck, 0, y, z), r: 0.045, rz: 0.1, w: [[neck, 1]], col: mane })), { seg: 5, cap: true, mat: 'double' });   // (standing on the crest, clear of the neck)
-        sk.tube([{ c: V(head, 0, -0.21, -0.25), r: 0.03, rz: 0.02, w: [[head, 0.5], [neck, 0.5]], col: mane }, { c: V(head, 0, -0.055, -0.185), r: 0.068, rz: 0.07, w: [[head, 1]], col: mane }, { c: V(head, 0, 0.045, -0.125), r: 0.066, rz: 0.066, w: [[head, 1]], col: mane }, { c: V(head, 0, 0.13, -0.02), r: 0.055, rz: 0.045, w: [[head, 1]], col: mane }, { c: V(head, 0, 0.14, 0.05), r: 0.045, rz: 0.035, w: [[head, 1]], col: mane }], { seg: 5, cap: true, mat: 'double' });
+        sk.tube([[0.02, 0.31], [0.2, 0.28], [0.4, 0.24], [0.6, 0.2], [0.76, 0.14]].map(([z, y]) => ({ c: V(neck, 0, y, z), r: 0.045, rz: 0.1, w: [[neck, 1]], col: mane })), { seg: 5, cap: true, mat: 'double' });   // (standing on the crest, clear of the neck)
+        sk.tube([{ c: V(head, 0, -0.26, -0.22), r: 0.03, rz: 0.02, w: [[head, 0.5], [neck, 0.5]], col: mane }, { c: V(head, 0, -0.095, -0.17), r: 0.06, rz: 0.058, w: [[head, 1]], col: mane }, { c: V(head, 0, 0.045, -0.125), r: 0.066, rz: 0.066, w: [[head, 1]], col: mane }, { c: V(head, 0, 0.13, -0.02), r: 0.055, rz: 0.045, w: [[head, 1]], col: mane }, { c: V(head, 0, 0.14, 0.05), r: 0.045, rz: 0.035, w: [[head, 1]], col: mane }], { seg: 5, cap: true, mat: 'double' });
         // (2026-12-26) the mane falls: locks from the crest down one side of the neck, their ends ragged
         { const T = tools(sk, 1), dk = mix(mane, '#5a6a80', 0.11); sk.section('locks');
-          const NR = [[0.0, -0.03, 0.235, 0.33], [0.12, -0.02, 0.22, 0.31], [0.36, 0.03, 0.188, 0.3], [0.6, 0.045, 0.152, 0.262], [0.8, 0.03, 0.125, 0.195]], nr = z => { let i = 0; while (i < 3 && z > NR[i + 1][0]) i++; const f = Math.max(-0.4, Math.min(1.1, (z - NR[i][0]) / (NR[i + 1][0] - NR[i][0]))); return NR[i].map((v, k) => v + (NR[i + 1][k] - v) * f); };
+          const NR = [[0.0, -0.03, 0.235, 0.33], [0.12, -0.02, 0.21, 0.295], [0.36, 0.03, 0.168, 0.25], [0.6, 0.045, 0.134, 0.212], [0.8, 0.035, 0.114, 0.168]], nr = z => { let i = 0; while (i < 3 && z > NR[i + 1][0]) i++; const f = Math.max(-0.4, Math.min(1.1, (z - NR[i][0]) / (NR[i + 1][0] - NR[i][0]))); return NR[i].map((v, k) => v + (NR[i + 1][k] - v) * f); };
           for (const [s, len] of [[1, 100], [-1, 46]]) {   // (it falls to one side; a short fringe on the other)
-              const n = 12, at = (i, r) => { const z = 0.03 + i * 0.0645 - r * 0.028, rag = r === 3 ? [1, 0.8, 1.12, 0.86, 1.05, 0.76][i % 6] : 1, th = (len * r / 3 * rag) * Math.PI / 180, [, cy, rx, ry] = nr(z), up = [0.034 + 0.04 * Math.sin(Math.PI * Math.min(1, Math.max(0, z / 0.85))), 0.036, 0.03, 0.012][r]; return { p: V(neck, s * Math.sin(th) * (rx + up), cy + Math.cos(th) * (ry + up), z), w: [[neck, 1]] }; };
+              const n = 12, at = (i, r) => { const z = 0.03 + i * 0.0645 - r * 0.028, rag = r === 3 ? [1, 0.8, 1.12, 0.86, 1.05, 0.76][i % 6] : 1, th = (len * r / 3 * rag) * Math.PI / 180, [, cy, rx, ry] = nr(z), up = [0.034 + 0.026 * Math.sin(Math.PI * Math.min(1, Math.max(0, z / 0.85))), 0.036, 0.03, 0.012][r]; return { p: V(neck, s * Math.sin(th) * (rx + up), cy + Math.cos(th) * (ry + up), z), w: [[neck, 1]] }; };
               for (let i = 0; i < n; i++) for (let r = 0; r < 3; r++) sk.poly([at(i, r), at(i + 1, r), at(i + 1, r + 1), at(i, r + 1)], i % 3 === 1 ? dk : mane, V(neck, 0, 0, 0.03 + i * 0.066));
           }
           T.leaf([V(head, -0.05, 0.165, -0.03), V(head, 0.05, 0.165, -0.03), V(head, 0.07, 0.135, 0.06), V(head, 0.035, 0.137, 0.12), V(head, 0.01, 0.108, 0.23), V(head, -0.02, 0.137, 0.13), V(head, -0.065, 0.135, 0.07)], [[head, 1]], mane, 0.03);
@@ -228,7 +228,7 @@ export function buildHorseV2(d, { coat = '#6b4a3c', mane = '#1e1e24', hoof = '#1
         const tk = createSkin(root, [body, neck, head]), V = (g, x, y, z) => (g === head ? tk.at(g, ...hung(x, y, z)) : tk.at(g, x, y, z));
         // the body's own rings (as above): a spot on it at ring k, th degrees round from the back
         const RB = [[-0.88, 1.275, 0.12, 0.15], [-0.8, 1.245, 0.27, 0.3], [-0.6, 1.23, 0.345, 0.365], [-0.32, 1.175, 0.315, 0.35], [0, 1.13, 0.34, 0.4], [0.3, 1.15, 0.33, 0.41], [0.55, 1.215, 0.3, 0.405], [0.72, 1.265, 0.24, 0.345]];
-        const ring = (i, a) => { if (i > 7) return V(neck, Math.sin(a) * 0.22, -0.02 + Math.cos(a) * 0.31, 0.12); const [z, cy, rx, ry] = RB[i]; return V(body, Math.sin(a) * rx, cy + Math.cos(a) * ry * (Math.cos(a) > 0 ? 0.92 : 1), z); };
+        const ring = (i, a) => { if (i > 7) return V(neck, Math.sin(a) * 0.21, -0.02 + Math.cos(a) * 0.295, 0.12); const [z, cy, rx, ry] = RB[i]; return V(body, Math.sin(a) * rx, cy + Math.cos(a) * ry * (Math.cos(a) > 0 ? 0.92 : 1), z); };
         const on = (k, th, up) => { const i = Math.min(7, Math.floor(k)), f = k - i, a = th * Math.PI / 180, p = ring(i, a).lerp(ring(i + 1, a), f), m = ring(i, 0).add(ring(i, Math.PI)).lerp(ring(i + 1, 0).add(ring(i + 1, Math.PI)), f).multiplyScalar(0.5); return p.add(p.clone().sub(m).normalize().multiplyScalar(up)); };
         const mid = V(body, 0, 1.15, 0.1), W = k => (k > 7 ? [[body, 0.7], [neck, 0.3]] : [[body, 1]]), pad = mix(tack, '#1a1210', 0.45), strap = mix(tack, '#1a1210', 0.2);
         const sheet = (ks, ths, up, col) => { for (let i = 0; i + 1 < ks.length; i++) for (let j = 0; j + 1 < ths.length; j++) tk.poly([[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => ({ p: on(ks[a], ths[b], up), w: W(ks[a]) })), col, mid); };
@@ -257,7 +257,7 @@ export function buildHorseV2(d, { coat = '#6b4a3c', mane = '#1e1e24', hoof = '#1
         tk.tube([[0.33, 1.63, 0.1, 0.03], [0.27, 1.575, 0.15, 0.05], [0.14, 1.525, 0.19, 0.045], [-0.04, 1.515, 0.21, 0.045], [-0.18, 1.545, 0.22, 0.05], [-0.27, 1.63, 0.18, 0.035]].map(([z, y, r, rz]) => ({ c: V(body, 0, y, z), r, rz, w: [[body, 1]], col: tack })), { seg: 8, cap: true, mat: 'double' });   // the seat between its pommel and cantle
         // the reins: from the bit in one soft hanging curve along the neck to the withers
         for (const s of [1, -1]) {
-            const bit = V(head, s * 0.1, -0.07, 0.42), nk = V(neck, s * 0.24, -0.16, 0.36), sag = bit.clone().lerp(nk, 0.5); sag.y -= 0.07; sag.x += s * 0.03;
+            const bit = V(head, s * 0.1, -0.07, 0.42), nk = V(neck, s * 0.205, -0.13, 0.36), sag = bit.clone().lerp(nk, 0.5); sag.y -= 0.07; sag.x += s * 0.03;
             const K = [[bit, head], [sag, head], [nk, neck], [V(neck, s * 0.265, 0.04, 0.14), neck], [V(body, s * 0.2, 1.52, 0.5), body], [V(body, s * 0.07, 1.62, 0.36), body]], cv = new THREE.CatmullRomCurve3(K.map(k => k[0]), false, 'centripetal'), n = 14;
             tk.tube(Array.from({ length: n + 1 }, (_, i) => { const t = (i / n) * (K.length - 1), a = Math.min(K.length - 2, Math.floor(t)), f = t - a, A = K[a][1], B = K[a + 1][1]; return { c: cv.getPoint(i / n), r: 0.02, w: A === B ? [[A, 1]] : [[A, 1 - f], [B, f]], col: tack }; }), { seg: 4, cap: false, mat: 'double' });
         }
