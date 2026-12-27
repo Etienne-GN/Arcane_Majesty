@@ -47,7 +47,7 @@ export function landLook(m, noRock = null) {
                         float hi = max( diffuseColor.r, max( diffuseColor.g, diffuseColor.b ) ), sat = 1.0 - min( diffuseColor.r, min( diffuseColor.g, diffuseColor.b ) ) / max( hi, 0.001 );
                         float own = max( smoothstep( 0.35, 0.6, sat ), 1.0 - smoothstep( 0.03, 0.08, grey ) ) * ( 1.0 - smoothstep( 1.02, 1.2, diffuseColor.g / max( diffuseColor.r, 0.001 ) ) );
                         rock = mix( rock, diffuseColor.rgb * ( 0.45 + 2.9 * dot( rock, vec3( 0.3, 0.59, 0.11 ) ) ), own );
-                        rock = mix( rock, diffuseColor.rgb, 0.2 + 0.45 * snow );
+                        rock = mix( rock, diffuseColor.rgb, 0.2 + snow * ( 0.3 + 0.48 * smoothstep( 0.3, 0.55, B.y * 0.8 + 0.72 - steep ) ) );   /* (snow holds on the broken faces' ledges, less where it is sheer) */
                         diffuseColor.rgb = mix( diffuseColor.rgb, rock, lRock * uLand.x );
                     }
                 }

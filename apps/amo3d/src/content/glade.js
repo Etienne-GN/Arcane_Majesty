@@ -27,6 +27,7 @@ import { buildArch } from '../engine/region.js';
 import { look, windy, windOn } from '../engine/look.js';
 import { createGladeGrass } from './gladeGrass.js';
 import { dressGlade } from './gladeDressing.js';
+import { craterWall } from './craterRim.js';
 
 export const WATER = -1.2;
 export const WORLD_R = 98;
@@ -55,10 +56,7 @@ function rawHeight(x, z) {
     const d = Math.hypot(x, z);
     let h = (fbm(x * 0.018 + 10, z * 0.018 + 10) - 0.5) * 14 + 0.6;
     h *= 0.25 + 0.75 * smoothstep(12, 45, d);                                  // gentle meadow at spawn
-    // mountain rim — with a notch beyond the Thaloria arch: the vale's way out into the open world (a pass to the south)
-    const notch = smoothstep(16, 6, Math.abs(x - ARCH_THALORIA.x)) * smoothstep(ARCH_THALORIA.z - 4, ARCH_THALORIA.z + 14, z);
-    h += smoothstep(72, 104, d) * 30 * (0.55 + 0.9 * fbm(x * 0.05, z * 0.05)) * (1 - 0.92 * notch);
-    return h;
+    return h + craterWall(x, z);   // the crater's wall, with the pass out to the south (craterRim.js: the world outside carries it on)
 }
 // The road from the start through the wood to the tower's stairs (2026-12-27; it went round the lake), and a path off it to the farm.
 const loc = P => P.map(([u, v]) => { const p = toWorld(u, v); return [p.x, p.z]; });
@@ -198,17 +196,23 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     const colors = new Float32Array(tp.count * 3);
     const cSand = new THREE.Color(0xbfa874), cGrassA = new THREE.Color(0x4d7a35), cGrassB = new THREE.Color(0x7aa04a),
         cDirt = new THREE.Color(0x6e5a3c), cRock = new THREE.Color(0x77726b), cSnow = new THREE.Color(0xe9eef2),
-        cMoss = new THREE.Color(0x3f5a2a);
+        cMoss = new THREE.Color(0x3f5a2a), cBed = new THREE.Color(0x4e4a48), cPale = new THREE.Color(0x948b7c), cCliff = new THREE.Color();
     const col = new THREE.Color();
+    const steepAt = (x, z) => Math.hypot(heightAt(x + 0.6, z) - heightAt(x - 0.6, z), heightAt(x, z + 0.6) - heightAt(x, z - 0.6)) / 1.2;
     // the ground's colour at a point; bare = false: without the paths and the beach's sand (engine/pathLook.js)
     const groundAt = (x, z, h, bare) => {
         const n = fbm(x * 0.08, z * 0.08, 3);
         if (bare && h < WATER + 0.35) col.copy(cSand);
-        else if (h > 17 + n * 4) col.copy(cSnow);
-        else if (h > 6 + n * 3) col.copy(cRock).lerp(cDirt, n * 0.4);
+        else if (h > 70 + n * 14) col.copy(cRock).lerp(cSnow, smoothstep(70 + n * 14, 82 + n * 14, h) * (1 - smoothstep(2.4, 4, steepAt(x, z))));   /* (snow only up where the world has it, ~105 m, and not on the sheer faces) */
+        else if (h > 44 + n * 26) col.copy(cRock).lerp(cDirt, n * 0.25);
+        else if (h > 6 + n * 3) col.copy(cMoss).lerp(cGrassA, n).lerp(cRock, 0.25 * smoothstep(12, 26, h));   /* (the lower shelves green, where they are not cliff) */
         else col.copy(cGrassA).lerp(cGrassB, n).lerp(cDirt, Math.max(0, fbm(x * 0.03 + 50, z * 0.03, 3) - 0.62) * 2.5);
         const e = 0.6, slope = Math.hypot(heightAt(x + e, z) - heightAt(x - e, z), heightAt(x, z + e) - heightAt(x, z - e)) / (2 * e);
-        if (slope > 0.9 && h > 1) col.lerp(cRock, smoothstep(0.9, 1.6, slope));        // cliffs read as rock
+        if (slope > 0.9 && h > 1) {   // cliffs read as rock: old lava beds, dark and pale, tilted, with moss where it is damp (low down)
+            const bed = fbm(x * 0.012 + z * 0.008 + 3, h * 0.085 + fbm(x * 0.03, z * 0.03, 2) * 2.2, 2), k = smoothstep(4, 12, h);
+            cCliff.copy(cRock).lerp(cBed, k * smoothstep(0.5, 0.62, bed) * 0.85).lerp(cPale, k * smoothstep(0.46, 0.34, bed) * 0.7).lerp(cMoss, 0.4 * smoothstep(34, 8, h) * smoothstep(0.5, 0.68, n));
+            col.lerp(cCliff, smoothstep(0.9, 1.6, slope) * (1 - smoothstep(80, 94, h) * smoothstep(3.8, 2.2, slope)));
+        }
         if (bare && (roadDist(x, z) < 1.4 || wayDist(x, z) < 0)) col.lerp(cDirt, 0.8);
         valeColor(x, z, col, cDirt, cMoss, !bare);
         return slope;
@@ -308,6 +312,15 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         if (!roomFor(x, z, kind, ts)) continue;
         plant({ x, z, h, kind, s: ts, rot: rng() * 6.28, tint: rng() * 0.6 });
     }
+    // Pines on the crater's shelves and lower slopes, thinning out toward the bare cliffs (2026-12-27; its own dice: nothing else moves)
+    { const own = mulberry32(2712); for (let i = 0, n = 0; i < 2600 && n < 120; i++) {
+        const a = own() * Math.PI * 2, d = 76 + own() * 38, x = Math.cos(a) * d, z = Math.sin(a) * d, h = heightAt(x, z), sc = own(), ro = own() * 6.28, ti = own(), keep = own();
+        if (h < 3 || h > 62 || keep < h / 90 || reserved(x, z) || sight(x, z) || wayDist(x, z) < 5 || !valeTreeOK(x, z) || lakeEdge(x, z) < 4) continue;
+        if (Math.hypot(heightAt(x + 0.9, z) - heightAt(x - 0.9, z), heightAt(x, z + 0.9) - heightAt(x, z - 0.9)) / 1.8 > 1.25) continue;
+        const kind = h < 12 && ti < 0.3 ? 'birch' : 'pine', ts = 0.8 + sc * 0.7;
+        if (!roomFor(x, z, kind, ts)) continue;
+        plant({ x, z, h, kind, s: ts, rot: ro, tint: ti * 0.8 }); n++;
+    } }
     // A screen of trees between the homestead and the lake (2026-12-02, the user: hide the farm a bit): oaks, birches and a
     // few pines on the shore band below the garden and along the paddock's lake side, off the road.
     for (let i = 0, n = 0; i < 900 && n < 22; i++) {

@@ -76,7 +76,7 @@ export function valeHeight(raw, x, z) {
     if (st.d < 2.5) h += (ELDRIN.TY + (0.7 - ELDRIN.TY) * st.t - h) * smoothstep(2.5, 1.2, st.d);
     // The cliff behind; gentler to the left, and a ledge where the lower falls start.
     const w = u > 0 ? 3.2 : 3.2 + -u * 0.45;
-    const cliffTop = 20 + fbm(x * 0.08, z * 0.08, 3) * 6;
+    const cliffTop = 20 + fbm(x * 0.08, z * 0.08, 3) * 6 + Math.max(0, raw - 26) * smoothstep(17, 40, v);   /* (the crater's wall climbs on from the falls' shelf: craterRim.js) */
     const inNotch = u > LEDGE.u0 && u < LEDGE.u1;
     const c0 = inNotch ? LEDGE.v1 : 10.5;
     h = Math.max(h, h + (cliffTop - h) * smoothstep(c0, c0 + w, v));

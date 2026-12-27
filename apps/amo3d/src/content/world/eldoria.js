@@ -21,6 +21,7 @@ import { viaductCut, buildViaduct } from './thaloriaViaduct.js';
 import { portFill, buildThaloriaPort, buildCityBirds, buildWildBirds } from './thaloriaPort.js';
 import { stoneBridge } from './stoneBridge.js';
 import { createOutdoor } from '../glade.js';
+import { craterWall, CRATER_FLOOR } from '../craterRim.js';
 import { createEastRoad, EAST_ROAD_OUTER, EAST_ROAD_SCALE } from '../eastRoad.js';
 import { createMountain } from '../mountain.js';
 import { createSanctuary } from '../sanctuary.js';
@@ -333,8 +334,8 @@ function landPre(x, z) {
     if (dG < 1500) {
         const lx = x - GLADE.x, lz = z - GLADE.z;
         const rug = 0.8 + 0.4 * Math.pow(1 - Math.abs(fbm(x * 0.006 + 31, z * 0.006 - 17, 3) * 2 - 1), 2);
-        // the crater: a cone whose top is the vale's rim (the stamp fills its inside)
-        let m = 6 + 44 * Math.pow(1 - smooth(122, 400, dG), 1.4) * (0.85 + 0.3 * fbm(x * 0.02, z * 0.02, 2));
+        // the crater: the vale's own wall carried on to its crest and down its flanks (craterRim.js; the stamp fills its inside)
+        let m = Math.max(6 + 6 * fbm(x * 0.02, z * 0.02, 2), dG < 560 ? CRATER_FLOOR + craterWall(lx, lz) + ((fbm(lx * 0.018 + 10, lz * 0.018 + 10) - 0.5) * 14 + 0.6) * smooth(200, 118, dG) : 0);
         // its neighbours: peaks, and the saddles between them
         for (const [px, pz, ph, pr] of GLADE_PEAKS) m = Math.max(m, ph * Math.exp(-((lx - px) ** 2 + (lz - pz) ** 2) / (pr * pr)) * rug);
         m = Math.max(m, 55 * Math.exp(-Math.pow(polyDistLocal(GLADE_SADDLES, lx, lz) / 110, 2)) * rug);
@@ -655,7 +656,7 @@ export function makeStamps(quality) {
     const more = [
         // [id, build, where, rect (cropped inside the old map's border walls), dropped exits, anchor: the local point set
         //  at the land's height]
-        ['outdoor', () => createOutdoor({ quality }), GLADE, [-118, -118, 118, 118], ['thaloria'], null, 3],   // the whole vale: its cliffs, ridges and the waterfall
+        ['outdoor', () => createOutdoor({ quality }), GLADE, [-118, -118, 118, 118], ['thaloria'], null, CRATER_FLOOR],   // the whole vale: its cliffs, ridges and the waterfall
         ['east_road', () => createEastRoad({ quality, joins: ROAD_CURVES.map(c => c.map(([x, z]) => [x - EAST_ROAD.x, z - EAST_ROAD.z])) }), EAST_ROAD, [-94, -78, 94, 78].map(v => v * EAST_ROAD_SCALE),   /* (0.61: the place 1.6× bigger) */ ['thaloria', 'the_summit'], null],
         ['sylvan_sanctuary', () => createSanctuary({ quality }), SANCT, [-55, -55, 55, 55], [], [0, 0]],
     ];
@@ -929,10 +930,10 @@ export function createEldoriaWorld({ quality } = {}) {
             if (dG < 1100 && h > 16) {   // the glade's range (2026-12-10: snow on its crater's rim, as the glade's own map, and on its peaks' heads — it was a
                 const lx = x - GLADE.x, lz = z - GLADE.z, wv = fbm(x * 0.01 - 3, z * 0.01 + 5, 2) - 0.5; let pk = 0;   // 1300 m disc, snow from 40 m over the East Road's forest plateau)
                 for (const [px, pz, , pr] of GLADE_PEAKS) pk = Math.max(pk, Math.exp(-((lx - px) ** 2 + (lz - pz) ** 2) / (1.4 * pr) ** 2));
-                const kr = smooth(300, 170, dG + wv * 120), kp = smooth(0.3, 0.7, pk + wv * 0.2);
-                if (kr > 0 || kp > 0) { const nz = fbm(x * 0.03, z * 0.03, 2) * 8 + (fbm(x * 0.08 + 9, z * 0.08, 2) - 0.5) * 6, hr = h + nz, hp = h + nz * 1.5 + wv * 16;
+                const kr = smooth(420, 260, dG + wv * 120), kp = smooth(0.3, 0.7, pk + wv * 0.2);
+                if (kr > 0 || kp > 0) { const nz = fbm(x * 0.03, z * 0.03, 2) * 8 + (fbm(x * 0.08 + 9, z * 0.08, 2) - 0.5) * 6, hp = h + nz * 1.5 + wv * 16;
                     natural(x, z, h, col);
-                    const rock = Math.max(kr * smooth(22, 30, hr), kp * smooth(62, 78, hp)), rockHi = Math.max(kr * smooth(30, 36, hr), kp * smooth(76, 90, hp)), snow = Math.max(kr * smooth(37, 44, hr), kp * smooth(98, 114, hp));
+                    const kk = Math.max(kr, kp), rock = kk * smooth(62, 78, hp), rockHi = kk * smooth(76, 90, hp), snow = kk * smooth(92, 107, hp);   /* (2026-12-27: the crater's rim too — it was white from 40 m, nothing else round it) */
                     col.lerp(CH.gRock, rock).lerp(CH.gRockHi, rockHi).lerp(CH.gSnow, snow); return true; } }
             const dL = Math.hypot(x - LAB.x, z - LAB.z);   // the fire mountain: a snow-capped volcano
             if (dL < 520 && h > 14) {
