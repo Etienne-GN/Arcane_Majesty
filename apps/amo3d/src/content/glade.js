@@ -12,7 +12,7 @@ import { landLook } from '../engine/landLook.js';
 import { gladeTreeShapes, bushShapes } from './gladeTrees.js';
 import { fallenLog, stump as roundStump, billet, split, post as roundPost, rail as roundRail, wood, block, planked, thatch, fireStone, archStone, leafBall, propMeshes } from './gladeProps.js';
 import { bedTexture, lakeLook } from './gladeWater.js';
-import { valeHeight, valeReserved, valeColor, valePathDist, valeTreeOK, bridgeDeck, terraceDist, inStream, streamDist, buildEldrin, STAIR_BASE, ELDRIN, toWorld, toLocal } from './eldrinVale.js';
+import { valeHeight, valeReserved, valeColor, valePathDist, valeTreeOK, bridgeDeck, terraceDist, inStream, streamDist, buildEldrin, STAIR_BASE, ELDRIN, WELL_V, toWorld, toLocal } from './eldrinVale.js';
 import { buildProp } from './models/buildings.js';
 import { createDeer } from './actors/deer.js';
 import { createWolves } from './actors/wolf.js';
@@ -116,7 +116,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         const k = Math.max(0, Math.min(1, (x * tx + z * tz) / L2));
         return k < 0.9 && Math.hypot(x - tx * k, z - tz * k) < 5.5 + k * 1.5;   /* (a ride through the wood: the tower seen all along the road) */
     };
-    const WELL = toWorld(-16.6, -17.4), CHOP = toWorld(-11.6, 4.2), DOCK0 = toWorld(3, -45);   // (2026-12-02: a rock stood in the well — these kept clear)
+    const WELL = toWorld(WELL_V.u, WELL_V.v), CHOP = toWorld(-11.6, 4.2), DOCK0 = toWorld(3, -45);   // (2026-12-02: a rock stood in the well — these kept clear)
     const reserved = (x, z) => near(x, z, WELL, 2.4) || near(x, z, CHOP, 2.4) || near(x, z, DOCK0, 4) ||
         Math.hypot(x, z) < 6 || near(x, z, STONES, STONES.r + 3) || near(x, z, ARCH, 7) || near(x, z, ARCH_THALORIA, 7) || valeReserved(x, z) || roadDist(x, z) < 2.6
         || (Math.abs(x - PEN.x) < PEN.hw + 2 && Math.abs(z - PEN.z) < PEN.hd + 2) || farmDist(x, z) < 4;   // (clear round the field: no boulder before a gate)
@@ -640,7 +640,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         want[type]--;
         spots.push({ type, x, z });
     }
-    // ---------- Eldrin's homestead: the well at the foot of his stairs, the chopping block behind the pavilion ----------
+    // ---------- Eldrin's homestead: the well over the bridge, the chopping block behind the pavilion ----------
     // (2026-11-28, docs/3d/HOMESTEAD_PLAN.md — he lives off his own land most of the time)
     {
         const w = buildProp('well'); w.position.set(WELL.x, heightAt(WELL.x, WELL.z) - 0.05, WELL.z); w.rotation.y = Math.atan2(ELDRIN.T.x - WELL.x, ELDRIN.T.z - WELL.z);

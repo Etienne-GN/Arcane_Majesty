@@ -13,7 +13,7 @@ const STONE = ['#9d9686', '#8a8476', '#aaa292', '#7d776b', '#948c7c', '#a39a86']
 const WOOD = C('#6b4a2e'), DARK = C('#46301e'), PLASTER = C('#b09c78'), MOSS = C('#5d6b32'), MOSS2 = C('#738038'), IRON = C('#2c2c2f');
 const SLATE = ['#565a4e', '#4b5046', '#62645a', '#50483c'].map(C), DOOR = C('#6a4122');
 
-function maker() {
+export function maker() {
     const P = [], K = [], N = [];
     const ab = new THREE.Vector3(), ac = new THREE.Vector3(), n = new THREE.Vector3();
     // a triangle turned to face `out` (a direction)

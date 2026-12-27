@@ -34,6 +34,8 @@ import { buildRegion, buildRegionSteps, regionHeight, buildArch } from '../../en
 import { settings } from '../../engine/settings.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { citadelArches, ARCHES } from '../models/citadelShape.js';
+import { citadelMeshes } from '../models/citadel.js';
 import { thaloriaLand, thaloriaColor, gorgeSteep, GORGE_PTS, CITADEL as CIT, CITADEL_ROAD, LOWER_ROAD, bluffForce, bluffLand, BLUFF, onCliffs } from './thaloriaGorge.js';
 import { summitLand, summitColor, nearTrail, setNaturalLand, TRAIL_HALF, PASS as SUMMIT_PASS } from './summit.js';
 import { shapeLands, landColor, riverProfiles, carveRivers, nearestRiver, VILLAGE, VILLAGE_ROAD, HIGHLANDS } from './landforms.js';
@@ -1129,7 +1131,7 @@ export function createEldoriaWorld({ quality } = {}) {
       // Fall 1 (Plan B, the cover): the Citadel's spring rises in a fountain before its doors; a stone channel takes its
       // overflow to the terrace's edge, and it falls sheer down the headland's cliff into the river.
       { const SPX = CIT.x + 9, BZ = CIT.z + 24, ty = heightAt(SPX, BZ), stone = flat(0x9c9486), g = new THREE.Group(), geos = [];
-        let lip = BZ + 4; while (lip < BZ + 30 && heightAt(SPX, lip + 0.5) > ty - 1.5) lip += 0.5;
+        const lip = CIT.z + 32.4;   /* (2026-12-27, the cover: the channel ends in a drain; the water comes out of the middle arch under the terrace) */
         let foot = lip; while (foot < lip + 40 && heightAt(SPX, foot) > WATER - 0.3) foot += 0.5;
         const ring = new THREE.CylinderGeometry(2.4, 2.6, 0.7, 20, 1, true).translate(SPX, ty + 0.35, BZ), rim = new THREE.TorusGeometry(2.45, 0.18, 6, 20).rotateX(Math.PI / 2).translate(SPX, ty + 0.7, BZ);
         const col = new THREE.CylinderGeometry(0.35, 0.5, 1.6, 10).translate(SPX, ty + 0.8, BZ), bowl = new THREE.CylinderGeometry(0.95, 0.35, 0.35, 12).translate(SPX, ty + 1.75, BZ);
@@ -1144,11 +1146,21 @@ export function createEldoriaWorld({ quality } = {}) {
             const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('steep', new THREE.Float32BufferAttribute(st, 1)); geo.setIndex(idx); geo.computeBoundingSphere();
             const m = mat(), o = new THREE.Mesh(geo, m); o.renderOrder = 2; mats.push(m); g.add(o); };
         const disc = new THREE.Mesh(new THREE.CircleGeometry(2.3, 20).rotateX(-Math.PI / 2).translate(SPX, ty + 0.5, BZ), mat()); disc.geometry.setAttribute('steep', new THREE.Float32BufferAttribute(new Array(disc.geometry.attributes.position.count).fill(0.15), 1)); mats.push(disc.material); disc.renderOrder = 2; g.add(disc);
-        const D = Math.max(foot, lip + 3) + 2 - lip, drop = ty - WATER, fall = [];   // the fall: thrown off the lip, a parabola landing clear of the cliff's foot
-        for (let k = 1; k <= 12; k++) { const u = k / 12; fall.push([SPX, ty - 0.2 - (drop - 0.15) * u * u, lip + D * u]); }
-        ribbon([[SPX, ty + 0.12, BZ + 2.2], [SPX, ty + 0.1, lip - 0.3], [SPX, ty - 0.1, lip], ...fall], 0.95);
-        const fm = new THREE.Mesh(new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), foamMat); fm.position.set(SPX, WATER + 0.07, lip + D); fm.scale.set(5, 1, 5); fm.renderOrder = 3; g.add(fm);
-        world.scene.add(g); world.citadelFall = { x: SPX, top: ty, lip, foot };
+        const sy = ty + ARCHES.spout.y, sz = CIT.z + ARCHES.spout.z, D = Math.max(foot, sz + 2) + 2.5 - sz, drop = sy - WATER, fall = [];   // the fall: thrown off the lip, a parabola landing clear of the cliff's foot
+        for (let k = 1; k <= 12; k++) { const u = k / 12; fall.push([SPX, sy + 0.1 - (drop - 0.15) * u * u, sz + D * u]); }
+        ribbon([[SPX, ty + 0.12, BZ + 2.2], [SPX, ty + 0.1, lip - 0.3], [SPX, ty + 0.08, lip]], 0.95); ribbon([[SPX, sy + 0.12, sz - 4.5], [SPX, sy + 0.1, sz - 0.3], [SPX, sy + 0.05, sz], ...fall], 1.55);
+        const fm = new THREE.Mesh(new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), foamMat); fm.position.set(SPX, WATER + 0.07, sz + D); fm.scale.set(6, 1, 6); fm.renderOrder = 3; g.add(fm);
+        world.scene.add(g); world.citadelFall = { x: SPX, top: sy, lip: sz, foot };
+        // the great arches the terrace stands on, its floor over them walked on, a balustrade at its edge
+        const shape = citadelArches({ low: quality?.treeDetail === 0 }), ar = citadelMeshes(shape, 'arches'), X0 = CIT.x + shape.X0, X1 = CIT.x + shape.X1, Z0 = CIT.z + ARCHES.z0, Z1 = CIT.z + ARCHES.front;
+        ar.position.set(CIT.x, ty, CIT.z); world.scene.add(ar);
+        for (const [ax, az, bx, bz] of [[X0, Z1, X1, Z1], [X0, Z0, X0, Z1], [X1, Z0, X1, Z1]]) world.addWall({ ax, az, bx, bz, r: 0.35, kind: 'wall', y0: ty - 1, y1: ty + 4 });
+        for (const x of [X0 - 0.4, X1 + 0.4]) world.addWall({ x, z: Z1 - 1.2, r: 3.1, kind: 'wall', y0: WATER - 4, y1: ty - 1.5 });
+        world.addWall({ ax: X0, az: Z1 + 0.8, bx: X1, bz: Z1 + 0.8, r: 1.4, kind: 'wall', y0: WATER - 4, y1: ty - 3 });   /* (under it: the arches are shut to swimmers, the floor above is what one stands on) */
+        const on = (x, z) => x > X0 && x < X1 && z > Z0 && z < Z1 ? ty + 0.03 : null, baseH = world.heightAt, baseG = world.groundAt, baseSwim = world.swimming, baseWade = world.wading;
+        world.heightAt = (x, z) => on(x, z) ?? baseH(x, z); world.groundAt = (x, z, y) => { const d = on(x, z); return d != null && (y == null || y > d - 1.5) ? d : baseG(x, z, y); };
+        world.swimming = (x, z) => on(x, z) == null && baseSwim(x, z); world.wading = (x, z) => on(x, z) == null && baseWade(x, z);
+
       }
       // the late streams' water (Fall 2): their profile is made by the ground's first use
       heightAt(LATE_STREAMS.lowerfall.pts[0][0], LATE_STREAMS.lowerfall.pts[0][1]);
@@ -1174,6 +1186,7 @@ export function createEldoriaWorld({ quality } = {}) {
       for (let i = 0; i < 20000 && pines.length + shrubs.length < MAX; i++) {
           const x = 1040 + rnd() * 500, z = -1900 + rnd() * 480;
           if (!onCliffs(x, z)) continue;
+          if (x > CIT.x + ARCHES.x0 - 7 && x < CIT.x + ARCHES.x1 + 7 && z > CIT.z + ARCHES.z0 - 2 && z < CIT.z + ARCHES.front + 3) continue;   /* (the great arches stand there) */
           const h = heightAt(x, z); if (h < WATER + 1.4) continue;
           const sl = Math.hypot(heightAt(x + 1.5, z) - h, heightAt(x, z + 1.5) - h) / 1.5;
           if (sl < 0.55 || (sl > 2.4 && rnd() < 0.5) || sl > 5 || roadDist(x, z) < 6 || inPlace(x, z)) continue;   // ledges and steep faces, a few clinging to the walls; off the roads, out of the places

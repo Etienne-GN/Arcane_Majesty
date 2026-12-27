@@ -32,6 +32,7 @@ const STREAM_Y = STREAM.map((_, i) => { const t = i / (STREAM.length - 1); retur
 // over the bridge — its left end on the terrace, its right on a bank raised to meet it — and down into the pines.
 const BRIDGE = { a: [7.9, -4.2], b: [14.7, -2.6], rise: 0.75, yb: 1.9 };
 const PATH2 = [[0.6, -5.6], [4, -5.3], BRIDGE.a, BRIDGE.b, [18.6, -1.4]];
+export const WELL_V = { u: 21, v: -1.6 };   // the well, over the bridge (2026-12-27, the user: "the bridge would be useful"): a small level clearing at the path's end
 const CLEAR2 = [[-1.5, -11.5], [4, -7.2], [9.2, -3.5], [13.8, -2.4], [18, -1.2]];   // (kept clear since before: the glade's scatter — trees, spots — hangs on what is refused)
 const STAIR = { top: [0, -5.0], bottom: [-1.5, -11.5] };
 export const STAIR_BASE = toWorld(...STAIR.bottom);
@@ -95,6 +96,8 @@ export function valeHeight(raw, x, z) {
         const k = p2.seg < 3 ? 0 : p2.k;
         h = Math.max(h, h + (BRIDGE.yb + (0.75 - BRIDGE.yb) * k - h) * smoothstep(3.4, 1.3, p2.d) * smoothstep(1.9, 2.9, sd.d));
     }
+    const wd = Math.hypot(u - WELL_V.u, v - WELL_V.v);
+    if (wd < 5.5) h += (0.75 - h) * smoothstep(5.5, 2.6, wd) * smoothstep(1.9, 2.9, sd.d);
     const m = smoothstep(reach, reach - 14, dist);
     let o = raw + (h - raw) * m;
     if (v < -12 && sd.d < 7) o = Math.min(o, streamWater(sd.t) - 0.55 + smoothstep(1.0, 3.0, sd.d) * 1.1 + smoothstep(3, 7, sd.d) * 5);   // (its bed kept open to the lake, whatever the land does)
@@ -132,6 +135,7 @@ export function valeReserved(x, z, margin = 0) {
     const { u, v } = toLocal(x, z);
     if (u > -16 - margin && u < 8.5 + margin && v > -8 - margin && v < 9 + margin) return true;   // plateau + buildings
     if (segDist(u, v, STREAM).d < 3 + margin || Math.hypot(u - POOL.u, v - POOL.v) < POOL.r + 2 + margin) return true;
+    if (Math.hypot(u - WELL_V.u, v - WELL_V.v) < 2.8 + margin) return true;
     if (segDist(u, v, CLEAR2).d < 2 + margin || segDist(u, v, [STAIR.top, STAIR.bottom]).d < 2.5 + margin) return true;
     if (u > LEDGE.u0 - 1 && u < LEDGE.u1 + 1 && v > 7 && v < 16) return true;                    // the falls
     return false;
