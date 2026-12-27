@@ -64,6 +64,14 @@ When the user corrects something, the rule here changes the same day, with the d
 - Flowers in drifts of one or two kinds, not sprinkled.
 - Water: a shore changes along its length (beach, reeds, rocks, bank). A river enters and leaves a lake visibly.
 
+**Open land between places** (`content/world/wildDress.js`, 2026-12-27)
+- Never an empty plain nor one flat colour: within any view something stands up close by (stone, bush, fern), something at 30–60 m (outcrop, clump
+  of trees, knoll) and something far. But in groups with bare room between, never sprinkled evenly.
+- Each thing has its reason: rock shows where the ground breaks, thickets along a wood's edge, logs and ferns in the wood, walls in tended country.
+- Nothing lies on a cliff (slope over 0.8); big stones are half sunk; a stone resting on another touches it.
+- Each land its own things and trees; near a border the ruling land's only. A new biome gets its line in `LANDS`.
+- Snow needs height (~104–128 m) or a winter land. A white summit low down looks wrong.
+
 ## Light and air
 - Every lit thing has its cause (window, lantern, fire) and falls on something worth seeing. Shadow keeps its colour, never black.
 - Light says where to go: a lantern at the door, at the bridge, at the end of the dock.

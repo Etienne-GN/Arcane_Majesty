@@ -201,3 +201,14 @@ city, the East Road). Trails, streets and squares inside places are drawn by the
 - Deep woods (> 600 trees: East Road, Whisper-Wood): the trees within 20 / 26 / 32 m (Low / Medium / High) wear the full shape, the others the light one (stream.js closeTrees).
 - Bushes: East Road (userData.bush); the Sanctuary's arches and Elemental have round leaves (no switch).
 - Heaviest spot on the East Road, High: 1.36 M triangles plain, 1.62 M with the trees. Low: trees still off by default.
+
+## The glade's crater and the open land (2026-12-27, the user: "the glade feels awesome, but once I get out of it, it suddenly feels cheap")
+- **Crater** (`content/craterRim.js`, one function for the glade and the world round it): the bed of an old volcano, one broken wall, high in the
+  north behind the tower, low and wooded in the south where the road leaves. Snow only above the height where the rest of the world has it.
+- **Open land** (`content/world/wildDress.js`, Look › Rocks, logs and thickets): outcrops, stones, thickets, logs, stumps, ferns, flowers, field walls,
+  basalt, bones; a table a biome (`LANDS`). One mesh a tile for the big things, one for the small (seen to 75 m, 45 m on Low), no collisions under 0.4 m.
+  Clumps of trees in the open (`copses`). The ground: knolls up to 4 m and banks up to 3 m (`lumps`, eldoria.js), bare earth and light and dark patches
+  (stream.js). `lumps` and patches are baked: they stay when the switch is off.
+- Snow and desert keep to their own trees where they rule (38% or more of the mix): no green oak in the snow.
+- High, eight regions: 0.5–1.3 M triangles, 185–310 draw calls; Low (four regions): 251–425k, 115–226. A tile's slice at most 2.6 ms on the PC.
+- Left: Nythoria; phone timing; the biome plan (which lands may touch, temperature, relief a land).
