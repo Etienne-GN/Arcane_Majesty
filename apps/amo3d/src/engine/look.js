@@ -1,4 +1,4 @@
-// The refined look, tried in the glade first (2026-12-26, docs/3d/WORLD_LOOK_PLAN.md › The glade trial), then along its road to Thaloria: twelve parts,
+// The refined look, tried in the glade first (2026-12-26, docs/3d/WORLD_LOOK_PLAN.md › The glade trial), then along its road to Thaloria: thirteen parts,
 // each switched on its own and at once (Options › Graphics › Look; ?look=none | all | light,haze… for tests):
 //   light   warm sun against cool shade, its own colours for dawn, noon, dusk and night
 //   haze    the air between you and what is far: distance takes the sky's colour, warmer toward the sun
@@ -11,6 +11,7 @@
 //   props   rounder logs, posts, rails, bales and standing stones (content/gladeProps.js)
 //   paths   roads and paths broken into the grass instead of blurred (engine/pathLook.js; the world's roads too, everywhere)
 //   clouds  heaped clouds lit by the sun (engine/clouds.js; everywhere)
+//   far     the mountains beyond the last tile, and summits clear of the mist (engine/farLand.js; everywhere)
 //   water   depth, foam at the shore, slow swells and the sky on the lake and the stream (content/gladeWater.js)
 // A part that is off costs nothing but a test of one uniform. look.k (0…1) is how far you are into the lands the look
 // has reached (content/world/eldoria.js lookAt: all of Eldoria since 2026-12-26), 0 indoors.
@@ -19,7 +20,7 @@
 import * as THREE from 'three';
 import { settings, setSetting } from './settings.js';
 
-export const LOOK_PARTS = [['light', 'Light and colour'], ['haze', 'Haze'], ['grass', 'Grass and wind'], ['rim', 'Edge light'], ['trees', 'Trees and bushes'], ['props', 'Logs, fences and stones'], ['land', 'Slopes and cliffs'], ['shade', 'Lighter shadows'], ['beasts', 'Animals'], ['water', 'Water'], ['paths', 'Roads and paths'], ['clouds', 'Clouds']];
+export const LOOK_PARTS = [['light', 'Light and colour'], ['haze', 'Haze'], ['grass', 'Grass and wind'], ['rim', 'Edge light'], ['trees', 'Trees and bushes'], ['props', 'Logs, fences and stones'], ['land', 'Slopes and cliffs'], ['shade', 'Lighter shadows'], ['beasts', 'Animals'], ['water', 'Water'], ['paths', 'Roads and paths'], ['clouds', 'Clouds'], ['far', 'Distant mountains']];
 const urlLook = (() => { try { return new URLSearchParams(location.search).get('look'); } catch { return null; } })();
 let forced = urlLook == null ? null : Object.fromEntries(LOOK_PARTS.map(([id]) => [id, urlLook.split(',').includes(id) || urlLook === 'all']));
 const key = id => 'look_' + id;
@@ -29,10 +30,10 @@ export function forceLook(parts) { forced = parts; }   /* (the measure: engine/l
 export const forcedLook = () => forced;
 
 // ---------- the uniforms ----------
-const HZ = new Float32Array(4), HZ_FAR = new Float32Array(4), HZ_AIR = new Float32Array(4), HZ_GLOW = new Float32Array(4), HZ_SUN = new Float32Array(4), RIM = new Float32Array(4), SHADE = new Float32Array(4);
+const HZ = new Float32Array(4), HZ_FAR = new Float32Array(4), HZ_AIR = new Float32Array(4), HZ_GLOW = new Float32Array(4), HZ_SUN = new Float32Array(4), RIM = new Float32Array(4), SHADE = new Float32Array(4), FAR = new Float32Array(4);
 export const HZ_GLOW_LIN = new Float32Array(4);   // the glow for the sky dome (before tone mapping)
 export const WIND = new Float32Array(4), EYE = new Float32Array(4);   // time, strength, direction x z · the player
-const UNI = { uHz: { value: HZ }, uHzFar: { value: HZ_FAR }, uHzAir: { value: HZ_AIR }, uHzGlow: { value: HZ_GLOW }, uHzSun: { value: HZ_SUN }, uRim: { value: RIM }, uShade: { value: SHADE } };
+const UNI = { uHz: { value: HZ }, uHzFar: { value: HZ_FAR }, uHzAir: { value: HZ_AIR }, uHzGlow: { value: HZ_GLOW }, uHzSun: { value: HZ_SUN }, uRim: { value: RIM }, uShade: { value: SHADE }, uFar: { value: FAR } };
 export const SKY_UNI = { uHz: { value: HZ }, uHzSun: { value: HZ_SUN }, uHzGL: { value: HZ_GLOW_LIN } };
 
 let installed = false;
@@ -42,13 +43,19 @@ export function installLook() {   // (the game only, before anything is drawn)
     const C = THREE.ShaderChunk;
     C.fog_pars_vertex += '\n#ifdef USE_FOG\n varying vec3 vHzDir;\n#endif\n';
     C.fog_vertex += '\n#ifdef USE_FOG\n vHzDir = ( vec4( mvPosition.xyz, 0.0 ) * viewMatrix ).xyz;\n#endif\n';
-    C.fog_pars_fragment += '\n#ifdef USE_FOG\n varying vec3 vHzDir;\n uniform vec4 uHz; uniform vec4 uHzFar; uniform vec4 uHzAir; uniform vec4 uHzGlow; uniform vec4 uHzSun;\n#endif\n';
-    /* uHz: amount, density per metre, the sun's glow. Near things keep their colours; what is far goes to the air's blue, then to the horizon's own colour */
+    C.fog_pars_fragment += '\n#ifdef USE_FOG\n varying vec3 vHzDir;\n uniform vec4 uHz; uniform vec4 uHzFar; uniform vec4 uHzAir; uniform vec4 uHzGlow; uniform vec4 uHzSun; uniform vec4 uFar;\n#endif\n';
+    /* uFar: what stands high comes out of the mist (setFar) — amount, how far the air reaches, the heights it begins and ends at
+       uHz: amount, density per metre, the sun's glow. Near things keep their colours; what is far goes to the air's blue, then to the horizon's own colour */
     C.fog_fragment = C.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', `
+        float up = 0.0;
+        if ( uFar.x > 0.0 ) {
+            up = uFar.x * smoothstep( uFar.z, uFar.w, cameraPosition.y + vHzDir.y );
+            fogFactor = min( fogFactor, mix( fogFactor, 1.0 - exp( - length( vHzDir ) / uFar.y ), up ) );
+        }
         if ( uHz.x > 0.0 ) {
             float hd = length( vHzDir );
             float hg = pow( max( dot( vHzDir / max( hd, 0.001 ), uHzSun.xyz ), 0.0 ), 6.0 ) * uHz.z;
-            float ha = ( 1.0 - exp( - max( hd - 25.0, 0.0 ) * uHz.y ) ) * uHz.x;
+            float ha = ( 1.0 - exp( - max( hd - 25.0, 0.0 ) * uHz.y ) ) * uHz.x * ( 1.0 - 0.75 * up );
             gl_FragColor.rgb = mix( gl_FragColor.rgb, mix( uHzAir.rgb, uHzGlow.rgb, hg ), ha );
             gl_FragColor.rgb = mix( gl_FragColor.rgb, mix( mix( fogColor, uHzFar.rgb, uHz.w ), uHzGlow.rgb, hg ), fogFactor );
         } else gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );`);
@@ -126,6 +133,15 @@ export function setHaze(S, top, bottom, weather, exposure = 1.05) {
     glow.copy(bottom).lerp(S.sun, 0.6);
     shown(bottom, exposure, HZ_FAR); shown(air, exposure, HZ_AIR); shown(glow, exposure, HZ_GLOW);
     HZ_GLOW_LIN[0] = glow.r; HZ_GLOW_LIN[1] = glow.g; HZ_GLOW_LIN[2] = glow.b;
+}
+
+// ---------- the far land: high ground (and the Citadel's spire) stands clear of the mist the low land sinks in ----------
+export const farAir = { clear: 1 };   // how much of the far land shows through the weather (engine/farLand.js: it melts into the sky)
+export function setFar(weather, on) {
+    const wet = weather === 'fog' ? 1 : wetness(weather);
+    farAir.clear = weather === 'fog' ? 0 : 1 - 0.75 * wet;
+    FAR[0] = on && look.on('far') ? (weather === 'fog' ? 0 : Math.max(0.45, 1 - 1.15 * wet)) : 0; FAR[1] = 2600 - 900 * wet;   /* (in the rain a dim shape: gone all to the mist's colour it was a white cut-out on the sky) */
+    FAR[2] = 38; FAR[3] = 135;
 }
 
 // ---------- water ----------

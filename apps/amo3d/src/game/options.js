@@ -89,7 +89,10 @@ export function createOptions({ quality, onQuality, onApply, onFps, onOnline, on
             p.append(seg('Materials', [[true, 'Simple'], [false, 'Detailed']], !!cur('lite'), v => tweak({ lite: v })));
             p.append(seg('Smooth edges', [[false, 'Off'], [true, 'On']], !!cur('antialias'), v => tweak({ antialias: v })));
             p.append(el('h3', null, 'Look (the glade and its road to Thaloria)'));   /* (2026-12-26: engine/look.js; each at once, no reload) */
-            for (const [id, label] of LOOK_PARTS) p.append(seg(label, [[false, 'Off'], [true, 'On']], look.on(id), v => setLook(id, v)));
+            for (const [id, label] of LOOK_PARTS) {
+                p.append(seg(label, [[false, 'Off'], [true, 'On']], look.on(id), v => setLook(id, v)));
+                if (id === 'grass') p.append(slider('Grass distance', 'grassR', 40, 75, 5, v => `${v < 50 ? 'Low' : v < 60 ? 'Medium' : v < 70 ? 'High' : 'Very high'} · ${v} m`));   /* (2026-12-27, the user: "it seemed too close at some moments") */
+            }
             { const row = el('div', 'row'), s2 = el('div', 'seg'), b = el('button', null, 'Measure'); b.onclick = () => onMeasure?.(); s2.append(b); row.append(el('span', null, 'What each one costs here'), s2); p.append(row); }
             p.append(el('div', 'note', 'Seen in the glade and along its road to Thaloria for now. Applies at once. Measure times each one alone, for about a minute — stand still.'));
             p.append(el('h3', null, 'Frame rate'));

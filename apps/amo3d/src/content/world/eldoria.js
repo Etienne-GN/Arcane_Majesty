@@ -35,6 +35,7 @@ import { settings } from '../../engine/settings.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { citadelArches, ARCHES } from '../models/citadelShape.js';
+import { createFarLand } from '../../engine/farLand.js';
 import { citadelMeshes } from '../models/citadel.js';
 import { thaloriaLand, thaloriaColor, gorgeSteep, GORGE_PTS, CITADEL as CIT, CITADEL_ROAD, LOWER_ROAD, bluffForce, bluffLand, BLUFF, onCliffs } from './thaloriaGorge.js';
 import { summitLand, summitColor, nearTrail, setNaturalLand, TRAIL_HALF, PASS as SUMMIT_PASS } from './summit.js';
@@ -859,7 +860,7 @@ export function createEldoriaWorld({ quality } = {}) {
             } },
         id: 'eldoria', name: 'Eldoria — the open world', seed: 501, size: 11200, heightAt, quality, stamps,
         spawn: gladeStart ?? { x: GLADE.x + 30, z: GLADE.z + 20, facing: toCity },
-        mood: { fog: '#c8d2d8', fogNear: 180, fogFar: 760, fogMix: 0.5 },
+        mood: { fog: '#c8d2d8', fogNear: 180, fogFar: 760, fogMix: 0.5, farLand: true },
         places, biomeAt,
         // fishing along the river: a spot of shallows every ~220 m of its course, on the water's edge
         extraGather: (() => { const out = [];
@@ -1128,6 +1129,7 @@ export function createEldoriaWorld({ quality } = {}) {
               foam.position.set(bx, Math.max(by, WATER) + 0.07, bz); foam.scale.set(r, 1, r); foam.renderOrder = 3; world.scene.add(foam);
           }
       }
+      { const far = createFarLand('eldoria', quality?.view ?? 6); world.scene.add(far.group); const upd = world.update; world.update = (t2, dt, ctx) => { upd(t2, dt, ctx); if (ctx.camera) far.update(ctx.camera, ctx.player.pos); }; }
       // Fall 1 (Plan B, the cover): the Citadel's spring rises in a fountain before its doors; a stone channel takes its
       // overflow to the terrace's edge, and it falls sheer down the headland's cliff into the river.
       { const SPX = CIT.x + 9, BZ = CIT.z + 24, ty = heightAt(SPX, BZ), stone = flat(0x9c9486), g = new THREE.Group(), geos = [];

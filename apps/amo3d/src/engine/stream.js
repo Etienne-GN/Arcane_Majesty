@@ -602,6 +602,9 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     // (cm, Int16) and colours (Uint8 RGB), every plane stored as differences (left, or above for a row's first) and the
     // whole block gzipped. A tile asks for its block; while it loads the tile waits (buildGen yields 'wait'), at most
     // ~5 s, then works its ground out itself. Coarser tiles take every 3rd / 8th sample (48 = 16 × 3 = 6 × 8).
+    /* (2026-12-27: an Int16 of centimetres ends at 327 m — every higher summit was baked flat, a table. Over 300 m a unit is now
+       10 cm: up to 576 m, nothing below changed. tools/bake_far.mjs reads them the same way) */
+    const packH = cm => (cm <= 30000 ? cm : 30000 + Math.round((cm - 30000) / 10)), openH = v => (v <= 30000 ? v : 30000 + (v - 30000) * 10);
     const BAKE_SEG = 48, BB = 8, BN = BAKE_SEG + 1, BTILE = BN * BN * 5;
     const bakeBlocks = new Map();   // bx * 4096 + bz → { data: Uint8Array } | { loading: t0 } | { none: true }
     let bakeOff = !bake || typeof DecompressionStream === 'undefined';
@@ -639,7 +642,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             full = { Hs, Cs }; (b.tiles ??= new Map()).set(o, full); if (b.tiles.size > 24) b.tiles.delete(b.tiles.keys().next().value);
         }
         const H = new Float32Array(n * n), C = new Float32Array(n * n * 3);
-        for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = j * n + i, q = j * st * BN + i * st; H[k] = full.Hs[q] / 100; C[k * 3] = full.Cs[q * 3] / 255; C[k * 3 + 1] = full.Cs[q * 3 + 1] / 255; C[k * 3 + 2] = full.Cs[q * 3 + 2] / 255; }
+        for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = j * n + i, q = j * st * BN + i * st; H[k] = openH(full.Hs[q]) / 100; C[k * 3] = full.Cs[q * 3] / 255; C[k * 3 + 1] = full.Cs[q * 3 + 1] / 255; C[k * 3 + 2] = full.Cs[q * 3 + 2] / 255; }
         return { H, C };
     }
     // Trees: a block is 64 offsets (Uint32, from the block's start) then each tile's trees, 13 bytes each — kind (bit 7: a
@@ -665,7 +668,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     function encodeTile(tx, tz) {
         const it = tileSamplesGen(tx, tz, BAKE_SEG); let r; while (!(r = it.next()).done);
         const { H, C } = r.value, out = new Uint8Array(BTILE), dv = new DataView(out.buffer), Hs = new Int16Array(BN * BN), Cs = new Uint8Array(BN * BN * 3);
-        for (let k = 0; k < BN * BN; k++) { Hs[k] = Math.max(-32768, Math.min(32767, Math.round(H[k] * 100))); for (let p = 0; p < 3; p++) Cs[k * 3 + p] = Math.max(0, Math.min(255, Math.round(C[k * 3 + p] * 255))); }
+        for (let k = 0; k < BN * BN; k++) { Hs[k] = Math.max(-32768, Math.min(32767, packH(Math.round(H[k] * 100)))); for (let p = 0; p < 3; p++) Cs[k * 3 + p] = Math.max(0, Math.min(255, Math.round(C[k * 3 + p] * 255))); }
         for (let r2 = 0; r2 < BN; r2++) for (let c = 0; c < BN; c++) { const k = r2 * BN + c; dv.setInt16(k * 2, Hs[k] - (c ? Hs[k - 1] : r2 ? Hs[k - BN] : 0), true); }
         for (let p = 0; p < 3; p++) { const base = BN * BN * 2 + p * BN * BN; for (let r2 = 0; r2 < BN; r2++) for (let c = 0; c < BN; c++) { const k = r2 * BN + c; out[base + k] = (Cs[k * 3 + p] - (c ? Cs[(k - 1) * 3 + p] : r2 ? Cs[(k - BN) * 3 + p] : 0)) & 255; } }
         return out;

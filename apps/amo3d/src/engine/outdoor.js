@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { skyState, createWeather } from './sky.js';
 import { radialTexture } from './lib.js';
 import { createClouds } from './clouds.js';
-import { SKY_UNI, gradeLight, setHaze, setRim, setWater, setWind, look } from './look.js';
+import { SKY_UNI, gradeLight, setHaze, setFar, setRim, setWater, setWind, look } from './look.js';
 
 export function createOutdoorShell(scene, { quality, mood = {} }) {
     const M = mood;
@@ -91,7 +91,7 @@ export function createOutdoorShell(scene, { quality, mood = {} }) {
             scene.fog.near = Math.min((M.fogNear ?? 50) * S.fogMul, scene.fog.far * 0.6);
             sky.material.uniforms.top.value.copy(S.top).lerp(fogCol, (M.fogMix ?? 0.6) * 0.5 * (1 - 0.8 * lk));
             sky.material.uniforms.bottom.value.copy(scene.fog.color);
-            { const pp = ctx.player.pos; if (umbral) look.k = 0; setHaze(S, sky.material.uniforms.top.value, scene.fog.color, ctx.weather ?? 'clear'); setRim(S); setWater(dt, sky.material.uniforms.top.value, scene.fog.color); setWind(dt, ctx.weather ?? 'clear', pp.x, pp.y, pp.z); }
+            { const pp = ctx.player.pos; if (umbral) look.k = 0; setHaze(S, sky.material.uniforms.top.value, scene.fog.color, ctx.weather ?? 'clear'); setFar(ctx.weather ?? 'clear', !umbral && !!M.farLand); setRim(S); setWater(dt, sky.material.uniforms.top.value, scene.fog.color); setWind(dt, ctx.weather ?? 'clear', pp.x, pp.y, pp.z); }
             sky.position.copy(ctx.camera.position);
             clouds?.update(dt, S, sky.material.uniforms.top.value, scene.fog.color, ctx.weather ?? 'clear', ctx.camera.position);
             const texel = (2 * SR) / quality.shadowMap;

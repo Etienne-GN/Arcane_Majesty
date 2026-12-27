@@ -7,7 +7,10 @@
 import * as THREE from 'three';
 import { mulberry32, smoothstep } from '../engine/lib.js';
 import { look, WIND, EYE, WIND_GLSL } from '../engine/look.js';
+import { settings } from '../engine/settings.js';
 
+// (the far field's reach is the player's: Options › Graphics › Grass distance, 40–75 m; its `per` is meant for the `r` written here
+// and thins as it goes farther, its blades a little wider, so the count grows slower than the ground covered)
 // r: reach (m) · cell: sown at once (m) · per: blades a m² · h, w: a blade's height and width (m)
 const FIELDS = {
     low: [{ r: 9, cell: 3, per: 12, h: 0.34, w: 0.045, bend: true }, { r: 26, cell: 6, per: 3, h: 0.36, w: 0.11 }],
@@ -22,18 +25,18 @@ function bladeGeometry(bend) {   // x −0.5…0.5 across, y 0…1 up
     g.setIndex(bend ? [0, 1, 2, 2, 1, 3, 2, 3, 4] : [0, 1, 2]);
     return g;
 }
-function bladeMaterial(r) {
+function bladeMaterial(r, from) {   // from: the share of its reach where the first blades begin to shrink
     const m = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide });
     const reach = { value: r };
     m.onBeforeCompile = sh => {
-        Object.assign(sh.uniforms, { uWind: { value: WIND }, uEye: { value: EYE }, uReach: reach });
+        Object.assign(sh.uniforms, { uWind: { value: WIND }, uEye: { value: EYE }, uReach: reach, uFrom: { value: from } });
         sh.vertexShader = `attribute vec4 iPos; attribute vec4 iForm; attribute vec3 iCol; attribute vec2 iNor;
-            uniform vec4 uEye; uniform float uReach; varying vec3 vBlade;` + WIND_GLSL + sh.vertexShader
+            uniform vec4 uEye; uniform float uReach; uniform float uFrom; varying vec3 vBlade;` + WIND_GLSL + sh.vertexShader
             .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normalize( vec3( iNor.x + sin( iForm.x ) * 0.18, 1.0, iNor.y + cos( iForm.x ) * 0.18 ) );')
             .replace('#include <begin_vertex>', `
                 vec2 wp = ( modelMatrix * vec4( iPos.xyz, 1.0 ) ).xz;
                 float far = distance( wp, uEye.xz ) / uReach;
-                float grow = iPos.w * ( 1.0 - smoothstep( 0.55 + 0.35 * iForm.z, 0.65 + 0.35 * iForm.z, far ) );
+                float grow = iPos.w * ( 1.0 - smoothstep( uFrom + ( 0.9 - uFrom ) * iForm.z, uFrom + 0.1 + ( 0.9 - uFrom ) * iForm.z, far ) );
                 float y = position.y, bend = y * y * grow;
                 vec2 side = vec2( cos( iForm.x ), - sin( iForm.x ) ), lean = vec2( sin( iForm.x ), cos( iForm.x ) ) * ( 0.25 + 0.4 * iForm.z );
                 vec2 push = lean + lookWind( wp, 0.22 ) * 0.75;
@@ -75,12 +78,14 @@ export function createGladeGrass({ scene, ground, clear, minY, edge, preset = 'h
 export function createGrass({ scene, sample, within, ready = null, preset = 'high' }) {
     const Q = { h: 0, nx: 0, nz: 0, r: 0, g: 0, b: 0 };
     const group = new THREE.Group(); group.name = 'gladeGrass'; group.userData.dynamic = true;
-    const fields = (FIELDS[preset] ?? FIELDS.high).map((F, fi) => {
+    const wanted = () => Math.max(40, Math.min(75, +settings.grassR || 60));
+    const build = R => (FIELDS[preset] ?? FIELDS.high).map((F0, fi) => {
+        const thin = fi ? Math.min(1, Math.sqrt(F0.r / R)) : 1, F = fi ? { ...F0, r: R, per: F0.per * thin, w: F0.w / Math.sqrt(thin) } : F0;
         const N = Math.ceil((2 * F.r) / F.cell) + 1, each = Math.round(F.per * F.cell * F.cell), total = N * N * each, geo = bladeGeometry(F.bend);
         const at = (name, sz) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(total * sz), sz); b.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(name, b); return b; };
         const A = { pos: at('iPos', 4), form: at('iForm', 4), col: at('iCol', 3), nor: at('iNor', 2) };
         geo.instanceCount = total;
-        const mesh = new THREE.Mesh(geo, bladeMaterial(F.r)); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.userData.dynamic = true;
+        const mesh = new THREE.Mesh(geo, bladeMaterial(F.r, fi ? 0.7 : 0.55)); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.userData.dynamic = true;
         group.add(mesh);
         const slots = new Array(N * N).fill(null);
         function sow(cx, cz, slot) {
@@ -99,12 +104,20 @@ export function createGrass({ scene, sample, within, ready = null, preset = 'hig
             }
             for (const b of Object.values(A)) { b.addUpdateRange(o * b.itemSize, each * b.itemSize); b.needsUpdate = true; }
         }
-        return { F, N, slots, sow, blades: total, tris: total * (F.bend ? 3 : 1) };
+        return { F, N, slots, sow, mesh, blades: total, tris: total * (F.bend ? 3 : 1) };
     });
+    let reachNow = wanted(), asked = reachNow, since = 0, fields = build(reachNow);
+    function follow() {   // the slider moved: sown again once it rests
+        const w = wanted(); if (w !== asked) { asked = w; since = performance.now(); }
+        if (asked === reachNow || performance.now() - since < 300) return;
+        for (const f of fields) { group.remove(f.mesh); f.mesh.geometry.dispose(); f.mesh.material.dispose(); }
+        reachNow = asked; fields = build(reachNow);
+    }
     scene.add(group);
     return {
-        group, stats: fields.map(f => ({ blades: f.blades, tris: f.tris })),
+        group, get stats() { return fields.map(f => ({ r: f.F.r, blades: f.blades, tris: f.tris })); },
         update(P) {   // P: the player, in the glade's own coordinates
+            follow();
             const on = look.on('grass') && look.k > 0 && within(P, fields[1].F.r);
             group.visible = on; if (!on) return on;
             const t0 = performance.now();
