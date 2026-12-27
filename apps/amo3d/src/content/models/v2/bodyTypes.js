@@ -9,4 +9,6 @@ export const BODY_TYPES = [
     ['male_buff', 'Male buffed', 'male', 'adult_male'], ['female_buff', 'Female buffed', 'female', 'adult_female'],
     ['male_werewolf', 'Male werewolf', 'male', 'adult_male'], ['female_werewolf', 'Female werewolf', 'female', 'adult_female'],
 ];
+// How far a body type holds its arms from its sides (radians, on top of the usual), so they hang clear of it.
+export const ARM_OUT = { male_fat: 0.13 };
 export const sexOfPreset = preset => (/female/.test(preset ?? '') ? 'female' : 'male');

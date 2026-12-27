@@ -10,6 +10,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createSkin, blend, profile, ringPts, pointKey, applyPaint, stackPaint, applyFacing, stackFacing } from './skin.js';
 import { buildLayered } from './creatures.js';
 import { RACES } from '../look.js';
+import { ARM_OUT } from './bodyTypes.js';
 // The shape layers (docs/3d/characters/LAYERS_PLAN.md): models/v2/layers/<layer>.json — { structural key: [dx, dy, dz] },
 // offsets in the frame of the bone each point follows, so they land right on every body's proportions. Stacked
 // common → sex (male | female) → age (boy | girl | old_man | old_woman) → the character's own override (look.sculpt.points); look.sculpt.swap replaces a layer (the Sculptor's alternates).
@@ -969,5 +970,5 @@ function* genBaseSteps(ctx, { sex = 'male', skin = '#e2b590', cloth = '#3a3530',
         extraOut?.update?.(a);
         tail.forEach((g, i) => { if (i) { g.rotation.x = g.userData.base + run * 0.12 + Math.sin(t * 2.1 + i * 0.7) * 0.04 * (1 + amp); g.rotation.z = Math.sin(t * 1.6 + i) * 0.03; } });
     }
-    return { mesh, update, weapon: () => null, pieces: hairPieces, chains: hairChains, grip: gripOf(ctx, sex) };
+    return { mesh, update, weapon: () => null, pieces: hairPieces, chains: hairChains, grip: gripOf(ctx, sex), armOut: ARM_OUT[shapeOf(ctx)] };
 }
