@@ -6,7 +6,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { flat, tuftGeometry, tuftMaterial, mulberry32, colliderAt, pushOut, fbm, smoothstep, NO_DECOR, DECOR, collGrid } from '../engine/lib.js';
-import { valeHeight, valeReserved, valeColor, valeTreeOK, bridgeDeck, inStream, buildEldrin, STAIR_BASE, ELDRIN, toWorld, toLocal } from './eldrinVale.js';
+import { placeRock, mergeRocks } from './rockShapes.js';
+import { valeHeight, valeReserved, valeColor, valeTreeOK, bridgeDeck, terraceDist, inStream, buildEldrin, STAIR_BASE, ELDRIN, toWorld, toLocal } from './eldrinVale.js';
 import { buildProp } from './models/buildings.js';
 import { createDeer } from './actors/deer.js';
 import { createWolves } from './actors/wolf.js';
@@ -76,7 +77,7 @@ export function heightAt(x, z) {
     let h = rawHeight(x, z);
     h -= smoothstep(STONES.r + 4, STONES.r - 1, Math.hypot(x - STONES.x, z - STONES.z)) * (h - 0.4);
     h = valeHeight(h, x, z);
-    const fs = farmSkirt(x, z); if (fs < 11) { const k = smoothstep(11, 0.5, fs); h += (FARM.y + fbm(x * 0.15, z * 0.15, 2) * 0.15 - h) * k * k * (3 - 2 * k); }   // (eased twice: the field rolls up into the hillside)
+    const fs = farmSkirt(x, z); if (fs < 11) { const k = smoothstep(11, 0.5, fs) * smoothstep(0, 4, terraceDist(x, z)); h += (FARM.y + fbm(x * 0.15, z * 0.15, 2) * 0.15 - h) * k * k * (3 - 2 * k); }   // (eased twice: the field rolls up into the hillside)
     const rd = roadDist(x, z);
     if (rd < 4) h = Math.max(h, h + (WATER + 1.1 - h) * smoothstep(4, 1.6, rd));   // a dry road along the shore
     return h;
@@ -337,14 +338,13 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         const s = rng() < 0.6 ? 0.25 + rng() * 0.3 : 0.7 + rng() * 1.0;
         rockList.push({ x, z, h, s });
     }
-    const rocks = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), flat(0xffffff), rockList.length);
-    rockList.forEach((r, i) => {
-        q.setFromEuler(new THREE.Euler(rng(), rng() * 6, rng()));
-        m4.compose(v.set(r.x, r.h + r.s * 0.25, r.z), q, sc.set(r.s * 1.2, r.s * 0.8, r.s));
-        rocks.setMatrixAt(i, m4);
-        rocks.setColorAt(i, col.setHSL(0.08, 0.05, 0.38 + rng() * 0.15));
+    const rockRng = mulberry32(8123), stones = [];   /* (their shapes: rockShapes.js, on random numbers of their own) */
+    rockList.forEach(r => {
+        rng(); rng(); rng();   /* (the old shapes' turn: the draws stay, or everything after would move) */
+        placeRock(stones, rockRng, heightAt, r.x, r.z, r.s, { tone: col.setHSL(0.08, 0.05, 0.3 + rng() * 0.12).getStyle(), moss: r.h > 6 ? 0.1 : 0.5 });
         addCollider({ x: r.x, z: r.z, r: r.s * 1.0, kind: r.s < 0.6 ? 'hop' : 'wall' }, r.s * 1.1);
     });
+    const rocks = new THREE.Mesh(mergeRocks(stones), flat(0xffffff, { vertexColors: true }));
     rocks.castShadow = rocks.receiveShadow = true;
     scene.add(rocks);
 

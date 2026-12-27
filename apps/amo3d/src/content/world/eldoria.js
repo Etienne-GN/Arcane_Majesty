@@ -819,6 +819,28 @@ export function createEldoriaWorld({ quality } = {}) {
             haunts.push({ type: e.type, x, z }); break find;
         }
     }
+    /* The earth of the roads (2026-12-26, the user: "the road changing color before arriving to the glade"): it was tan, or near
+       black, by whether the grass beside it was a hair lighter or darker than earth — so it flipped back and forth across the
+       green land. Now: one tan on green land; on bare ground, darker the lighter the ground is (it must still read on sand); and
+       taken from the land round it by the 32 m, eased between, so it never changes in a step. */
+    const roadEarth = (() => {
+        const N = new Map(), S = 32, g = new THREE.Color(), c = new THREE.Color(), DARK = new THREE.Color('#4e4034'), PALE = new THREE.Color('#b09670'), TAN = new THREE.Color('#9c8460');
+        const node = (i, j) => { const key = i * 65536 + j; let v = N.get(key); if (v) return v; v = [0, 0, 0];
+            for (const [ox, oz] of [[-8, -8], [8, -8], [-8, 8], [8, 8]]) {
+                const x = i * S + ox, z = j * S + oz, h = heightAt(x, z);
+                if (!world.groundColor(x, z, h, g, true)) { const b = biomeAt(x, z); g.copy(b.gA).lerp(b.gB, 0.5); }
+                const L = 0.3 * g.r + 0.59 * g.g + 0.11 * g.b, green = smooth01((g.g - Math.max(g.r, g.b)) / 0.05);
+                c.copy(PALE).lerp(DARK, smooth01((L - 0.14) / 0.14)).lerp(TAN, green);
+                v[0] += c.r / 4; v[1] += c.g / 4; v[2] += c.b / 4;
+            }
+            N.set(key, v); return v; };
+        const smooth01 = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+        return (x, z, out) => {
+            const i = Math.floor(x / S), j = Math.floor(z / S), u = x / S - i, w = z / S - j, a = node(i, j), b = node(i + 1, j), e = node(i, j + 1), f = node(i + 1, j + 1);
+            const m = k => (a[k] * (1 - u) + b[k] * u) * (1 - w) + (e[k] * (1 - u) + f[k] * u) * w;
+            return out.setRGB(m(0), m(1), m(2)).offsetHSL(0, 0, (fbm(x * 0.5, z * 0.5, 2) - 0.5) * 0.06);
+        };
+    })();
     world = createStreamWorld({ bake: 'land/eldoria/', steep: 1.1, steepOff: (x, z) => (nearTrail(x, z, 8)?.d ?? 99) < TRAIL_HALF + 0.6,   // (~48°: the horns of the Divide can't be climbed — you slide; the Summit's road always walks; 2026-12-06)
         walls: divideWalls(), levelAt: levelAtEldoria,
         /* (2026-12-13, the user: "roads defined") the roads as strips on the near ground (engine/roadStrips.js): cobbles
@@ -826,9 +848,7 @@ export function createEldoriaWorld({ quality } = {}) {
         roads: { curves: ROAD_CURVES, styleAt: (x, z) => (cobbleAt(x, z) ? 'cobble' : 'dirt'),
             colourAt: (x, z, ground, out) => {
                 if (cobbleAt(x, z)) return out.set('#8a8680');
-                const h = heightAt(x, z), g = world.groundColor(x, z, h, roadTmp, true) ? roadTmp : (() => { const b = biomeAt(x, z); return roadTmp.copy(b.gA).lerp(b.gB, 0.5); })(), lum = c => 0.3 * c.r + 0.59 * c.g + 0.11 * c.b;
-                out.set('#8a7454'); if (Math.abs(lum(out) - lum(g)) < 0.12) out.set(lum(g) > lum(out) ? '#4e4034' : '#b09670');
-                out.offsetHSL(0, 0, (fbm(x * 0.5, z * 0.5, 2) - 0.5) * 0.06);
+                return roadEarth(x, z, out);
             } },
         id: 'eldoria', name: 'Eldoria — the open world', seed: 501, size: 11200, heightAt, quality, stamps,
         spawn: gladeStart ?? { x: GLADE.x + 30, z: GLADE.z + 20, facing: toCity },
@@ -868,15 +888,9 @@ export function createEldoriaWorld({ quality } = {}) {
                 // ground beside it worn — the land as it is there, a third of the way to the road's earth
                 const rr = rD + (fbm(x * 0.15, z * 0.15, 2) - 0.5) * 1.6;   /* (slower than the East Road's: the open land's ground has a point every 2.7 m) */
                 if (rr >= 2.8) { if (rr >= 4 || cobbleAt(x, z)) { if (!gc(x, z, h, col, true)) natural(x, z, h, col); return true; }
-                    if (!gc(x, z, h, col, true)) natural(x, z, h, col); roadTmp.copy(col);
-                    const g2 = roadTmp, lum2 = c => 0.3 * c.r + 0.59 * c.g + 0.11 * c.b; landTmp.set('#8a7454'); if (Math.abs(lum2(landTmp) - lum2(g2)) < 0.12) landTmp.set(lum2(g2) > lum2(landTmp) ? '#4e4034' : '#b09670');
-                    col.lerp(landTmp, 0.35); return true; }
-                // dirt: the usual brown — but where the land round it is as light (the Red Canyons' sand, dry plains) a darker
-                // packed earth, so the road always reads (2026-12-09, the user: "make the road different on the dirt"); its edges a
-                // little darker still, a worn verge
-                const g = gc(x, z, h, roadTmp, true) ? roadTmp : (() => { const b = biomeAt(x, z); return roadTmp.copy(b.gA).lerp(b.gB, 0.5); })(), lum = c => 0.3 * c.r + 0.59 * c.g + 0.11 * c.b;   // (the ground the road crosses, as drawn)
-                col.set('#8a7454'); if (Math.abs(lum(col) - lum(g)) < 0.12) col.set(lum(g) > lum(col) ? '#4e4034' : '#b09670');
-                col.offsetHSL(0, 0, (fbm(x * 0.5, z * 0.5, 2) - 0.5) * 0.06);
+                    if (!gc(x, z, h, col, true)) natural(x, z, h, col);
+                    col.lerp(roadEarth(x, z, landTmp), 0.35); return true; }
+                roadEarth(x, z, col);   // dirt: the same earth as the strips laid on it near you
                 return true;
             }
             if (thaloriaColor(x, z, h, () => Math.hypot(HS(x + 2, z) - h, HS(x, z + 2) - h) / 2, col)) return true;   // the canyon's sandstone, the headland's flanks

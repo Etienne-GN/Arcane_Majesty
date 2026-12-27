@@ -120,4 +120,13 @@ They fade out over 90 m round the glade and are 0 elsewhere. **Measure** (same p
 the game's ms and the graphics card's ms, since a phone held at 60 fps hides the load.
 Measured in the glade, 1280×720, desktop card, High: grass +1.5 ms and +176k triangles; the other three within the noise (±0.2 ms);
 no draw calls added (the blades take the place of the old tufts). The phones decide: S8 and S25 to measure.
+The user on it (S25, 2026-12-26): "It's awesome", and four things to put right, done the same day:
+- **The road's colour** flipped between tan and near black on the way to the glade (109 jumps over the world's roads): the earth was
+  chosen by whether the grass beside it was a hair lighter or darker. Now one tan on green land, darker on pale sand, eased over
+  32 m (`roadEarth`, eldoria.js) — it only steps where a town's cobbles begin.
+- **The pavilion** hung over the slope: the homestead's levelling had dug 2 m out from under it. It stops short of the tower's
+  terrace now (`terraceDist`), and the pavilion has a stone footing.
+- **The bridge** is rebuilt from the terrace's edge to a raised far bank, the path running from the tower's door over it.
+- **Rocks** (content/rockShapes.js): balls cut by random planes, seated in the lowest ground under them, moss on top, smaller
+  stones round the big ones; merged into one mesh. In the glade only so far.
 Next if the user likes it: the other regions, one palette each; the slow part after is animation.

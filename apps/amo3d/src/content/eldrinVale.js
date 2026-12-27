@@ -4,8 +4,9 @@
 // Everything here is laid out in a local frame: u = right, v = away from the start point.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { flat, faceShade, fbm, smoothstep, Particles, radialTexture, NO_DECOR, DECOR } from '../engine/lib.js';
+import { flat, faceShade, fbm, smoothstep, mulberry32, Particles, radialTexture, NO_DECOR, DECOR } from '../engine/lib.js';
 import { buildCraftStation } from './craftStations.js';
+import { placeRock, mergeRocks } from './rockShapes.js';
 
 const T = { x: -60, z: -44 };
 const F = new THREE.Vector2(T.x, T.z).normalize();          // forward (away from spawn)
@@ -19,8 +20,11 @@ const POOL = { u: 13.5, v: 6, r: 3.6, y: 0.0 };
 const LEDGE = { u0: 9, u1: 18.5, v0: 8.6, v1: 11.6, y: 6 };
 const STREAM = [[13.5, 6], [13.0, 2.5], [11.8, -1], [11.2, -4.5], [10.6, -9], [10, -16]];
 const STREAM_Y = [0, -0.25, -0.5, -0.75, -1.05, -1.3];
-const PATH2 = [[-1.5, -11.5], [4, -7.2], [9.2, -3.5], [13.8, -2.4], [18, -1.2]];
-const BRIDGE = { a: [9.2, -3.5], b: [13.8, -2.4], rise: 1.3 };
+// The way over the stream (2026-12-26, the user: "the bridge misplaced"): from the tower's door along the terrace to its edge,
+// over the bridge — its left end on the terrace, its right on a bank raised to meet it — and down into the pines.
+const BRIDGE = { a: [7.9, -4.2], b: [14.7, -2.6], rise: 0.75, yb: 1.9 };
+const PATH2 = [[0.6, -5.6], [4, -5.3], BRIDGE.a, BRIDGE.b, [18.6, -1.4]];
+const CLEAR2 = [[-1.5, -11.5], [4, -7.2], [9.2, -3.5], [13.8, -2.4], [18, -1.2]];   // (kept clear since before: the glade's scatter — trees, spots — hangs on what is refused)
 const STAIR = { top: [0, -5.0], bottom: [-1.5, -11.5] };
 export const STAIR_BASE = toWorld(...STAIR.bottom);
 const PAVILION = { u: -10.5, v: -2.2 };
@@ -78,18 +82,31 @@ export function valeHeight(raw, x, z) {
     if (sd.d < 4) h = Math.min(h, h + (streamWater(sd.t) - 0.55 - h) * smoothstep(3.2, 1.0, sd.d));
     // Footpath to the bridge (raised to dry ground, but never over the stream).
     const p2 = segDist(u, v, PATH2);
-    if (p2.d < 2.5 && sd.d > 2.2) h = Math.max(h, h + (0.75 - h) * smoothstep(2.5, 1.0, p2.d));
+    if (p2.d < 3.4 && sd.d > 1.9 && u > 12) {
+        const k = p2.seg < 3 ? 0 : p2.k;
+        h = Math.max(h, h + (BRIDGE.yb + (0.75 - BRIDGE.yb) * k - h) * smoothstep(3.4, 1.3, p2.d) * smoothstep(1.9, 2.9, sd.d));
+    }
     const m = smoothstep(44, 30, dist);
     return raw + (h - raw) * m;
 }
 
+// The terrace the tower, the annex and the pavilion stand on: how far (u, v) is outside it (the homestead's levelling
+// stops short of it: glade.js heightAt — it had dug the hill out from under the pavilion)
+export function terraceDist(x, z) {
+    const { u, v } = toLocal(x, z);
+    return Math.hypot(Math.max(-14 - u, u - 7, 0), Math.max(-6 - v, v - 10, 0));
+}
+
 // Bridge deck (walkable) — null when off the bridge.
+const deckY = (ya, yb, t) => ya + (yb - ya) * t + BRIDGE.rise * (1 - (2 * t - 1) ** 2) + 0.05;
 export function bridgeDeck(x, z, ground) {
     const { u, v } = toLocal(x, z);
     const s = segDist(u, v, [BRIDGE.a, BRIDGE.b]);
     if (s.d > 0.95) return null;
+    const [au, av] = BRIDGE.a, [bu, bv] = BRIDGE.b, k = ((u - au) * (bu - au) + (v - av) * (bv - av)) / ((bu - au) ** 2 + (bv - av) ** 2);
+    if (k < -0.02 || k > 1.02) return null;   /* (not past its ends: it was a step in the air) */
     const ya = ground(...Object.values(toWorld(...BRIDGE.a))), yb = ground(...Object.values(toWorld(...BRIDGE.b)));
-    return ya + (yb - ya) * s.t + BRIDGE.rise * (1 - (2 * s.t - 1) ** 2) + 0.15;
+    return deckY(ya, yb, s.t);
 }
 
 export function inStream(x, z) {
@@ -103,7 +120,7 @@ export function valeReserved(x, z, margin = 0) {
     const { u, v } = toLocal(x, z);
     if (u > -16 - margin && u < 8.5 + margin && v > -8 - margin && v < 9 + margin) return true;   // plateau + buildings
     if (segDist(u, v, STREAM).d < 3 + margin || Math.hypot(u - POOL.u, v - POOL.v) < POOL.r + 2 + margin) return true;
-    if (segDist(u, v, PATH2).d < 2 + margin || segDist(u, v, [STAIR.top, STAIR.bottom]).d < 2.5 + margin) return true;
+    if (segDist(u, v, CLEAR2).d < 2 + margin || segDist(u, v, [STAIR.top, STAIR.bottom]).d < 2.5 + margin) return true;
     if (u > LEDGE.u0 - 1 && u < LEDGE.u1 + 1 && v > 7 && v < 16) return true;                    // the falls
     return false;
 }
@@ -311,6 +328,7 @@ export function buildEldrin({ scene, heightAt, addCollider, rng, keepClear = () 
     box(pav, PW + 0.3, 0.2, 0.25, M.darkWood, 0, 2.6, PD / 2);
     for (const s of [-1, 1]) box(pav, PW + 0.9, 0.12, 2.3, flat(0x5e5a3f), 0, 3.15, s * 0.95, 0, s * 0.55);
     box(pav, PW, 0.15, PD, M.wood, 0, 0.08, 0);
+    box(pav, PW + 0.5, 0.9, PD + 0.5, flat(0x857e70), 0, -0.41, 0);   /* its stone footing, down into the ground */
     // Shelves of jars and books at the back, a workbench in front.
     box(pav, PW - 0.6, 1.9, 0.4, M.darkWood, 0, 1.05, PD / 2 - 0.35);
     const jarColors = [0x6aa3c4, 0xc46a6a, 0x9ac46a, 0xe0c060, 0x8a6ac4, 0xd8d0bc];
@@ -359,32 +377,40 @@ export function buildEldrin({ scene, heightAt, addCollider, rng, keepClear = () 
     scene.add(stairMesh);
 
     // ===== the stone arch bridge =====
-    const bridge = new THREE.Group();
-    const A = W(...BRIDGE.a), B = W(...BRIDGE.b);
-    const ya = heightAt(A.x, A.z), yb = heightAt(B.x, B.z);
-    const L = Math.hypot(B.x - A.x, B.z - A.z);
-    const segs = 9, deckMat = flat(0xffffff, { vertexColors: true });
-    const pieces = [];
-    for (let i = 0; i < segs; i++) {
-        const t0 = i / segs, t1 = (i + 1) / segs, tm = (t0 + t1) / 2;
-        const y0 = ya + (yb - ya) * t0 + BRIDGE.rise * (1 - (2 * t0 - 1) ** 2);
-        const y1 = ya + (yb - ya) * t1 + BRIDGE.rise * (1 - (2 * t1 - 1) ** 2);
-        const ym = (y0 + y1) / 2;
-        const slope = Math.atan2(y1 - y0, L / segs);
-        const deckP = new THREE.BoxGeometry(1.9, 0.45, L / segs + 0.06).rotateX(-slope).translate(0, ym - 0.05, (tm - 0.5) * L);
-        pieces.push(deckP);
-        for (const sx of [-0.95, 0.95]) pieces.push(new THREE.BoxGeometry(0.22, 0.55, L / segs + 0.06).rotateX(-slope).translate(sx, ym + 0.4, (tm - 0.5) * L));
+    // Coursed blocks between the arch and the deck, down into both banks; a ring of voussoirs; paving; parapets with a coping
+    // and a post at each corner. Built along +z from a to b (its own random numbers: the glade's scatter must not move).
+    const own = mulberry32(4711), burn = n => { for (let i = 0; i < n; i++) rng(); };   /* (burn: the draws the old shapes took) */
+    burn(146);
+    {
+        const A = W(...BRIDGE.a), B = W(...BRIDGE.b), ya = heightAt(A.x, A.z), yb = heightAt(B.x, B.z), L = Math.hypot(B.x - A.x, B.z - A.z);
+        const top = z => deckY(ya, yb, Math.max(0, Math.min(1, z / L))), dx = (B.x - A.x) / L, dz = (B.z - A.z) / L;
+        const ground = z => Math.min(...[-1, 0, 1].map(o => heightAt(A.x + dx * z - dz * o, A.z + dz * z + dx * o)));
+        const HALF = 2.05, MID = L * 0.5, SPRING = -0.75, crown = top(MID) - 0.62 - SPRING;   // the arch: half an ellipse over the stream
+        const archY = z => { const k = (z - MID) / HALF; return Math.abs(k) >= 1 ? null : SPRING + crown * Math.sqrt(1 - k * k); };
+        const pieces = [], block = (w, h, d, x, y, z, rx = 0) => pieces.push(new THREE.BoxGeometry(w, h, d).rotateX(rx).translate(x, y, z).toNonIndexed());
+        const COURSE = 0.42, COLS = 16, CW = (L + 1) / COLS;
+        for (let i = 0; i < COLS; i++) {
+            const z = -0.5 + (i + 0.5) * CW, hi = Math.min(top(z - CW / 2), top(z + CW / 2)) - 0.14, a = archY(z), lo = a == null ? ground(Math.max(0, Math.min(L, z))) - 0.6 : a + 0.1;
+            for (let y = hi; y > lo; y -= COURSE) { const h = Math.min(COURSE, y - lo); if (h > 0.06) block(1.9 + own() * 0.09, h - 0.02, CW - 0.02, 0, y - h / 2, z); }
+        }
+        const N = 15;
+        for (let i = 0; i < N; i++) {   // the voussoirs, standing a little proud
+            const t = Math.PI * (i + 0.5) / N, z = MID - Math.cos(t) * (HALF + 0.12), y = SPRING + Math.sin(t) * (crown + 0.12);
+            const seg = Math.PI / N * Math.hypot(Math.sin(t) * HALF, Math.cos(t) * crown) + 0.07;
+            block(2.08, 0.38, seg, 0, y, z, -Math.atan2(Math.cos(t) * crown, Math.sin(t) * HALF));
+        }
+        const P = 14;
+        for (let i = 0; i < P; i++) {   // paving, parapets, coping
+            const z0 = L * i / P, z1 = L * (i + 1) / P, y = (top(z0) + top(z1)) / 2, rx = -Math.atan2(top(z1) - top(z0), z1 - z0), z = (z0 + z1) / 2, d = Math.hypot(z1 - z0, top(z1) - top(z0)) + 0.02;
+            block(1.95, 0.2, d, 0, y - 0.1, z, rx);
+            for (const sx of [-1, 1]) { block(0.24, 0.5, d, sx * 0.95, y + 0.2, z, rx); block(0.34, 0.1, d, sx * 0.95, y + 0.49, z, rx); }
+        }
+        for (const z of [0, L]) for (const sx of [-1, 1]) { block(0.42, 1.5, 0.42, sx * 0.97, top(z) + 0.05, z); block(0.52, 0.14, 0.52, sx * 0.97, top(z) + 0.86, z); }
+        const bm = new THREE.Mesh(faceShade(mergeGeometries(pieces), [0x8b8478, 0x7d776c, 0x948d80, 0x868671], own, 12), flat(0xffffff, { vertexColors: true }));
+        bm.castShadow = bm.receiveShadow = true;
+        bm.position.set(A.x, 0, A.z); bm.rotation.y = Math.atan2(dx, dz);
+        scene.add(bm);
     }
-    // Arch ring under the deck.
-    const arcR = L / 2 - 0.35;
-    const ring = new THREE.TorusGeometry(arcR, 0.32, 4, 14, Math.PI).rotateY(Math.PI / 2);
-    pieces.push(ring.translate(0, (ya + yb) / 2 + BRIDGE.rise - arcR - 0.25, 0));
-    const bm = new THREE.Mesh(faceShade(mergeGeometries(pieces.map(g => g.index ? g.toNonIndexed() : g)), [0x8b8478, 0x7d776c, 0x948d80], rng, 6), deckMat);
-    bridge.add(bm);
-    bridge.position.set((A.x + B.x) / 2, 0, (A.z + B.z) / 2);
-    bridge.rotation.y = Math.atan2(B.x - A.x, B.z - A.z);
-    bm.castShadow = bm.receiveShadow = true;
-    scene.add(bridge);
 
     // ===== water: pool, stream, two-tier falls, mist =====
     const flowMat = (alpha, speed, tint = [0.75, 0.88, 0.95]) => new THREE.ShaderMaterial({
@@ -469,9 +495,10 @@ export function buildEldrin({ scene, heightAt, addCollider, rng, keepClear = () 
         const u = STREAM[k][0] + (STREAM[k + 1][0] - STREAM[k][0]) * r + (rng() - 0.5) * 4.5;
         const v = STREAM[k][1] + (STREAM[k + 1][1] - STREAM[k][1]) * r + (rng() - 0.5) * 2;
         const p = W(u, v), s = 0.2 + rng() * 0.45;
-        stones.push(new THREE.DodecahedronGeometry(s, 0).scale(1.3, 0.6, 1).translate(p.x, heightAt(p.x, p.z) + s * 0.2, p.z));
+        placeRock(stones, own, heightAt, p.x, p.z, s, { tone: own() < 0.3 ? '#5e6a52' : '#6f6c64', moss: 0.25, squash: 0.65 });
     }
-    const stoneMesh = new THREE.Mesh(faceShade(mergeGeometries(stones), [0x7a776e, 0x6a6a62, 0x858077, 0x5e6a52], rng, 4), flat(0xffffff, { vertexColors: true }));
+    const stoneMesh = new THREE.Mesh(mergeRocks(stones), flat(0xffffff, { vertexColors: true }));
+    burn(720);
     stoneMesh.castShadow = stoneMesh.receiveShadow = true;
     scene.add(stoneMesh);
     // Mist at the foot of each fall.
@@ -491,19 +518,19 @@ export function buildEldrin({ scene, heightAt, addCollider, rng, keepClear = () 
     });
 
     // ===== mossy boulders, lupins =====
-    const boulders = [];
+    const boulders = []; let count = 0;
     for (let i = 0; i < 26; i++) {
         const a = rng() * Math.PI * 2, d = 9 + rng() * 14;
         const u = Math.cos(a) * d, v = Math.sin(a) * d * 0.7 - 2;
         const p = W(u, v);
         if (valeReserved(p.x, p.z, -1.5) || v > 10 || keepClear(p.x, p.z)) continue;
         const s = 0.6 + rng() * 1.1;
-        const y = heightAt(p.x, p.z);
-        boulders.push(new THREE.DodecahedronGeometry(s, 1).scale(1.2, 0.8, 1).translate(p.x, y + s * 0.3, p.z));
+        placeRock(boulders, own, heightAt, p.x, p.z, s, { tone: '#75736a', moss: 0.85 }); count++;
         addCollider({ x: p.x, z: p.z, r: s * 1.05, kind: s < 0.75 ? 'hop' : 'wall' }, s * 1.2);
     }
     if (boulders.length) {
-        const bm2 = new THREE.Mesh(faceShade(mergeGeometries(boulders), [0x5f6b4a, 0x6d7262, 0x7a776e, 0x56603f], rng, 2), flat(0xffffff, { vertexColors: true }));
+        const bm2 = new THREE.Mesh(mergeRocks(boulders), flat(0xffffff, { vertexColors: true }));
+        burn(count * 144);
         bm2.castShadow = bm2.receiveShadow = true;
         scene.add(bm2);
     }
@@ -514,8 +541,8 @@ export function buildEldrin({ scene, heightAt, addCollider, rng, keepClear = () 
         const y = heightAt(p.x, p.z);
         if (y < -0.6 || inStream(p.x, p.z)) continue;
         if (u > -15 && u < 7.5 && v > -6 && v < 8) continue;          // not on the plateau
-        if (segDist(u, v, PATH2).d < 1.3 || segDist(u, v, [STAIR.top, STAIR.bottom]).d < 1.5) continue;
-        lupinPts.push([p.x, y, p.z]);
+        if (segDist(u, v, CLEAR2).d < 1.3 || segDist(u, v, [STAIR.top, STAIR.bottom]).d < 1.5) continue;
+        lupinPts.push([p.x, y, p.z, segDist(u, v, PATH2).d < 1.5 ? 0 : 1]);   /* (0: on the way to the bridge — drawn at no size, so the rest stay where they are) */
     }
     // (2026-12-02, the user: "what are the purple spikes? make them flowers") a lupin: a green stem from the ground with a ring
     // of palm-like leaves at its foot, and a spike of florets stacked up its top, narrowing — purple, pink or white
@@ -523,8 +550,8 @@ export function buildEldrin({ scene, heightAt, addCollider, rng, keepClear = () 
         ...Array.from({ length: 6 }, (_, k) => new THREE.BoxGeometry(0.16, 0.006, 0.035).translate(0.08, 0.05, 0).rotateZ(-0.35).rotateY(k * Math.PI / 3))]);
     const lupinBloom = mergeGeometries(Array.from({ length: 6 }, (_, k) => new THREE.IcosahedronGeometry(0.045 - k * 0.005, 0).scale(1, 0.8, 1).translate(0, 0.4 + k * 0.055, 0)));
     const lupins = new THREE.InstancedMesh(lupinStem, flat(0xffffff), lupinPts.length), blooms = new THREE.InstancedMesh(lupinBloom, flat(0xffffff), lupinPts.length);
-    lupinPts.forEach(([x, y, z], i) => {
-        m4.compose(v3.set(x, y - 0.02, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rng() * 6.28), s3.setScalar(0.8 + rng() * 0.6));
+    lupinPts.forEach(([x, y, z, on], i) => {
+        m4.compose(v3.set(x, y - 0.02, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rng() * 6.28), s3.setScalar((0.8 + rng() * 0.6) * on));
         lupins.setMatrixAt(i, m4); blooms.setMatrixAt(i, m4);
         lupins.setColorAt(i, col.setHSL(0.27 + rng() * 0.05, 0.45, 0.28 + rng() * 0.08));
         const r = rng(); blooms.setColorAt(i, r < 0.6 ? col.setHSL(0.72 + rng() * 0.06, 0.55, 0.55 + rng() * 0.1) : r < 0.85 ? col.setHSL(0.92 + rng() * 0.04, 0.5, 0.68) : col.setHSL(0.15, 0.2, 0.9));
