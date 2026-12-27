@@ -271,9 +271,9 @@ export function createTitle({ camera, hasSave, quality, onStart, onNewGame, onQu
     function shot(time, out) {
         if (coverShot?.(time, out, look)) return out;
         const a = Math.sin(time * 0.045) * 0.75;   // swing back and forth across the vale
-        const p = toWorld(Math.sin(a) * 33, -Math.cos(a) * 33);
-        out.set(p.x, ELDRIN.TY + 8 + Math.sin(time * 0.11) * 1.5, p.z);
-        look.set(T.x, ELDRIN.TY + 9 + Math.sin(time * 0.07) * 1.2, T.z);
+        const p = toWorld(Math.sin(a) * 40, -Math.cos(a) * 40);
+        out.set(p.x, ELDRIN.TY + 13 + Math.sin(time * 0.11) * 1.5, p.z);
+        look.set(T.x, ELDRIN.TY + 16 + Math.sin(time * 0.07) * 1.2, T.z);
         return out;
     }
 

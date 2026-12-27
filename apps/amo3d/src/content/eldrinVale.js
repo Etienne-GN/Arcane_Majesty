@@ -9,6 +9,7 @@ import { buildCraftStation } from './craftStations.js';
 import { placeRock, mergeRocks } from './rockShapes.js';
 import { lakeLook, BED_GLSL } from './gladeWater.js';
 import { WATER_UNI } from '../engine/look.js';
+import { towerShape } from './towerShape.js';
 
 const T = { x: -60, z: -44 };
 const F = new THREE.Vector2(T.x, T.z).normalize();          // forward (away from spawn)
@@ -20,8 +21,13 @@ export const toWorld = (u, v) => ({ x: T.x + RT.x * u + F.x * v, z: T.z + RT.y *
 
 const POOL = { u: 13.5, v: 6, r: 3.6, y: 0.0 };
 const LEDGE = { u0: 9, u1: 18.5, v0: 8.6, v1: 11.6, y: 6 };
-const STREAM = [[13.5, 6], [13.0, 2.5], [11.8, -1], [11.2, -4.5], [10.6, -9], [10, -16]];
-const STREAM_Y = [0, -0.25, -0.5, -0.75, -1.05, -1.3];
+// (2026-12-27, the painting, docs/3d/places/ELDRIN_TOWER.md: the river is its second subject) down past the tower's foot and on
+// through the wood to the lake, which lies farther off; a smooth line, its points evenly spaced
+const STREAM = (() => {
+    const P = new THREE.CatmullRomCurve3([[13.5, 6], [13, 2.5], [11.8, -1], [11.2, -4.5], [11, -9], [13.4, -14.5], [12.4, -20.5], [15.6, -26.5], [19, -32], [21, -38]].map(([u, v]) => new THREE.Vector3(u, 0, v)), false, 'centripetal');
+    return P.getSpacedPoints(24).map(p => [p.x, p.z]);
+})();
+const STREAM_Y = STREAM.map((_, i) => { const t = i / (STREAM.length - 1); return -1.32 * Math.pow(t, 0.8); });
 // The way over the stream (2026-12-26, the user: "the bridge misplaced"): from the tower's door along the terrace to its edge,
 // over the bridge — its left end on the terrace, its right on a bank raised to meet it — and down into the pines.
 const BRIDGE = { a: [7.9, -4.2], b: [14.7, -2.6], rise: 0.75, yb: 1.9 };
@@ -56,10 +62,11 @@ const streamWater = t => {
 // ---------- terrain ----------
 export function valeHeight(raw, x, z) {
     const dist = Math.hypot(x - T.x, z - T.z);
-    if (dist > 44) return raw;
-    const { u, v } = toLocal(x, z);
+    if (dist > 56) return raw;
+    const { u, v } = toLocal(x, z), reach = 44 + 12 * smoothstep(0, -14, v);           // (farther toward the start: the river's wood)
+    if (dist > reach) return raw;
     let h = 0.5 + fbm(x * 0.2, z * 0.2, 2) * 0.4;
-    h += (-4.5 - h) * smoothstep(-12, -24, v);                                         // the lake in front
+    h += (0.35 + (fbm(x * 0.07 + 5, z * 0.07, 3) - 0.35) * 2.4 - h) * smoothstep(-9, -17, v);   // the wood's floor in front, rolling
     // Plateau the tower stands on (a rounded rectangle).
     const qx = Math.max(-14 - u, u - 7, 0), qz = Math.max(-6 - v, v - 10, 0);
     h += (ELDRIN.TY - h) * smoothstep(5, 0.5, Math.hypot(qx, qz));
@@ -88,8 +95,10 @@ export function valeHeight(raw, x, z) {
         const k = p2.seg < 3 ? 0 : p2.k;
         h = Math.max(h, h + (BRIDGE.yb + (0.75 - BRIDGE.yb) * k - h) * smoothstep(3.4, 1.3, p2.d) * smoothstep(1.9, 2.9, sd.d));
     }
-    const m = smoothstep(44, 30, dist);
-    return raw + (h - raw) * m;
+    const m = smoothstep(reach, reach - 14, dist);
+    let o = raw + (h - raw) * m;
+    if (v < -12 && sd.d < 7) o = Math.min(o, streamWater(sd.t) - 0.55 + smoothstep(1.0, 3.0, sd.d) * 1.1 + smoothstep(3, 7, sd.d) * 5);   // (its bed kept open to the lake, whatever the land does)
+    return o;
 }
 
 // The terrace the tower, the annex and the pavilion stand on: how far (u, v) is outside it (the homestead's levelling
@@ -111,6 +120,7 @@ export function bridgeDeck(x, z, ground) {
     return deckY(ya, yb, s.t);
 }
 
+export const streamDist = (x, z) => { const { u, v } = toLocal(x, z); return segDist(u, v, STREAM).d; };
 export function inStream(x, z) {
     const { u, v } = toLocal(x, z);
     return segDist(u, v, STREAM).d < 1.7 || Math.hypot(u - POOL.u, v - POOL.v) < POOL.r;
@@ -118,7 +128,7 @@ export function inStream(x, z) {
 
 // Places other systems should keep clear (trees, rocks, flowers).
 export function valeReserved(x, z, margin = 0) {
-    if (Math.hypot(x - T.x, z - T.z) > 46) return false;
+    if (Math.hypot(x - T.x, z - T.z) > 56) return false;
     const { u, v } = toLocal(x, z);
     if (u > -16 - margin && u < 8.5 + margin && v > -8 - margin && v < 9 + margin) return true;   // plateau + buildings
     if (segDist(u, v, STREAM).d < 3 + margin || Math.hypot(u - POOL.u, v - POOL.v) < POOL.r + 2 + margin) return true;
@@ -127,19 +137,19 @@ export function valeReserved(x, z, margin = 0) {
     return false;
 }
 
-// Trees in the vale: crowd the cliff top and the flanks, keep the lake side open so the
-// tower reads from across the water (like the reference painting's open foreground).
+// Trees in the vale (2026-12-27, after the painting): the wood comes close on every side; only a small glen stays open at the
+// foot of the stairs, between them and the river, so the tower, the falls and the bridge are seen from the road.
 export function valeTreeOK(x, z) {
     const dist = Math.hypot(x - T.x, z - T.z);
-    if (dist > 46) return true;
+    if (dist > 56) return true;
     const { u, v } = toLocal(x, z);
-    return v > 9.5 || u < -17 || (u > 19 && v > -6);
+    return !(u > -8.5 && u < 19 - (v < -14 ? 3 : 0) && v > -24 && v < 9.5);
 }
 
 // Terrain tint for the vale (or null to keep the default).
 export const valePathDist = (x, z) => { if (Math.hypot(x - T.x, z - T.z) > 46) return 99; const { u, v } = toLocal(x, z); return Math.min(segDist(u, v, PATH2).d - 1.2, segDist(u, v, [STAIR.top, STAIR.bottom]).d - 1.5); };
 export function valeColor(x, z, col, dirt, moss, noPath = false) {
-    if (Math.hypot(x - T.x, z - T.z) > 44) return;
+    if (Math.hypot(x - T.x, z - T.z) > 56) return;
     const { u, v } = toLocal(x, z);
     if (!noPath && (segDist(u, v, PATH2).d < 1.3 || segDist(u, v, [STAIR.top, STAIR.bottom]).d < 1.6)) col.lerp(dirt, 0.85);
     else if (segDist(u, v, STREAM).d < 2.6 || Math.hypot(u - POOL.u, v - POOL.v) < POOL.r + 1.2) col.lerp(new THREE.Color(0x4a4a3e), 0.7);
@@ -147,7 +157,7 @@ export function valeColor(x, z, col, dirt, moss, noPath = false) {
 }
 
 // ---------- build ----------
-export function buildEldrin({ scene, heightAt, addCollider, rng, bed, lakeY, keepClear = () => false }) {   // (keepClear(x, z): the glade's homestead — the well, the field — where no boulder goes)
+export function buildEldrin({ quality, scene, heightAt, addCollider, rng, bed, lakeY, keepClear = () => false }) {   // (keepClear(x, z): the glade's homestead — the well, the field — where no boulder goes)
     const animated = [];
     const W = (u, v) => toWorld(u, v);
     const ang = Math.atan2(F.x, F.y);   // rotation.y that makes local +z point along F
@@ -174,125 +184,24 @@ export function buildEldrin({ scene, heightAt, addCollider, rng, bed, lakeY, kee
         g.add(o); return o;
     };
 
-    // ===== the tower =====
-    const tower = new THREE.Group();
-    const R0 = ELDRIN.R, R1 = 3.9, H = 16;
-    const shaft = new THREE.Mesh(faceShade(new THREE.CylinderGeometry(R1, R0, H, 26, 14, true),
-        [0x9a9384, 0x8b8478, 0xa59d8c, 0x7f796d, 0x938b7a], rng), M.stone);
-    shaft.position.y = H / 2 - 0.3;
-    tower.add(shaft);
-    for (const y of [0.2, 5.4, 10.6]) {
-        const r = R0 + (R1 - R0) * (y / H);
-        const band = new THREE.Mesh(new THREE.TorusGeometry(r + 0.02, 0.16, 4, 26).rotateX(Math.PI / 2), M.trim);
-        band.position.y = y;
-        tower.add(band);
-    }
-    // Small lit windows climbing the tower, with sills.
-    for (const [a, y] of [[0.35, 3.1], [-0.5, 6.3], [0.15, 8.9], [-0.25, 12.2], [1.4, 10.4], [-1.6, 7.4], [2.6, 4.6]]) {
-        const r = R0 + (R1 - R0) * (y / H);
-        const g = new THREE.Group();
-        g.rotation.y = a;
-        box(g, 0.55, 0.95, 0.2, M.window, 0, y, r - 0.04);
-        box(g, 0.8, 0.12, 0.35, M.trim, 0, y - 0.55, r + 0.05);
-        box(g, 0.75, 0.18, 0.25, M.trim, 0, y + 0.56, r);
-        tower.add(g);
-    }
-    // Brackets, gallery deck, railing, and the timber top room.
-    const GY = H - 0.4;
-    for (let i = 0; i < 16; i++) {
-        const a = (i / 16) * Math.PI * 2;
-        const g = new THREE.Group(); g.rotation.y = a;
-        box(g, 0.18, 0.18, 1.6, M.darkWood, 0, GY - 0.6, R1 + 0.55, 0, 0.6);
-        tower.add(g);
-    }
-    const deck = new THREE.Mesh(new THREE.CylinderGeometry(R1 + 1.45, R1 + 1.3, 0.3, 26), M.wood);
-    deck.position.y = GY;
-    tower.add(deck);
-    for (let i = 0; i < 30; i++) {
-        const a = (i / 30) * Math.PI * 2;
-        const g = new THREE.Group(); g.rotation.y = a;
-        box(g, 0.09, 1.0, 0.09, M.darkWood, 0, GY + 0.6, R1 + 1.35);
-        tower.add(g);
-    }
-    const rail = new THREE.Mesh(new THREE.TorusGeometry(R1 + 1.35, 0.06, 4, 30).rotateX(Math.PI / 2), M.darkWood);
-    rail.position.y = GY + 1.1;
-    tower.add(rail);
-    const room = new THREE.Mesh(new THREE.CylinderGeometry(R1 + 0.25, R1 + 0.25, 3.0, 16), M.plaster);
-    room.position.y = GY + 1.6;
-    tower.add(room);
-    for (let i = 0; i < 16; i++) { // timber posts + lit windows on the top room
-        const a = (i / 16) * Math.PI * 2;
-        const g = new THREE.Group(); g.rotation.y = a;
-        box(g, 0.16, 3.0, 0.14, M.darkWood, 0, GY + 1.6, R1 + 0.28);
-        if (i % 2) box(g, 0.75, 1.1, 0.12, M.window, 0, GY + 1.8, R1 + 0.27);
-        tower.add(g);
-    }
-    // Mossy slate cone roof, dormer, finial, chimney.
-    const roofY = GY + 3.1;
-    const roof = new THREE.Mesh(faceShade(new THREE.ConeGeometry(R1 + 1.9, 8.5, 18, 6), [0x55603f, 0x4a5538, 0x636b4b, 0x5b5a4a, 0x6d7350], rng, 1), M.roof);
-    roof.position.y = roofY + 4.25;
-    tower.add(roof);
-    const dormer = new THREE.Group();
-    dormer.rotation.y = 0.5;
-    box(dormer, 1.3, 1.3, 1.6, M.plaster, 0, roofY + 2.0, R1 + 0.1);
-    box(dormer, 0.6, 0.75, 0.1, M.window, 0, roofY + 2.0, R1 + 0.92);
-    const dr = new THREE.Mesh(new THREE.ConeGeometry(1.1, 1.0, 4).rotateY(Math.PI / 4), flat(0x4f5a3c));
-    dr.position.set(0, roofY + 3.1, R1 + 0.15); dr.scale.set(1, 1, 1.4);
-    dormer.add(dr);
-    tower.add(dormer);
-    const fin = new THREE.Mesh(new THREE.ConeGeometry(0.08, 1.4, 5), M.iron);
-    fin.position.y = roofY + 9.1;
-    tower.add(fin);
-    const chimneyAt = new THREE.Vector3(-1.8, roofY + 3.9, -1.3);
-    const chim = box(tower, 0.75, 3.2, 0.75, flat(0x6a6358), chimneyAt.x, chimneyAt.y, chimneyAt.z);
-    box(tower, 0.95, 0.2, 0.95, M.trim, chimneyAt.x, chimneyAt.y + 1.65, chimneyAt.z);
-    // The door: arch, planks, lanterns.
-    const doorG = new THREE.Group();
-    box(doorG, 1.5, 2.3, 0.3, flat(0x5a3a20), 0, 1.15, R0 - 0.05);
-    const arch = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.3, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2), flat(0x5a3a20));
-    arch.position.set(0, 2.3, R0 - 0.05);
-    arch.rotation.z = Math.PI / 2;
-    doorG.add(arch);
-    for (const dx of [-0.36, 0, 0.36]) box(doorG, 0.04, 2.2, 0.05, M.darkWood, dx, 1.1, R0 + 0.12);
-    box(doorG, 2.1, 0.35, 0.6, M.trim, 0, 3.15, R0 + 0.05);
-    for (const dx of [-0.95, 0.95]) {
-        box(doorG, 0.35, 3.2, 0.5, M.trim, dx, 1.55, R0 + 0.05);
-        box(doorG, 0.1, 0.1, 0.4, M.iron, dx * 1.25, 2.3, R0 + 0.35);
-        box(doorG, 0.22, 0.32, 0.22, M.window, dx * 1.25, 2.05, R0 + 0.55);
-    }
-    for (let i = 0; i < 3; i++) box(doorG, 2.4 - i * 0.3, 0.22, 0.5, M.trim, 0, -0.08 - i * 0.2, R0 + 0.45 + i * 0.45);
-    tower.add(doorG);
-    // Ivy: dark-green leaf clusters climbing in streaks.
-    const ivyPts = [];
-    for (const [a0, top] of [[0.9, 11], [-1.1, 14], [2.2, 8], [-2.6, 12.5], [0.1, 6.5], [3.0, 15]]) {
-        for (let i = 0; i < 70; i++) {
-            const y = Math.pow(rng(), 1.4) * top;
-            const a = a0 + (rng() - 0.5) * (0.5 - (y / top) * 0.3);
-            if (Math.abs(a) < 0.25 && y < 3.4) continue;                 // keep the door clear
-            const r = R0 + (R1 - R0) * (y / H) + 0.05;
-            ivyPts.push([Math.sin(a) * r, y, Math.cos(a) * r, 0.18 + rng() * 0.22]);
-        }
-    }
-    const ivy = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), M.ivy, ivyPts.length);
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v3 = new THREE.Vector3(), s3 = new THREE.Vector3(), col = new THREE.Color();
-    ivyPts.forEach(([x, y, z, s], i) => {
-        q.setFromEuler(new THREE.Euler(rng() * 3, rng() * 3, 0));
-        ivy.setMatrixAt(i, m4.compose(v3.set(x, y, z), q, s3.set(s, s * 0.8, s)));
-        ivy.setColorAt(i, col.setHSL(0.27 + rng() * 0.06, 0.45, 0.17 + rng() * 0.1));
-    });
-    tower.add(ivy);
+    // ===== the tower, its cottage and lean-to (towerShape.js: +z out of the door, +x right) =====
+    const R0 = ELDRIN.R, shape = towerShape({ low: (quality?.treeDetail ?? 2) === 0 }), tower = new THREE.Group();
+    const soft = flat(0xffffff, { vertexColors: true, flatShading: false }); soft.userData.ownLook = true;   /* (kept round: out of the merge) */
+    tower.add(new THREE.Mesh(shape.solid, flat(0xffffff, { vertexColors: true })), new THREE.Mesh(shape.leaves, soft), new THREE.Mesh(shape.glow, M.window));
+    const chimneyAt = shape.chimney, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v3 = new THREE.Vector3(), s3 = new THREE.Vector3(), col = new THREE.Color();
     place(tower, 0, 0, TY, Math.PI);   // door (local +z) faces the start point
-    addCollider({ ...W(0, 0), r: R0 + 0.05, kind: 'wall' }, 30);
+    addCollider({ ...W(0, 0), r: R0 + 0.05, kind: 'wall' }, 38);
+    addCollider({ ...W(4.2, -1.7), r: 1.25, kind: 'wall' }, 4);   /* the lean-to */
 
     // Lantern light by the door and chimney smoke.
-    const doorW = W(0, -R0 - 0.8);
+    const doorW = W(0, -R0 - 1.3);
     const lantern = new THREE.PointLight(0xffa850, 14, 12, 1.5);
     lantern.position.set(doorW.x, TY + 2.4, doorW.z);
     scene.add(lantern);
     const smoke = new Particles(220, { additive: false });
     scene.add(smoke.points);
     tower.updateMatrixWorld(true);
-    const smokeAt = chimneyAt.clone().setY(chimneyAt.y + 1.8).applyMatrix4(tower.matrixWorld);
+    const smokeAt = chimneyAt.clone().applyMatrix4(tower.matrixWorld);
     animated.push((t, dt) => {
         if (rng() < dt * 9) smoke.emit({ x: smokeAt.x + (rng() - 0.5) * 0.3, y: smokeAt.y, z: smokeAt.z + (rng() - 0.5) * 0.3,
             vx: 0.35 + rng() * 0.2, vy: 0.9 + rng() * 0.4, vz: 0.1, drag: 0.25, life: 5 + rng() * 2,
@@ -301,26 +210,7 @@ export function buildEldrin({ scene, heightAt, addCollider, rng, bed, lakeY, kee
         lantern.intensity = 14 * (1 + Math.sin(t * 7) * 0.06 + Math.sin(t * 17) * 0.04);
     });
 
-    // ===== the cottage annex (left of the tower) =====
-    const annex = new THREE.Group();
-    const AW = 5.2, AD = 5.5, AH = 3.8;
-    box(annex, AW, 1.6, AD, flat(0x857e70), 0, 0.8, 0);                              // stone footing
-    box(annex, AW - 0.1, AH - 1.6, AD - 0.1, M.plaster, 0, 1.6 + (AH - 1.6) / 2, 0);  // plaster
-    for (const x of [-AW / 2 + 0.05, 0, AW / 2 - 0.05]) box(annex, 0.16, AH - 1.6, AD + 0.02, M.darkWood, x, 1.6 + (AH - 1.6) / 2, 0);
-    box(annex, AW + 0.02, 0.16, AD + 0.02, M.darkWood, 0, 1.62, 0);
-    for (const z of [-AD / 2 - 0.02, AD / 2 + 0.02]) for (const x of [-1.2, 1.2]) box(annex, 0.16, AH - 1.6, 0.05, M.darkWood, x, 1.6 + (AH - 1.6) / 2, z);
-    const roofGeo = new THREE.CylinderGeometry(0.01, 3.3, 3.2, 4, 1).rotateY(Math.PI / 4);
-    const aroof = new THREE.Mesh(faceShade(roofGeo, [0x55603f, 0x4a5538, 0x636b4b], rng, 1), M.roof);
-    aroof.scale.set(1.15, 1, 1.25);
-    aroof.position.y = AH + 1.5;
-    annex.add(aroof);
-    for (const [x, y, z] of [[0, 2.6, -AD / 2 - 0.04], [AW / 2 + 0.04, 2.6, 0.6]]) {
-        const w = box(annex, z ? 1.0 : 0.12, 0.9, z ? 0.12 : 1.0, M.window, x, y, z);
-        if (z) box(annex, 0.06, 0.9, 0.14, M.darkWood, x, y, z); else box(annex, 0.14, 0.9, 0.06, M.darkWood, x, y, z);
-        void w;
-    }
-    box(annex, 1.2, 0.9, 0.12, M.window, -1.0, 1.0, -AD / 2 - 0.04);   // a low lit window by the porch
-    place(annex, ANNEX.u, ANNEX.v, TY, 0);
+    // ===== the cottage's walls (left of the tower) =====
     for (const [du, dv] of [[-1.6, -1.8], [1.4, -1.8], [-1.6, 1.8], [1.4, 1.8], [0, 0]]) addCollider({ ...W(ANNEX.u + du, ANNEX.v + dv), r: 1.5, kind: 'wall' }, 6);
 
     // ===== the pavilion =====
@@ -364,14 +254,15 @@ export function buildEldrin({ scene, heightAt, addCollider, rng, bed, lakeY, kee
 
     // ===== stone stairs down from the door =====
     const steps = [];
-    const n = 14;
+    const n = 14, sT = W(...STAIR.top), sB = W(...STAIR.bottom), stairAng = Math.atan2(sB.x - sT.x, sB.z - sT.z);   /* (square to the way down: they lay askew) */
     for (let i = 0; i < n; i++) {
         const k = (i + 0.5) / n;
         const u = STAIR.top[0] + (STAIR.bottom[0] - STAIR.top[0]) * k, v = STAIR.top[1] + (STAIR.bottom[1] - STAIR.top[1]) * k;
         const p = W(u, v);
         const y = heightAt(p.x, p.z);
-        const g = new THREE.BoxGeometry(2.3 + rng() * 0.3, 0.9, 0.62).translate(0, y - 0.38, 0);
-        g.rotateY(ang);
+        const g = new THREE.BoxGeometry(2.3 + rng() * 0.45, 0.9, 0.66), gp = g.attributes.position;
+        for (let j = 0; j < gp.count; j++) { const sx = Math.sign(gp.getX(j)), sz = Math.sign(gp.getZ(j)), top = gp.getY(j) > 0; gp.setX(j, gp.getX(j) + Math.sin(i * 7.3 + sx * 2 + sz) * 0.13 - (top ? sx * 0.05 : 0)); gp.setZ(j, gp.getZ(j) + Math.sin(i * 3.1 + sx * 4) * 0.04); if (top) gp.setY(j, gp.getY(j) + Math.sin(i * 5.7 + sx) * 0.02); }   /* (old slabs: no two edges alike) */
+        g.translate(0, y - 0.38, 0); g.rotateY(stairAng + Math.sin(i * 2.9) * 0.05);
         g.translate(p.x, 0, p.z);
         steps.push(g);
     }
@@ -447,7 +338,7 @@ export function buildEldrin({ scene, heightAt, addCollider, rng, bed, lakeY, kee
         flows.push(mat);
         return m;
     };
-    fall(13.7, LEDGE.v1 + 0.2, 2.6, 22.5, LEDGE.y - 0.2, 1.6);         // upper falls off the cliff
+    fall(13.7, LEDGE.v1 + 0.2, 3.3, 22.5, LEDGE.y - 0.2, 1.6);         // upper falls off the cliff
     fall(12.4, LEDGE.v0 + 0.15, 2.2, LEDGE.y + 0.1, POOL.y - 0.3, 1.9); // lower cascades
     fall(15.6, LEDGE.v0 + 0.15, 1.3, LEDGE.y + 0.1, POOL.y - 0.3, 2.2);
     fall(10.4, LEDGE.v0 + 0.2, 0.6, LEDGE.y - 0.4, POOL.y - 0.3, 2.4);
@@ -467,7 +358,7 @@ export function buildEldrin({ scene, heightAt, addCollider, rng, bed, lakeY, kee
     scene.add(pool);
     // Stream ribbon following the bed, flowing toward the lake.
     const ribbon = [];
-    const SAMPLES = 40;
+    const SAMPLES = 96;
     const pts = [];
     for (let i = 0; i <= SAMPLES; i++) {
         const t = i / SAMPLES, f = t * (STREAM.length - 1), k = Math.min(STREAM.length - 2, Math.floor(f)), r = f - k;
@@ -501,7 +392,8 @@ export function buildEldrin({ scene, heightAt, addCollider, rng, bed, lakeY, kee
                     float thread = smoothstep(0.52, 0.8, th);
                     vec3 w = mix(vec3(0.10, 0.34, 0.37), vec3(0.02, 0.15, 0.23), smoothstep(0.08, 0.45, d)) * (0.45 + 0.75 * dot(uWatLow.rgb, vec3(0.3333)));
                     float bank = smoothstep(0.22, 0.03, d) * smoothstep(0.25, 0.6, wN(vec2(vP.x * 1.7, vP.z * 1.7 - uT * 0.5)));
-                    float white = max(thread * 0.5, bank * 0.55);
+                    float rapid = smoothstep(0.45, 0.72, wN(vec2(vUv.x * 1.3 + 3.0, vUv.y * 0.7)));   /* white water, in stretches that stay where they are */
+                    float white = max(thread * (0.42 + 0.5 * rapid), bank * 0.6);
                     w = mix(w, vec3(0.9, 0.95, 0.96) * (0.35 + 0.75 * dot(uWatLow.rgb, vec3(0.3333))), white);
                     float a = max(0.72, white) * smoothstep(0.0, 0.05, d) * smoothstep(-0.02, 0.16, vP.y - (${lakeY.toFixed(2)}));
                     gl_FragColor = mix(gl_FragColor, vec4(w, a), uWater.x);
@@ -512,7 +404,7 @@ export function buildEldrin({ scene, heightAt, addCollider, rng, bed, lakeY, kee
     flows.push(streamMat);
     // River stones.
     const stones = [];
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 74; i++) {
         const t = rng(), f = t * (STREAM.length - 1), k = Math.min(STREAM.length - 2, Math.floor(f)), r = f - k;
         const u = STREAM[k][0] + (STREAM[k + 1][0] - STREAM[k][0]) * r + (rng() - 0.5) * 4.5;
         const v = STREAM[k][1] + (STREAM[k + 1][1] - STREAM[k][1]) * r + (rng() - 0.5) * 2;
@@ -520,7 +412,6 @@ export function buildEldrin({ scene, heightAt, addCollider, rng, bed, lakeY, kee
         placeRock(stones, own, heightAt, p.x, p.z, s, { tone: own() < 0.3 ? '#5e6a52' : '#6f6c64', moss: 0.25, squash: 0.65 }, c => addCollider({ ...c, rock: true, kind: 'hop' }));
     }
     const stoneMesh = new THREE.Mesh(mergeRocks(stones), flat(0xffffff, { vertexColors: true }));
-    burn(720);
     stoneMesh.castShadow = stoneMesh.receiveShadow = true;
     scene.add(stoneMesh);
     // Mist at the foot of each fall.
@@ -549,18 +440,23 @@ export function buildEldrin({ scene, heightAt, addCollider, rng, bed, lakeY, kee
         const s = 0.6 + rng() * 1.1;
         placeRock(boulders, own, heightAt, p.x, p.z, s, { tone: '#75736a', moss: 0.85 }, (c, main) => addCollider({ ...c, rock: true, kind: main && s >= 0.75 ? 'wall' : 'hop' })); count++;
     }
+    for (let i = 0; i < 90 && count < 62; i++) {   // …and along both banks of the river
+        const k = 1 + Math.floor(rng() * (STREAM.length - 4)), side = rng() < 0.5 ? -1 : 1, off = side * (2.5 + rng() * 2.2), [u0, v0] = STREAM[k], [u1, v1] = STREAM[k + 1], L = Math.hypot(u1 - u0, v1 - v0);
+        const u = u0 - (v1 - v0) / L * off, v = v0 + (u1 - u0) / L * off, p = W(u, v), s = 0.45 + rng() * rng() * 1.3;
+        if (segDist(u, v, PATH2).d < 2.2 + s || segDist(u, v, CLEAR2).d < 1.6 + s || v > 7 || keepClear(p.x, p.z)) continue;
+        placeRock(boulders, own, heightAt, p.x, p.z, s, { tone: rng() < 0.4 ? '#66695a' : '#75736a', moss: 0.8 }, (c, main) => addCollider({ ...c, rock: true, kind: main && s >= 0.75 ? 'wall' : 'hop' })); count++;
+    }
     if (boulders.length) {
         const bm2 = new THREE.Mesh(mergeRocks(boulders), flat(0xffffff, { vertexColors: true }));
-        burn(count * 144);
         bm2.castShadow = bm2.receiveShadow = true;
         scene.add(bm2);
     }
     const lupinPts = [];
-    for (let i = 0; i < (NO_DECOR ? 0 : 1400) && lupinPts.length < 90 * DECOR; i++) {   // (low graphics: no lupins; 2026-12-02: fewer — the user: "less of them")
-        const u = -20 + rng() * 34, v = -14 + rng() * 16;
+    for (let i = 0; i < (NO_DECOR ? 0 : 1400) && lupinPts.length < 130 * DECOR; i++) {   // (low graphics: no lupins; 2026-12-02: fewer — the user: "less of them")
+        const u = -20 + rng() * 40, v = -30 + rng() * 32;
         const p = W(u, v);
         const y = heightAt(p.x, p.z);
-        if (y < -0.6 || inStream(p.x, p.z)) continue;
+        if (y < -0.6 || inStream(p.x, p.z) || keepClear(p.x, p.z)) continue;
         if (u > -15 && u < 7.5 && v > -6 && v < 8) continue;          // not on the plateau
         if (segDist(u, v, CLEAR2).d < 1.3 || segDist(u, v, [STAIR.top, STAIR.bottom]).d < 1.5) continue;
         lupinPts.push([p.x, y, p.z, segDist(u, v, PATH2).d < 1.5 ? 0 : 1]);   /* (0: on the way to the bridge — drawn at no size, so the rest stay where they are) */
