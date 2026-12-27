@@ -85,3 +85,33 @@ export function groundLook(m, mask, { sandY, sand, dirt, dirtOut = dirt, out = [
     const key = `paths|${sandY}`; m.customProgramCacheKey = () => key;
     return m;
 }
+
+// A place's own ways — its trails, streets and squares (2026-12-26): the ground's vertex colours are the ground without them;
+// attribute aWay = metres inside the edge of its first and second kind of way (negative: outside, clamped). way: { a, b } the
+// two colours, ea/eb whether each is beaten earth, ra/rb how ragged its edge. Uniform switch as above: 0 = a soft plain edge.
+// Kept in userData.way (plain data) so a copy of the material can be given it again.
+export function wayLook(m, way) {
+    const v = h => { const c = new THREE.Color(h); return `vec3( ${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)} )`; }, f = x => x.toFixed(2);
+    const stuff = (c, earth) => (earth ? `pEarth( ${v(c)}, vWp )` : `${v(c)} * ( 0.82 + 0.2 * pN( vWp * 0.3 ) + 0.14 * pN( vWp * 4.0 ) )`);
+    m.onBeforeCompile = sh => {
+        Object.assign(sh.uniforms, PATH_UNI);
+        VERT('attribute vec2 aWay; varying vec2 vWay; varying vec2 vWp;\n', 'vWay = aWay; vWp = position.xz;')(sh);
+        sh.fragmentShader = 'varying vec2 vWay; varying vec2 vWp;\n' + NOISE + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+            float wm = max( vWay.x, vWay.y );
+            if ( wm > - 1.4 ) {
+                vec3 g0 = diffuseColor.rgb, was = mix( mix( g0, ${v(way.a)}, smoothstep( - 0.9, 0.5, vWay.x ) ), ${v(way.b)}, smoothstep( - 0.9, 0.5, vWay.y ) );
+                if ( uPath.x > 0.0 ) {
+                    float w = 0.05 + length( vViewPosition ) * 0.004, rag = pRag( vWp );
+                    vec3 now = g0 * mix( 1.0, ( 0.93 + 0.14 * pN( vWp * 2.3 ) ) * ( 1.0 - 0.14 * smoothstep( 0.5, 0.0, abs( wm + rag * 0.6 ) ) ), smoothstep( - 1.4, - 0.9, wm ) );
+                    float a = smoothstep( - w, w, vWay.x + rag * ${f(way.ra)} ), b = smoothstep( - w, w, vWay.y + rag * ${f(way.rb)} );
+                    if ( a > 0.0 ) now = mix( now, ${stuff(way.a, way.ea)}, a );
+                    if ( b > 0.0 ) now = mix( now, ${stuff(way.b, way.eb)}, b );
+                    was = mix( was, now, uPath.x );
+                }
+                diffuseColor.rgb = was;
+            }`);
+    };
+    m.userData.ownLook = true; m.userData.way = way; m.userData.keepAttrs = ['aWay'];
+    const key = 'way|' + JSON.stringify(way); m.customProgramCacheKey = () => key;
+    return m;
+}

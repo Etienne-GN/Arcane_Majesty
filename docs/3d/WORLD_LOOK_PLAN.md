@@ -187,3 +187,10 @@ redrawn in `buildHorseV2`: deeper body, thick arched neck, real knees and hocks,
 `HORSE_HEAD` (half rings, poll to lips): short and deep, a blunt muzzle, a round jaw, hanging lower, ×1.1 (1.22 was a bit too big). The bridle, reins, saddle,
 girth and breast collar are laid on the body's own shape. Shaded soft and round like the other animals (flat planes
 tried and turned down: "we keep rounded shapes"). Bay coat lighter (`#6b4a3c`). ~2,160 triangles (was ~1,430), no added draw calls. The user's sculpted leg tops kept.
+
+**The look over all Eldoria (2026-12-26, the user: Thaloria, "then the rest of the worlds"):** `lookAt` = everywhere in Eldoria; each biome has
+its `grade` (how far the day's colours go: 1 in meadows, .2 at the Rift). Places too: their trees, slopes, rocks, and grass (`map.grassAt`: regions, the
+city, the East Road). Trails, streets and squares inside places are drawn by the distance to their edge (`wayLook` in `pathLook.js`, attribute
+`aWay`), as the world's roads. A deep wood (over 600 crowns) takes simpler trees. The East Road's own road and the world's now meet (`joins` in
+`eastRoad.js`; paint and trees only, the heights are unchanged). High, off → on: city +220k triangles, East Road 818k → 1,251k, Whisper-Wood 543k → 903k; at most
+~10 draw calls more. Left: the Low preset's timing, the walking cost, places S4–S9, New Ravenspire's picture, Nythoria, the map rebake (East Road moved a little).

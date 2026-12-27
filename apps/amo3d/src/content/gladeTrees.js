@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry32, fbm, smoothstep } from '../engine/lib.js';
 
 const bare = g => { const o = g.index ? g.toNonIndexed() : g; o.deleteAttribute('uv'); return o; };
-const white = g => { const o = g.index ? g.toNonIndexed() : g.clone(); o.deleteAttribute('uv'); o.computeVertexNormals(); o.setAttribute('color', new THREE.BufferAttribute(new Float32Array(o.attributes.position.count * 3).fill(1), 3)); return o; };
+export const white = g => { const o = g.index ? g.toNonIndexed() : g.clone(); o.deleteAttribute('uv'); o.computeVertexNormals(); o.setAttribute('color', new THREE.BufferAttribute(new Float32Array(o.attributes.position.count * 3).fill(1), 3)); return o; };
 // paint(g, f): a colour for each face from its middle (x, y, z) and its number
 function paint(g, f) {
     const p = g.attributes.position, C = new Float32Array(p.count * 3);
@@ -125,6 +125,11 @@ export function worldTreeShapes({ K, MID, LO, LO_TRUNK, CHEAP, detail }) {
         broad: crownOf(rng, [clump(rng, 1.8, 1, 0, 3.8, 0), clump(rng, 1.25, 1, 1.15, 3.25, 0.3), clump(rng, 1.2, 0, -1.05, 3.3, 0.5)], 3.6, 1.7),
         birch: crownOf(rng, [clump(rng, 1.0, 1, 0.05, 4.3, 0, 1.25), clump(rng, 0.85, 0, -0.2, 3.3, 0.2, 1.1)], 3.9, 1.4),
     };
+    const dense = {   /* for a deep wood, where a thousand stand near you */
+        pine: skirts(rng, [[1.45, 1.6, 2.5], [0.95, 3.2, 2.4]], 5),
+        broad: crownOf(rng, [clump(rng, 1.9, 1, 0, 3.75, 0), clump(rng, 1.2, 0, 1.0, 3.2, 0.3)], 3.6, 1.7),
+        birch: crownOf(rng, [clump(rng, 1.15, 1, 0.05, 4.1, 0, 1.3)], 3.9, 1.4),
+    };
     const far = {
         pine: skirts(rng, [[1.5, 1.4, 2.6], [0.95, 3.0, 2.4]], 4, false),
         broad: crownOf(rng, [clump(rng, 2.05, 0, 0, 3.7, 0)], 3.6, 1.7),
@@ -135,6 +140,7 @@ export function worldTreeShapes({ K, MID, LO, LO_TRUNK, CHEAP, detail }) {
         return [k, {
             own: low ? { trunk: G[k].trunk, crown: [G[k].crown[0], mid[k]] } : G[k],
             mid: { trunk: [plainTrunk, plainTrunk], crown: [white(low ? LO[k] : MID[k]), low ? far[k] : mid[k]] },
+            dense: { trunk: plainTrunk, crown: low ? far[k] : dense[k] },
             far: { crown: [white(CHEAP[k === 'birch' ? 'broad' : k]), far[k]] },
         }];
     }));

@@ -5,6 +5,7 @@
 // East Road Monolith, void-stalkers. West exit: Thaloria's East Gate; east exit: the climb to the Summit.
 import { OREN_ROAD } from './storyLooks.js';
 import * as THREE from 'three';
+import { wayLook } from '../engine/pathLook.js';
 import { eastRoadMap, regionFormat } from '@rules';
 import { flat, colliderAt, pushOut, fbm, mulberry32, collGrid, smoothstep } from '../engine/lib.js';
 import EAST_FOREST from './world/biomes/east_forest.json';
@@ -41,7 +42,7 @@ function splitPosts() {
 }
 export const EAST_ROAD_OUTER = splitPosts().outer;
 
-export function createEastRoad({ quality }) {
+export function createEastRoad({ quality, joins = [] }) {
     const scene = new THREE.Scene();
     const rng = mulberry32(77);
     const grid = regionFormat.decodeGrid(D.tiles, W, H);
@@ -119,8 +120,9 @@ export function createEastRoad({ quality }) {
     const warp = (px, pz) => { const e = smoothstep(8, 45, Math.min(HW - Math.abs(px), HH - Math.abs(pz))) * 10;   /* (a meander of up to ~8 m over ~80 m; none at the edges) */
         return [px + (fbm(px * 0.012 + 5.3, pz * 0.012, 2) - 0.5) * 2 * e, pz + (fbm(px * 0.012, pz * 0.012 + 11.7, 2) - 0.5) * 2 * e]; };
     // the distance to the nearest road (capped at RD m), on a 0.8 m grid
-    const RD = 8, RG = 0.8, RW = Math.ceil(W * SC / RG) + 1, RH = Math.ceil(H * SC / RG) + 1, rdist = new Float32Array(RW * RH).fill(RD);
-    for (const P of roadLines) for (let i = 0; i < P.length - 1; i++) {
+    const RD = 8, RG = 0.8, RW = Math.ceil(W * SC / RG) + 1, RH = Math.ceil(H * SC / RG) + 1;
+    const distGrid = lines => { const rdist = new Float32Array(RW * RH).fill(RD);
+    for (const P of lines) for (let i = 0; i < P.length - 1; i++) {
         const [ax, az] = P[i], [bx, bz] = P[i + 1], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1e-9;
         const gx0 = Math.max(0, Math.floor((Math.min(ax, bx) - RD + HW) / RG)), gx1 = Math.min(RW - 1, Math.ceil((Math.max(ax, bx) + RD + HW) / RG));
         const gz0 = Math.max(0, Math.floor((Math.min(az, bz) - RD + HH) / RG)), gz1 = Math.min(RH - 1, Math.ceil((Math.max(az, bz) + RD + HH) / RG));
@@ -128,9 +130,31 @@ export function createEastRoad({ quality }) {
             const px = gx * RG - HW, pz = gz * RG - HH, t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / L2));
             const d = Math.hypot(px - ax - dx * t, pz - az - dz * t), k = gz * RW + gx; if (d < rdist[k]) rdist[k] = d;
         }
-    }
-    const roadDist = (px, pz) => { const [wx2, wz2] = warp(px, pz), fx = Math.max(0, Math.min(RW - 1.001, (wx2 + HW) / RG)), fz = Math.max(0, Math.min(RH - 1.001, (wz2 + HH) / RG)), x0 = Math.floor(fx), z0 = Math.floor(fz), u = fx - x0, v = fz - z0, R = (x, z) => rdist[z * RW + x];
+    } return rdist; };
+    const rdist = distGrid(roadLines);
+    const roadDist = (px, pz, rd = rdist) => { const [wx2, wz2] = warp(px, pz), fx = Math.max(0, Math.min(RW - 1.001, (wx2 + HW) / RG)), fz = Math.max(0, Math.min(RH - 1.001, (wz2 + HH) / RG)), x0 = Math.floor(fx), z0 = Math.floor(fz), u = fx - x0, v = fz - z0, R = (x, z) => rd[z * RW + x];
         return (R(x0, z0) * (1 - u) + R(x0 + 1, z0) * u) * (1 - v) + (R(x0, z0 + 1) * (1 - u) + R(x0 + 1, z0 + 1) * u) * v; };
+    // (2026-12-26, the user: "2 roads don't align") the world's road comes in beside this place's own, not onto it: its line
+    // (joins, in local metres) carried on inside until it meets one of ours, and our stub out to the edge there left as grass.
+    // Paint and trees only: the ground's heights stay as they were.
+    const links = []; let shown = roadLines;
+    for (const C of joins) for (const dir of [1, -1]) {
+        const P = dir > 0 ? C : C.slice().reverse(), inside = ([x, z]) => Math.abs(x) < HW - 1 && Math.abs(z) < HH - 1;
+        const i0 = P.findIndex(inside); if (i0 < 1) continue;
+        const line = [P[i0 - 1]]; let met = null;
+        for (let i = i0; i < P.length && inside(P[i]) && !met; i++) {
+            const [ax, az] = P[i - 1], [bx, bz] = P[i], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az)));
+            for (let k = 1; k <= n && !met; k++) { const p = [ax + (bx - ax) * k / n, az + (bz - az) * k / n]; if (inside(p) && roadDist(p[0], p[1]) < 0.6) met = p; }
+            line.push(met ?? P[i]);
+        }
+        if (!met) continue;
+        links.push(line);
+        // our own line that ran out to the edge there: cut back to where they meet
+        const m = warp(met[0], met[1]), e = P[i0], near = (L, q) => L.reduce((b, p, i) => { const d = Math.hypot(p[0] - q[0], p[1] - q[1]); return d < b.d ? { d, i } : b; }, { d: Infinity, i: 0 });
+        shown = shown.map(L => { const at = near(L, m); if (at.d > 3) return L; const d0 = Math.hypot(L[0][0] - e[0], L[0][1] - e[1]), d1 = Math.hypot(L.at(-1)[0] - e[0], L.at(-1)[1] - e[1]); return Math.min(d0, d1) > 30 ? L : d0 < d1 ? L.slice(at.i) : L.slice(0, at.i + 1); });
+    }
+    const linkDist = (x, z) => { let d = Infinity; for (const L of links) for (let i = 1; i < L.length; i++) { const [ax, az] = L[i - 1], dx = L[i][0] - ax, dz = L[i][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1e-9))); d = Math.min(d, Math.hypot(x - ax - dx * t, z - az - dz * t)); } return d; };
+    const paint = links.length ? distGrid(shown) : rdist, wayDist = (x, z) => Math.min(roadDist(x, z, paint), linkDist(x, z));
     const ROAD_W = 2.1;   /* (half its width: ~4 m of beaten earth) */
 
     // ---------- ground: a height per tile (water sunk), the roads levelled, blended ----------
@@ -148,22 +172,21 @@ export function createEastRoad({ quality }) {
         return r > 0 ? h + (Math.min(h, 0.3) - h) * r : h;
     }
     const tileAt = (px, pz) => { const x = Math.floor(px / SC + W / 2), y = Math.floor(pz / SC + H / 2); return x >= 0 && y >= 0 && x < W && y < H ? grid[y][x] : 1; };
-    const ground = new THREE.PlaneGeometry(W * SC, H * SC, W, H).rotateX(-Math.PI / 2).toNonIndexed();
-    const gp = ground.attributes.position, gc = new Float32Array(gp.count * 3), col = new THREE.Color();
+    const ground = new THREE.PlaneGeometry(W * SC, H * SC, W, H).rotateX(-Math.PI / 2);
+    const gp = ground.attributes.position, gc = new Float32Array(gp.count * 3), gw = new Float32Array(gp.count * 2).fill(-2), col = new THREE.Color();
     // (2026-12-10: the land's own greens — the eastern forest's — not a pale frost: no ring where the place was set in)
     const C = { gA: new THREE.Color(EAST_FOREST.palette.grassA), gB: new THREE.Color(EAST_FOREST.palette.grassB), road: new THREE.Color(0x8a7a62), floor: new THREE.Color(0x4a5a34), bank: new THREE.Color(0x6a6250) };
-    for (let i = 0; i < gp.count; i += 3) {
-        const cx = (gp.getX(i) + gp.getX(i + 1) + gp.getX(i + 2)) / 3, cz = (gp.getZ(i) + gp.getZ(i + 1) + gp.getZ(i + 2)) / 3;
-        const h = heightAt(cx, cz), rd = roadDist(cx, cz) + (fbm(cx * 0.4, cz * 0.4, 2) - 0.5) * 1.2;   /* (a ragged verge) */
+    for (let i = 0; i < gp.count; i++) {   /* (2026-12-26: a colour a corner, the road drawn over it by its distance — pathLook.js wayLook — not a colour a triangle, whose steps showed) */
+        const cx = gp.getX(i), cz = gp.getZ(i), h = heightAt(cx, cz);
+        gw[i * 2] = Math.max(-2, Math.min(1.5, ROAD_W - wayDist(cx, cz)));
         if (h < -0.4) col.copy(C.bank);
-        else if (rd < ROAD_W) col.copy(C.road).offsetHSL(0, 0, (fbm(cx * 0.5, cz * 0.5, 2) - 0.5) * 0.06);
-        else { col.copy(C.gA).lerp(C.gB, fbm(cx * 0.02, cz * 0.02, 2)).lerp(C.floor, fbm(cx * 0.09 + 4, cz * 0.09, 3) * 0.45); if (rd < ROAD_W + 1.2) col.lerp(C.road, 0.35); }   /* (the forest floor: darker in patches; the verge worn) */
-        for (let k = 0; k < 3; k++) { gp.setY(i + k, heightAt(gp.getX(i + k), gp.getZ(i + k))); gc.set([col.r, col.g, col.b], (i + k) * 3); }
+        else { col.copy(C.gA).lerp(C.gB, fbm(cx * 0.02, cz * 0.02, 2)).lerp(C.floor, fbm(cx * 0.09 + 4, cz * 0.09, 3) * 0.45); }   /* (the forest floor: darker in patches; the verge worn) */
+        gp.setY(i, h); gc.set([col.r, col.g, col.b], i * 3);
     }
-    ground.setAttribute('color', new THREE.BufferAttribute(gc, 3));
+    ground.setAttribute('color', new THREE.BufferAttribute(gc, 3)); ground.setAttribute('aWay', new THREE.BufferAttribute(gw, 2));
     ground.computeVertexNormals();
-    const gm = new THREE.Mesh(ground, flat(0xffffff, { vertexColors: true }));
-    gm.receiveShadow = true;
+    const gm = new THREE.Mesh(ground, wayLook(flat(0xffffff, { vertexColors: true }), { a: 0x8a7a62, b: 0x8a7a62, ea: true, eb: true, ra: 0.75, rb: 0.75 }));
+    gm.receiveShadow = gm.userData.ground = true;
     scene.add(gm);
     const waterPlane = new THREE.Mesh(new THREE.PlaneGeometry(W * SC, H * SC).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x3a6070, transparent: true, opacity: 0.85, roughness: 0.15, metalness: 0.2 }));
     waterPlane.position.y = -0.7;
@@ -202,6 +225,15 @@ export function createEastRoad({ quality }) {
         id: 'east_road', name: D.displayName ?? 'The East Road', scene, heightAt, terrain: true, colliders,
         camera: { maxDist: 22, pitch: 0.4, dist: 8.5 },
         groundAt: (x, z) => heightAt(x, z),
+        // its grass (Look › Grass and wind): the drawn triangle under a point; none on the road or in the stream
+        grassAt: (x, z, Q) => {
+            const u = x / SC + W / 2, v = z / SC + H / 2, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= W || j >= H) return false;
+            const fx = u - i, fz = v - j, n1 = W + 1, a = j * n1 + i, low = fx + fz < 1, p = low ? a : a + n1 + 1, qx = low ? a + 1 : a + n1, qz = low ? a + n1 : a + 1, wx = low ? fx : 1 - fx, wz = low ? fz : 1 - fz, w0 = 1 - wx - wz, s = low ? 1 : -1;
+            if (gw[p * 2] * w0 + gw[qx * 2] * wx + gw[qz * 2] * wz > -0.25) return false;
+            const at = k => gc[p * 3 + k] * w0 + gc[qx * 3 + k] * wx + gc[qz * 3 + k] * wz, h0 = gp.getY(p), hx = gp.getY(qx), hz = gp.getY(qz);
+            Q.r = at(0); Q.g = at(1); Q.b = at(2); Q.h = h0 * w0 + hx * wx + hz * wz; Q.nx = -s * (hx - h0) / SC; Q.nz = -s * (hz - h0) / SC;
+            return Q.h > 0 && Q.g >= Q.r * 1.2;
+        },
         wading: (x, z) => heightAt(x, z) < -0.75,
         blockedAt(x, z, r, y = heightAt(x, z)) { const c = colliderAt(collNear(x, z, r), x, z, r, y); if (c) return c.kind; return heightAt(x, z) < -1.2 || Math.abs(x) > W * SC / 2 - 1 || Math.abs(z) > H * SC / 2 - 1 ? 'wall' : null; },
         resolve: (pos, r) => pushOut([...collNear(pos.x, pos.z, r + 1)], pos, r),
@@ -339,7 +371,7 @@ export function createEastRoad({ quality }) {
         for (let z = -HH + SP / 2; z < HH; z += SP) for (let x = -HW + SP / 2; x < HW; x += SP) {
             const tx = x + (frng() - 0.5) * SP * 0.9, tz = z + (frng() - 0.5) * SP * 0.9, r = frng(), sz = frng(), rot = frng() * 6.28, tint = frng();
             if (Math.abs(tx) > HW - 0.5 || Math.abs(tz) > HH - 0.5) continue;
-            if (roadDist(tx, tz) < ROAD_W + 1.4 || wet(tx, tz) || kept(tx, tz)) continue;
+            if (roadDist(tx, tz) < ROAD_W + 1.4 || linkDist(tx, tz) < ROAD_W + 1.4 || wet(tx, tz) || kept(tx, tz)) continue;
             const kind = r < 0.48 ? 'pine' : r < 0.86 ? 'broad' : r < 0.92 ? 'birch' : 'dead';
             trees.push({ x: tx, z: tz, kind, s: 0.8 + sz * 0.6, rot, tint });
         }

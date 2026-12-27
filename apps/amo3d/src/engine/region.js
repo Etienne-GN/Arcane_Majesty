@@ -2,8 +2,9 @@
 // a terrain recipe (noise, features), palette, mood, trees, gathering, actors, gates and links to
 // neighbouring regions; the builder returns the same map interface the glade has (heightAt,
 // colliders, nav, mapInfo, spawns, triggers, update with sky and weather…).
-import { fitCollider } from '../content/rockShapes.js';
+import { fitCollider, rockGeometry } from '../content/rockShapes.js';
 import * as THREE from 'three';
+import { wayLook } from './pathLook.js';
 import { flat, tuftGeometry, tuftMaterial, mulberry32, colliderAt, pushOut, fbm, smoothstep, radialTexture, NO_DECOR, DECOR, collGrid } from './lib.js';
 import { createOutdoorShell } from './outdoor.js';
 import { createNav, createNavSteps } from './nav.js';
@@ -164,12 +165,12 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
     // wherever you looked; chunks behind you or past the fog are not drawn — and on the low
     // preset a 1.8 m grid
     const SIZE = half * 2, CELL = (quality.treeDetail ?? 2) === 0 ? 1.8 : 1.2, NCH = Math.max(1, Math.round(SIZE / 64)), CH = SIZE / NCH, CSEG = Math.max(4, Math.round(CH / CELL));
-    const terrainMat = flat(0xffffff, { vertexColors: true });
+    const terrainMat = wayLook(flat(0xffffff, { vertexColors: true }), { a: P.road ?? '#9a8466', b: P.paved ?? '#a8a49a', ea: true, eb: false, ra: 0.75, rb: 0.3 }), groundGrid = [];
     const cA = new THREE.Color(P.grassA ?? '#4d7a35'), cB = new THREE.Color(P.grassB ?? '#7aa04a'), cDirt = new THREE.Color(P.dirt ?? '#6e5a3c'),
         cRock = new THREE.Color(P.rock ?? '#77726b'), cRoad = new THREE.Color(P.road ?? '#9a8466'), cPaved = new THREE.Color(P.paved ?? '#a8a49a'), cSand = new THREE.Color(P.shore ?? '#8a7a5a'), col = new THREE.Color(), cSnow = P.snow ? new THREE.Color(P.snow) : null;
     for (let cj = 0; cj < NCH; cj++) for (let ci = 0; ci < NCH; ci++) {
     const tGeo = new THREE.PlaneGeometry(CH, CH, CSEG, CSEG).rotateX(-Math.PI / 2).translate(-half + (ci + 0.5) * CH, 0, -half + (cj + 0.5) * CH);
-    const tp = tGeo.attributes.position, colors = new Float32Array(tp.count * 3);
+    const tp = tGeo.attributes.position, colors = new Float32Array(tp.count * 3), aWay = new Float32Array(tp.count * 2);
     for (let i = 0; i < tp.count; i++) {
         const x = tp.getX(i), z = tp.getZ(i), h = heightAt(x, z);
         tp.setY(i, h);
@@ -180,14 +181,18 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
         else col.copy(cA).lerp(cB, n);
         for (const z0 of def.tints ?? []) { const d = Math.hypot(x - z0.x, z - z0.z); if (d < z0.r) col.lerp(new THREE.Color(z0.color), (z0.k ?? 0.8) * smoothstep(z0.r, z0.r * 0.4, d)); }   // tints: coloured ground zones
         // the ways as the East Road's: beaten earth to a ragged verge, the ground beside it worn (paving keeps a clean edge)
-        const rag = (fbm(x * 0.4, z * 0.4, 2) - 0.5) * 1.2, W2 = indexOf(def).ways(x, z), re = W2.re, td = W2.way + rag - TRAIL_W;
-        if (re && re.kind === 'paved' && re.e < 0) col.copy(cPaved).offsetHSL(0, 0, (n - 0.5) * 0.06);
-        else if ((re && re.e + rag < 0) || td < 0) col.copy(cRoad).offsetHSL(0, 0, (fbm(x * 0.5, z * 0.5, 2) - 0.5) * 0.06);
-        else if ((re && re.kind !== 'paved' && re.e + rag < 1.2) || td < 1.2) col.lerp(cRoad, 0.35);
+        // (2026-12-26: drawn over the ground by each pixel's distance to their edge, pathLook.js wayLook: no blur between them)
+        const W2 = indexOf(def).ways(x, z), re = W2.re, pav = re?.kind === 'paved', inw = d => Math.max(-2, Math.min(1.5, d));
+        aWay[i * 2] = inw(Math.max(TRAIL_W - W2.way, re && !pav ? -re.e : -2)); aWay[i * 2 + 1] = pav ? inw(-re.e) : -2;
         colors.set([col.r, col.g, col.b], i * 3);
     }
-    tGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    tGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3)); tGeo.setAttribute('aWay', new THREE.BufferAttribute(aWay, 2));
     tGeo.computeVertexNormals();
+    {   /* (2026-12-26) lit round, a piece's border must agree with its neighbour's: its slope asked of the land itself */
+        const tn = tGeo.attributes.normal, n1 = CSEG + 1, e = CH / CSEG, nv = new THREE.Vector3();
+        for (let i = 0; i < tp.count; i++) { const a = i % n1, b = (i / n1) | 0; if (a && b && a < CSEG && b < CSEG) continue; const x = tp.getX(i), z = tp.getZ(i); nv.set(heightAt(x - e, z) - heightAt(x + e, z), 2 * e, heightAt(x, z - e) - heightAt(x, z + e)).normalize(); tn.setXYZ(i, nv.x, nv.y, nv.z); }
+        groundGrid[cj * NCH + ci] = { P: tp.array, C: colors, W: aWay };
+    }
     const terrain = new THREE.Mesh(tGeo, terrainMat);
     terrain.receiveShadow = true; terrain.userData.ground = true;
     scene.add(terrain);
@@ -286,7 +291,7 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
         if (h < WATER || reserved(x, z)) continue;
         rockList.push({ x, z, h, s: rng() < 0.6 ? 0.25 + rng() * 0.3 : 0.6 + rng() * 0.9 });
     }
-    const rocks = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), flat(0xffffff), Math.max(1, rockList.length));
+    const rocks = new THREE.InstancedMesh(rockGeometry(mulberry32(rockList.length + 77), { s: 0.95, tone: '#ffffff', moss: 0, detail: (quality.treeDetail ?? 2) === 0 ? 1 : 2 }), flat(0xffffff, { vertexColors: true }),   /* (2026-12-26: the glade's broken stones, no longer a die) */ Math.max(1, rockList.length));
     const rockPts = rocks.geometry.attributes.position, rp = new THREE.Vector3();
     rockList.forEach((r, i) => {
         q.setFromEuler(new THREE.Euler(rng(), rng() * 6, rng()));
@@ -305,6 +310,7 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
         ferns.push([x, h, z]);
     }
     const fern = new THREE.InstancedMesh(tuftGeometry(0.09, 0.4, 0.18), tuftMaterial(), Math.max(1, ferns.length));
+    { const g0 = new THREE.Color(P.grassA ?? '#4d7a35'); fern.userData.fern = g0.g > g0.r * 1.2; }   /* (gives way to the blades of grass where they grow: stream.js) */
     fern.userData.small = true;   /* (drawn only near: stream.js) */
     ferns.forEach(([x, h, z], i) => {
         q.setFromEuler(new THREE.Euler((rng() - 0.5) * 0.6, rng() * 6, (rng() - 0.5) * 0.6));
@@ -456,6 +462,17 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
     yield 'r409';
     map.nav = yield* createNavSteps({ colliders, passable: map.passable, half });
     yield 'r411';
+    // the grass's ground (Look › Grass and wind): the drawn triangle under a point, its height, slope and colour; none in a house
+    map.grassAt = (x, z, Q) => {
+        const ci = Math.floor((x + half) / CH), cj = Math.floor((z + half) / CH), G = ci >= 0 && ci < NCH && cj >= 0 && groundGrid[cj * NCH + ci]; if (!G) return false;
+        const st = CH / CSEG, n1 = CSEG + 1, u = (x + half - ci * CH) / st, v2 = (z + half - cj * CH) / st, i = Math.min(CSEG - 1, Math.floor(u)), j = Math.min(CSEG - 1, Math.floor(v2)), fx = u - i, fz = v2 - j;
+        const a = j * n1 + i, low = fx + fz < 1, p = low ? a : a + n1 + 1, qx = low ? a + 1 : a + n1, qz = low ? a + n1 : a + 1, wx = low ? fx : 1 - fx, wz = low ? fz : 1 - fz, w0 = 1 - wx - wz, s = low ? 1 : -1, H = G.P, C = G.C, W = G.W;
+        for (let k = 0; k < 2; k++) if (W[p * 2 + k] * w0 + W[qx * 2 + k] * wx + W[qz * 2 + k] * wz > -0.25) return false;   /* (none on a trail or a street) */
+        Q.r = C[p * 3] * w0 + C[qx * 3] * wx + C[qz * 3] * wz; Q.g = C[p * 3 + 1] * w0 + C[qx * 3 + 1] * wx + C[qz * 3 + 1] * wz; if (Q.g < Q.r * 1.2) return false;
+        Q.b = C[p * 3 + 2] * w0 + C[qx * 3 + 2] * wx + C[qz * 3 + 2] * wz;
+        const h0 = H[p * 3 + 1], hx = H[qx * 3 + 1], hz = H[qz * 3 + 1]; Q.h = h0 * w0 + hx * wx + hz * wz; Q.nx = -s * (hx - h0) / st; Q.nz = -s * (hz - h0) / st;
+        return !indexOf(def).buildings(x, z).some(b => rectDist(b, x, z) < 0.3);
+    };
     map.mapInfo = {
         half, water: WATER, ground: [1, 3, 5].map(i => parseInt((P.grassA ?? '#4d7a35').slice(i, i + 2), 16)), trees: trees.map(t => [t.x, t.z, t.kind === 'pine' || t.kind === 'dead' ? 1 : 0]),
         groundAt: (x, z) => roadInfo(def, x, z)?.kind ?? null,

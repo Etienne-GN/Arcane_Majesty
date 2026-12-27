@@ -14,6 +14,7 @@ function normalised(geo, matrix, material) {
     const keep = ['position', 'normal'];
     if (material.vertexColors) keep.push('color');
     if (material.map || material.isShaderMaterial) keep.push('uv');
+    if (material.userData.keepAttrs) keep.push(...material.userData.keepAttrs);   /* (what its own shader reads) */
     for (const name of Object.keys(g.attributes)) if (!keep.includes(name)) g.deleteAttribute(name);
     if (!g.attributes.normal) g.computeVertexNormals();
     if (keep.includes('uv') && !g.attributes.uv) return null;

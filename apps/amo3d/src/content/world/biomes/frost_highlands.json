@@ -40,7 +40,8 @@
     "fogFar": 520,
     "fogMix": 0.65,
     "light": 0.95,
-    "nightFloor": 0.5
+    "nightFloor": 0.5,
+    "grade": 0.6
   },
   "wildlife": [
     [

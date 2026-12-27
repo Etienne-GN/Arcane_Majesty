@@ -13,7 +13,7 @@
 //   clouds  heaped clouds lit by the sun (engine/clouds.js; everywhere)
 //   water   depth, foam at the shore, slow swells and the sky on the lake and the stream (content/gladeWater.js)
 // A part that is off costs nothing but a test of one uniform. look.k (0…1) is how far you are into the lands the look
-// has reached (content/world/eldoria.js lookAt): the parts fade in over their edge, and are 0 everywhere else.
+// has reached (content/world/eldoria.js lookAt: all of Eldoria since 2026-12-26), 0 indoors.
 // The shader pieces go into three's own chunks (fog, opaque) so every material has them; their uniforms are
 // Float32Arrays, which three hands to each material as they are (one shared copy: written once a frame).
 import * as THREE from 'three';
@@ -23,7 +23,7 @@ export const LOOK_PARTS = [['light', 'Light and colour'], ['haze', 'Haze'], ['gr
 const urlLook = (() => { try { return new URLSearchParams(location.search).get('look'); } catch { return null; } })();
 let forced = urlLook == null ? null : Object.fromEntries(LOOK_PARTS.map(([id]) => [id, urlLook.split(',').includes(id) || urlLook === 'all']));
 const key = id => 'look_' + id;
-export const look = { k: 0, open: 0, lite: false, on: id => (forced ? forced[id] : settings[key(id)] ?? !((id === 'grass' || id === 'trees') && look.lite)) };   /* (low: the grass and the finer trees off until asked for) */
+export const look = { k: 0, open: 0, grade: 1, lite: false, on: id => (forced ? forced[id] : settings[key(id)] ?? !((id === 'grass' || id === 'trees') && look.lite)) };   /* (low: the grass and the finer trees off until asked for) */
 export function setLook(id, v) { if (forced) forced[id] = v; else setSetting(key(id), v); }
 export function forceLook(parts) { forced = parts; }   /* (the measure: engine/lookMeasure.js; null gives the player's choice back) */
 export const forcedLook = () => forced;
@@ -92,7 +92,7 @@ const HEMI_SKY = c(0xbfd8ff), HEMI_GND = c(0x5c4e36);
 const wetness = w => (w === 'rain' ? 0.6 : w === 'storm' || w === 'snowstorm' ? 0.85 : w === 'snow' ? 0.5 : w === 'fog' ? 0.4 : 0);
 // S (engine/sky.js skyState) taken toward the glade's own day; bad weather greys it as it greys the world's
 export function gradeLight(S, hour, weather, hemi) {
-    const k = look.on('light') ? look.k : 0;
+    const k = look.on('light') ? look.k * look.grade : 0;   /* (grade: a grim or a snowy land keeps its own day — biomes/*.json mood.grade) */
     hemi.color.copy(HEMI_SKY); hemi.groundColor.copy(HEMI_GND);
     if (k <= 0) return 0;
     let i = 0; while (i < KEYS.length - 2 && hour >= KEYS[i + 1].h) i++;

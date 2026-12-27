@@ -652,7 +652,7 @@ export function makeStamps(quality) {
         // [id, build, where, rect (cropped inside the old map's border walls), dropped exits, anchor: the local point set
         //  at the land's height]
         ['outdoor', () => createOutdoor({ quality }), GLADE, [-118, -118, 118, 118], ['thaloria'], null, 3],   // the whole vale: its cliffs, ridges and the waterfall
-        ['east_road', () => createEastRoad({ quality }), EAST_ROAD, [-94, -78, 94, 78].map(v => v * EAST_ROAD_SCALE),   /* (0.61: the place 1.6× bigger) */ ['thaloria', 'the_summit'], null],
+        ['east_road', () => createEastRoad({ quality, joins: ROAD_CURVES.map(c => c.map(([x, z]) => [x - EAST_ROAD.x, z - EAST_ROAD.z])) }), EAST_ROAD, [-94, -78, 94, 78].map(v => v * EAST_ROAD_SCALE),   /* (0.61: the place 1.6× bigger) */ ['thaloria', 'the_summit'], null],
         ['sylvan_sanctuary', () => createSanctuary({ quality }), SANCT, [-55, -55, 55, 55], [], [0, 0]],
     ];
     for (const [id, make, at, rect, drop, anchor, minOy = -Infinity] of more) {
@@ -702,7 +702,7 @@ export function makeBiomes(stamps, BIOME_MAP = BIOME_MAP_E) {   // (a world's bi
         for (const s0 of srcs) { const d = Math.max(0, Math.hypot(x - s0.x, z - s0.z) - s0.core + (s0.wob ? (fbm(x * 0.0022 + s0.x * 0.001, z * 0.0022, 2) - 0.5) * 2 * s0.wob - s0.wob * 0.9 * (0.17 * Math.sin(3 * Math.atan2(z - s0.z, x - s0.x) + s0.x * 0.001) + 0.1 * Math.sin(5 * Math.atan2(z - s0.z, x - s0.x) + 1.3 + s0.z * 0.001)) / 0.2 : 0)); if (d < s0.R * 1.6) { const e = Math.exp(-2.5 * (d / s0.R) ** 2); ws.push([s0, e * (s0.wob ? 2.5 : 1)]); if (s0.wob) sharp = Math.max(sharp, e); } }
         ws[0][1] = baseW * (1 - sharp);
         const tot = ws.reduce((a, w) => a + w[1], 0);
-        r = { gA: new THREE.Color(0, 0, 0), gB: new THREE.Color(0, 0, 0), rock: new THREE.Color(0, 0, 0), fogC: new THREE.Color(0, 0, 0), density: 0, treeLine: 0, clearing: 0, kinds: {}, mood: { fogNear: 0, fogFar: 0, fogMix: 0, light: 0, nightFloor: 0 } };
+        r = { gA: new THREE.Color(0, 0, 0), gB: new THREE.Color(0, 0, 0), rock: new THREE.Color(0, 0, 0), fogC: new THREE.Color(0, 0, 0), density: 0, treeLine: 0, clearing: 0, kinds: {}, mood: { fogNear: 0, fogFar: 0, fogMix: 0, light: 0, nightFloor: 0, grade: 0 } };
         let top = null, tw = 0;
         for (const [s0, w0] of ws) {
             const w = w0 / tot, B = s0.b;
@@ -710,7 +710,7 @@ export function makeBiomes(stamps, BIOME_MAP = BIOME_MAP_E) {   // (a world's bi
             r.fogC.r += s0.fog.r * w; r.fogC.g += s0.fog.g * w; r.fogC.b += s0.fog.b * w;
             r.density += (B.vegetation?.density ?? 1) * w; r.treeLine += (B.vegetation?.treeLine ?? 86) * w; r.clearing += (B.vegetation?.clearing ?? 0.5) * w;
             for (const [k, v] of Object.entries(B.vegetation?.kinds ?? {})) r.kinds[k] = (r.kinds[k] ?? 0) + v * w;
-            for (const k of Object.keys(r.mood)) r.mood[k] += (B.mood?.[k] ?? baseB.mood[k]) * w;
+            for (const k of Object.keys(r.mood)) r.mood[k] += (B.mood?.[k] ?? baseB.mood[k] ?? 0) * w;
             if (w > tw) { tw = w; top = B; }
         }
         const ks = Object.values(r.kinds).reduce((a, v) => a + v, 0) || 1; for (const k of Object.keys(r.kinds)) r.kinds[k] /= ks;
@@ -842,11 +842,9 @@ export function createEldoriaWorld({ quality } = {}) {
             return out.setRGB(m(0), m(1), m(2)).offsetHSL(0, 0, (fbm(x * 0.5, z * 0.5, 2) - 0.5) * 0.06);
         };
     })();
-    // The refined look (engine/look.js), 0…1: the glade, and the land along its road to Thaloria's walls (2026-12-26, "spread the look");
-    // full within 260 m of the road, gone 140 m past that, and fading out as you walk into the city
-    const lookGlade = stamps.find(s => s.id === 'outdoor'), lookCity = stamps.find(s => s.id === 'thaloria');
-    const lookAt = (x, z) => { const k = Math.max(lookGlade ? 1 - smooth(0, 90, edgeDist(lookGlade, x, z)) : 0, 1 - smooth(260, 400, polyDist(GLADE_ROAD_B, x, z)));
-        return k > 0 && lookCity ? k * smooth(-70, 0, edgeDist(lookCity, x, z)) : k; };
+    // The refined look (engine/look.js), 0…1: all of Eldoria (2026-12-26, the user: Thaloria, "then the rest of the worlds");
+    // how much of the glade's day each land takes is its biome's own (mood.grade)
+    const lookGlade = stamps.find(s => s.id === 'outdoor'), lookAt = () => 1;
     lookAt.open = (x, z) => (lookGlade ? smooth(0, 120, edgeDist(lookGlade, x, z)) : 1);   /* (0 in the glade's bowl, 1 in open country: thinner haze, long views) */
     world = createStreamWorld({ bake: 'land/eldoria/', lookAt, grassClear: (x, z) => roadDist(x, z) < 2.7 || lateDist(x, z) < 4, steep: 1.1, steepOff: (x, z) => (nearTrail(x, z, 8)?.d ?? 99) < TRAIL_HALF + 0.6,   // (~48°: the horns of the Divide can't be climbed — you slide; the Summit's road always walks; 2026-12-06)
         walls: divideWalls(), levelAt: levelAtEldoria,

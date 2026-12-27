@@ -7,6 +7,7 @@
 // from the North Gate straight across to the Citadel's plateau. Everything merged per material (a phone carries it).
 // Local metres (x east, z south), the same frame as the plan; the map interface the open world's stamps expect.
 import * as THREE from 'three';
+import { wayLook } from '../engine/pathLook.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import PLAN from './world/thaloria_plan.json';
 import { flat, colliderAt, pushOut, mulberry32 } from '../engine/lib.js';
@@ -269,10 +270,11 @@ export function createThaloriaCity({ quality }) {
         if (pc) for (const p of pc) if (inQuad(p.q, x, z)) { h = p.h; break; }
         return h;
     }
+    let groundC = null, groundW = null;
     // the ground mesh, coloured: cobbles in the streets, paving on the squares, earth and grass in the yards
     {
         const geo = new THREE.PlaneGeometry(X1 - X0, Z1 - Z0, NX, NZ).rotateX(-Math.PI / 2).translate((X0 + X1) / 2, 0, (Z0 + Z1) / 2);
-        const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color();
+        const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), way = new Float32Array(pos.count * 2).fill(-2), c = new THREE.Color();
         const QUAYC = new THREE.Color('#8c8274'), RISERC = new THREE.Color('#a09482'), GRASS = new THREE.Color('#5e7a3e'), YARD = new THREE.Color('#6a6a48'), COB = new THREE.Color('#8a8072'), PAVE = new THREE.Color('#9a958c'), ROCK = new THREE.Color('#6e6a64'), RIVERBANK = new THREE.Color('#5a554e');
         for (let k = 0; k < pos.count; k++) {
             const i = k % (NX + 1), j = Math.floor(k / (NX + 1)), x = X0 + i * STEP, z = Z0 + j * STEP, h = HF[k];
@@ -281,11 +283,13 @@ export function createThaloriaCity({ quality }) {
             const slope = i > 0 && i < NX && j > 0 && j < NZ ? Math.hypot(HF[k + 1] - HF[k - 1], HF[k + NX + 1] - HF[k - NX - 1]) / (2 * STEP) : 0;
             if (kind === 4) c.copy(QUAYC).multiplyScalar(0.9 + n * 0.15);   /* the stream's quays and bed */
             else if (slope > 0.9 && insideWall(x, z, 2)) c.copy(RISERC).multiplyScalar(0.86 + ((Math.floor(h * 1.4) % 2) * 0.08) + n * 0.1);   /* a terrace's riser: stone-faced, in courses */
-            else if (kind === 1 || kind === 3) c.copy(COB).multiplyScalar(0.9 + n * 0.2);
-            else if (kind === 2) c.copy(PAVE).multiplyScalar(0.92 + ((Math.floor(x) + Math.floor(z)) % 2) * 0.06);
             else if (z < NORTH - 1) { if (!thaloriaColor(x + GC.x, z + GC.z, h + 2, () => Math.hypot(HF[j * (NX + 1) + Math.min(NX, i + 1)] - HF[j * (NX + 1) + Math.max(0, i - 1)], HF[Math.min(NZ, j + 1) * (NX + 1) + i] - HF[Math.max(0, j - 1) * (NX + 1) + i]) / (2 * STEP), c)) c.copy(h < RIVER + 2 ? RIVERBANK : GRASS).multiplyScalar(0.85 + n * 0.25); }   // the canyon's sandstone (world/thaloriaGorge.js)
             else if (insideWall(x, z, 2)) c.copy(YARD).lerp(GRASS, n);
             else c.copy(GRASS).multiplyScalar(0.9 + n * 0.2);
+            if (kind !== 4 && !(slope > 0.9 && insideWall(x, z, 2) && kind !== 1 && kind !== 2)) {   /* the streets and squares over it, by the distance to their edge (pathLook.js wayLook) */
+                way[k * 2] = Math.max(-2, Math.min(1.5, kind === 3 ? 0.6 : 0.2 - (nearestSeg(x, z)?.d ?? 9)));
+                way[k * 2 + 1] = Math.max(-2, Math.min(1.5, Math.max(-2, ...PLAN.squares.map(q => q.r - Math.hypot(x - q.x, z - q.z)))));
+            }
             col.set([c.r, c.g, c.b], k * 3);
         }
         geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
@@ -294,7 +298,8 @@ export function createThaloriaCity({ quality }) {
             const I = geo.index.array, keep = []; for (let t = 0; t < I.length; t += 3) if (!near[I[t]] && !near[I[t + 1]] && !near[I[t + 2]]) keep.push(I[t], I[t + 1], I[t + 2]);
             geo.setIndex(keep);
         }
-        const ground = new THREE.Mesh(geo, flat(0xffffff, { vertexColors: true })); ground.receiveShadow = true; ground.userData.ground = true; scene.add(ground);
+        groundC = col; groundW = way; geo.setAttribute('aWay', new THREE.BufferAttribute(way, 2));
+        const ground = new THREE.Mesh(geo, wayLook(flat(0xffffff, { vertexColors: true }), { a: '#8a8072', b: '#9a958c', ea: false, eb: false, ra: 0.4, rb: 0.3 })); ground.receiveShadow = true; ground.userData.ground = true; scene.add(ground);
     }
 
     // ---------- buildings: merged per material ----------
@@ -706,7 +711,7 @@ export function createThaloriaCity({ quality }) {
       for (const part of ['trunk', 'crown']) {
           const im = new THREE.InstancedMesh((quality.treeDetail ?? 2) === 0 ? (part === 'crown' ? treeLods().MID.broad : treeLods().LO_TRUNK.broad) : part === 'crown' ? CROWN_MED : K.broad[part], flat(part === 'trunk' ? K.broad.trunkColor : 0xffffff), pts.length), c = new THREE.Color();
           pts.forEach(([x, z, h, s, r], i) => { q4.setFromAxisAngle(Y, r); tmpM.compose(pv.set(x, h - 0.1, z), q4, sc.setScalar(s)); im.setMatrixAt(i, tmpM); if (part === 'crown') im.setColorAt(i, c.setHSL(0.27 + rng() * 0.04, 0.42, 0.27 + rng() * 0.06)); });
-          im.castShadow = true; scene.add(im);
+          im.castShadow = true; if (part === 'crown') im.userData.crownOf = 'broad'; scene.add(im);
       }
       pts.forEach(([x, z, h, s]) => colliders.push({ x, z, r: 0.3, kind: 'wall', y0: h - 0.5, y1: h + 5 * s })); }
 
@@ -806,6 +811,18 @@ export function createThaloriaCity({ quality }) {
 
     const winMat = M.window;
     const map = {
+        // (2026-12-26, the refined look) its yards' and meadows' grass: the drawn ground under a point; the terraces' risers and the quays stay stone
+        noRock: `vLp.z > ${(GC.z + NORTH).toFixed(1)}`,
+        grassAt: (x, z, Q) => {
+            const u = (x - X0) / STEP, v = (z - Z0) / STEP, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= NX || j >= NZ) return false;
+            const fx = u - i, fz = v - j, n1 = NX + 1, a = j * n1 + i, low = fx + fz < 1, p = low ? a : a + n1 + 1, qx = low ? a + 1 : a + n1, qz = low ? a + n1 : a + 1, C = groundC, W = groundW;
+            const wx = low ? fx : 1 - fx, wz = low ? fz : 1 - fz, w0 = 1 - wx - wz, s = low ? 1 : -1;
+            Q.r = C[p * 3] * w0 + C[qx * 3] * wx + C[qz * 3] * wz; Q.g = C[p * 3 + 1] * w0 + C[qx * 3 + 1] * wx + C[qz * 3 + 1] * wz; if (Q.g < Q.r * 1.2) return false;
+            Q.b = C[p * 3 + 2] * w0 + C[qx * 3 + 2] * wx + C[qz * 3 + 2] * wz;
+            Q.h = HF[p] * w0 + HF[qx] * wx + HF[qz] * wz; Q.nx = -s * (HF[qx] - HF[p]) / STEP; Q.nz = -s * (HF[qz] - HF[p]) / STEP;
+            for (let k = 0; k < 2; k++) if (W[p * 2 + k] * w0 + W[qx * 2 + k] * wx + W[qz * 2 + k] * wz > -0.25) return false;
+            return streetDist(x, z) > 0.4 && !streamAt(x, z) && !padsNear(x, z).some(q => inQuad(q.q, x, z));
+        },
         id: 'thaloria', name: 'Thaloria', scene, heightAt, terrain: true, colliders, triggers, spawns, stations, hittables: [], gatherSpots: [], gates: [],
         camera: { maxDist: 26, pitch: 0.4, dist: 9 },
         groundAt: (x, z, y) => { const g = heightAt(x, z), r = y == null ? null : roofHeight(x, z); return r !== null && r <= y + 0.7 && r > g ? r : g; },

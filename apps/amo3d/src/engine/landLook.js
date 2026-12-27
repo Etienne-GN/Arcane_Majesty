@@ -17,7 +17,8 @@ vec3 lCell( vec2 p ) { vec2 i = floor( p ), f = fract( p ), id = i; float d = 9.
     for ( int y = -1; y <= 1; y ++ ) for ( int x = -1; x <= 1; x ++ ) { vec2 c = i + vec2( x, y ), o = vec2( x, y ) + vec2( lH( c ), lH( c + 17.3 ) ) - f; float e = dot( o, o ); if ( e < d ) { d = e; id = c; } }
     return vec3( lH( id + 3.1 ), lH( id + 7.7 ), lH( id + 11.9 ) ); }
 `;
-export function landLook(m) {
+// noRock: a test on vLp (world place) where steep ground is built, not rock — a city's terraces
+export function landLook(m, noRock = null) {
     const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey?.bind(m);
     m.onBeforeCompile = (sh, r) => {
         prev?.call(m, sh, r);
@@ -29,7 +30,7 @@ export function landLook(m) {
             float lRock = 0.0; vec3 lTilt = vec3( 0.0 );
             if ( uLand.x > 0.0 ) {
                 vec3 ln = normalize( vLn ); float far = length( vViewPosition ), steep = 1.0 - ln.y;
-                if ( steep > 0.12 ) {
+                if ( steep > 0.12${noRock ? ` && ! ( ${noRock} )` : ''} ) {
                     float rag = steep > 0.5 ? 0.0 : ( lN( vLp.xz * 0.45 + vLp.y * 0.3 ) * 0.6 + lN( vLp.xz * 1.9 - vLp.y ) * 0.4 ) - 0.5, w = 0.02 + min( far, 200.0 ) * 0.0003;
                     lRock = smoothstep( 0.32 - w, 0.32 + w, steep + rag * 0.24 );
                     if ( lRock > 0.0 ) {
@@ -42,6 +43,10 @@ export function landLook(m) {
                         float bed = lN( vec2( ( vLp.y + lN( vLp.xz * 0.06 ) * 9.0 ) * 0.3, 3.0 ) );   /* paler and darker layers */
                         vec3 rock = mix( vec3( 0.150, 0.135, 0.122 ), vec3( 0.250, 0.232, 0.205 ), 0.1 + bed * 0.5 + B.x * 0.2 + A.z * 0.15 );
                         rock *= 0.9 + 0.2 * mix( 0.5, A.y, near );
+                        /* red canyons, sand and ash keep their own colour: only grass and grey ground turn to grey rock */
+                        float hi = max( diffuseColor.r, max( diffuseColor.g, diffuseColor.b ) ), sat = 1.0 - min( diffuseColor.r, min( diffuseColor.g, diffuseColor.b ) ) / max( hi, 0.001 );
+                        float own = max( smoothstep( 0.35, 0.6, sat ), 1.0 - smoothstep( 0.03, 0.08, grey ) ) * ( 1.0 - smoothstep( 1.02, 1.2, diffuseColor.g / max( diffuseColor.r, 0.001 ) ) );
+                        rock = mix( rock, diffuseColor.rgb * ( 0.45 + 2.9 * dot( rock, vec3( 0.3, 0.59, 0.11 ) ) ), own );
                         rock = mix( rock, diffuseColor.rgb, 0.2 + 0.45 * snow );
                         diffuseColor.rgb = mix( diffuseColor.rgb, rock, lRock * uLand.x );
                     }
@@ -53,6 +58,6 @@ export function landLook(m) {
                 normal = normalize( mix( normal, rn, uLand.x * 0.94 ) );
             }`);
     };
-    m.customProgramCacheKey = () => 'land|' + (prevKey?.() ?? '');
+    m.customProgramCacheKey = () => 'land|' + (noRock ?? '') + '|' + (prevKey?.() ?? '');
     return m;
 }
