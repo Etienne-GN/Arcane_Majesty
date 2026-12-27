@@ -133,7 +133,7 @@ const HORSE_HEAD_AT = (z, u, up = 0) => {   // (a spot on it: u 0 the middle of 
 export function buildHorseV2(d, { coat = '#6b4a3c', mane = '#1e1e24', hoof = '#1a1614', nose = mix(coat, '#0c0a0a', 0.2), tack = '#6a4226', gold = '#c8a050', saddled = true , layer = 'horse' } = {}) {
     const { root, body, neck, head, tail, legs } = d;
     const bones = [body, neck, head, tail, ...legs.flatMap(l => [l.g, l.low])];
-    const HEAD = 1.22, hung = (x, y, z) => [x * HEAD, (y * 0.985 - z * 0.174) * HEAD, (y * 0.174 + z * 0.985) * HEAD];   /* (the user: "head looks too small" — the head and all that is on it) */
+    const HEAD = 1.1, hung = (x, y, z) => [x * HEAD, (y * 0.985 - z * 0.174) * HEAD, (y * 0.174 + z * 0.985) * HEAD];   /* (the user: "head looks too small" — the head and all that is on it) */
     const N = 10; for (const l of legs) if (l.g.position.z < 0) l.low.position.z = -0.13;   /* (the hock stands behind the stifle) */
     // a ring square to a joint's own z axis (the neck and head are tilted): its points made in the joint's frame
     // (sq: 2 a round ring, more a squarer one — the head's flat cheeks and face)
@@ -204,7 +204,7 @@ export function buildHorseV2(d, { coat = '#6b4a3c', mane = '#1e1e24', hoof = '#1
         // the mane along the neck's crest (and the forelock), and the long tail
         sk.section('mane');
         sk.tube([[0.02, 0.32], [0.2, 0.3], [0.4, 0.26], [0.6, 0.22], [0.76, 0.15]].map(([z, y]) => ({ c: V(neck, 0, y, z), r: 0.045, rz: 0.1, w: [[neck, 1]], col: mane })), { seg: 5, cap: true, mat: 'double' });   // (standing on the crest, clear of the neck)
-        sk.tube([{ c: V(head, 0, -0.03, -0.17), r: 0.055, rz: 0.07, w: [[head, 1]], col: mane }, { c: V(head, 0, 0.09, -0.09), r: 0.058, rz: 0.055, w: [[head, 1]], col: mane }, { c: V(head, 0, 0.13, -0.02), r: 0.055, rz: 0.045, w: [[head, 1]], col: mane }, { c: V(head, 0, 0.14, 0.05), r: 0.045, rz: 0.035, w: [[head, 1]], col: mane }], { seg: 5, cap: true, mat: 'double' });
+        sk.tube([{ c: V(head, 0, -0.21, -0.25), r: 0.03, rz: 0.02, w: [[head, 0.5], [neck, 0.5]], col: mane }, { c: V(head, 0, -0.055, -0.185), r: 0.068, rz: 0.07, w: [[head, 1]], col: mane }, { c: V(head, 0, 0.045, -0.125), r: 0.066, rz: 0.066, w: [[head, 1]], col: mane }, { c: V(head, 0, 0.13, -0.02), r: 0.055, rz: 0.045, w: [[head, 1]], col: mane }, { c: V(head, 0, 0.14, 0.05), r: 0.045, rz: 0.035, w: [[head, 1]], col: mane }], { seg: 5, cap: true, mat: 'double' });
         // (2026-12-26) the mane falls: locks from the crest down one side of the neck, their ends ragged
         { const T = tools(sk, 1), dk = mix(mane, '#5a6a80', 0.11); sk.section('locks');
           const NR = [[0.0, -0.03, 0.235, 0.33], [0.12, -0.02, 0.22, 0.31], [0.36, 0.03, 0.188, 0.3], [0.6, 0.045, 0.152, 0.262], [0.8, 0.03, 0.125, 0.195]], nr = z => { let i = 0; while (i < 3 && z > NR[i + 1][0]) i++; const f = Math.max(-0.4, Math.min(1.1, (z - NR[i][0]) / (NR[i + 1][0] - NR[i][0]))); return NR[i].map((v, k) => v + (NR[i + 1][k] - v) * f); };
