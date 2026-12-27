@@ -29,6 +29,7 @@ const MODES = {
 };
 function byTrade(trades, maxTier = 9) { return craftingRecipes.CRAFTING_RECIPES.filter(r => trades.includes(TR.recipeTrade(r)) && (r.tier ?? 1) <= maxTier); }
 export const STATION_PROMPT = {
+    ladder_up: 'G — Climb up', ladder_down: 'G — Climb down',
     portal: 'G — Step through the Obsidian Gate',
     mount: 'G — Ride your horse',
     stable: 'G — Talk to the stable master',

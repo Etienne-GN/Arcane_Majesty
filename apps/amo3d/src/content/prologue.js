@@ -62,7 +62,7 @@ export function createPrologue({ stats, hud, dialogue, quests, save, player, wor
     // ---------- 1: the study ----------
     function study(map) {
         const g = new THREE.Group(); map.scene.add(g);
-        const Y = 5, DK = { x: -2.6, z: -1.2 };
+        const Y = 5, DK = map.desk, CP = map.compassAt;   // (the desk and the eastern window: eldrinTower.js)
         // the strata cores, banded, laid end to end along a stone bench by the desk
         const bands = [0x6a5a48, 0x8a7a62, 0x4a4038, 0x9a8a70, 0x5a5048, 0x3a3430];
         for (let i = 0; i < 7; i++) {
@@ -81,9 +81,9 @@ export function createPrologue({ stats, hud, dialogue, quests, save, player, wor
         st('ch1_strata', TEXT.strata, DK.x - 0.9, DK.z);
         st('ch1_journal', TEXT.journal, DK.x + 0.5, DK.z - 0.9);
         st('ch1_letter', TEXT.letter, DK.x + 0.9, DK.z + 0.7);
-        map.stations.push({ mode: 'sign', id: 'ch3_compass', text: TEXT.compass, pos: new THREE.Vector3(6.6, Y, 0),   // the eastern window
+        map.stations.push({ mode: 'sign', id: 'ch3_compass', text: TEXT.compass, pos: new THREE.Vector3(CP.x, Y, CP.z),   // the eastern window
             onUse: () => { if (log('main_scholars_life') === 'active') { quests.manager.onTalk('ch3_compass'); save(); } } });
-        if (!map.spawns.study_floor) map.spawns.study_floor = { x: DK.x + 1.2, y: Y, z: DK.z + 1.6, facing: Math.PI * 1.3 };
+        if (!map.spawns.study_floor) map.spawns.study_floor = { x: DK.x + 0.95, y: Y, z: DK.z + 1.45, facing: Math.PI * 1.2 };
         let flat = 0, pending = !!(flags().vision_called && !flags().vision_seen);   // reloaded mid-call: it calls again
         function afterRead() {   // (called while the reading is still open: the vision waits for it to close)
             if (log('main_read_the_erasure') !== 'completed' || flags().vision_seen || flags().vision_called) return;

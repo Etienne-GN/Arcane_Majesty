@@ -429,7 +429,7 @@ export function createChapters({ stats, hud, dialogue, quests, save, player, wor
     // ---------- 12: the tower ----------
     function tower(map) {
         const hearth = (map.stations ?? []).find(s => s.mode === 'hearth');
-        const pos = hearth ? hearth.pos.clone().add(new THREE.Vector3(0, 0, 2.6)) : new THREE.Vector3(0, 0, 0);   // beside the hearth, in the hall
+        const pos = map.sanctum ? new THREE.Vector3(map.sanctum.x, 0, map.sanctum.z) : hearth ? hearth.pos.clone().add(new THREE.Vector3(0, 0, 2.6)) : new THREE.Vector3(0, 0, 0);   // beside the hearth, in the hall
         map.stations.push({ mode: 'sign', id: 'ch12_sanctum', text: 'The place in the hall where the old ward-lines were cut into the floor, long before you were born.', pos,
             onUse: () => {
                 const f = flags();

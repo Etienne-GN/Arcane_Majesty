@@ -80,10 +80,15 @@ When the user corrects something, the rule here changes the same day, with the d
 
 ## Interiors
 - The inside agrees with the outside: door on the same side, windows where they are seen from outside, the right number of floors. A
-  room may be larger than its shell (the camera needs it), up to about twice; never of another shape.
+  room is the size of its shell: measure the building first, then draw the room; at most 1.2 times it, never of another shape
+  (the user, 2026-12-27, on Eldrin's Tower: "the interior seems too big for the actual tower… it is coherence"). What does
+  not fit goes into the building's other volumes (a cottage, a wing), where they stand outside. Only what is underground
+  (a cellar, a cave) may be wide.
 - One floor, one use, said by its largest piece. Zones along the walls, the middle left free: 1.2 m round everything used.
 - The camera looks down from behind: nothing taller than 1.2 m in the middle; tall things against walls (they are cut away).
-- Stairs stay on one side, one above another, and leave the floor whole.
+- Under about 9 m across: ladders through hatches, no stair (it would eat the room); each on its own side of the last. In a larger
+  house the stairs stay on one side, one above another, and leave the floor whole.
+- A small room is seen like a doll's house: the walls, posts and tall things on the camera's side hide with everything hung on them.
 - What can be used is lit, stands alone, and looks like what it does.
 - Lived in: a cup by the chair, a book left open, a cloak on a hook. Three such traces a room, not thirty.
 

@@ -447,7 +447,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     setWeapons(handSpec(L.parts.right) ?? false, handSpec(L.parts.left));
     function setScabbard(where) { if (where === scabbardAt) return; scabbardAt = where; if (lastWeapons) setWeapons(...lastWeapons); }
 
-    let phase = 0, amp = 0, run = 0, air = 0, t = 0, swimW = 0, swimMove = 0, diveW = 0, stroke = 0, fallW = 0;
+    let phase = 0, amp = 0, run = 0, air = 0, t = 0, swimW = 0, swimMove = 0, diveW = 0, stroke = 0, fallW = 0, climbW = 0, climbY = 0, climbHid = false;
     let lastYaw = null, turn = 0, lastSpeed = 0, accel = 0, idleT = 0, lookW = 0, lookY = 0, limpW = 0, stanceW = 0, shoulderW = 0, bowPull = 0, bowNock = false, fightT = -99, readyW = 0, fidget = null;   /* (0.64: turns, starts and stops, idling, looking) */
     const hipsY0 = hips.position.y;
     const GUARD_MOUNT = 2.75;   // a blade at rest: pointing ahead and a little down
@@ -529,7 +529,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         if (_ge.lengthSq() > 1e-6 && _gp.lengthSq() > 1e-6) { const ang = Math.atan2(_gv.dot(_gh.crossVectors(_ge, _gp)), _ge.dot(_gp)); Ar.upper.quaternion.premultiply(_gq.setFromAxisAngle(_gv, ang)); }
     }
     // speed in m/s, sprinting bool, hopK 0..1 progress (null when grounded), castK 0..1 (null when not casting)
-    function update(dt, { speed, sprinting, hopK, attack = null, look = null, hurtK = null, hurtSide = 0, limp = 0, castK = null, strikeK = null, thrust = false, incant = false, strikeHand = 'R', castHand = 'R', blockK = null, move = null, strikeCombo = 1, rollK = null, seated = false, swim = null, fallV = 0, landing = null, plunge = false, putK = null }) {
+    function update(dt, { speed, sprinting, hopK, attack = null, look = null, hurtK = null, hurtSide = 0, limp = 0, castK = null, strikeK = null, thrust = false, incant = false, strikeHand = 'R', castHand = 'R', blockK = null, move = null, strikeCombo = 1, rollK = null, seated = false, swim = null, fallV = 0, landing = null, plunge = false, putK = null, climb = null }) {
         t += dt;
         const ease = k => 1 - Math.exp(-dt * k);
         amp += (Math.min(1, speed / 4) - amp) * ease(10);
@@ -1109,6 +1109,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
             head.rotation.x = 0.3 * w2;
         } else if (hips.rotation.x !== 0) hips.rotation.x = 0;
         bodyMotion(dt, ease, { swim, fallV, landing, castK, strikeK, move, rollK, seated });
+        climbW += ((climb ? 1 : 0) - climbW) * ease(12); if (climb) climbY = climb.y; if (!!climb !== climbHid) { climbHid = !!climb; mainMount.visible = offMount.visible = !climbHid; }   /* (both hands for the rungs) */ if (climbW > 0.01) climbPose(climbW, climbY);
         // Two hands on a two-handed weapon (0.64): the other hand on the grip below the first (a hilt) or down the shaft
         // (a spear, a staff), wherever the blow takes the weapon — at rest and striking; not swimming, falling, in the
         // saddle, nor in a move that uses both arms its own way.
@@ -1139,6 +1140,16 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         if (crystal) crystal.rotation.y += dt * 1.5;
     }
 
+    // On a ladder: hand over hand, the other side's foot with it, two rungs (0.58 m) a step; the height drives it.
+    function climbPose(W, y) {
+        const mix = (o, k, v) => { o[k] += (v - o[k]) * W; };
+        for (const [k, sd] of [['L', 1], ['R', -1]]) {
+            const A = arms[k], Lg = legs[k], u = Math.sin(y / 1.16 * Math.PI * 2 + (k === 'L' ? 0 : Math.PI));   /* 1: this hand high, this leg straight */
+            mix(A.upper.rotation, 'x', -2.0 - 0.5 * u); mix(A.upper.rotation, 'z', sd * 0.12); mix(A.upper.rotation, 'y', 0); mix(A.fore.rotation, 'x', -0.85 + 0.55 * u);
+            mix(Lg.thigh.rotation, 'x', -0.75 + 0.55 * u); mix(Lg.thigh.rotation, 'z', sd * 0.1); mix(Lg.shin.rotation, 'x', 1.05 - 0.7 * u);
+        }
+        mix(hips.rotation, 'x', 0); mix(spine.rotation, 'x', 0.08); mix(spine.rotation, 'y', 0); mix(head.rotation, 'x', -0.3);
+    }
     // Swimming, falling and landing (2026-12-06, the user: "do the swim and fall animations"): laid over the pose above.
     //   swim { moving, dive }: at rest, treading water — upright, the arms sculling out to the sides, the legs pedalling
     //     slowly; moving, a breaststroke — the body pitched forward along the surface (the head kept up), the arms

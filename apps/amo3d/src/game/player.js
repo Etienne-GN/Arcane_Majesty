@@ -94,6 +94,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
     function place(sp) {
         const m = map();
         p.pos.set(sp.x, sp.y ?? m.groundAt(sp.x, sp.z, 1e3), sp.z);
+        p.climb = null;
         Object.assign(p, { vy: 0, hop: null, cast: null, facing: sp.facing ?? 0 });
         m.scene.add(hero.root);
         triggerLock = true;
@@ -506,6 +507,26 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         return m.passable ? m.passable(x, z, p.pos.y) : true;
     }
 
+    // On a ladder (2026-12-27, Eldrin's Tower): to its foot (or its head), hand over hand along it, off at the other end.
+    // o: { x, z, facing, yA, yB, up, to: { x, y, z } }
+    const CLIMB = 2.7;   // m/s
+    function climb(o) {
+        if (p.dead || p.mounted || p.drift || p.climb) return;
+        p.climb = { ...o, stage: 0, t: 0, from: p.pos.clone(), f0: p.facing };
+        Object.assign(p, { strike: null, strikeBuf: null, move: null, cast: null, hop: null, block: null, vy: 0, fallFrom: null, speed: 0, sprinting: false });
+    }
+    function climbStep(dt) {
+        const c = p.climb, y0 = c.up ? c.yA : c.yB, y1 = c.up ? c.yB : c.yA, mix = (a, b, k) => a + (b - a) * k, soft = k => k * k * (3 - 2 * k);
+        c.t += dt;
+        if (c.stage === 0) { const k = Math.min(1, c.t / 0.35), e = soft(k), turn = Math.atan2(Math.sin(c.facing - c.f0), Math.cos(c.facing - c.f0)); p.pos.set(mix(c.from.x, c.x, e), y0, mix(c.from.z, c.z, e)); p.facing = c.f0 + turn * e; if (k >= 1) { c.stage = 1; c.t = 0; } }
+        else if (c.stage === 1) { const k = Math.min(1, c.t * CLIMB / Math.abs(y1 - y0)); p.pos.set(c.x, mix(y0, y1, k), c.z); if (k >= 1) { c.stage = 2; c.t = 0; } }
+        else { const e = soft(Math.min(1, c.t / 0.35)); p.pos.set(mix(c.x, c.to.x, e), c.to.y, mix(c.z, c.to.z, e)); }
+        hero.root.position.copy(p.pos); hero.root.rotation.y = p.facing;
+        hero.update(dt, { speed: c.stage === 2 ? 1.5 : 0, climb: c.stage === 2 ? null : { y: p.pos.y } });
+        if (c.stage === 2 && c.t >= 0.35) p.climb = null;
+        return 0;
+    }
+
     function step(dt, act, ctx) {
         const m = map();
         lastCtx = ctx;
@@ -550,6 +571,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
 
         if ((act.strike || act.cast) && horse) hooks.dismount?.('fight');   /* (0.68 H2: dismount to fight — the user's choice) */
         if (act.cast) tryCast(act.castSpell, act.castHand, act.castAt);
+        if (p.climb) return climbStep(dt);
         if (p.drift) return driftStep(dt, act);
         if (driftFx?.holder.visible) driftFxStep(dt, 0);   // (the smoke left behind fades out)
         p.comboT = Math.max(0, (p.comboT ?? 0) - dt);
@@ -850,6 +872,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
         holdHand(side, on) { p.held[side] = !!on; },
         /* (0.65) a combo's blow: an attack from the library (strikes.js), its hit landing at hitAt with the combo's charge
            and effects — o = { aid, hand, dur, lunge, charge, weak, effects, type } */
+        climb,
         comboBlow(o) { if (p.dead) return false; p.move = { id: `atk:${o.aid}`, t: 0, dur: o.dur, hand: o.hand, lunge: o.lunge ? 1 : 0, hitAt: o.charge ? 0.55 : 0.42, cb: { charge: o.charge, weak: o.weak, effects: o.effects, mult: o.mult ?? 1, status: o.status ?? null, onHit: o.onHit ?? null }, strikeType: o.type, hit: false }; p.strike = null; sfx.swing(); return true; },
         get busy() { return !!(p.move || p.cast || p.strike || p.hop || p.dead); },
         castNow: (id, hand) => tryCast(id, hand, null),   /* (0.65) a combo's cast */   /* (0.65) a hand's button held (a charged hit) */

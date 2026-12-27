@@ -65,3 +65,18 @@ older than the tower, runes along its wall, where he takes the Stone and keeps t
 - **Left:** the tower inside (cellar, keepers' chamber, hall, study, bedchamber); boat, well and chopping tried by hand;
   triangles on High still up to ~1.37 M in the widest views (the aim: 1.2 M).
 - **Before the next land bake:** the height packing (stream.js packH, tools/bake_far.mjs cm) must hold 967 m, today 577 m.
+
+## Next, in this order (the user, 2026-12-27)
+
+1. Finish the glade and the tower's inside.
+2. A new Eldrin: the current male base cloned, a face of his own after his reference image, then the "rounding" (soft
+   shading) on him. Show him; the user then decides whether every model gets it (probably yes).
+3. The look per biome, starting with what each biome is (contents, temperature, neighbours, blending, relief).
+
+## The tower's inside (2026-12-27)
+
+The size it has outside (the user: the first try, 16 m wide, was "too big for the actual tower"; "the cave can be big … ladder
+rather than stairs"). `content/eldrinTower.js`: hall 8 m across (hearth, the ward-lines in the floor, his chest), an arch to the
+kitchen in the cottage's place, study and bedchamber 7 m, a wide cellar with its old rune wall; three ladders with a climb
+(`player.climb`, stations `ladder_up` / `ladder_down`, the pose in models/character.js). The story reads its places from the map
+(`map.desk`, `compassAt`, `sanctum`). Known gap: outside, the shaft has room for two more storeys than the three inside.

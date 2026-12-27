@@ -1139,7 +1139,7 @@ function tick(dt) {
         .reduce((b, st) => (!b || Math.hypot(st.pos.x - pp.x, st.pos.z - pp.z) < Math.hypot(b.pos.x - pp.x, b.pos.z - pp.z) ? st : b), null);   // the nearest, when two are close
     let person = map.town ? map.town.nearestPerson(pp) : null;
     const aloft = !!player.state.drift;   /* (in the Aether Drift you are light and smoke in the sky: no one to talk to, nothing to read or pick — 2026-12-10) */
-    if (aloft) { station = null; person = null; }
+    if (aloft || player.state.climb) { station = null; person = null; }
     // Whichever is closer wins: a person standing by a chest or sign is still someone to talk to.
     if (station && person) { if (Math.hypot(person.pos.x - pp.x, person.pos.z - pp.z) < Math.hypot(station.pos.x - pp.x, station.pos.z - pp.z)) station = null; else person = null; }
     player.state.lookAt = person && Math.hypot(person.pos.x - pp.x, person.pos.z - pp.z) < 5 ? person.pos : null;   /* (0.64: the hero's head turns to them) */
@@ -1156,6 +1156,7 @@ function tick(dt) {
         if (station?.mode === 'chest') { seedChest(station); chests.toggle(station.key, station.title); }
         else if (station?.mode === 'sign') { dialogue.start([{ speaker: '', text: station.text }]); quests.manager.onReadSign(station.id ?? null); station.onUse?.({ quests, stats }); }
         else if (station?.mode === 'gate') travel.useGate(station.key);
+        else if (station?.ladder) player.climb(station.ladder);
         else if (station?.mode === 'portal') { const to = station.to; world.go(to, station.spawn ?? 'gate'); hud.banner(to === 'nythoria' ? 'Nythoria — the shadow world' : 'Eldoria'); }   // the Obsidian Gate: the same spot, the other world
         else if (station?.mode === 'board') bountyBoard.use({ key: station.key, place: station.place, regionDef: station.region === 'east_road' ? eastRoadMap.default : thaloriaMap.default });
         else if (station?.mode === 'desk') writeCodex();
@@ -1288,6 +1289,7 @@ const loop = startLoop({ renderer, tick: dt => { perf.tickStart(); tick(dt); }, 
 
 // Handle for headless checks.
 window.__poc = {
+    climbTest: o => player.climb(o),
     look, setLook, fogCull, perf, measureLook: o => measureLook(perf, o),
     player: player.state, stats, input, cam, quality, save, skills, playerApi: player, quests,
     advance: s => loop.advance(s), renderer, camera, tickOnly: dt => tick(dt), showWeapons: () => showWeapons(), coreOf, debugMagic,
