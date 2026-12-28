@@ -1,0 +1,26 @@
+# The animals' rework (list made 2026-12-28; the user: "make a list of animals that need rework")
+
+**Done** (2026-12-26/27, models/v2/wild.js): horse, cow, wolf, stag and doe, feral / wild / corrupted boar, foxes (red, arctic, void),
+rabbits, hen, and every small or soaring bird (crows, sparrow, robin, eagle, vultures…: one bird body, their own colours).
+
+| # | To rework | Sheet | Notes |
+|---|---|---|---|
+| 1 | Pig | yes | first |
+| 2 | Crocodile | yes | **the current one is kept** as an Easter egg |
+| 3 | Lizards: fire, ember | no | **the current ones are kept** as Easter eggs; new ones made |
+| 4 | Sheep, goat | yes | farm |
+| 5 | Dog, shiba | no | |
+| 6 | Black, grizzly, polar and frost bears | black, grizzly | one bear body |
+| 7 | Cats: stray, hollow | yes | |
+| 8 | Elk, corrupted elk, dark stag and doe, corrupted deer | deer | on the new deer's body |
+| 9 | Squirrel, chipmunk | yes | |
+| 10 | Rat, giant rat, plague rat, field and white mouse | rat | one rodent body |
+| 11 | Lion, lioness | no | |
+| 12 | Snake | yes | |
+| 13 | Heron, plague heron, turkey | no | |
+| 14 | Frogs: giant, rot | no | |
+| 15 | Llama | no | |
+| 16 | Moths: glow, blight | no | last |
+
+Easter eggs: the old bodies live on under their own ids; where they hide is to be settled with the user.
+Rules: the sheet gives proportions and details, the game keeps round soft shapes; legs never inside-out; look at every one from four sides.
