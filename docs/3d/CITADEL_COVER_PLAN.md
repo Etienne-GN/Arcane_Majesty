@@ -82,3 +82,6 @@ floor for streams, foam instead of mist puffs, a ribbon always reaching the wate
   2. road 7 dips 34% into the river's west reach (−1050,−680): a ford or a bridge;
   3. the DB positions of the Citadel and the Lower Town (canon check first);
   4. S5: the world water map, crisp road ribbons (the user hates the blurry roads).
+
+## 2026-12-28: the camera, and what is left
+The title's camera and the scene's last shot take the cover's framing (highRoadStory.js `COVER_EYE`): the user finds the camera fine for the title, but "we are still far from the view I want.. We'll come back to this later". PARKED until asked. Left to do: dark crags with pines and red bushes at the front left; much more greenery on the Citadel's rock and the second small fall; mist at the cliffs' foot, big golden clouds; the cover's lettering (dark, a glowing green edge; *Arcane Majesty* on top, *Eldoria's Prophecy* bottom right); warm low light.

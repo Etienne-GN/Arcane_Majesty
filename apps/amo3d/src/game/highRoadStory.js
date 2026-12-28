@@ -9,11 +9,14 @@ import { VIEW, ROCKFALL } from '../content/world/highRoad.js';
 
 const KEY = 'amo3d_title_view';   // the title screen's view, unlocked on this device
 export const titleViewUnlocked = () => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } };
-const EYE = new THREE.Vector3(VIEW.x + 5, VIEW.h + 7.5, VIEW.z + 8), LOOK = new THREE.Vector3(1296, 50, -1668);
-/** The view itself, slowly drifting (the title screen's shot, and the scene's). */
+const EYE = new THREE.Vector3(VIEW.x + 5, VIEW.h + 7.5, VIEW.z + 1), LOOK = new THREE.Vector3(1296, 50, -1668);
+// the album cover's framing (2026-12-28, chosen by the user): out over the river, looking west — the Citadel right of the middle
+// over its fall, the ship on the water, the mountains behind. The rest of the cover (crags, mist, clouds, lettering) comes later.
+const COVER_EYE = new THREE.Vector3(1372, 44, -1572), COVER_LOOK = new THREE.Vector3(1215, 62, -1650);
+/** The cover's view, slowly drifting (the title screen's shot, and where the scene ends). */
 export function viewShot(time, pos, look) {
     const a = Math.sin(time * 0.05);
-    pos.set(EYE.x + a * 4, EYE.y + Math.sin(time * 0.09) * 0.8, EYE.z - 7 + a * 1.5); look.set(LOOK.x + a * 6, LOOK.y, LOOK.z);
+    pos.set(COVER_EYE.x + a * 3, COVER_EYE.y + Math.sin(time * 0.09) * 0.7, COVER_EYE.z + a * 1.5); look.set(COVER_LOOK.x + a * 4, COVER_LOOK.y, COVER_LOOK.z);
 }
 
 const CSS = `
@@ -26,7 +29,7 @@ body.view-scene > *:not(canvas):not(#viewtitle):not(#fade) { visibility: hidden 
 
 export function createHighRoadStory({ stats, hud, camera, save, active }) {
     const flags = () => (stats.flags ??= {});
-    let builtOn = null, rocks = null, wall = null, told = 0, run = null, el = null;
+    let builtOn = null, rocks = null, wall = null, told = 0, run = null, el = null, seen = false;   /* (seen: this session — the sky stays clear until he has walked on) */
     const from = new THREE.Vector3(), fromQ = new THREE.Quaternion(), p = new THREE.Vector3(), l = new THREE.Vector3(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
     // closed until the view has been seen — but never for someone who had been to Thaloria before this road was made
     const closed = () => active && !flags().high_road_view && !flags()['visited:thaloria'];
@@ -50,17 +53,17 @@ export function createHighRoadStory({ stats, hud, camera, save, active }) {
         flags().high_road_view = true; try { localStorage.setItem(KEY, '1'); } catch { /* no storage: the title keeps the tower */ }
         open(); save();
     }
-    function end() { run = null; el?.classList.remove('on'); document.body.classList.remove('title-on', 'view-scene'); hud.message('The road goes down to the Lower Town. The title screen now opens on this view.'); }
+    function end() { run = null; seen = true; el?.classList.remove('on'); document.body.classList.remove('title-on', 'view-scene'); hud.message('The road goes down to the Lower Town. The title screen now opens on this view.'); }
 
     const near = (pos, r) => Math.hypot(pos.x - VIEW.x, pos.z - VIEW.z) < r;
     return {
         get on() { return !!run; },
         /** Clear weather for the first view (asked by main's clock). */
-        clearSky(pos, map) { return !!(active && map?.stamps && (run || (!flags().high_road_view && near(pos, 260)))); },
+        clearSky(pos, map) { return !!(active && map?.stamps && (run || ((seen || !flags().high_road_view) && near(pos, 260)))); },
         /** The controls held while the scene plays; a tap or a key after two seconds ends it early. */
         hold(act) {
             if (!run) return act;
-            if (run.t > 2 && run.t < 11 && (act.keys?.length || act.strike || act.hop || act.jump || run.tap)) run.t = 11;
+            if (run.t > 2 && run.t < 15 && (act.keys?.length || act.strike || act.hop || act.jump || run.tap)) run.t = 15;
             const o = {}; for (const k in act) { const v = act[k]; o[k] = Array.isArray(v) ? [] : typeof v === 'boolean' ? false : typeof v === 'number' ? (/^(hotbar|classFav|skill)$/.test(k) ? -1 : 0) : k === 'move' ? { x: 0, y: 0 } : v; }
             return o;
         },
@@ -73,12 +76,13 @@ export function createHighRoadStory({ stats, hud, camera, save, active }) {
             if (!run && !flags().high_road_view && !player.dead && near(player.pos, 11) && Math.abs(player.pos.y - VIEW.h) < 6) start();
             if (!run) return;
             run.t += dt; const t = run.t, s = k => { const v = Math.max(0, Math.min(1, k)); return v * v * (3 - 2 * v); };
-            viewShot(t, p, l); m4.lookAt(p, l, camera.up); q.setFromRotationMatrix(m4);
-            const k = s(t / 3.4) * (1 - s((t - 11.4) / 1.8));   // out to the view, a long look, back over his shoulder
-            if (t < 11.4) { camera.position.lerpVectors(from, p, k); camera.quaternion.slerpQuaternions(fromQ, q, k); }
+            const w = s((t - 4) / 4.4); viewShot(t, p, l); p.lerpVectors(EYE, p, w); l.lerpVectors(LOOK, l, w); m4.lookAt(p, l, camera.up); q.setFromRotationMatrix(m4);   // the whole view with the city, then out over the river to the cover's framing
+            const k = s(t / 3.4) * (1 - s((t - 15.4) / 1.8));   // out to the view, a long look, back over his shoulder
+            if (t < 15.4) { camera.position.lerpVectors(from, p, k); camera.quaternion.slerpQuaternions(fromQ, q, k); }
             else { camera.position.lerp(p, k); camera.quaternion.slerp(q, k); }   // (the game's camera, already placed this frame, taking over)
-            el.classList.toggle('on', t > 3 && t < 10.2);
-            if (t > 13.3) end();
+            camera.position.y = Math.max(camera.position.y, map.heightAt(camera.position.x, camera.position.z) + 2.5 * k);   /* (never through the hill) */
+            el.classList.toggle('on', t > 7.4 && t < 14.2);
+            if (t > 17.3) end();
         },
         tap() { if (run) run.tap = true; },
     };

@@ -573,11 +573,11 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         for (const hn of haunts) {
             if (hn.alive) { if (Math.hypot(hn.x - P.x, hn.z - P.z) > 260) { for (const w of wild.filter(w2 => w2.haunt === hn)) { w.h.root?.parent?.remove(w.h.root); disposeGeometries(w.h.root); wild.splice(wild.indexOf(w), 1); } hn.alive = false; changed = true; } continue; }
             if (Math.hypot(hn.x - P.x, hn.z - P.z) > 200) continue;
-            setLevelContext(levelAt); const made = (() => { try { return spawnWild('beast', hn.type, [{ x: hn.x, z: hn.z }], wildRng) ?? []; } finally { setLevelContext(null); } })();
-            for (const hh of made) { if (hh.root) hh.root.userData.dynamic = true; wild.push({ h: hh, kind: 'beast', haunt: hn }); changed = true; }
+            setLevelContext(levelAt); const made = (() => { try { return spawnWild(hn.kind ?? 'beast', hn.type, [{ x: hn.x, z: hn.z, pen: hn.pen }], wildRng) ?? []; } finally { setLevelContext(null); } })();
+            for (const hh of made) { if (hh.root) hh.root.userData.dynamic = true; wild.push({ h: hh, kind: hn.kind ?? 'beast', haunt: hn }); changed = true; }
             hn.alive = true;
         }
-        const nA = wild.filter(w => w.kind === 'animal').length, nB = wild.filter(w => w.kind === 'beast' && !w.haunt).length;
+        const nA = wild.filter(w => w.kind === 'animal' && !w.haunt).length, nB = wild.filter(w => w.kind === 'beast' && !w.haunt).length;
         if (nA < 9 || nB < 3) {
             const a = wildRng() * Math.PI * 2, r = 90 + wildRng() * 80, x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r, h = heightAt(x, z);
             if (h > WATER + 0.8 && !stamps.some(st => inShape(st, x, z, 30))) {

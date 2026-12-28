@@ -841,6 +841,10 @@ export function createEldoriaWorld({ quality } = {}) {
             haunts.push({ type: e.type, x, z }); break find;
         }
     }
+    // Easter eggs (2026-12-28, the user: the first crocodile "looks so dumb lol", "put them wherever you want"): the old bodies,
+    // each kept to its spot — the crocodile alone on Lake Aethera's smallest island, the two lizards sunning themselves on a rock
+    // at the far edge of the sand wastes, a kilometre from any road, with one way up
+    for (const [type, x, z, r] of [['crocodile_old', LAKE.x + 330, LAKE.z - 120, 5], ['fire_lizard_old', -1007, 1508, 2.5], ['ember_lizard_old', -1004, 1510, 2.5]]) haunts.push({ kind: 'animal', type, x, z, pen: { x, z, r } });
     /* The earth of the roads (2026-12-26, the user: "the road changing color before arriving to the glade"): it was tan, or near
        black, by whether the grass beside it was a hair lighter or darker than earth — so it flipped back and forth across the
        green land. Now: one tan on green land; on bare ground, darker the lighter the ground is (it must still read on sand); and
