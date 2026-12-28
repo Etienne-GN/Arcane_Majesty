@@ -40,6 +40,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { citadelArches, ARCHES } from '../models/citadelShape.js';
 import { createFarLand } from '../../engine/farLand.js';
 import { citadelMeshes } from '../models/citadel.js';
+import { HIGH_ROAD, highRoadLand, highRoadForce, highRoadColor, highRoadClear, highRoadOwn, highRoadPaved, HIGH_BRIDGES } from './highRoad.js';
 import { thaloriaLand, thaloriaColor, gorgeSteep, GORGE_PTS, CITADEL as CIT, CITADEL_ROAD, LOWER_ROAD, bluffForce, bluffLand, BLUFF, onCliffs } from './thaloriaGorge.js';
 import { summitLand, summitColor, nearTrail, setNaturalLand, TRAIL_HALF, PASS as SUMMIT_PASS } from './summit.js';
 import { shapeLands, landColor, riverProfiles, carveRivers, nearestRiver, VILLAGE, VILLAGE_ROAD, HIGHLANDS } from './landforms.js';
@@ -124,7 +125,7 @@ const HAND_ROUTES = {
     'Graywatch → New Ravenspire (the south-west gate)': [[1100, 2118], [1140, 2074], [1165, 2030], [1240, 1974], [1350, 1912], [1460, 1854], [1525, 1780], [1600, 1660], [1660, 1554], [1700, 1480], [1760, 1438], [1815, 1414]],
     'New Ravenspire (the east gate) → the Obsidian Gate': [[2079, 1292], [2140, 1302], [2240, 1328], [2330, 1292], [2440, 1302], [2540, 1290], [2640, 1252], [2760, 1318], [2900, 1350], [2990, 1410], [3050, 1540], [3150, 1598], [3250, 1560], [3300, 1568]],
 };
-const COAST = LAYOUT.features.coast.world, ROADS = [...LAYOUT.features.roads.map(r => /glade's pass/.test(r.what) ? GLADE_ROAD_B : HAND_ROUTES[r.what] ?? ROUTED[r.what] ?? r.world), VILLAGE_ROAD, CITADEL_ROAD, LOWER_ROAD];   /* (+ the Citadel's road: the West Gate → up its ridge → the terrace, Plan B) */   // (a road routed by tools/route_roads.mjs takes its found course; the others keep the layout's)   // (+ the way up to the highland village: landforms.js)
+const COAST = LAYOUT.features.coast.world, ROADS = [...LAYOUT.features.roads.map(r => /glade's pass/.test(r.what) ? GLADE_ROAD_B : HAND_ROUTES[r.what] ?? ROUTED[r.what] ?? r.world), VILLAGE_ROAD, CITADEL_ROAD, LOWER_ROAD, HIGH_ROAD];   /* (+ the Citadel's road: the West Gate → up its ridge → the terrace, Plan B) */   // (a road routed by tools/route_roads.mjs takes its found course; the others keep the layout's)   // (+ the way up to the highland village: landforms.js)
 const SANCT = place('Sylvan Sanctuary'), CITY = place('Thaloria'), CITADEL = place('The Citadel of Thaloria'), GLADE = place("Thaloria Glade (Eldrin's Tower's vale)"), PASS = place('Summit of Despair'), FIRE = place('Fire Gate');
 // The glade's range (offsets from the vale, metres): [x, z, height, radius]. The city lies north-west (~870 m); the road
 // leaves south.
@@ -269,7 +270,7 @@ function lumps(x, z, h) {
     const bank = saw(s * 5.5) * 2.8 * smooth(0.47, 0.6, fbm(x * 0.008 + 140, z * 0.008 - 61, 2));
     return h + (knoll + bank) * k;
 }
-export function eldoriaHeight(x, z) { const h = lumps(x, z, landHeight(x, z)); return mainChannel(carveRivers(riverProfiles(landHeight), h, x, z), x, z); }
+export function eldoriaHeight(x, z) { const h = lumps(x, z, landHeight(x, z)); return highRoadLand(x, z, mainChannel(carveRivers(riverProfiles(landHeight), h, x, z), x, z), mainRiverAt(x, z)); }
 const ROAD_D = (x, z) => { try { return roadDist(x, z); } catch { return Infinity; } };   /* (0.69: the canal passes under the roads) */
 // The main river's channel (Plan B): its control points' width and banks along a smooth course (the west part, from the
 // lake to the junction, as wide), cut after every landform so nothing refills it: a deep bed (navigable), the banks
@@ -534,7 +535,7 @@ function graded(ground, stamps) {
         let h = c.map(([x, z]) => ground(x, z));
         const W = 6;   // ±48 m smoothing
         h = h.map((_, i) => { let s0 = 0, n = 0; for (let k = -W; k <= W; k++) { const v = h[i + k]; if (v !== undefined) { s0 += v; n++; } } return s0 / n; });
-        const g = ROAD_GRADE * ROAD_STEP, pin = c.map(([x, z]) => inPlace(x, z));   // inside a place the road is the place's own ground: pinned
+        const g = ROAD_GRADE * ROAD_STEP, pin = c.map(([x, z]) => inPlace(x, z) || (ROADS[ci] === HIGH_ROAD && highRoadOwn(x, z)));   // inside a place the road is the place's own ground: pinned
         const nearPlace = (x, z) => stamps.some(st => x > st.X0 - 44 && x < st.X1 + 44 && z > st.Z0 - 44 && z < st.Z1 + 44 && edgeDist(st, x, z) < 40);
         for (const e of [0, c.length - 1]) if (nearPlace(...c[e])) pin[e] = true;   // a road ending by a place: its end at the ground there (the grade works back from it)
         c.forEach(([x, z], i) => { if (pin[i]) h[i] = ground(x, z); });
@@ -562,6 +563,7 @@ function graded(ground, stamps) {
         const pe = placeEdge(x, z);
         if (pe < 2) return h;   // a place keeps its own streets
         const b = beds[r.ri], bed = b[r.pi] + (b[r.pi + 1] - b[r.pi]) * r.t;
+        if (ROADS[r.ri] === HIGH_ROAD) { if (highRoadOwn(x, z)) return h; const m = mainRiverAt(x, z); if (m && m.d < m.hw + 6) return h + (bed - h) * (1 - smooth(4, 16, r.d)) * smooth(0, 6, m.d - m.hw); }   /* (its own land carries it; no causeway in the river: bridges) */
         return h + (bed - h) * (1 - smooth(4, 16, r.d)) * smooth(6, 20, riverDist(x, z)) * smooth(2, 8, pe);   // (eased in from the place's own ground: no step where the road enters) flat across 8 m, banks out to 16 m (its profile already meets a place's ground where it enters); at a river it fords — the channel keeps its depth (no dam)
     };
     fn.beds = beds;   // (for the checks: tools/node_world.mjs roads)
@@ -785,7 +787,7 @@ function lateStreams(base) {
     };
 }
 export function worldHeights(stamps) { const H = worldHeights0(stamps); const f = (x, z) => thaloriaCanalCut(portFill(viaductCut(H(x, z), x, z, H, ROAD_D), x, z), x, z, ROAD_D); f.beds = H.beds; return f; }   /* (the Lower Town's canal cut last: past the places' blending and the roads) */
-function worldHeights0(stamps) { const g = graded(stampHeights(eldoriaHeight, stamps, 60, keepWater, (x, z) => Math.max(mainForce(x, z), bluffForce(x, z), 1 - smooth(TRAIL_HALF + 1, TRAIL_HALF + 7, nearTrail(x, z, 12)?.d ?? 99))), stamps), L = lateStreams(g); L.beds = g.beds; return L; }   // (the Summit's road keeps its own height right out of the Approach; .beds for tools/node_world.mjs)
+function worldHeights0(stamps) { const g = graded(stampHeights(eldoriaHeight, stamps, 60, keepWater, (x, z) => Math.max(mainForce(x, z), bluffForce(x, z), highRoadForce(x, z), 1 - smooth(TRAIL_HALF + 1, TRAIL_HALF + 7, nearTrail(x, z, 12)?.d ?? 99))), stamps), L = lateStreams(g); L.beds = g.beds; return L; }   // (the Summit's road keeps its own height right out of the Approach; .beds for tools/node_world.mjs)
 // The roads' places (wayside.js), set on the land as it stands; pushed onto stamps (also tools/node_world.mjs wayside)
 export function roadLife(stamps, heightAt) {
     const solid = stamps.filter(st => !st.overlay);
@@ -815,7 +817,7 @@ export function createEldoriaWorld({ quality } = {}) {
     /* cobbles only near the towns, within 140 m of their edge, by the 8 m (2026-12-20, the user: "the road changes too much and
        too fast": every inn, farm, camp and hamlet made a 260 m square of cobbles, in 64 m steps — the road flipped cobble/earth all along) */
     const TOWNS = new Set(['thaloria', 'thaloria_lower', 'citadel_plateau', 'duskmeet', 'graywatch', 'port_silver', 'new_ravenspire', 'coldhearth']), townSt = stamps.filter(st => TOWNS.has(st.id));
-    const cobbleAt = (() => { const C = new Map(); return (x, z) => { const k = Math.floor(x / 8) + ',' + Math.floor(z / 8); let v = C.get(k); if (v === undefined) { const cx = Math.floor(x / 8) * 8 + 4, cz = Math.floor(z / 8) * 8 + 4; v = townSt.some(st => Math.hypot(Math.max(st.X0 - cx, 0, cx - st.X1), Math.max(st.Z0 - cz, 0, cz - st.Z1)) < 140); C.set(k, v); } return v; }; })();
+    const cobbleAt = (() => { const C = new Map(); return (x, z) => { const k = Math.floor(x / 8) + ',' + Math.floor(z / 8); let v = C.get(k); if (v === undefined) { const cx = Math.floor(x / 8) * 8 + 4, cz = Math.floor(z / 8) * 8 + 4; v = highRoadPaved(cx, cz) || townSt.some(st => Math.hypot(Math.max(st.X0 - cx, 0, cx - st.X1), Math.max(st.Z0 - cz, 0, cz - st.Z1)) < 140); C.set(k, v); } return v; }; })();
     const biomeAt = makeBiomes(stamps);
     const BUILT_HERE = new Set(['The Obsidian Gate', 'The Great Rift']);   // (built as features, not stamped places: no marker)
     const BUILT_IN_FIELDS = { 'The Hidden Cabin': [-51.2, -26.8], 'The Weeping Stones': [8, 40] };   // (built inside the Emerald Fields' map: their labels on them)
@@ -897,7 +899,7 @@ export function createEldoriaWorld({ quality } = {}) {
             return [];
         },
         chart: { pxPerM: 0.04, tileM: 4, detail: true, baked: 'eldoria', biomeLabels: biomeLabels(stamps), groundAt: (x, z) => (roadDist(x, z) < 6 ? 'road' : null) },
-        clearAt: (x, z) => roadDist(x, z) < 5 || lateDist(x, z) < 6 || gorgeSteep(x, z, eldoriaHeight) || Math.hypot(x - RELIQUARY.x, z - RELIQUARY.z) < 13 || (() => { const L = lakeInfo(x, z); return (L.beach > 0.3 && L.inside > -45) || (L.marsh > 0.4 && L.inside > -120 && fbm(x * 0.05, z * 0.05, 2) > 0.45); })() || Math.hypot(x - GLADE.x, z - GLADE.z) < 70 || riverDist(x, z) < 9 || (() => { const r = nearestRiver(riverProfiles(landHeight), x, z, 24); return !!r && r.d < r.w + 4; })() || polyDist(RIFT, x, z) < 34 || Math.hypot(x - OGATE.x, z - OGATE.z) < 26,   // (nothing grows in the Rift, nor on the Gate's pad)
+        clearAt: (x, z) => roadDist(x, z) < 5 || highRoadClear(x, z) || lateDist(x, z) < 6 || gorgeSteep(x, z, eldoriaHeight) || Math.hypot(x - RELIQUARY.x, z - RELIQUARY.z) < 13 || (() => { const L = lakeInfo(x, z); return (L.beach > 0.3 && L.inside > -45) || (L.marsh > 0.4 && L.inside > -120 && fbm(x * 0.05, z * 0.05, 2) > 0.45); })() || Math.hypot(x - GLADE.x, z - GLADE.z) < 70 || riverDist(x, z) < 9 || (() => { const r = nearestRiver(riverProfiles(landHeight), x, z, 24); return !!r && r.d < r.w + 4; })() || polyDist(RIFT, x, z) < 34 || Math.hypot(x - OGATE.x, z - OGATE.z) < 26,   // (nothing grows in the Rift, nor on the Gate's pad)
         groundColor: function gc(x, z, h, col, noRoad) {
             /* (2026-12-10: slopes read from the land as drawn — a place's ground and the ring easing into it — not the raw land under it:
                round the East Road the raw hills against its levelled floor read as cliffs, and painted it the massif's violet rock) */
@@ -917,6 +919,7 @@ export function createEldoriaWorld({ quality } = {}) {
                 roadEarth(x, z, col);   // dirt: the same earth as the strips laid on it near you
                 return true;
             }
+            if (highRoadColor(x, z, () => Math.hypot(HS(x + 2, z) - h, HS(x, z + 2) - h) / 2, col)) return true;   // the high road's crags
             if (thaloriaColor(x, z, h, () => Math.hypot(HS(x + 2, z) - h, HS(x, z + 2) - h) / 2, col)) return true;   // the canyon's sandstone, the headland's flanks
             { const f = fieldAt(x, z); if (f) { const c = FIELD_COLOURS[f.f.kind]; col.set(c[f.row & 1]); return true; } }   // the farms' fields, in rows
             { const L = lakeInfo(x, z); if (L.inside > -260) {   // round the great lake: its beach, its marsh
@@ -1244,20 +1247,23 @@ export function createEldoriaWorld({ quality } = {}) {
       world.groundAt = (x, z, y) => { const d = portAt(x, z); return d != null && (y == null || y > d - 1.5) ? d : baseG(x, z, y); };
       world.swimming = (x, z) => portAt(x, z) == null && baseSwim(x, z);
       world.wading = (x, z) => portAt(x, z) == null && baseWade(x, z);
+      { const sl = world.slopeAt; world.slopeAt = (x, z) => portAt(x, z) == null ? sl(x, z) : { k: 0, dx: 0, dz: 0 }; }
       const upd = world.update; world.update = (t2, dt, ctx) => { upd(t2, dt, ctx); const near = Math.hypot(ctx.player.pos.x - LT.x, ctx.player.pos.z - LT.z) < 600; g0.visible = Math.hypot(ctx.player.pos.x - LT.x, ctx.player.pos.z - LT.z) < 1400; if (near) for (const b of moored) b.update(dt, 0); };
       world.lowerPort = piers.map(p2 => ({ x: p2.x, z0: Math.round(p2.z0), y: +p2.y.toFixed(1) }));
     }
     // ---------- the main river's bridges (Plan B): wherever a road crosses it, a stone bridge from bank to bank — a deck
     // on piers, parapets either side, walked on (it was a deep wade before) ----------
     { const stone = flat(0x9a9284), dark = flat(0x7a7266), decks = [], geoA = [], geoB = [];
-      ROAD_CURVES.forEach(c => {
+      const bridge = (a, b) => { const ya = heightAt(a[0], a[1]), yb = heightAt(b[0], b[1]), D = stoneBridge({ a, b, ya, yb, mid: Math.max(ya, yb, WATER + 3.5), ground: heightAt, foot: WATER - 8 }); geoA.push(D.stone); geoB.push(D.dark); decks.push(D); };
+      for (const q of HIGH_BRIDGES) bridge(q.a, q.b);
+      ROAD_CURVES.forEach((c, ci) => {
+          if (ROADS[ci] === HIGH_ROAD) return;   /* (its bridges stand on their own landings: above) */
           let i = 0;
           while (i < c.length) {
               if (!(heightAt(c[i][0], c[i][1]) < WATER + 0.2 && (mainRiverAt(c[i][0], c[i][1])?.d ?? 1e9) < (mainRiverAt(c[i][0], c[i][1])?.hw ?? 0) + 6)) { i++; continue; }
               let j = i; while (j < c.length - 1 && heightAt(c[j + 1][0], c[j + 1][1]) < WATER + 1.2) j++;
               const a = c[Math.max(0, i - 2)], b = c[Math.min(c.length - 1, j + 2)]; i = j + 3;
-              const ya = heightAt(a[0], a[1]), yb = heightAt(b[0], b[1]), L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 8) continue;
-              const D = stoneBridge({ a, b, ya, yb, mid: Math.max(ya, yb, WATER + 3.5), ground: heightAt, foot: WATER - 8 }); geoA.push(D.stone); geoB.push(D.dark); decks.push(D);
+              if (Math.hypot(b[0] - a[0], b[1] - a[1]) >= 8) bridge(a, b);
           }
       });
       if (decks.length) {
@@ -1271,6 +1277,7 @@ export function createEldoriaWorld({ quality } = {}) {
           world.groundAt = (x, z, y) => { const d = deckAt(x, z); return d != null && (y == null || y > d - 1.5) ? d : baseG(x, z, y); };
           world.swimming = (x, z) => deckAt(x, z) == null && baseSwim(x, z);
           world.wading = (x, z) => deckAt(x, z) == null && baseWade(x, z);
+          { const sl = world.slopeAt; world.slopeAt = (x, z) => deckAt(x, z) == null ? sl(x, z) : { k: 0, dx: 0, dz: 0 }; }   /* (a deck is level whatever the bank under it: the bank's steepness stopped you, or slid you, on the bridge) */
           world.riverBridges = decks.map(D => ({ x: Math.round(D.a[0] + D.ux * D.L / 2), z: Math.round(D.a[1] + D.uz * D.L / 2), len: Math.round(D.L) }));
       }
     }

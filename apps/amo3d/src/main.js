@@ -94,6 +94,9 @@ import { createMountain } from './content/mountain.js';
 import { createSanctuary, registerSanctuaryQuests } from './content/sanctuary.js';
 import { createChapters, registerChapterQuests } from './content/chapters.js';
 import { createPrologue, registerPrologueQuests } from './content/prologue.js';
+import { createHighRoadStory, titleViewUnlocked, viewShot } from './game/highRoadStory.js';
+import { VIEW as ROAD_VIEW } from './content/world/highRoad.js';
+let roadStory = null;
 import { createVision } from './content/vision.js';
 import { populate, populateSteps, outdoors } from './content/actors/animals.js';
 import { dailyRng } from './content/actors/beast.js';
@@ -928,19 +931,16 @@ if (!SHOW_TITLE) {   // (2026-11-27, the user: "an animation that plays when we 
     requestAnimationFrame(watch);
 }   // no title screen (Play here, tests): the loading logo goes at once
 // The title over the open world: the Eldoria's Prophecy cover — from the west cliff of the gorge, high, the river below,
-// the Citadel on its cliff across it, the valley and the mountains behind; a slow drift. (COVER: tuned by eye.)
-const COVER = { from: [250, 14, 112], to: [-30, 12, 60], drift: 6 };
+// the Citadel on its cliff across it, the valley and the mountains behind; a slow drift (game/highRoadStory.js viewShot).
 const coverFocus = new THREE.Vector3();
 function titleFocus() {   // where the world streams and builds round while the title shows: the cover's foreground (or the old tower)
     if (title.holding) return player.state.pos;   /* (Continue, at black: round the hero — 2026-12-06, the world was ready round the tower, empty where you stood) */
     if (world.id !== 'eldoria') return title.focus;
     if (!TITLE_COVER) { const gl = world.current.stamps?.find(s2 => s2.id === 'outdoor'); if (gl) return coverFocus.copy(title.focus).add(gl.off); }
-    const c = world.current.spawns?.['place:The Citadel of Thaloria'] ?? world.current.spawns?.['thaloria:north_gate'];
-    if (!c) return title.focus;
-    return coverFocus.set(c.x - 60, world.current.heightAt(c.x - 60, c.z + 40), c.z + 40);
+    return coverFocus.set(ROAD_VIEW.x, world.current.heightAt(ROAD_VIEW.x, ROAD_VIEW.z), ROAD_VIEW.z);
 }
-// For now the title swings round Eldrin's Tower (asked 2026-11-20); the cover shot below is kept for later (TITLE_COVER).
-const TITLE_COVER = false;
+// The title swings round Eldrin's Tower (asked 2026-11-20) until the high road's view has been seen (TITLE_COVER).
+const TITLE_COVER = titleViewUnlocked();   // (2026-12-28: the view over Thaloria, once seen from the high road's top — else the tower)
 function coverShot(time, pos, look) {
     if (world.id !== 'eldoria') return false;
     if (!TITLE_COVER) {   // the tower's shot (title.js), moved to where the glade sits in the open world
@@ -950,10 +950,7 @@ function coverShot(time, pos, look) {
         look.set(ELDRIN_V.T.x + gl.ox, ELDRIN_V.TY + 9 + Math.sin(time * 0.07) * 1.2 + gl.oy, ELDRIN_V.T.z + gl.oz);
         return true;
     }
-    const st = world.current.stamps?.find(s2 => s2.id === 'citadel_plateau'); if (!st) return false;
-    const a = Math.sin(time * 0.05) * COVER.drift;
-    pos.set(st.ox + COVER.from[0] + a, st.oy + COVER.from[1] + Math.sin(time * 0.09) * 1.5, st.oz + COVER.from[2] - a * 0.4);
-    look.set(st.ox + COVER.to[0], st.oy + COVER.to[1], st.oz + COVER.to[2]);
+    viewShot(time, pos, look);
     return true;
 }
 const title = SHOW_TITLE ? createTitle({
@@ -1026,7 +1023,7 @@ function clock(min = stats.gameMinutes ?? clockRules.START_MINUTES) {
     // online (§3, 2026-11-26): the server's sky — everyone on it sees the same hour and weather (the save keeps its own clock)
     let sky = null; try { sky = net.worldSky(); } catch { /* (before the net exists) */ }
     if (sky) { min = sky.minutes; }
-    const weather = world.current?.terrain ? (weatherOverride || (sky ? weatherRules.weatherAt({ ...(world.current.weatherDef ?? GLADE_WEATHER), id: `${(world.current.weatherDef ?? GLADE_WEATHER).id}#${sky.seed}` }, min).id : weatherOf(world.current.weatherDef ?? GLADE_WEATHER, min))) : 'clear', felt = snowed(weather);
+    const weather = world.current?.terrain ? (weatherOverride || (roadStory?.clearSky(player.state.pos, world.current) ? 'clear' : null) || (sky ? weatherRules.weatherAt({ ...(world.current.weatherDef ?? GLADE_WEATHER), id: `${(world.current.weatherDef ?? GLADE_WEATHER).id}#${sky.seed}` }, min).id : weatherOf(world.current.weatherDef ?? GLADE_WEATHER, min))) : 'clear', felt = snowed(weather);
     return { minutes: min, hour: clockRules.gameHour(min), weather: felt, voidMult: clockRules.isNight(min) ? clockRules.NIGHT_DAMAGE_MULT : 1 };
 }
 
@@ -1050,7 +1047,7 @@ function tick(dt) {
         world.current.update(simT, dt, { ...clock((world.id === 'eldoria' && TITLE_COVER ? 18.4 : 19.4) * 60), weather: 'clear', player: { pos: titleFocus(), dead: true, speed: 0 }, camera, fx: world.current.fx ?? fireballs, hurtPlayer: () => false, floater: hud.floater, onKill: player.onKill, dropLoot: loot.drop });
         return;
     }
-    const act = input.poll(dt);
+    const act = roadStory.hold(input.poll(dt));
     if (act.keys.includes('F2')) { save(); nextQuality(quality); location.reload(); return; }
     if (act.keys.includes('F3')) { settings.showFps = !settings.showFps; perf.set(settings.showFps); }   // the counters and the open world's readout together
     if (act.inventory) inventory.toggle();
@@ -1208,6 +1205,7 @@ function tick(dt) {
       breathBar.style.display = b ? 'block' : 'none'; if (b) { const k = b.left / b.max; breathFill.style.width = `${Math.round(k * 100)}%`; breathFill.style.background = k < 0.25 ? '#f08a7a' : '#9fe0f0'; } }   // under water: a blue-green veil
     const camFloor = map.heightAt && !p.diving && map.mapInfo?.water != null ? (x, z) => (map.waterAt ? map.waterAt(x, z) : map.mapInfo.water) + 0.35 : null;   // (above the water's surface, unless you dive — only the camera's lowest point: the water never stands "in the way")
     cam.update(dt, p.pos, lift, map.heightAt ?? null, map.camBlockedAt ? (x, z, r, y) => map.camBlockedAt(x, z, y) : null, camFloor);   // the camera never sinks into the ground or the mountain, nor behind a wall
+    roadStory.update(dt, map, p);   /* the high road's top: the view and the title */
     if (cam.firstPerson !== fpShown) { fpShown = cam.firstPerson; hero.root.visible = !fpShown && !player.state.dead; }   // first person: Eldrin's own body out of the way
     const ceil = map.cameraCeiling?.(p.pos.x, p.pos.z, p.pos.y);   // under a cave roof: pull in below it
     if (ceil != null && camera.position.y > ceil) { const t = cam.target; camera.position.lerpVectors(t, camera.position, Math.max(0.2, (ceil - t.y) / (camera.position.y - t.y))); camera.lookAt(t); }
@@ -1267,6 +1265,8 @@ function tick(dt) {
     if (archery.armed()) hud.ui.speed.textContent += `${hud.ui.speed.textContent ? ' · ' : ''}${archery.ready()} arrows ready (+${archery.spare()} in the satchel)`;
 }
 
+roadStory = createHighRoadStory({ stats, hud, camera, save: () => save(), active: !CUSTOM });
+addEventListener('pointerdown', () => roadStory.tap());
 prologue = createPrologue({ stats, hud, dialogue, quests, save: () => save(), player, world, sfx });
 chapters = createChapters({ stats, hud, dialogue, quests, save: () => save(), player, world, cam, relock: m => lockDoors(m, world.id) });
 if (REGIONS[params.get('region')] || ['the_summit', 'thaloria', 'east_road', 'outdoor', 'sylvan_sanctuary', 'tower'].includes(params.get('region'))) world.enter(params.get('region'), 'start');   // the editor's "Play here"
@@ -1292,7 +1292,7 @@ window.__poc = {
     climbTest: o => player.climb(o),
     look, setLook, fogCull, perf, measureLook: o => measureLook(perf, o),
     player: player.state, stats, input, cam, quality, save, skills, playerApi: player, quests,
-    advance: s => loop.advance(s), renderer, camera, tickOnly: dt => tick(dt), showWeapons: () => showWeapons(), coreOf, debugMagic,
+    advance: s => loop.advance(s), renderer, camera, tickOnly: dt => tick(dt), showWeapons: () => showWeapons(), coreOf, debugMagic, get roadStory() { return roadStory; },
     hurtPlayer: player.hurt,
     mounts: { toggleMount: on => toggleMount(on), toggleBoat: (on, id) => toggleBoat(on, id), horse, VESSELS, get stables() { return stables; }, get cart() { return cart; }, get roadfolk() { return roadfolk; }, get underwater() { return underwater; }, get boatmen() { return boatmen; }, hiredBoat, net, dialogue },   /* (tests: riding and boats) */
     keys: input.keys,
