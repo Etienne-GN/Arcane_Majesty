@@ -285,9 +285,9 @@ function buildShaped(d, kind, layer) {
     const { root, body, parts, K } = d, Sh = SHAPES[K.shape], u = Sh.bird ? K.len / 0.26 : K.h / Sh.h;
     Sh.joints(root, parts, K); d.bodyY = body.position.y; d.shape = Sh;
     const C = { u, fur: hex(K.fur), belly: hex(K.belly ?? K.fur), patch: hex(K.patches ?? 0x2a2220), eye: K.eyeC != null ? hex(K.eyeC) : '#17100b', beak: hex(K.beakC ?? 0xe0a030), comb: K.comb != null ? hex(K.comb) : null, breast: K.breast != null ? hex(K.breast) : null, leg: hex(K.legC ?? 0x4a4a50) };
-    const bones = [body, parts.head, ...(parts.tail ? [parts.tail] : []), ...parts.legs.flatMap(l => (l.low ? [l.g, l.low] : [l.g])), ...(parts.wingL ? [parts.wingL, parts.wingR, parts.tipL, parts.tipR] : [])];
+    const bones = [body, parts.head, ...(parts.jaw ? [parts.jaw] : []), ...(parts.tail ? [parts.tail] : []), ...(parts.tailB ?? []), ...parts.legs.flatMap(l => (l.low ? [l.g, l.low] : [l.g])), ...(parts.wingL ? [parts.wingL, parts.wingR, parts.tipL, parts.tipR] : [])];
     const out = beast(buildLayered(root, kind, ({ edits = null, dry = false, topo = null } = {}) => { root.updateMatrixWorld(true); const sk = createSkin(root, bones, { edits, dry, topo }); Sh.build(sk, d, C); return dry ? { points: sk.build().points, bones } : { mesh: sk.build() }; }, layer));
-    if (out?.mesh) { markCoat(out.mesh, u, Sh.mark(C)); applyPaint(out.mesh, out.mesh.userData.paint); }
+    if (out?.mesh) { markCoat(out.mesh, u, Sh.mark(C, K)); applyPaint(out.mesh, out.mesh.userData.paint); }
     if (Sh.bird) { poseWing(parts, 1, 0); poseWing(parts, -1, 0); }
     return out;
 }

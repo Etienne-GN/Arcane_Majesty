@@ -782,6 +782,8 @@ export const ENEMY_TYPES = {
         lootTable: [],
     },
 };
+// (2026-12-28, the user: the first crocodile and lizards, kept as Easter eggs — the same beasts under their old bodies)
+for (const k of ['crocodile', 'fire_lizard', 'ember_lizard']) ENEMY_TYPES[`${k}_old`] = { ...ENEMY_TYPES[k] };
 
 export const PLAYER_START = { x: 3, y: 4 };
 

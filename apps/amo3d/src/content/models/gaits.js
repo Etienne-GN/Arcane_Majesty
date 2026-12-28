@@ -24,6 +24,8 @@ export const COW_GAITS = { bands: [['walk', 0], ['trot', 2.4], ['canter', 4.6]],
 export const BOAR_GAITS = { bands: [['walk', 0], ['trot', 1.5], ['gallop', 4.2]], hz: s => 0.9 + s * 0.36 };
 export const FOX_GAITS = { bands: [['walk', 0], ['trot', 1.3], ['canter', 3.4], ['gallop', 5]], hz: s => 1.1 + s * 0.42 };
 export const RABBIT_GAITS = { bands: [['bound', 0]], hz: s => 1.3 + s * 0.38 };
+export const CROC_GAITS = { bands: [['walk', 0], ['trot', 1.6]], hz: s => Math.min(3.6, 0.5 + s * 1.1) };
+export const LIZARD_GAITS = { bands: [['walk', 0], ['trot', 0.5]], hz: s => Math.min(6.5, 1 + s * 3.2) };
 const BLEND = 0.9;   // (m/s below the next gait's speed over which one turns into the other)
 
 // The gait at a speed: the band's, eased into the next one's just below it

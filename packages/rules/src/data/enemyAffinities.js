@@ -14,7 +14,7 @@ export const FAMILIES = {
 
 export const ENEMY_FAMILY = {
     ember_imp: 'fire', lava_elemental: 'fire', ash_crawler: 'fire', forge_daemon: 'fire',
-    cinder_hawk: 'fire', fire_lizard: 'fire', ember_lizard: 'fire',
+    cinder_hawk: 'fire', fire_lizard: 'fire', ember_lizard: 'fire', fire_lizard_old: 'fire', ember_lizard_old: 'fire',
     frost_bear: 'ice', ice_revenant: 'ice', blizzard_sprite: 'ice', wendigo: 'ice',
     glacier_crab: 'ice', frost_shade: 'ice', polar_bear: 'ice',
     void_stalker: 'void', void_spawn: 'void', void_crawler: 'void', void_fox: 'void',

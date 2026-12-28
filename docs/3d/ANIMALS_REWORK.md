@@ -24,3 +24,6 @@ rabbits, hen, and every small or soaring bird (crows, sparrow, robin, eagle, vul
 
 Easter eggs: the old bodies live on under their own ids; where they hide is to be settled with the user.
 Rules: the sheet gives proportions and details, the game keeps round soft shapes; legs never inside-out; look at every one from four sides.
+
+## Done since
+- 2026-12-28: pig, crocodile, fire lizard, ember lizard (wild.js `pig`, `croc`, `lizard`; a jaw that opens, a tail in three lengths). The old bodies are kept as `crocodile_old`, `fire_lizard_old`, `ember_lizard_old` ("Goofy …") for Easter eggs; not placed in the world yet. The attack windup keeps a reptile level.

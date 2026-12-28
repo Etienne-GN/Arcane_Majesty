@@ -191,6 +191,159 @@ export const boar = {
     mark(C) { const dark = mix(C.fur, '#0e0a08', 0.42), pale = mix(C.fur, '#b8a184', 0.3); return (s, c) => (s !== 'torso' ? null : c.z > 0.64 && c.z < 0.86 && c.y < 0.52 && Math.abs(c.x) > 0.05 ? pale : c.z > 0.86 && c.z < 1.02 ? dark : c.y > 0.78 ? dark : c.y < 0.47 && c.z < 0.5 ? dark : null); },
 };
 
+// ---------- the pig (pig_reference.jpg): a long level back, round hams, short stout legs on grey split hooves, a deep cheek, a
+// short snout to a round pink disc, big pointed ears standing up, a curl of a tail; paler on the back, the brow and the chest ----------
+export const pig = {
+    h: 0.44, graze: 0.6,
+    joints(root, p) { setJoint(root, p.head, 0, 0.54, 0.2); setJoint(root, p.tail, 0, 0.55, -0.49); legJoints(root, p.legs.filter(l => l.front), [0.12, 0.4, 0.1], [0.115, 0.19, 0.1]); legJoints(root, p.legs.filter(l => !l.front), [0.12, 0.42, -0.34], [0.115, 0.2, -0.385]); },
+    build(sk, d, C) {
+        const { body, parts } = d, { head, tail } = parts, T = tools(sk, C.u, 14), fur = C.fur, nose = '#e08a88', deep = mix(fur, '#8a4a4c', 0.35), hoof = '#7a6a60', low = mix(fur, '#9a7a70', 0.35);
+        const R = rows([
+            [-0.515, 0.47, 0.055, 0.06, 0.085], [-0.49, 0.465, 0.13, 0.115, 0.16], [-0.42, 0.46, 0.182, 0.155, 0.205], [-0.3, 0.45, 0.206, 0.178, 0.225], [-0.12, 0.44, 0.214, 0.192, 0.24], [0.02, 0.445, 0.21, 0.192, 0.238],
+            [0.12, 0.468, 0.194, 0.182, 0.225, 8, 0.1], [0.2, 0.52, 0.17, 0.165, 0.19, 16, 0.55], [0.265, 0.575, 0.156, 0.14, 0.155, 2, 1], [0.33, 0.585, 0.14, 0.112, 0.135, -14, 1], [0.385, 0.572, 0.104, 0.08, 0.103, -16, 1],
+            [0.435, 0.56, 0.072, 0.056, 0.068, -12, 1], [0.462, 0.557, 0.07, 0.058, 0.058, -8, 1, 2, nose], [0.484, 0.554, 0.066, 0.055, 0.054, -8, 1, 2, nose],
+        ], body, head, fur);
+        sk.section('torso'); T.spine(R);
+        sk.section('face');
+        T.eye(R, 9.35, 54, 0.0135, { col: '#2a1614', rim: deep, long: 1.3 });
+        for (const s of [1, -1]) {
+            T.leaf([v3(s * 0.05, 0.69, 0.275), v3(s * 0.135, 0.645, 0.25), v3(s * 0.185, 0.735, 0.255), v3(s * 0.19, 0.84, 0.275), v3(s * 0.115, 0.79, 0.265)], [[head, 1]], fur, 0.022, deep, v3(0, 0, 1));
+            T.leaf([v3(s * 0.014, 0.575, 0.489), v3(s * 0.034, 0.57, 0.489), v3(s * 0.036, 0.54, 0.487), v3(s * 0.018, 0.535, 0.487)], [[head, 1]], '#7a3438', 0.008);   /* a nostril */
+            T.tube([[s * 0.058, 0.508, 0.44, 0.005], [s * 0.088, 0.5, 0.405, 0.006], [s * 0.118, 0.508, 0.365, 0.005], [s * 0.132, 0.528, 0.34, 0.002]], [[head, 1]], deep, { seg: 4 });   /* the corner of its smile */
+        }
+        sk.section('legs');
+        T.legs(parts.legs.filter(l => !l.front), body, [[0.05, 0.52, -0.35, 0.05, 0.09], [0.094, 0.44, -0.355, 0.108, 0.135], [0.128, 0.29, -0.335, 0.078, 0.112], [0.12, 0.19, -0.385, 0.05, 0.06], [0.116, 0.1, -0.375, 0.036, 0.041, low], [0.116, 0.045, -0.365, 0.041, 0.047, hoof], [0.116, 0, -0.35, 0.044, 0.056, hoof]], 3, fur);
+        T.legs(parts.legs.filter(l => l.front), body, [[0.05, 0.52, 0.09, 0.05, 0.09], [0.1, 0.42, 0.1, 0.092, 0.108], [0.126, 0.27, 0.095, 0.064, 0.074], [0.12, 0.17, 0.1, 0.048, 0.053], [0.116, 0.09, 0.1, 0.036, 0.04, low], [0.116, 0.045, 0.108, 0.041, 0.046, hoof], [0.116, 0, 0.122, 0.044, 0.055, hoof]], 3, fur);
+        for (const [L, z] of parts.legs.map(l => [l, l.front ? 0.168 : -0.304])) T.leaf([v3(L.at.x * 0.109, 0.05, z - 0.012), v3(L.at.x * 0.123, 0.05, z - 0.012), v3(L.at.x * 0.127, 0.002, z + 0.012), v3(L.at.x * 0.105, 0.002, z + 0.012)], [[L.low, 1]], '#3a302a', 0.012);   /* the split of the hoof */
+        sk.section('tail');
+        T.tube(Array.from({ length: 11 }, (_, i) => { const a = i * 0.78; return [Math.sin(a) * 0.03, 0.553 + (1 - Math.cos(a)) * 0.032, -0.495 - i * 0.0085, 0.0125 - i * 0.0008]; }), [[tail, 1]], mix(fur, '#c06a70', 0.25), { seg: 5 });
+    },
+    mark(C) { const pale = mix(C.fur, '#fff2ea', 0.45), under = mix(C.fur, '#a05a5c', 0.25); return (s, c, n) => {
+        if (s !== 'torso' || c.z > 0.45) return null;
+        if (c.z > 0.3 && c.z < 0.44 && n.y > 0.35 && Math.abs(c.x) < 0.07) return pale;   /* the brow */
+        if (c.z > 0.08 && c.z < 0.3 && n.z > 0.12 && n.y < -0.1 && Math.abs(c.x) < 0.115 && c.y < 0.46) return mix(C.fur, '#fff2ea', 0.32);   /* the chest */
+        return n.y < -0.72 ? under : null; }; },
+};
+
+// ---------- the reptiles: a body slung low between legs that reach out to the side, a jaw that opens, a tail in three lengths ----------
+const reptJoints = (root, p, j) => { setJoint(root, p.head, 0, ...j.head); setJoint(root, p.jaw, 0, ...j.jaw); setJoint(root, p.tail, 0, ...j.tail[0]); p.tailB.forEach((g, i) => setJoint(root, g, 0, ...j.tail[i + 1])); legJoints(root, p.legs.filter(l => l.front), ...j.front); legJoints(root, p.legs.filter(l => !l.front), ...j.hind); };
+// rows with their own weights: [z, y, rx, up, dn, a, weights, e, colour]
+const wrows = (R, col) => R.map(([z, y, rx, up, dn, a, w, e = 2, c = col]) => ({ z, y, rx, up, dn, a, w, e, col: c }));
+// more rings along the tail (up to z), so its bands are narrow
+const dense = (R, z, n) => R.flatMap((r, i) => { const q = R[i + 1]; if (!q || r.z >= z) return [r]; return Array.from({ length: n }, (_, j) => { const f = j / n, l = k => r[k] + (q[k] - r[k]) * f, w = f ? [...r.w.map(([g, v]) => [g, v * (1 - f)]), ...q.w.map(([g, v]) => [g, v * f])].reduce((o, [g, v]) => { const e = o.find(x => x[0] === g); if (e) e[1] += v; else o.push([g, v]); return o; }, []) : r.w; return { ...r, z: l('z'), y: l('y'), rx: l('rx'), up: l('up'), dn: l('dn'), a: l('a'), w }; }); });
+// a keeled scale: a low pyramid on the hide, its point toward the tail
+function scute(sk, T, R, k, deg, len, wid, h, col, w = null) {
+    const q = T.surf(R, k, deg), side = q.n.clone().cross(q.t1).normalize(), W = w ?? q.w, B = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([a, b]) => ({ p: T.S(q.p.clone().addScaledVector(q.t1, a * len).addScaledVector(side, b * wid).addScaledVector(q.n, -h * 0.3)), w: W }));
+    const top = { p: T.S(q.p.clone().addScaledVector(q.n, h).addScaledVector(q.t1, -len * 0.55)), w: W }, c = T.S(q.p.clone().addScaledVector(q.n, -h));
+    for (let i = 0; i < 4; i++) sk.poly([B[i], B[(i + 1) % 4], top], col, c);
+}
+// toes spread from a foot, each ending in a claw
+function toes(T, L, [x, y, z], angs, len, r, col, claw) { const s = L.at.x; for (const a of angs) { const dx = Math.sin(a) * s, dz = Math.cos(a), at = f => [s * x + dx * len * f, y * (1 - f * 0.55) + (f < 0.6 && f > 0 ? r * 0.6 : 0), z + dz * len * f]; T.tube([[...at(0), r], [...at(0.45), r * 0.95], [...at(0.8), r * 0.6, r * 0.6, claw], [...at(1.12), r * 0.1, r * 0.1, claw]], [[L.low, 1]], col, { seg: 5 }); } }
+
+// ---------- the crocodile (crocodile_reference.jpg): a long flat snout swelling at the nostrils, eyes under raised brows, teeth
+// along the lip, a pale jaw and banded belly, keeled scales in rows down the back, a great tail flattened side to side ----------
+export const croc = {
+    h: 0.32, graze: 0, windup: -0.34, reptile: true, gape: 0.52,
+    joints(root, p) { reptJoints(root, p, { head: [0.35, 0.7], jaw: [0.32, 0.76], tail: [[0.28, -0.68], [0.19, -1.15], [0.12, -1.65]], front: [[0.23, 0.29, 0.4], [0.42, 0.27, 0.3]], hind: [[0.22, 0.3, -0.46], [0.45, 0.3, -0.34]] }); },
+    build(sk, d, C) {
+        const { body, parts } = d, { head, jaw, tail, tailB: [t1, t2] } = parts, T = tools(sk, C.u, 16), fur = C.fur, dark = mix(fur, '#10160c', 0.45), pale = C.belly, tooth = '#efe8d0', claw = '#26241c';
+        const B = [[body, 1]], H = [[head, 1]], J = [[jaw, 1]], m = (a, b, t) => [[a, 1 - t], [b, t]];
+        const R = wrows([
+            [-2.28, 0.07, 0.008, 0.014, 0.012, 0, [[t2, 1]]], [-2.0, 0.085, 0.03, 0.055, 0.042, 0, [[t2, 1]]], [-1.68, 0.115, 0.055, 0.085, 0.068, 0, m(t1, t2, 0.55)], [-1.4, 0.145, 0.078, 0.105, 0.088, 0, [[t1, 1]]], [-1.15, 0.18, 0.108, 0.122, 0.112, 0, m(tail, t1, 0.5)],
+            [-0.9, 0.225, 0.155, 0.135, 0.142, 0, m(body, tail, 0.85)], [-0.68, 0.265, 0.215, 0.145, 0.172, 0, m(body, tail, 0.4)], [-0.42, 0.29, 0.272, 0.155, 0.195, 0, B], [-0.12, 0.295, 0.315, 0.162, 0.21, 0, B], [0.18, 0.3, 0.315, 0.162, 0.212, 0, B],
+            [0.42, 0.31, 0.275, 0.152, 0.195, 0, B], [0.58, 0.325, 0.225, 0.13, 0.168, 0, m(body, head, 0.35)], [0.72, 0.335, 0.2, 0.115, 0.13, 0, m(body, head, 0.8)], [0.82, 0.34, 0.17, 0.1, 0.09, 0, H],
+        ], fur);
+        sk.section('hide'); T.spine(dense(R, -0.68, 3));
+        // the skull over the jaw: the lip dips and climbs back to the corner of the mouth
+        const U = wrows([
+            [0.66, 0.375, 0.17, 0.085, 0.03, 0, H, 2.4], [0.78, 0.378, 0.226, 0.108, 0.034, 0, H, 2.6], [0.92, 0.372, 0.218, 0.118, 0.045, 0, H, 2.7], [1.03, 0.362, 0.18, 0.1, 0.05, 0, H, 2.6], [1.14, 0.352, 0.15, 0.082, 0.044, 0, H, 2.5],
+            [1.29, 0.344, 0.128, 0.068, 0.042, 0, H, 2.5], [1.43, 0.34, 0.124, 0.062, 0.044, 0, H, 2.5], [1.55, 0.34, 0.135, 0.072, 0.046, 0, H, 2.4], [1.635, 0.337, 0.112, 0.062, 0.042, 0, H, 2.2], [1.68, 0.332, 0.058, 0.03, 0.026, 0, H],
+        ], fur);
+        sk.section('skull'); T.spine(U);
+        const M = wrows([
+            [0.62, 0.32, 0.15, 0.05, 0.1, 0, J, 2.3], [0.76, 0.322, 0.222, 0.07, 0.118, 0, J, 2.5], [0.92, 0.308, 0.213, 0.055, 0.105, 0, J, 2.6], [1.08, 0.298, 0.162, 0.045, 0.08, 0, J, 2.5], [1.3, 0.296, 0.12, 0.036, 0.06, 0, J, 2.5],
+            [1.48, 0.296, 0.114, 0.034, 0.055, 0, J, 2.4], [1.59, 0.297, 0.106, 0.028, 0.047, 0, J, 2.2], [1.65, 0.297, 0.055, 0.012, 0.022, 0, J],
+        ], pale);
+        sk.section('jaw'); T.spine(M);
+        sk.section('look');
+        T.eye(U, 2.35, 50, 0.024, { col: '#b8902c', rim: dark, long: 1.25, pupil: '#0e0c08' });
+        for (const s of [1, -1]) {
+            T.tube([[s * 0.13, 0.455, 0.8, 0.03], [s * 0.152, 0.486, 0.89, 0.04, 0.034], [s * 0.15, 0.482, 0.98, 0.036, 0.03], [s * 0.115, 0.445, 1.07, 0.014]], H, fur, { seg: 7 });   /* the brow */
+            T.tube([[s * 0.05, 0.375, 1.53, 0.022], [s * 0.05, 0.395, 1.585, 0.028, 0.022], [s * 0.045, 0.375, 1.64, 0.014]], H, fur, { seg: 6 });
+            T.leaf([v3(s * 0.036, 0.419, 1.575), v3(s * 0.062, 0.419, 1.58), v3(s * 0.058, 0.41, 1.61), v3(s * 0.04, 0.41, 1.608)], H, '#14160e', 0.008);   /* a nostril */
+            for (const [z, x, l] of [[1.6, 0.098, 0.05], [1.52, 0.12, 0.062], [1.42, 0.114, 0.042], [1.32, 0.118, 0.056], [1.21, 0.132, 0.046], [1.1, 0.158, 0.052], [1.0, 0.188, 0.04]]) T.tube([[s * x * 0.97, 0.315, z, 0.0125], [s * x * 1.04, 0.31 - l * 0.5, z, 0.009], [s * x * 1.03, 0.31 - l, z - 0.004, 0.001]], H, tooth, { seg: 4 });
+            for (const [z, x, l] of [[1.56, 0.1, 0.045], [1.47, 0.11, 0.055], [1.265, 0.122, 0.045], [1.155, 0.145, 0.042]]) T.tube([[s * x * 0.95, 0.295, z, 0.011], [s * x * 1.12, 0.3 + l * 0.5, z, 0.008], [s * x * 1.12, 0.3 + l, z, 0.001]], J, tooth, { seg: 4 });
+        }
+        // the keeled scales: two rows each side of the spine, closing to a single comb along the tail
+        sk.section('scutes');
+        for (const s of [1, -1]) {
+            for (let k = 5.2; k < 11.3; k += 0.42) scute(sk, T, R, k, s * 13, 0.056, 0.036, 0.034, dark);
+            for (let k = 6.4; k < 10.8; k += 0.46) scute(sk, T, R, k, s * 37, 0.056, 0.036, 0.028, dark);
+            for (let k = 7.0; k < 10.2; k += 0.6) scute(sk, T, R, k, s * 60, 0.045, 0.03, 0.018, mix(fur, '#10160c', 0.25));
+            for (let k = 2.7; k < 5.1; k += 0.36) scute(sk, T, R, k, s * 17, 0.05, 0.022, 0.044, dark);
+            for (const k of [11.8, 12.35]) scute(sk, T, R, k, s * 24, 0.034, 0.03, 0.026, dark);
+        }
+        for (let k = 0.7; k < 2.7; k += 0.3) scute(sk, T, R, k, 0, 0.045, 0.014, 0.05, dark);
+        sk.section('limbs');
+        const F = parts.legs.filter(l => l.front), Hd = parts.legs.filter(l => !l.front);
+        T.legs(Hd, body, [[0.14, 0.3, -0.48, 0.1, 0.12], [0.3, 0.315, -0.43, 0.098, 0.125], [0.41, 0.31, -0.37, 0.084, 0.098], [0.45, 0.255, -0.35, 0.068, 0.078], [0.45, 0.14, -0.45, 0.05, 0.052], [0.455, 0.055, -0.46, 0.044, 0.046], [0.46, 0.026, -0.39, 0.052, 0.026]], 3, fur);
+        T.legs(F, body, [[0.15, 0.29, 0.4, 0.085, 0.1], [0.29, 0.3, 0.375, 0.08, 0.098], [0.385, 0.275, 0.325, 0.068, 0.078], [0.42, 0.22, 0.31, 0.056, 0.062], [0.43, 0.12, 0.385, 0.043, 0.045], [0.435, 0.05, 0.41, 0.038, 0.042], [0.44, 0.024, 0.47, 0.046, 0.024]], 3, fur);
+        for (const L of Hd) toes(T, L, [0.46, 0.026, -0.4], [-0.35, 0.12, 0.58, 1.05], 0.13, 0.019, fur, claw);
+        for (const L of F) toes(T, L, [0.44, 0.024, 0.46], [-0.4, 0.05, 0.5, 0.98], 0.11, 0.017, fur, claw);
+    },
+    mark(C) { const pale = C.belly, band = mix(pale, '#7a6238', 0.3), dark = mix(C.fur, '#10160c', 0.25), gum = '#b0685a'; return (s, c, n) => {
+        if (s === 'jaw') return n.y > 0.85 ? gum : null;
+        if (s === 'skull') return n.y < -0.8 ? gum : null;
+        if (s !== 'hide') return null;
+        if (n.y < -0.45 && c.z > -1.5) return Math.floor(c.z * 7 + 40) % 2 ? pale : band;
+        return c.z < -0.9 && Math.floor(c.z * 8 + 80) % 3 === 0 ? dark : null; }; },
+};
+
+// ---------- the lizards (no sheet: a desert agama and an armadillo lizard): a flat broad body, a wedge of a head on a real neck,
+// long fingers, a whip of a tail. The fire lizard: slim, banded, a small crest. The ember lizard: heavy, armoured, embers between its scales ----------
+export const lizard = {
+    h: 0.13, graze: 0.25, windup: -0.3, reptile: true, gape: 0.5,
+    joints(root, p) { reptJoints(root, p, { head: [0.125, 0.165], jaw: [0.118, 0.2], tail: [[0.095, -0.19], [0.06, -0.36], [0.035, -0.54]], front: [[0.055, 0.1, 0.095], [0.12, 0.1, 0.075]], hind: [[0.055, 0.1, -0.13], [0.125, 0.105, -0.095]] }); },
+    build(sk, d, C) {
+        const { body, parts, K } = d, { head, jaw, tail, tailB: [t1, t2] } = parts, T = tools(sk, C.u, 12), fur = C.fur, arm = K.armour, g = arm ? 1.2 : 1, dark = mix(fur, '#1a0c08', 0.55), claw = '#1e1612', hot = '#ff8a2a';
+        const B = [[body, 1]], H = [[head, 1]], J = [[jaw, 1]], m = (a, b, t) => [[a, 1 - t], [b, t]];
+        const R = wrows([
+            [arm ? -0.66 : -0.8, 0.022, 0.0025, 0.0025, 0.0025, 0, [[t2, 1]]], [-0.6, 0.03, 0.01 * g, 0.01, 0.009, 0, [[t2, 1]]], [-0.46, 0.044, 0.0165 * g, 0.016, 0.014, 0, m(t1, t2, 0.4)], [-0.34, 0.06, 0.024 * g, 0.022, 0.02, 0, m(tail, t1, 0.6)], [-0.24, 0.08, 0.034 * g, 0.03, 0.028, 0, [[tail, 1]]],
+            [-0.17, 0.092, 0.05 * g, 0.038, 0.038, 0, m(body, tail, 0.4)], [-0.09, 0.096, 0.07 * g, 0.044, 0.046, 0, B], [0, 0.098, 0.078 * g, 0.046, 0.048, 0, B], [0.08, 0.104, 0.066 * g, 0.044, 0.046, 4, B], [0.13, 0.115, 0.048 * g, 0.037, 0.04, 14, m(body, head, 0.3)], [0.175, 0.127, 0.04 * g, 0.033, 0.033, 10, m(body, head, 0.8)], [0.21, 0.131, 0.036, 0.028, 0.02, 0, H],
+        ], fur);
+        sk.section('hide'); T.spine(dense(R, -0.17, 3));
+        const U = wrows([
+            [0.165, 0.136, 0.034, 0.024, 0.01, 0, H, 2.2], [0.195, 0.139, 0.053 * (arm ? 1.12 : 1), 0.032, 0.013, 0, H, 2.3], [0.235, 0.136, 0.047, 0.032, 0.013, -4, H, 2.3], [0.27, 0.13, 0.034, 0.024, 0.011, -8, H, 2.2], [0.298, 0.125, 0.022, 0.015, 0.008, -8, H, 2.1], [0.31, 0.122, 0.011, 0.007, 0.004, -8, H],
+        ], fur);
+        sk.section('skull'); T.spine(U);
+        sk.section('jaw'); T.spine(wrows([[0.165, 0.124, 0.032, 0.015, 0.02, 0, J], [0.2, 0.124, 0.051 * (arm ? 1.12 : 1), 0.017, 0.025, 0, J, 2.2], [0.24, 0.122, 0.0445, 0.014, 0.019, 0, J, 2.2], [0.275, 0.118, 0.031, 0.01, 0.013, 0, J], [0.302, 0.116, 0.015, 0.006, 0.007, 0, J]], C.belly));
+        sk.section('look');
+        T.eye(U, 2.2, 58, 0.0082, { col: K.eyeC != null ? C.eye : '#e0b040', rim: dark, long: 1.2, pupil: '#120a08' });
+        for (const s of [1, -1]) {
+            T.tube([[s * 0.034, 0.154, 0.2, 0.003], [s * 0.035, 0.1575, 0.225, 0.0068], [s * 0.031, 0.1535, 0.247, 0.0062], [s * 0.022, 0.146, 0.27, 0.002]], H, arm ? dark : fur, { seg: 5 });
+            T.leaf([v3(s * 0.009, 0.133, 0.303), v3(s * 0.014, 0.131, 0.301), v3(s * 0.012, 0.127, 0.305)], H, dark, 0.003);
+            if (arm) for (const [x, y, z] of [[0.052, 0.137, 0.185], [0.045, 0.15, 0.18], [0.026, 0.16, 0.175]]) T.tube([[s * x, y, z, 0.009], [s * x * 1.25, y + 0.006, z - 0.026, 0.001]], H, dark, { seg: 4 });   /* horns behind the cheeks */
+        }
+        sk.section('scutes');
+        if (arm) for (const s of [1, -1]) { for (const [a, k0, k1] of [[14, 2.4, 9.6], [42, 5, 9.2], [70, 5.4, 8.8]]) for (let k = k0; k < k1; k += 0.42) scute(sk, T, R, k, s * a, 0.019, 0.0125, 0.0125, (Math.round(k * 10) + a) % 7 === 0 ? '#5a2418' : dark); for (let k = 1.2; k < 5; k += 0.4) scute(sk, T, R, k, s * 72, 0.015, 0.007, 0.014, dark); }
+        else for (let k = 3; k < 10.6; k += 0.3) scute(sk, T, R, k, 0, 0.013, 0.004, 0.007 + 0.013 * Math.max(0, (k - 5) / 5.6), dark);
+        sk.section('limbs');
+        const F = parts.legs.filter(l => l.front), Hd = parts.legs.filter(l => !l.front);
+        T.legs(Hd, body, [[0.03, 0.098, -0.135, 0.022, 0.026], [0.08, 0.106, -0.115, 0.0225 * g, 0.027], [0.12, 0.104, -0.097, 0.017 * g, 0.02], [0.128, 0.085, -0.098, 0.0135 * g, 0.015], [0.128, 0.035, -0.135, 0.0095 * g, 0.01], [0.13, 0.011, -0.132, 0.01, 0.01], [0.132, 0.007, -0.112, 0.012, 0.007]], 3, fur);
+        T.legs(F, body, [[0.03, 0.1, 0.095, 0.018, 0.022], [0.075, 0.105, 0.088, 0.0175 * g, 0.021], [0.113, 0.098, 0.077, 0.0135 * g, 0.016], [0.12, 0.078, 0.078, 0.011 * g, 0.0125], [0.122, 0.033, 0.1, 0.008 * g, 0.009], [0.123, 0.01, 0.104, 0.009, 0.009], [0.125, 0.0065, 0.12, 0.0105, 0.0065]], 3, fur);
+        for (const L of Hd) toes(T, L, [0.132, 0.007, -0.115], [-0.35, 0.05, 0.45, 0.85, 1.3], 0.052, 0.0042, fur, claw);
+        for (const L of F) toes(T, L, [0.125, 0.0065, 0.118], [-0.5, -0.05, 0.4, 0.85, 1.3], 0.04, 0.0038, fur, claw);
+    },
+    mark(C, K) { const dark = mix(C.fur, '#1a0c08', 0.5), light = mix(C.fur, '#ffd070', 0.5), gum = '#c8605a'; return (s, c, n) => {
+        if (s === 'jaw') return n.y > 0.85 ? gum : null;
+        if (s === 'skull') return n.y < -0.8 ? gum : null;
+        if (s !== 'hide') return null;
+        if (n.y < -0.35) return C.belly;
+        if (K?.armour) return n.y < 0.45 && c.z > -0.2 && c.z < 0.14 ? '#d8541e' : null;   /* embers along the flanks, between the scales */
+        if (c.z < -0.2) return Math.floor(c.z * 26 + 60) % 2 ? dark : null;   /* a ringed tail */
+        return n.y < 0.5 && n.y > -0.2 ? light : null; }; },
+};
+
 // ---------- the cow (cow_reference.jpg): a long square barrel on short legs, hip bones, a heavy dewlap, a broad head to a wide
 // pink muzzle, ears out to the sides, short horns, an udder; great dark patches ----------
 export const cow = {
@@ -364,7 +517,7 @@ export const hen = {
     // the hackles paler round the neck, the red face, the breast shaded under
     mark(C) { const red = C.comb ?? '#c82a2a', hi = mix(C.fur, '#e0a060', 0.3), lo = mix(C.fur, '#3a1a08', 0.2); return (s, c, n) => (s !== 'torso' ? null : c.z > 0.152 && c.z < 0.186 && c.y > 0.335 && c.y < 0.375 && Math.abs(c.x) > 0.01 ? red : c.y > 0.245 && c.z > 0.09 && c.z < 0.186 ? hi : n.y < -0.55 ? lo : null); },
 };
-export const SHAPES = { boar, cow, rabbit, bird, hen };
+export const SHAPES = { boar, cow, rabbit, bird, hen, pig, croc, lizard };
 
 // The markings, face by face (both halves of a square together, so an edge breaks along the faces, never in a zigzag):
 // fn(section, middle, normal) → a colour or null; the middle in the drawing's own metres.

@@ -8,7 +8,7 @@ import { flat } from '../../engine/lib.js';
 import { sfx } from '../../engine/sfx.js';
 import { buildAnimalV2 } from '../models/v2/creatures.js';
 import { poseWing } from '../models/v2/wild.js';
-import { stride, legAt, footOf, COW_GAITS, BOAR_GAITS, FOX_GAITS, RABBIT_GAITS } from '../models/gaits.js';
+import { stride, legAt, footOf, COW_GAITS, BOAR_GAITS, FOX_GAITS, RABBIT_GAITS, CROC_GAITS, LIZARD_GAITS } from '../models/gaits.js';
 
 export const NAMES = { rabbit: 'Rabbit', forest_fox: 'Fox', crow: 'Crow', feral_boar: 'Feral Boar', black_bear: 'Black Bear', grizzly_bear: 'Grizzly Bear',
     sheep: 'Sheep', cow: 'Cow', pig: 'Pig', chicken: 'Chicken', goat: 'Goat',
@@ -21,7 +21,7 @@ export const NAMES = { rabbit: 'Rabbit', forest_fox: 'Fox', crow: 'Crow', feral_
     bird_bluejay: 'Blue Jay', bird_sparrow: 'Sparrow', bird_robin: 'Robin', bird_cardinal: 'Cardinal', bird_eagle: 'Eagle',
     bird_brown: 'Thrush', bird_black: 'Blackbird', bird_blue: 'Bluebird', bird_white: 'Dove', carrion_crow: 'Carrion Crow',
     heron: 'Heron', plague_heron: 'Plague Heron', vulture: 'Vulture', ash_vulture: 'Ash Vulture', giant_frog: 'Giant Frog',
-    rot_frog: 'Rot Frog', fire_lizard: 'Fire Lizard', ember_lizard: 'Ember Lizard', glow_moth: 'Glow Moth', blight_moth: 'Blight Moth' };   // (2026-11-27, the user: squirrels, chipmunks, dogs like German shepherds, rats, snakes, crocodiles)
+    rot_frog: 'Rot Frog', fire_lizard: 'Fire Lizard', ember_lizard: 'Ember Lizard', crocodile_old: 'Goofy Crocodile', fire_lizard_old: 'Goofy Fire Lizard', ember_lizard_old: 'Goofy Ember Lizard', glow_moth: 'Glow Moth', blight_moth: 'Blight Moth' };   // (2026-11-27, the user: squirrels, chipmunks, dogs like German shepherds, rats, snakes, crocodiles)
 // size (body length), height of the back, colours, and a few features
 const KINDS = {
     rabbit:       { len: 0.32, h: 0.22, fur: 0x9a8a72, belly: 0xe0d6c4, ears: 'long', tail: 'puff', legs: 0.08 },
@@ -33,7 +33,7 @@ const KINDS = {
     grizzly_bear:  { len: 1.55, h: 1.08, fur: 0x5e4232, belly: 0x4a3426, head: 0x7a5a40, legC: 0x4a3226, ears: 'round', tail: 'stub', legs: 0.48, snout: 0.18, hump: true },
     sheep:         { len: 0.85, h: 0.62, fur: 0xeee6d6, belly: 0xe2dac8, head: 0x6a625c, legC: 0x6a625c, ears: 'side', tail: 'stub', legs: 0.3, wool: true },
     cow:          { len: 1.4, h: 1.0, fur: 0xf0ece4, belly: 0xe0dcd2, patches: 0x2a2220, ears: 'side', tail: 'thin', legs: 0.5, snout: 0.16, horns: 'short' },
-    pig:          { len: 0.85, h: 0.44, girth: 1.3, fur: 0xe8b0a0, belly: 0xe0a090, ears: 'flop', tail: 'curl', legs: 0.2, snout: 0.12 },   // (lower and stockier — the user's note: "pigs have shorter legs")
+    pig:          { len: 0.85, h: 0.44, girth: 1.3, fur: 0xe8979a, belly: 0xd88a8c, ears: 'flop', tail: 'curl', legs: 0.2, snout: 0.12 },   // (lower and stockier — the user's note: "pigs have shorter legs")
     goat:          { len: 0.75, h: 0.62, fur: 0xe8e2d2, belly: 0xd8d0be, legC: 0xd8d0be, hornC: 0x6a665e, ears: 'side', tail: 'stub', legs: 0.34, horns: 'curve', beard: true },
     squirrel:      { len: 0.24, h: 0.15, fur: 0xb4562e, belly: 0xf0e2c8, tailC: 0x8a3a22, ears: 'point', tail: 'bushy', tailK: 1.25, legs: 0.06, snout: 0.03, underside: true },
     chipmunk:      { len: 0.17, h: 0.11, fur: 0xb86a3e, belly: 0xece0c8, tailC: 0x8a847c, ears: 'round', tail: 'bushy', tailK: 0.8, legs: 0.05, snout: 0.025, stripes: 0x3a2c22, underside: true },
@@ -85,17 +85,22 @@ const KINDS = {
     rot_frog:      { len: 0.48, h: 0.15, girth: 1.95, fur: 0x3a4a22, belly: 0x8a8a5a, ears: 'none', tail: 'none', legs: 0.1, frog: true, underside: true, eyeC: 0xc0e040 },
     fire_lizard:   { len: 0.6, h: 0.13, girth: 1.6, fur: 0xc8582a, belly: 0xe8b060, ears: 'none', tail: 'thick', legs: 0.06, snout: 0.1, flathead: true, underside: true },
     ember_lizard:  { len: 0.8, h: 0.17, girth: 1.6, fur: 0x7a2a1a, belly: 0xe07030, ears: 'none', tail: 'thick', legs: 0.08, snout: 0.13, flathead: true, scutes: 0x3a1a10, underside: true, eyeC: 0xffa030 },
+    // (2026-12-28, the user: "keep the current crocodile model, we'll include it as Easter egg, also keep the current lizards")
+    crocodile_old: { len: 1.9, h: 0.32, girth: 1.15, fur: 0x4e5e36, belly: 0xc8c08a, ears: 'none', tail: 'thick', legs: 0.14, snout: 0.5, flathead: true, scutes: 0x34421f, underside: true },
+    fire_lizard_old: { len: 0.6, h: 0.13, girth: 1.6, fur: 0xc8582a, belly: 0xe8b060, ears: 'none', tail: 'thick', legs: 0.06, snout: 0.1, flathead: true, underside: true },
+    ember_lizard_old: { len: 0.8, h: 0.17, girth: 1.6, fur: 0x7a2a1a, belly: 0xe07030, ears: 'none', tail: 'thick', legs: 0.08, snout: 0.13, flathead: true, scutes: 0x3a1a10, underside: true, eyeC: 0xffa030 },
     glow_moth:     { bird: true, moth: true, len: 0.12, h: 0.1, fur: 0xc8e8b0, beakC: 0xa8c890, flies: true, hover: 1.6, wingK: 1.7 },
     blight_moth:   { bird: true, moth: true, len: 0.2, h: 0.16, fur: 0x4a5a2a, beakC: 0x3a4a1a, flies: true, hover: 1.4, wingK: 1.7, eyeC: 0xc0e040 },
 };
 // (2026-12-26) the kinds with their own anatomy (models/v2/wild.js), and the foxes' jointed legs
-for (const [k, sh] of [['feral_boar', 'boar'], ['boar', 'boar'], ['corrupted_boar', 'boar'], ['cow', 'cow'], ['rabbit', 'rabbit'], ['corrupted_rabbit', 'rabbit']]) KINDS[k].shape = sh;
+for (const [k, sh] of [['feral_boar', 'boar'], ['boar', 'boar'], ['corrupted_boar', 'boar'], ['cow', 'cow'], ['rabbit', 'rabbit'], ['corrupted_rabbit', 'rabbit'], ['pig', 'pig'], ['crocodile', 'croc'], ['fire_lizard', 'lizard'], ['ember_lizard', 'lizard']]) KINDS[k].shape = sh;
 for (const K of Object.values(KINDS)) if (K.bird && K.flies && !K.moth && !K.neck) K.shape = 'bird';
 Object.assign(KINDS.chicken, { shape: 'hen', legC: 0xd8a040 });
 for (const k of ['forest_fox', 'arctic_fox', 'void_fox']) KINDS[k].foxy = true;
 for (const k of ['bird_sparrow', 'bird_robin', 'bird_cardinal', 'bird_brown', 'bird_blue', 'bird_bluejay', 'bird_white', 'bird_black']) KINDS[k].beakK = 0.6;
-const GAITS = { boar: BOAR_GAITS, cow: COW_GAITS, rabbit: RABBIT_GAITS };
-const FIGHTERS = new Set(['feral_boar', 'black_bear', 'grizzly_bear', 'snake', 'crocodile']);
+KINDS.ember_lizard.armour = true;
+const GAITS = { boar: BOAR_GAITS, cow: COW_GAITS, rabbit: RABBIT_GAITS, pig: BOAR_GAITS, croc: CROC_GAITS, lizard: LIZARD_GAITS };
+const FIGHTERS = new Set(['feral_boar', 'black_bear', 'grizzly_bear', 'snake', 'crocodile', 'crocodile_old']);
 
 // Character models: New (2026-11-26, LAYERS_PLAN step 6) — each kind's v2 body over the same joints (models/v2/creatures.js,
 // shaped in the Sculptor): the classic pieces go (a bird's wings stay as joints, unseen)
@@ -192,6 +197,7 @@ function buildClassic(kind) {
     else if (K.tail === 'none') { /* (a frog) */ }
     else if (K.tail === 'thin') { const t = add(new THREE.CylinderGeometry(0.02, 0.012, K.len * 0.5, 4).translate(0, -K.len * 0.25, 0), M.tail, 0, 0, 0, parts.tail); t.rotation.x = 0.4; }
     else add(new THREE.SphereGeometry(0.05, 5, 4), M.tail, 0, 0, -0.02, parts.tail);
+    if (K.shape === 'croc' || K.shape === 'lizard') { parts.jaw = new THREE.Group(); parts.head.add(parts.jaw); const a = new THREE.Group(), b = new THREE.Group(); parts.tail.add(a); a.add(b); parts.tailB = [a, b]; }   /* (a jaw that opens, a tail in three lengths) */
     return { root, body, parts, K };
 }
 
@@ -234,14 +240,23 @@ function animateBird(d, K, ai, dt) {
 function animateJointed(d, K, ai, dt, graze) {
     const Sh = d.shape ?? { graze: 0.55 }, st = (ai.gait ??= { p: 0 }), { g, amp, ride } = stride(K.foxy ? FOX_GAITS : GAITS[K.shape], st, ai.speed, dt), wind = ai.state === 'windup', t = ai.t;
     for (const L of d.parts.legs) { const a = legAt(g, st.p, (L.foot ??= footOf(L.g.position.x, L.front)), amp); L.g.rotation.x = a.up; L.low.rotation.x = a.low; }
-    if (wind && Sh.windup) { const L = d.parts.legs[0], q = Math.abs(Math.sin(t * 11)); L.g.rotation.x = -0.45 * q; L.low.rotation.x = 0.8 * q; }   /* (the boar paws the ground) */
+    if (wind && Sh.windup && !Sh.reptile) { const L = d.parts.legs[0], q = Math.abs(Math.sin(t * 11)); L.g.rotation.x = -0.45 * q; L.low.rotation.x = 0.8 * q; }   /* (the boar paws the ground) */
     const hop = Sh.hop ? Math.max(0, Math.sin(2 * Math.PI * (st.p - 0.1))) * amp : 0;
-    d.body.position.y = d.bodyY0 + ride.y * K.h * (Sh.hop ? 0.6 : 1) + hop * K.h * (0.35 + 0.05 * Math.min(6, ai.speed)) - (wind ? K.h * 0.07 : 0);
-    d.body.rotation.x = ride.pitch * (Sh.hop ? 1.5 : 1) + (wind ? 0.1 : 0);
+    d.body.position.y = d.bodyY0 + ride.y * K.h * (Sh.hop ? 0.6 : 1) + hop * K.h * (0.35 + 0.05 * Math.min(6, ai.speed)) - (wind && !Sh.reptile ? K.h * 0.07 : 0);
+    d.body.rotation.x = ride.pitch * (Sh.hop ? 1.5 : 1) + (wind ? (Sh.reptile ? -0.04 : 0.1) : 0);
     const rest = ai.state === 'idle' && ai.speed < 0.2, feed = rest && (graze || Sh.windup) && Math.sin(t * 0.37 + d.root.id) > -0.45;
     near(ai, 'hx', wind ? Sh.windup ?? 0.3 : feed ? Sh.graze : 0, dt * (wind ? 9 : 2.2)); near(ai, 'hy', rest && !feed ? Math.sin(t * 0.6) * 0.4 : 0, dt * 3);
     d.parts.head.rotation.x = ai.hx + (feed ? Math.sin(t * 5) * 0.025 : 0) + ride.nod * 0.6; d.parts.head.rotation.y = ai.hy;
+    if (Sh.reptile) return reptileBody(d, Sh, ai, st, amp, dt, rest);
     const T = d.parts.tail; if (T) { const flick = Math.max(0, Math.sin(t * 0.9 + 1)) ** 6; T.rotation.y = Math.sin(t * 2) * (K.foxy ? 0.22 : 0.06) + Math.sin(t * 9) * flick * 0.35; T.rotation.z = K.shape === 'cow' ? Math.sin(t * 6) * flick * 0.6 : 0; if (K.foxy) T.rotation.x = 0.12 * amp; }
+}
+// a reptile's walk: the body bends from side to side with its steps, the wave running on down the tail; it gapes before it bites
+// and, now and then, as it basks
+function reptileBody(d, Sh, ai, st, amp, dt, rest) {
+    const { tail, tailB, jaw, head } = d.parts, w = 2 * Math.PI * st.p, t = ai.t + d.root.id, lie = Math.sin(t * 0.23) * 0.22 * (1 - amp);   /* (at rest the tail lies in a slow curve) */
+    d.body.rotation.y = Math.sin(w) * 0.1 * amp; head.rotation.y -= Math.sin(w) * 0.12 * amp;
+    tail.rotation.y = lie - Math.sin(w - 0.7) * 0.2 * amp; tailB[0].rotation.y = lie * 1.3 - Math.sin(w - 1.6) * 0.3 * amp; tailB[1].rotation.y = lie * 1.5 - Math.sin(w - 2.5) * 0.36 * amp;
+    const bask = rest && Math.sin(t * 0.19) > 0.8 ? 0.45 : 0; near(ai, 'jaw', ai.state === 'windup' ? Sh.gape : bask * Sh.gape, dt * (ai.state === 'windup' ? 8 : ai.state === 'idle' ? 2 : 22)); jaw.rotation.x = ai.jaw;
 }
 export function animateAnimal(d, K, ai, dt, graze) {
     if (K.shape === 'bird' || K.shape === 'hen') return animateBird(d, K, ai, dt);
