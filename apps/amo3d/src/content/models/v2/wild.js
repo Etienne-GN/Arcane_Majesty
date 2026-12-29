@@ -27,6 +27,7 @@ export function tools(sk, u, N = 12) {
     const S = p => p.clone().multiplyScalar(u);
     // an eye: a dark lens set in the head, its glint; rim: a paler ring of skin round it
     function eye(R, k, deg, r, { col = '#1a120c', rim = null, long = 1.25, pupil = null } = {}) {
+        (sk.eyeSpots ??= []).push(...[1, -1].map(s => { const q = surf(R, k, deg * s); return { p: S(q.p), n: q.n.clone(), r: r * u }; }));   /* (where the eyes are: a monster's glow sits on them) */
         for (const s of [1, -1]) {
             const { p, n, t1, w } = surf(R, k, deg * s), t2 = n.clone().cross(t1).normalize(), up = t2.y > 0 ? t2 : t2.clone().negate(), c = S(p.clone().addScaledVector(n, -r * 2));
             const disc = (rr, h, m = 6) => Array.from({ length: m }, (_, i) => { const a = i / m * 2 * Math.PI; return { p: S(p.clone().addScaledVector(t1, Math.cos(a) * rr * long).addScaledVector(up, Math.sin(a) * rr).addScaledVector(n, h * r)), w }; });

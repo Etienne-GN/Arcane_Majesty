@@ -36,3 +36,13 @@ for seven, snake, herons, turkey, frogs, moths). The stray cat is the sheet's or
 - **Not seen yet**: the attack poses, the herons and moths in flight, the Frost Bear and the Plague Rat (monsters on these bodies: icicles and glowing
   eyes moved by calculation), any of them in the game itself, their load near the player, the phone.
 - Known: the shiba's hind paw brushes through its flank at a full gallop; the sheep's fleece is smoother than the sheet's.
+
+### Checked, 2026-12-29 (what the second batch had left)
+- Attack poses (bear, lion, dog, snake, giant rat, hollow cat, rot frog), herons and moths in flight, and the kinds never pictured
+  (plague heron, blight moth, field mouse, dark stag, polar bear): right.
+- Frost Bear: its glowing eyes floated under its chin. The glow of the Frost Bear and the Plague Rat now sits on the body's own
+  eyes (`d.eyeSpots`, kept by `buildShaped`), so it follows any change to the head.
+- In the game (the glade, High and Low): six animals and the two monsters chase, wind up, strike, hurt, die, can be skinned; no error.
+- Load of 18 animals round the player, on the PC: High +74 draw calls, +52k triangles, +0.8 ms game, +1.8 ms drawing;
+  Low +18 calls, +26k triangles, +0.8 ms, +0.5 ms. Not timed on a phone.
+- Still there: the shiba's hind paw brushes its flank at full gallop; the sheep's fleece is smoother than the sheet's.
