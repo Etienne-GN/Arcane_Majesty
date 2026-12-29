@@ -245,7 +245,8 @@ function animateBird(d, K, ai, dt) {
 // the four-legged kinds that bend their knees: the real gaits (gaits.js), a head that eases down to feed and up to look
 function animateJointed(d, K, ai, dt, graze) {
     const Sh = d.shape ?? { graze: 0.55 }, st = (ai.gait ??= { p: 0 }), { g, amp, ride } = stride(K.foxy ? FOX_GAITS : GAITS[K.shape], st, ai.speed, dt), wind = ai.state === 'windup', t = ai.t;
-    for (const L of d.parts.legs) { const a = legAt(g, st.p, (L.foot ??= footOf(L.g.position.x, L.front)), amp); L.g.rotation.x = a.up; L.low.rotation.x = a.low; }
+    for (const L of d.parts.legs) { const a = legAt(g, st.p, (L.foot ??= footOf(L.g.position.x, L.front)), amp); if (K.tail === 'curl' && !L.front && a.up < 0) a.up *= 0.62;   /* (the shiba's short back: its hind paws stop behind the forelegs) */
+        L.g.rotation.x = a.up; L.low.rotation.x = a.low; }
     if (wind && Sh.windup && !Sh.reptile) { const L = d.parts.legs[0], q = Math.abs(Math.sin(t * 11)); L.g.rotation.x = -0.45 * q; L.low.rotation.x = 0.8 * q; }   /* (the boar paws the ground) */
     const hop = Sh.hop ? Math.max(0, Math.sin(2 * Math.PI * (st.p - 0.1))) * amp : 0;
     d.body.position.y = d.bodyY0 + ride.y * K.h * (Sh.hop ? 0.6 : 1) + hop * K.h * (0.35 + 0.05 * Math.min(6, ai.speed)) - (wind && !Sh.reptile ? K.h * 0.07 : 0);

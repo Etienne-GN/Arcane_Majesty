@@ -30,6 +30,11 @@ export const sheep = {
         sk.section('face');
         T.eye(R, 13.1, 66, 0.0125, { col: C.eye, rim: mix(face, '#2a2422', 0.4), long: 1.35 }); spot(T, R, 15.2, 48, 0.008, [[head, 1]], '#3a302c');
         for (const s of [1, -1]) T.leaf([v3(s * 0.085, 0.725, 0.47), v3(s * 0.095, 0.68, 0.475), v3(s * 0.165, 0.655, 0.455), v3(s * 0.235, 0.665, 0.435), v3(s * 0.2, 0.715, 0.44), v3(s * 0.14, 0.735, 0.455)], [[head, 1]], face, 0.02, mix(face, '#c89a90', 0.4), v3(0, -0.2, 1));
+        sk.section('fleece');   // the sheet's curls: rows of soft clumps all over the fleece, each a little different
+        for (let k = 0; k < 10; k++) for (let i = 0; i < 4; i++) for (const s of [1, -1]) {
+            const h = Math.sin(k * 12.99 + i * 78.2) * 43758.5, q = h - Math.floor(h), at = T.surf(R, 1.05 + k * 0.98 + (i % 2) * 0.45, s * (14 + i * 33 + (k % 2) * 15 + q * 8)), r = 0.062 + q * 0.016, c = mix(wool, '#cfc4b0', q * 0.22);
+            T.tube([[-0.02, 1], [0.017, 0.84], [0.031, 0.4]].map(([d, m]) => [...at.p.clone().addScaledVector(at.n, d).toArray(), r * m]), at.w, c, { seg: 6 });
+        }
         sk.section('wool');   // tufts on the brow and cheeks, the haunches and shoulders
         for (const [x, y, z, r] of [[0, 0.79, 0.47, 0.062], [0.06, 0.775, 0.455, 0.052], [-0.06, 0.775, 0.455, 0.052], [0.096, 0.7, 0.42, 0.06], [-0.096, 0.7, 0.42, 0.06]]) T.tube([[x, y, z - r, r * 0.45], [x, y, z - r * 0.4, r * 0.95], [x, y - 0.004, z + r * 0.35, r * 0.85], [x, y - 0.012, z + r * 0.85, r * 0.3]], [[head, 1]], wool, { seg: 7 });
         sk.section('legs');
