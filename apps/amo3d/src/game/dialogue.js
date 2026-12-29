@@ -14,6 +14,9 @@ export function createDialogue({ stats, hud, onShop, onQuest, onTeach, onTalked,
     padding: 16px 20px 14px; border: 1px solid #f3d88b66; border-radius: 10px; background: linear-gradient(180deg, #1a1620f2, #0e0b12f6);
     font: calc(19px * var(--ui, 1))/1.5 Georgia, serif; color: #eee6d2; box-shadow: 0 8px 30px #000b; cursor: pointer; }
 #dlg.open { display: block; }
+body.touch-mode #dlg { width: min(680px, 78vw); bottom: 12px; padding: 10px 18px 12px; font-size: calc(16px * var(--ui, 1)); line-height: 1.4; }
+body.touch-mode #dlg .who { font-size: calc(15px * var(--ui, 1)) !important; margin-bottom: 2px; }
+body.touch-mode #dlg .more { font-size: calc(12px * var(--ui, 1)); right: 12px; bottom: 4px; }
 #dlg .who { color: #f3d88b; letter-spacing: .12em; font-size: calc(16px * var(--ui, 1)); text-transform: uppercase; margin-bottom: 6px; }
 #dlg .more { position: absolute; right: 14px; bottom: 8px; font-size: calc(14px * var(--ui, 1)); opacity: .6; animation: blink 1.2s infinite; }
 @keyframes blink { 50% { opacity: .15; } }
@@ -32,7 +35,8 @@ export function createDialogue({ stats, hud, onShop, onQuest, onTeach, onTalked,
     root.append(who, text, choicesEl, more);
     document.body.append(root);
 
-    let lines = [], i = 0, shown = 0, open = false, onDone = null, full = '';
+    let lines = [], i = 0, shown = 0, open = false, onDone = null, full = '', pages = [''], page = 0;
+    const lastPage = () => page >= pages.length - 1;
     const flags = () => (stats.flags ??= {});
     // A teacher's or shopkeeper's request is offered on one talk, the lesson or the shop on the next (a "Not now" must not
     // lock them away): asked = the ones whose last talk was an offer.
@@ -52,16 +56,34 @@ export function createDialogue({ stats, hud, onShop, onQuest, onTeach, onTalked,
         root.classList.add('open');
         show();
     }
+    // A long text comes in pages of three lines (four on a big screen), each ending with a sentence where it can
+    // (2026-12-29, the user: "this is a too big text box": the study's readings hid the room).
+    function paginate(t) {
+        const max = parseFloat(getComputedStyle(text).lineHeight) * (document.body.classList.contains('touch-mode') ? 3 : 4) + 3, out = [];
+        const fit = s => { text.textContent = s; return text.offsetHeight <= max; };
+        let rest = t.trim();
+        while (rest && !fit(rest)) {
+            const words = rest.split(' '); let lo = 1, hi = words.length;
+            while (lo < hi) { const m = (lo + hi + 1) >> 1; if (fit(words.slice(0, m).join(' '))) lo = m; else hi = m - 1; }
+            let cut = words.slice(0, lo).join(' ');
+            const ends = re => { let k = -1; for (const m of cut.matchAll(re)) k = m.index + m[0].length; return k; };
+            const s = ends(/[.!?…]["'”’)]*(?=\s|$)/g), c = ends(/[;:,—](?=\s|$)/g);
+            if (s > cut.length * 0.4) cut = cut.slice(0, s); else if (c > cut.length * 0.6) cut = cut.slice(0, c);
+            out.push(cut); rest = rest.slice(cut.length).trim();
+        }
+        text.textContent = '';
+        return rest || !out.length ? [...out, rest] : out;
+    }
     function show() {
         const l = lines[i];
         who.textContent = l.speaker ?? '';
-        full = l.text ?? ''; shown = 0; text.textContent = '';
         choicesEl.textContent = '';
         more.style.display = 'none';
+        pages = paginate(l.text ?? ''); page = 0; full = pages[0]; shown = 0;
     }
     function showChoices() {
         const l = lines[i];
-        if (!l.choices) { more.style.display = ''; return; }
+        if (!l.choices || !lastPage()) { more.style.display = ''; return; }
         l.choices.forEach((c, n) => {
             const b = document.createElement('button');
             b.textContent = `${n + 1}. ${c.text}`;
@@ -79,6 +101,7 @@ export function createDialogue({ stats, hud, onShop, onQuest, onTeach, onTalked,
     function advance(fromChoice = false) {
         if (!open) return;
         if (shown < full.length) { shown = full.length; text.textContent = full; showChoices(); return; }
+        if (!lastPage()) { full = pages[++page]; shown = 0; text.textContent = ''; more.style.display = 'none'; return; }
         if (lines[i].choices && !fromChoice) return;   // pick one
         i++;
         if (i >= lines.length) close(true); else show();
@@ -95,7 +118,7 @@ export function createDialogue({ stats, hud, onShop, onQuest, onTeach, onTalked,
         e.stopImmediatePropagation();   // the dialogue owns the keys while it is open
         if (['KeyG', 'KeyE', 'Space', 'Enter'].includes(e.code)) { e.preventDefault(); advance(); }
         const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code);
-        if (n >= 0 && lines[i]?.choices?.[n] && shown >= full.length) choose(lines[i].choices[n]);
+        if (n >= 0 && lines[i]?.choices?.[n] && lastPage() && shown >= full.length) choose(lines[i].choices[n]);
         if (e.code === 'Escape') close(false);
     }, true);
 
@@ -234,7 +257,7 @@ export function createDialogue({ stats, hud, onShop, onQuest, onTeach, onTalked,
         talk, start, say,
         get open() { return open; },
         /* (for the talk stage: who speaks, whether the words are still coming, which line, whether it waits for a choice) */
-        get cast() { return lines.map(l => l.speaker).filter(Boolean); }, get speaker() { return lines[i]?.speaker ?? ''; }, get typing() { return open && shown < full.length; }, get line() { return i; }, get choosing() { return !!lines[i]?.choices && shown >= full.length; },
+        get cast() { return lines.map(l => l.speaker).filter(Boolean); }, get speaker() { return lines[i]?.speaker ?? ''; }, get typing() { return open && shown < full.length; }, get line() { return i; }, get choosing() { return !!lines[i]?.choices && lastPage() && shown >= full.length; },
         update(dt, camera, project) {
             if (open && shown < full.length) {
                 shown = Math.min(full.length, shown + dt * 55);
