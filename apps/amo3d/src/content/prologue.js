@@ -29,13 +29,17 @@ export const PROLOGUE_QUESTS = {
             { id: 'ch3_seal', type: 'talk', target: 'ch3_seal', label: 'Go home to the tower, pack, and set out', required: 1 },
         ],
         reward: { xp: 150, items: [] } },
+    /* a first small fight, by choice, on the way out (0.71): the glade's own boars, nothing new in the world */
+    side_oak_boars: { id: 'side_oak_boars', title: 'Boars under the Oaks', type: 'side', description: 'Two boars are turning up the ground under the old oaks, past the farm. They need not be there when you leave. The road can wait an hour, or it need not.',
+        steps: [{ id: 'boars', type: 'kill', target: 'feral_boar', label: 'Drive off the boars by the oaks, south-west in the glade (0/2)', required: 2 }],
+        reward: { xp: 60, gold: 0, items: [] } },
 };
 export function registerPrologueQuests(stats) { stats.generatedQuests ??= {}; for (const [id, q] of Object.entries(PROLOGUE_QUESTS)) stats.generatedQuests[id] = JSON.parse(JSON.stringify(q)); }
 
 const TEXT = {
     strata: 'The cores, drilled from the deep places of Eldoria in your youth and laid end to end down the desk like a spine of stone. Below the patient layers of the Silent Century, the seam where the record simply ends — not blurred, not eroded, but clean, as if the world\'s hand had been lifted from the page and set down a line lower. Layer, restart, layer, restart; the breaks line up across every core like ruled ink. In the margin, in the violet ink you keep for heresy: "What cuts a world clean through at the same depth, three times, in the same century?"',
     journal: 'Your second journal, the plainest of your books, begun this season: wine turning thin in the same cellars every year; cats refusing the same thresholds, morning after morning; the silence developing a grain, like glass about to give. Every entry dated, and the dates long past calling it coincidence. "Like a crack in glass you cannot find: you hear the note it will sing when it breaks, and you know it is only a question of when."',
-    compass: 'You close your eyes, and there it is, behind your brows, in the bone: the needle, pointing east — through the walls, through the hills of Thaloria, toward the mountains where your maps run out. You fetch the brass compass the college gave you for your fortieth year and lay it beside the place behind your eyes. True north, says the brass, placidly. East, says the wound in your skull. You write it down in the second journal: "East. The Heartstone of Creation. It is real. I am not unwell." Then, under it: "I do not know if \'unwell\' is a category that still applies."',
+    compass: 'You close your eyes, and there it is, behind your brows, in the bone: the needle, pointing east — through the walls, through the hills of Thaloria, toward the mountains where your maps run out. You fetch the brass compass the college gave you for your thirtieth year and lay it beside the place behind your eyes. True north, says the brass, placidly. East, says the wound in your skull. You write it down in the second journal: "East. The Heartstone of Creation. It is real. I am not unwell." Then, under it: "I do not know if \'unwell\' is a category that still applies."',
     shelf: 'The clean shelf. Not raided — a raided shelf leaves dust, and dust is a record of its own. This one was cleaned, repainted, and re-lettered with the wrong date. It has nothing more to give you. The tidier took everything — everything they knew was worth taking.',
     manifest: 'Shelved among the freights, in the uncorrected original hand of the old reckoning: "One Heartstone, carved, freighted with the court\'s blessing, to the keeping of the ruin." Beside it, a seal you have seen on nothing in any catalogue — a door, with the door ajar.',
     canticle: 'Among the prayer-books, a canticle copied and recopied by monks who rendered it faithfully without knowing what it meant. It names the thing that held the old court\'s towers at their proper distance from the sky: "the insulator of the ages, the stone that holds the house of heaven in its socket… that which remains when the rest is lifted." Insulator — the wrong word for a jewel. Exactly the right word for a stopper in the mouth of a bottle.',
@@ -176,6 +180,7 @@ export function createPrologue({ stats, hud, dialogue, quests, save, player, wor
     // ---------- the threads between chapters 3–6 ----------
     function threads() {
         const f = flags();
+        if (world.current?.id === 'eldoria' && log('main_scholars_life') === 'active' && !stats.questLog?.side_oak_boars && !f.high_road_view && !dialogue.open) { begin('side_oak_boars'); hud.banner('Boars under the Oaks'); hud.message('By choice: two boars are rooting under the oaks, past the farm.'); }
         if (log('main_odysseys_dawn') === 'completed' && !stats.questLog?.main_whisperer_of_doubt) { begin('main_whisperer_of_doubt'); hud.banner('Next: the Summit of Despair — beyond the East Road'); }
         if (f.malphas_retreated && !stats.questLog?.main_elementals_trial) { begin('main_elementals_trial'); hud.banner('Next: over the pass, the river bridge — the Sylvan Sanctuary'); }
         if (f.aether_sight && log('main_elementals_trial') === 'completed' && !stats.questLog?.main_treacherys_bite) { begin('main_treacherys_bite'); hud.banner('Next: down from the Sanctuary — the Fire Gate'); }

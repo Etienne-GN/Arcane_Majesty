@@ -12,12 +12,17 @@ Citadel) and Odyssey's Dawn (the East Road, Oren). Goal: someone new, on a phone
 5. The high road's view (game/highRoadStory.js) falls on chapter 3's trip to the Archive: the title of the act. Built.
 
 ## To do
-- [ ] A1 First hints: one line each, when first needed, gone once done, never again in that save (flags); off in Options. Touch, keys, gamepad.
-- [ ] A2 The way: the active step's place on the map and minimap (gold), at its edge when far. After the vision it is Eldrin's own
+- [x] A1 (DONE 2026-12-28: src/game/actOne.js (move, look, gold mark, use, fight, dodge, sprint, journal); only a hero just begun; Options › Controls › First hints.) First hints: one line each, when first needed, gone once done, never again in that save (flags); off in Options. Touch, keys, gamepad.
+- [x] A2 (DONE 2026-12-28: a gold star on the minimap (on the rim with the distance), on the world map, and floating over the spot when near; in the tower it leads by the ladders; before the view is seen it leads to the high road. Options › Controls › Next step.) The way: the active step's place on the map and minimap (gold), at its edge when far. After the vision it is Eldrin's own
       needle ("a compass whose needle has been nailed to the page"). Steps → places in one table, checked against the maps.
-- [ ] A3 A first small fight near home, by choice, before the Citadel: from creatures already in the glade; no new lore.
-- [ ] A4 The fortieth year → his age.
+- [x] A3 (DONE 2026-12-28: "Boars under the Oaks" (2 boars, 60 XP), offered on stepping out after the vision.) A first small fight near home, by choice, before the Citadel: from creatures already in the glade; no new lore.
+- [x] A4 (DONE in the game ("thirtieth year"). The book's ch. 3 still says fortieth: the user's call.) The fortieth year → his age.
 - [ ] A5 Play Act I from New Game to Oren, every step by the hints alone: time it, note every place one is lost.
 - [ ] A6 The user plays it on the phone.
 
 Rules: book and lore DB first; no one speaks of songs; nothing under apps/amo; saves of 0.70 keep loading.
+
+## Played by script on the PC (2026-12-28)
+Followed by the gold star alone, warping along the way: start → tower → ladder → cores → letter → vision → study; the boars (6 s, no damage: easy);
+Citadel → Great Library → Archive → three fragments → out → tower, the packing → stalkers → monolith → Oren's prompt. Every step completes.
+Not covered: walking the whole distance on foot (the high road was walked before), three real stalker fights at level 2, the talk with Oren, the time it takes.

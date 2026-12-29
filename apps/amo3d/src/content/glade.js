@@ -5,7 +5,7 @@
 // (the vocabulary of amo's movementRules.hopLanding).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { flat, tuftGeometry, tuftMaterial, mulberry32, colliderAt, pushOut, fbm, smoothstep, NO_DECOR, DECOR, collGrid } from '../engine/lib.js';
+import { flat, bladeTuft, bladeMaterial, mulberry32, colliderAt, pushOut, fbm, smoothstep, NO_DECOR, DECOR, collGrid } from '../engine/lib.js';
 import { placeRock, mergeRocks } from './rockShapes.js';
 import { pathMask, groundLook } from '../engine/pathLook.js';
 import { landLook } from '../engine/landLook.js';
@@ -456,8 +456,8 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         tufts.push({ x, z, h });
     }
     offWay(tufts, () => 0.1);
-    const tuftMat = tuftMaterial(), grass = new THREE.InstancedMesh(
-        tuftGeometry(0.06, 0.32, 0.14), tuftMat, tufts.length);
+    const tuftMat = bladeMaterial(), grass = new THREE.InstancedMesh(
+        bladeTuft(0.12, 0.34, 5), tuftMat, tufts.length);
     tufts.forEach((g, i) => {
         q.setFromEuler(new THREE.Euler((rng() - 0.5) * 0.5, rng() * 6, (rng() - 0.5) * 0.5));
         m4.compose(v.set(g.x, g.h, g.z), q, sc.setScalar(0.7 + rng() * 0.9));

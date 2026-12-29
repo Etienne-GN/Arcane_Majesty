@@ -5,7 +5,7 @@
 import { fitCollider, rockGeometry } from '../content/rockShapes.js';
 import * as THREE from 'three';
 import { wayLook } from './pathLook.js';
-import { flat, tuftGeometry, tuftMaterial, mulberry32, colliderAt, pushOut, fbm, smoothstep, radialTexture, NO_DECOR, DECOR, collGrid } from './lib.js';
+import { flat, bladeTuft, bladeMaterial, mulberry32, colliderAt, pushOut, fbm, smoothstep, radialTexture, NO_DECOR, DECOR, collGrid } from './lib.js';
 import { createOutdoorShell } from './outdoor.js';
 import { createNav, createNavSteps } from './nav.js';
 import { bakeStatic, bakeStaticSteps } from './batch.js';
@@ -309,13 +309,17 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
         if (h < WATER + 0.3 || h > 6 || (trailDist(x, z) < TRAIL_W) || roadInfo(def, x, z) || indexOf(def).buildings(x, z).some(b => rectDist(b, x, z) < 0.6)) continue;   // nothing growing through roads, paving or floors
         ferns.push([x, h, z]);
     }
-    const fern = new THREE.InstancedMesh(tuftGeometry(0.09, 0.4, 0.18), tuftMaterial(), Math.max(1, ferns.length));
-    { const g0 = new THREE.Color(P.grassA ?? '#4d7a35'); fern.userData.fern = g0.g > g0.r * 1.2; }   /* (gives way to the blades of grass where they grow: stream.js) */
+    const fern = new THREE.InstancedMesh(bladeTuft(), bladeMaterial(), Math.max(1, ferns.length));
+    const g0 = new THREE.Color(P.grassA ?? '#4d7a35'), hsl = g0.getHSL({}), tuftC = new THREE.Color(P.undergrowth ?? '#3f6a2c');
+    /* the tufts take after their ground: dry stalks on ash and bare earth, frosted straw on snow, green on green */
+    if (hsl.l > 0.7) tuftC.set('#a9a78f'); else if (hsl.s < 0.16 || !(hsl.h > 0.17 && hsl.h < 0.45)) tuftC.copy(g0).lerp(new THREE.Color('#8d7d5e'), 0.5); else if (!P.undergrowth) tuftC.copy(g0).multiplyScalar(0.92);
+    { const t = tuftC.getHSL({}); if (t.l < 0.3) tuftC.setHSL(t.h, t.s, 0.3); }   /* (never a black spike) */
+    { fern.userData.fern = g0.g > g0.r * 1.2; }   /* (gives way to the blades of grass where they grow: stream.js) */
     fern.userData.small = true;   /* (drawn only near: stream.js) */
     ferns.forEach(([x, h, z], i) => {
         q.setFromEuler(new THREE.Euler((rng() - 0.5) * 0.6, rng() * 6, (rng() - 0.5) * 0.6));
         fern.setMatrixAt(i, m4.compose(v.set(x, h, z), q, sc.setScalar(0.7 + rng())));
-        fern.setColorAt(i, col.set(P.undergrowth ?? '#3f6a2c').offsetHSL(0, 0, (rng() - 0.5) * 0.1));
+        fern.setColorAt(i, col.copy(tuftC).offsetHSL(0, 0, (rng() - 0.5) * 0.1));
     });
     fern.receiveShadow = true;
     scene.add(fern);

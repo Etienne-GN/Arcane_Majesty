@@ -237,6 +237,8 @@ export function createOptions({ quality, onQuality, onApply, onFps, onOnline, on
         p.append(ver, chk);
         }
         if (T('controls')) {
+        p.append(seg('Next step (gold mark)', [[true, 'Shown'], [false, 'Hidden']], settings.goalMark !== false, v => setSetting('goalMark', v)));
+        p.append(seg('First hints', [[true, 'Shown'], [false, 'Hidden']], settings.hints !== false, v => setSetting('hints', v)));   /* (0.71: the controls taught as a new hero needs them — game/actOne.js) */
         const keys = el('div', 'keys');
         const rows = touch() ? [
             ['Left half', 'move — push past the ring to sprint'], ['Right half', 'drag to turn the camera, pinch to zoom'],

@@ -49,6 +49,27 @@ export function tuftGeometry(r, h, y) {
 }
 export const tuftMaterial = () => flat(0xffffff, { flatShading: false });
 
+/* A tuft of real blades (2026-12-28, in place of the cones, which read as spikes): a few thin blades bending outward from
+   one root, `r` how far they spread, `h` how tall. Lit as the ground is, whichever side shows. */
+export function bladeTuft(r = 0.16, h = 0.42, blades = 6) {
+    const pos = [], nor = [], idx = [];
+    for (let i = 0; i < blades; i++) {
+        const a = i * 2.39996 + 0.4, ca = Math.cos(a), sa = Math.sin(a), k = 0.68 + ((i * 0.618) % 1) * 0.42, H = h * k, R = r * (0.65 + ((i * 0.37) % 1) * 0.7), w = 0.017 + h * 0.022, b = pos.length / 3;
+        const put = (out, y, side) => { pos.push(ca * out - sa * side, y, sa * out + ca * side); nor.push(ca * 0.3, 0.954, sa * 0.3); };
+        put(0.02, -0.05, -w); put(0.02, -0.05, w); put(R * 0.4, H * 0.62, -w * 0.72); put(R * 0.4, H * 0.62, w * 0.72); put(R, H, 0);
+        idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2, b + 2, b + 3, b + 4);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
+    return g;
+}
+export function bladeMaterial() {
+    const m = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+    m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;'); };
+    m.customProgramCacheKey = () => 'bladeTuft';
+    return m;
+}
+
 export function mulberry32(seed) {
     return () => {
         seed |= 0; seed = (seed + 0x6d2b79f5) | 0;

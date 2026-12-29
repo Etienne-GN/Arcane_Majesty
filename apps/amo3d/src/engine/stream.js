@@ -800,7 +800,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             const L = naturalLines(x, z), top = (b?.treeLine ?? 86) + (L.rock - 92), up = h - top;   // (the tree line wanders as the rock line does)
             if (up > 0 || (up > -16 && rng() < (up + 16) / 16)) continue;   // thinning out over 16 m below it
             if (fbm(x * 0.012 + 3, z * 0.012 + 9, 3) < (b?.clearing ?? 0.5)) continue;   // woods and clearings
-            let Bk = b?.biome ?? null; if (b?.mix) { let r = rng(); for (const [B2, w] of b.mix) { Bk = B2; if ((r -= w) <= 0) break; } const own = b.mix.find(([B2, w]) => w > 0.38 && (B2.winter || B2.vegetation?.kinds?.cactus)); if (own) Bk = own[0]; }   /* (snow and desert keep to their own trees: no green oak in the snow, no pine among the cacti) */
+            let Bk = b?.biome ?? null; if (b?.mix) { let r = rng(); for (const [B2, w] of b.mix) { Bk = B2; if ((r -= w) <= 0) break; } const own = b.mix.find(([B2, w]) => w > 0.38 && (B2.winter || B2.vegetation?.kinds?.cactus || B2.vegetation?.kinds?.palm)); if (own) Bk = own[0]; }   /* (snow and desert keep to their own trees: no green oak in the snow, no pine among the cacti) */
             if (Bk?.vegetation?.slopeMax && Math.abs(heightAt(x + 2, z) - h) + Math.abs(heightAt(x, z + 2) - h) > Bk.vegetation.slopeMax) continue;   // (no trees on the canyons' walls)
             if (clearAt && clearAt(x, z)) continue;   // roads, a town's ground
             if (stamped(x, z, 1)) continue;   // a stamped place brings its own (the land's forest runs right up to its edge)

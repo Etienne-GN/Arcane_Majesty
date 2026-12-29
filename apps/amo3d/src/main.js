@@ -44,6 +44,7 @@ import { createThrowing } from './game/throwing.js';
 import { createComboPlay } from './game/comboPlay.js';
 import { createComboBook } from './game/comboBook.js';
 import { createGathering } from './game/gathering.js';
+import { createGoal, createGoalMote, createHints } from './game/actOne.js';
 import { wornLook } from './game/wardrobe.js';
 import { createMapView } from './game/mapview.js';
 import { createTravel, OPEN_WORLD_IDS } from './game/travel.js';
@@ -703,6 +704,8 @@ const chests = createChests({ stats, hud });
 const mapView = createMapView({ stats, hud, quality });
 const shop = createShop({ stats, hud, save: () => save() });
 const quests = createQuests({ stats, hud });
+const findGoal = createGoal({ stats, quests, player: player.state }), hints = createHints({ stats, input, player: player.state, cam, quests, goal: () => mapView.goal() }), goalMote = createGoalMote();   /* (0.71) the first hour: hints and the gold mark */
+mapView.goal = () => (settings.goalMark === false ? null : findGoal(world.current, mapView.mapId));
 registerSanctuaryQuests(stats);
 registerPrologueQuests(stats);   // chapters 1–2 (the study, the vision)
 registerChapterQuests(stats);   // Eldoria's Prophecy, chapters 6–12   // game quests from the campaign spec, run by amo's quest manager as generated quests
@@ -1087,6 +1090,8 @@ function tick(dt) {
     net.update(dt, camera);
     for (const h of world.current.hittables ?? []) if (h.engaged) codex.seen(h.kind === 'shadow' ? 'mirror_shade' : h.kind);
     const menuOpen = inventory.open || sheet.open || campfire.open || chests.open || mapView.open || travel.open || dialogue.open || shop.open || quests.open || codex.open || bountyBoard.open || options.open || book.open || skillBook.open || pause.open || gameMenu.isOpen || net.trading;
+    goalMote.update(world.current, mapView.goal(), player.state.pos, !roadStory.on);
+    hints.update(dt, act, world.current, { menu: menuOpen, scene: roadStory.on || !!cine, mapOpen: mapView.open });
     if (menuOpen) { act.hotbar = -1; act.classFav = -1; act.skill = -1; act.tear = false; act.sight = false; act.strike = false; }   // the D-pad and buttons drive the menu, not the hotbar
     if (act.tear) travel.tear();
     if (act.classFav >= 0 && !player.state.dead) classSlot.useAt(act.classFav);   /* the D-pad: the class slot's four favourites */
@@ -1148,7 +1153,7 @@ function tick(dt) {
       const facingFish = gathering.nearType === 'fishing' && np && stats.countItem('fishing_rod') > 0 && Math.cos(Math.atan2(np.x - pp.x, np.z - pp.z) - fa) > 0.5;
       if (gatherPrompt && (gathering.fishing || gathering.busy || facingFish || gathering.nearDist < Math.min(station ? Math.hypot(station.pos.x - pp.x, station.pos.z - pp.z) : Infinity, person ? Math.hypot(person.pos.x - pp.x, person.pos.z - pp.z) : Infinity))) { station = null; person = null; } }
     const rideWith = !station && !person && !gatherPrompt ? net.rideOffer(pp) : null;   /* (0.68 H7: a seat in another's boat or cart) */
-    const gatherText = fishFromBoat ? gatherPrompt : player.state.mounted ? (player.state.mounted.kind === 'boat' ? 'G — Step ashore' : player.state.mounted.kind === 'wagon' ? 'G — Speak to the carter' : player.state.mounted.kind === 'passenger' ? 'G — Step off' : 'G — Get down') : station ? STATION_PROMPT[station.mode] : person ? `G — Talk${personName ? ` to the ${personName}` : ''}` : gatherPrompt ?? (aloft ? null : rideWith ? `G — Ride with ${rideWith.name}` : whistleOk() ? WHISTLE_TEXT : null);
+    const gatherText = fishFromBoat ? gatherPrompt : player.state.mounted ? (player.state.mounted.kind === 'boat' ? 'G — Step ashore' : player.state.mounted.kind === 'wagon' ? 'G — Speak to the carter' : player.state.mounted.kind === 'passenger' ? 'G — Step off' : 'G — Get down') : station ? STATION_PROMPT[station.mode] : person ? `G — Talk${personName ? ` to ${/^(Oren|Mother |Father |Brother |Sister |Old |The )/.test(personName) ? '' : 'the '}${personName}` : ''}` : gatherPrompt ?? (aloft ? null : rideWith ? `G — Ride with ${rideWith.name}` : whistleOk() ? WHISTLE_TEXT : null);
     if (gatherText && (act.gather || (act.hop && input.device === 'gamepad'))) {
         if (station?.mode === 'chest') { seedChest(station); chests.toggle(station.key, station.title); }
         else if (station?.mode === 'sign') { dialogue.start([{ speaker: '', text: station.text }]); quests.manager.onReadSign(station.id ?? null); station.onUse?.({ quests, stats }); }
@@ -1292,6 +1297,7 @@ window.__poc = {
     climbTest: o => player.climb(o),
     look, setLook, fogCull, perf, measureLook: o => measureLook(perf, o),
     player: player.state, stats, input, cam, quality, save, skills, playerApi: player, quests,
+    hints, get goal() { return mapView.goal(); },
     advance: s => loop.advance(s), renderer, camera, tickOnly: dt => tick(dt), showWeapons: () => showWeapons(), coreOf, debugMagic, get roadStory() { return roadStory; },
     hurtPlayer: player.hurt,
     mounts: { toggleMount: on => toggleMount(on), toggleBoat: (on, id) => toggleBoat(on, id), horse, VESSELS, get stables() { return stables; }, get cart() { return cart; }, get roadfolk() { return roadfolk; }, get underwater() { return underwater; }, get boatmen() { return boatmen; }, hiredBoat, net, dialogue },   /* (tests: riding and boats) */

@@ -322,6 +322,11 @@ body.title-on #minimap { display: none; }
         g.beginPath(); g.moveTo(0, -size); g.lineTo(size * 0.7, size * 0.8); g.lineTo(0, size * 0.35); g.lineTo(-size * 0.7, size * 0.8); g.closePath();
         g.stroke(); g.fill(); g.restore();
     }
+    function star(g, x, y, s) {
+        g.save(); g.translate(x, y); g.fillStyle = '#e8b02c'; g.strokeStyle = '#4a2c08'; g.lineWidth = 2.4; g.lineJoin = 'round'; g.beginPath();
+        for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, r = i % 2 ? s * 0.42 : s * 1.1; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+        g.closePath(); g.stroke(); g.fill(); g.restore();
+    }
     const facingAngle = facing => Math.atan2(Math.cos(facing), Math.sin(facing));   // world facing → canvas angle (north up, z down)
     function label(g, text, x, y, px) {
         g.font = `${px}px 'IM Fell English', Georgia, serif`; g.textAlign = 'center'; g.lineJoin = 'round';
@@ -435,6 +440,13 @@ body.title-on #minimap { display: none; }
                 label(g, `${Math.round(d)} m`, c + Math.cos(a) * (c - 48), c + Math.sin(a) * (c - 48) + 7, 22);
             }
         }
+        // The story's next step: a gold star, on the rim with the distance when it is further (0.71, game/actOne.js).
+        const go = api.goal?.();
+        if (go) {
+            const dx = go.x - player.pos.x, dz = go.z - player.pos.z, d = Math.hypot(dx, dz), a = Math.atan2(dz, dx) + rot, far = d * scale > c - 22, r = far ? c - 20 : d * scale, x = c + Math.cos(a) * r, y = c + Math.sin(a) * r;
+            star(g, x, y, far ? 13 : 15);
+            if (far) label(g, `${Math.round(d)} m`, c + Math.cos(a) * (c - 50), c + Math.sin(a) * (c - 50) + 7, 22);
+        }
         // The camera's view and you.
         g.fillStyle = 'rgba(120,70,20,0.16)';
         g.beginPath(); g.moveTo(c, c); g.arc(c, c, S * 0.36, look + rot - 0.5, look + rot + 0.5); g.closePath(); g.fill();
@@ -520,6 +532,7 @@ body.title-on #minimap { display: none; }
                 g.beginPath(); g.arc(sx, sy, 12, 0, Math.PI * 2); g.moveTo(sx - 20, sy); g.lineTo(sx - 6, sy); g.moveTo(sx + 6, sy); g.lineTo(sx + 20, sy); g.moveTo(sx, sy - 20); g.lineTo(sx, sy - 6); g.moveTo(sx, sy + 6); g.lineTo(sx, sy + 20); g.stroke(); }
             cancelAnimationFrame(drawRaf); drawRaf = requestAnimationFrame(draw);   /* (the ring pulses) */
         }
+        { const go = api.goal?.(); if (go) { const [sx, sy] = scr(go.x, go.z); star(g, sx, sy, 13); label(g, go.name.split(' (')[0], sx, sy + 32, 17); } }   /* the story's next step */
         for (const f of api.friends()) { const [fx, fy] = scr(f.x, f.z); friendDot(g, fx, fy, 7); label(g, f.name, fx, fy - 12, 18); }   /* the party (online) */
         if (lastPlayer) { const [px, py] = scr(lastPlayer.pos.x, lastPlayer.pos.z); arrow(g, px, py, facingAngle(lastPlayer.facing), 12); }
         compass(g, W - 52, Hh - 56, 34);
@@ -628,6 +641,6 @@ body.title-on #minimap { display: none; }
     addEventListener('resize', () => { if (open) draw(); });
     function friendDot(g, x, y, r) { g.fillStyle = '#3a8ee8'; g.strokeStyle = '#fff4dc'; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.stroke(); }
     const api = { friends: () => [],   /* set by the game when online: party members on this map, { x, z, name } */
-        setMap, update, toggle, openTear, tearStep, tearGo, get tearing() { return !!tearMode; }, get open() { return open; }, get waypoint() { return waypoint(); } };
+        setMap, update, toggle, openTear, tearStep, tearGo, get tearing() { return !!tearMode; }, get open() { return open; }, get mapId() { return mapId; }, get waypoint() { return waypoint(); } };
     return api;
 }
