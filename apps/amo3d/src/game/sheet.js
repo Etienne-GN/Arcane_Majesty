@@ -34,7 +34,7 @@ const CSS = `
   background: radial-gradient(ellipse at 50% 30%, #f6ead0, #ecdcb6 70%, #dcc596); box-shadow: inset 0 0 30px #8a6a3a55; scrollbar-width: thin; scrollbar-color: #8a6a3a transparent; }
 #sheet .close { position: absolute; right: -8px; top: -10px; width: 42px; height: 42px; border-radius: 50%; border: 0; cursor: pointer; color: #f4d8b0; font: bold 17px Georgia, serif; z-index: 2;
   background: radial-gradient(circle at 40% 35%, #b8342a, #6a1410); box-shadow: 0 2px 6px #000a; }
-#sheet .top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding-bottom: 8px; border-bottom: 1px solid #8a6a3a55; margin-bottom: 10px; }
+#sheet .top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 0 40px 8px 0; border-bottom: 1px solid #8a6a3a55; margin-bottom: 10px; }
 #sheet .lvl { width: calc(52px * var(--ui, 1)); height: calc(52px * var(--ui, 1)); border-radius: 50%; display: grid; place-items: center; flex: none; color: #fff4dc;
   background: radial-gradient(circle at 40% 35%, #b8862a, #6a4410); box-shadow: inset 0 0 0 2px #f3d88b, 0 2px 6px #0006; font: bold calc(22px * var(--ui, 1)) Georgia, serif; line-height: 1; }
 #sheet .lvl small { display: block; font-size: calc(9px * var(--ui, 1)); letter-spacing: .1em; text-align: center; }

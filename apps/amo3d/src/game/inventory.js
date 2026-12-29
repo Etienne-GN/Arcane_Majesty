@@ -72,7 +72,8 @@ const CSS = `
 #inv .card button.ghost { color: #3a2010; background: #fff6; border-color: #8a6a3a88; }
 #inv .card .hint { font-family: 'IM Fell English', Georgia, serif; font-style: italic; font-size: calc(16px * var(--ui, 1)); color: #6a4a2a; }
 @media (max-width: 760px) { #inv .cols { grid-template-columns: 1fr; } #inv .col { overflow: visible; } #inv .bag { height: auto; max-height: calc(100vh - 16px); overflow: auto; } }
-@media (max-height: 480px) { #inv .worn { grid-auto-rows: calc(76px * var(--ui, 1)); } #inv .slot .tile { width: calc(52px * var(--ui, 1)); height: calc(52px * var(--ui, 1)); } }`;
+@media (max-height: 480px) { #inv .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } #inv .filters button { flex: none; padding: 6px 11px; } #inv .grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  #inv .worn { grid-auto-rows: calc(76px * var(--ui, 1)); } #inv .slot .tile { width: calc(52px * var(--ui, 1)); height: calc(52px * var(--ui, 1)); } }`;
 
 const FIGURE = '<svg viewBox="0 0 60 125" class="figure"><circle cx="30" cy="14" r="10" fill="#f3d88b"/><path d="M14 30 Q30 22 46 30 L52 70 L44 72 L42 50 L40 122 L32 122 L30 80 L28 122 L20 122 L18 50 L16 72 L8 70Z" fill="#f3d88b"/></svg>';
 

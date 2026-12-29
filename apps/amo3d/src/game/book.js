@@ -82,7 +82,8 @@ export function createBook({ stats, hud, save, hands = null, classSlot = null, k
 #book .page::-webkit-scrollbar { width: 6px; } #book .page::-webkit-scrollbar-thumb { background: #8a6a3a88; border-radius: 3px; } #book .page::-webkit-scrollbar-track { background: transparent; }
 #book .rib { flex: 0 1 auto; min-width: 0; overflow: hidden; }
 @media (max-width: 1100px) { #book .rib span { display: none; } #book .rib.on span { display: inline; } #book .rib { padding: 0 6px 4px; } }
-@media (max-height: 480px) { #book .tome { height: calc(100vh - 30px); margin-top: 28px; } #book .page { padding: 10px 14px; } #book .sdraw { max-height: 34vh; } }`;
+@media (max-height: 480px) { #book .e { flex-wrap: wrap; } #book .e .body { flex: 1 1 62%; }
+  #book .tome { height: calc(100vh - 30px); margin-top: 28px; } #book .page { padding: 10px 14px; } #book .sdraw { max-height: 34vh; } }`;
     css.textContent = css.textContent.replaceAll('#book', `#${ID}`)
         + (kind === 'skills' ? `\n#${ID} .tome { background: linear-gradient(135deg, #1e3a28, #12281a 60%, #0a1a10); box-shadow: 0 10px 40px #000c, inset 0 0 0 2px #4a7a4a, inset 0 0 0 5px #0a1a10, inset 0 0 0 6px #b08040; }` : '');
     if (comboBook) css.textContent += COMBO_CSS(ID);   /* (0.65) the training page */

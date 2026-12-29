@@ -76,7 +76,7 @@ export function createMapView({ stats, hud, quality = null }) {
 #worldmap .tear button { min-width: calc(40px * var(--ui, 1)); border-color: #6a9aff88 !important; color: #dbe6ff !important; }
 #worldmap .tear button.go { background: #2a3a7a !important; padding-left: 16px; padding-right: 16px; }
 body.title-on #minimap { display: none; }
-@media (max-height: 480px) { #worldmap .frame { padding: 6px 8px; } #worldmap .bar { padding-bottom: 4px; } #worldmap h2 { font-size: calc(19px * var(--ui, 1)); } #worldmap .hint { display: none; } #worldmap .bar button { padding: 3px 9px; } }`;
+@media (max-height: 480px) { #worldmap .frame { padding: 6px 8px; } #worldmap .bar { padding-bottom: 4px; } #worldmap h2 { font-size: calc(19px * var(--ui, 1)); } #worldmap .hint { display: none; } #worldmap .bar button { padding: 7px 13px; } }`;
     document.head.append(css);
     const mini = document.createElement('canvas');
     mini.id = 'minimap'; mini.width = 340; mini.height = 340;
@@ -504,9 +504,8 @@ body.title-on #minimap { display: none; }
         const iconPx = Math.max(6, Math.min(10, z * 1.6)), textPx = Math.max(12, Math.min(17, 10 + z * 1.2));
         const placed = [];   // labels already written, so names never pile up on each other
         const world = art.half > 400, tierMax = !world ? 2 : z < 0.12 ? 0 : z < 1.2 ? 1 : 2;   // a world's map shows more the closer you look
-        if (world && z < 0.2) for (const b of mapRef.mapInfo.biomeLabels ?? []) {   // from afar: the lands by their biome, in faint italic
-            const [sx, sy] = scr(b.x, b.z); g.font = `italic ${Math.round(13 + 6 * (0.2 - z) / 0.2)}px 'IM Fell English', Georgia, serif`; g.textAlign = 'center'; g.fillStyle = 'rgba(58,42,24,0.55)'; g.fillText(b.name, sx, sy + 22);
-        }
+        const clash = (x, y, w, h) => placed.some(p => Math.abs(p.x - x) < (p.w + w) / 2 && Math.abs(p.y - y) < Math.max(h, p.h ?? h));
+        const next = tearMode ? null : api.goal?.(); if (next) { const [sx, sy] = scr(next.x, next.z), w = next.name.split(' (')[0].length * 8.6; placed.push({ x: sx, y: sy + 32, w, h: 18 }, { x: sx, y: sy + 4, w: 24, h: 18 }); }   /* (the next step's own words first: nothing is written over them) */
         for (const m of markers().sort((a, b) => (a.tier ?? 0) - (b.tier ?? 0) || (a.small ? 1 : 0) - (b.small ? 1 : 0))) {
             if ((m.tier ?? 0) > tierMax) continue;
             if (!m.always && !seenAt(m.x, m.z)) continue;
@@ -514,9 +513,13 @@ body.title-on #minimap { display: none; }
             icon(g, m.icon, sx, sy, ip);
             if (!m.label) continue;
             const ly = sy - ip - 5, tp = m.big && world ? textPx * 1.15 : m.small ? textPx * 0.85 : textPx, w = m.name.length * tp * 0.5;
-            if (placed.some(p => Math.abs(p.x - sx) < (p.w + w) / 2 && Math.abs(p.y - ly) < tp)) continue;
+            if (clash(sx, ly, w, tp)) continue;
             placed.push({ x: sx, y: ly, w });
             label(g, m.name, sx, ly, tp);
+        }
+        if (world && z < 0.2) for (const b of mapRef.mapInfo.biomeLabels ?? []) {   // from afar: the lands by their biome, in faint italic, where there is room
+            const [sx, sy] = scr(b.x, b.z), px = Math.round(13 + 6 * (0.2 - z) / 0.2), w = b.name.length * px * 0.5; if (clash(sx, sy + 22, w, px)) continue;
+            placed.push({ x: sx, y: sy + 22, w }); g.font = `italic ${px}px 'IM Fell English', Georgia, serif`; g.textAlign = 'center'; g.fillStyle = 'rgba(58,42,24,0.55)'; g.fillText(b.name, sx, sy + 22);
         }
         for (const h of mapRef.hittables ?? []) {
             if (!h.alive || !seenAt(h.pos.x, h.pos.z)) continue;

@@ -32,6 +32,7 @@ ${ROOTS.map(r => `html body ${r} .close:hover`).join(',')} { box-shadow: 0 0 0 2
 ${DARK.map(r => `html body ${r} .panel, html body ${r} .p`).join(',')} { position: relative; padding-top: 54px !important; }
 ${DARK.map(r => `html body ${r} .panel`).join(',')} { max-height: calc(100vh - 36px) !important; overflow: auto !important; box-sizing: border-box; margin: auto; }
 ${DARK.map(r => `html body ${r}`).join(',')} { place-items: center; }
+@media (max-height: 480px) { ${DARK.map(r => `html body ${r} .panel, html body ${r} .p`).join(',')} { padding-top: 14px !important; } ${DARK.map(r => `html body ${r} h2`).join(',')} { padding-right: 48px; } html body #pause h2 { padding: 0 48px; margin-bottom: 6px; } }   /* (a phone on its side: the empty strip over the title given to the list) */
 html body #codex .rib.on { box-shadow: 0 0 0 1px var(--th-gold-hi) inset; color: #fff4d8 !important; }
 /* the books (codex, spellbook, journal): the close button on the frame's corner, clear of the pages; their edge in wood */
 html body #codex .close, html body #book .close, html body #journal .close { top: -14px !important; right: -6px !important; }
