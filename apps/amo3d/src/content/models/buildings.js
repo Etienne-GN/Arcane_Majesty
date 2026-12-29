@@ -14,6 +14,7 @@ function box(g, w, h, d, c, x = 0, y = 0, z = 0, ry = 0, o) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), typeof c === 'number' || typeof c === 'string' ? mat(c, o) : c);
     m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; g.add(m); return m;
 }
+function cyl(g, r0, r1, h, c, x, y, z, n = 8) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, n), mat(c)); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; }
 function prism(w, h, d) {   // a gable roof: triangular section along x
     const s = new THREE.Shape(); s.moveTo(-d / 2, 0); s.lineTo(0, h); s.lineTo(d / 2, 0); s.closePath();
     const geo = new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: false }); geo.translate(0, 0, -w / 2); geo.rotateY(Math.PI / 2);
@@ -21,7 +22,7 @@ function prism(w, h, d) {   // a gable roof: triangular section along x
 }
 
 // A house: w × d footprint, h wall height. wall/roof/timber colours; roof 'gable' | 'hip'; stone: a stone ground floor.
-export function buildHouse({ w = 6, d = 5, h = 3.2, wall = 0xd8ccb0, roof = 0x8a3a2a, timber = 0x4a3220, stone = false, roofType = 'gable', sign = null, chimney = true, horseshoe = false, lantern = false, seed = 1 } = {}) {
+export function buildHouse({ w = 6, d = 5, h = 3.2, wall = 0xd8ccb0, roof = 0x8a3a2a, timber = 0x4a3220, stone = false, roofType = 'gable', sign = null, chimney = true, horseshoe = false, lantern = false, banner = null, seed = 1 } = {}) {
     const g = new THREE.Group();
     if (roofType === 'ruin') {   // a fallen house (old Ravenspire): its four walls standing to uneven, broken heights, window holes, no roof, its stones at its feet
         let sd = seed * 9301 + 49297; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
@@ -55,18 +56,35 @@ export function buildHouse({ w = 6, d = 5, h = 3.2, wall = 0xd8ccb0, roof = 0x8a
         r.rotation.y = Math.PI / 4; r.scale.set(w / Math.hypot(w, d) * 1.42, 1, d / Math.hypot(w, d) * 1.42); r.position.y = h + rh / 2; r.castShadow = true; g.add(r);
     } else {
         const r = new THREE.Mesh(prism(w + 0.6, rh, d + 0.6), mat(roof)); r.position.y = h; r.castShadow = true; g.add(r);
-        for (const sx of [-1, 1]) { const gab = new THREE.Mesh(prism(0.05, rh - 0.05, d), mat(stone ? 0x8a867e : wall)); gab.position.set(sx * (w / 2 - 0.02), h, 0); g.add(gab); }
+        for (const sx of [-1, 1]) { const gab = new THREE.Mesh(prism(0.05, rh - 0.05, d), mat(stone && !ownWall ? 0x8a867e : wall)); gab.position.set(sx * (w / 2 - 0.02), h, 0); g.add(gab); }
     }
     if (chimney) box(g, 0.6, rh + 0.8, 0.6, 0x6a5a4a, w * 0.28, h + rh / 2 + 0.3, -d * 0.18);
     // door, step, windows with shutters
     box(g, 1.0, 1.9, 0.12, 0x4a2e1a, 0, 0.95, d / 2 + 0.03);
     box(g, 1.3, 0.12, 0.5, 0x6a665e, 0, 0.06, d / 2 + 0.28);
-    const winX = [-w * 0.3, w * 0.3];
+    const gothic = stone && ownWall;   /* (the Legion's houses, 0.71: tall pointed windows on every floor, a pale course between them, a cloth of the Legion's) */
+    if (gothic) {
+        const pale = new THREE.Color(wall).multiplyScalar(1.35).getHex(), n = Math.max(2, Math.round(w / 2.6)), rows = h > 5 ? [1.9, h - 1.35] : [h * 0.55], lit = { emissive: 0x6a4614, emissiveIntensity: 0.7 };
+        if (h > 5) box(g, w + 0.14, 0.16, d + 0.14, pale, 0, h * 0.53, 0);
+        box(g, w + 0.16, 0.18, d + 0.16, pale, 0, h - 0.1, 0);
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(g, 0.34, h - 0.2, 0.34, pale, sx * (w / 2 - 0.05), (h - 0.2) / 2, sz * (d / 2 - 0.05));
+        for (const [r, y] of rows.entries()) for (const side of [1, -1]) for (let i = 0; i < n; i++) {
+            const x = -w / 2 + (i + 0.5) * (w / n); if (!r && side > 0 && Math.abs(x) < 1.05) continue;
+            const z = side * (d / 2);
+            box(g, 0.72, 1.36, 0.1, pale, x, y, z); box(g, 0.5, 1.12, 0.14, (i * 7 + r * 3 + Math.round(w * 10)) % 3 ? 0xffcf80 : 0x2c2a3a, x, y, z, 0, (i * 7 + r * 3 + Math.round(w * 10)) % 3 ? lit : undefined);
+            const top = new THREE.Mesh(prism(0.12, 0.42, 0.72), mat(pale)); top.rotation.y = Math.PI / 2; top.position.set(x, y + 0.66, z); g.add(top);
+        }
+        if (Math.max(w, d) > 11) for (const sx of [-1, 1]) for (const y of rows) for (let i = 0, m = Math.max(1, Math.round(d / 3.2)); i < m; i++) {   /* (a great hall stands free: its sides are seen) */
+            const z = -d / 2 + (i + 0.5) * (d / m), on = (i + Math.round(y)) % 3; box(g, 0.1, 1.36, 0.72, pale, sx * w / 2, y, z); box(g, 0.14, 1.12, 0.5, on ? 0xffcf80 : 0x2c2a3a, sx * w / 2, y, z, 0, on ? lit : undefined);
+        }
+        if (banner) { box(g, 0.06, 0.06, 0.5, 0x2a2430, w * 0.32, h - 0.45, d / 2 + 0.3); box(g, 0.8, 2.3, 0.04, banner, w * 0.32, h - 1.65, d / 2 + 0.34); box(g, 0.34, 0.5, 0.05, 0xd8c8a0, w * 0.32, h - 1.35, d / 2 + 0.35, 0); }
+    }
+    const winX = gothic ? [] : [-w * 0.3, w * 0.3];
     for (const x of winX) {
         box(g, 0.75, 0.75, 0.08, 0xffd890, x, h * 0.55, d / 2 + 0.04, 0, { emissive: 0x3a2a10, emissiveIntensity: 0.6 });
         for (const sx of [-1, 1]) box(g, 0.35, 0.8, 0.05, 0x3a5a3a, x + sx * 0.58, h * 0.55, d / 2 + 0.07);
     }
-    for (const sx of [-1, 1]) box(g, 0.08, 0.7, 0.7, 0xffd890, sx * (w / 2 + 0.03), h * 0.55, 0, 0, { emissive: 0x3a2a10, emissiveIntensity: 0.6 });
+    if (!gothic) for (const sx of [-1, 1]) box(g, 0.08, 0.7, 0.7, 0xffd890, sx * (w / 2 + 0.03), h * 0.55, 0, 0, { emissive: 0x3a2a10, emissiveIntensity: 0.6 });
     if (horseshoe) {   // an iron horseshoe nailed above the door, points up
         const hs = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.035, 4, 10, Math.PI * 1.4), mat(0x3a3a3a, { metalness: 0.7, roughness: 0.4 }));
         hs.rotation.z = -Math.PI * 0.2 + Math.PI; hs.position.set(0, 2.15, d / 2 + 0.08); g.add(hs);
@@ -253,9 +271,35 @@ export function buildProp(type, { len = 4, color = 0x8a3a2a, dark: blackStone = 
         case 'umbral_spire': { const sp = umbralSpire(Math.round((len ?? 4) * 7)); g.add(sp); g.userData.light = sp.userData.light; break; }   // the Umbral Plane's kit (models/umbral.js)
         case 'umbral_arch': g.add(umbralArch(Math.round((len ?? 4) * 5))); break;
         case 'umbral_column': g.add(umbralColumn(Math.round((len ?? 4) * 3))); break;
+        // ---- the Shadow Legion's (New Ravenspire, 0.71) ----
+        case 'banner': {   // a tall standard: a pole on a stone foot, a long cloth, a pale device
+            box(g, 0.6, 0.35, 0.6, 0x5c5866, 0, 0.17, 0); cyl(g, 0.06, 0.08, 5.6, 0x2a2430, 0, 2.9, 0, 7); box(g, 1.3, 0.07, 0.07, 0x2a2430, 0, 5.45, 0.06);
+            box(g, 1.1, 3.1, 0.04, color === 0x8a3a2a ? 0x6e1a2c : color, 0, 3.85, 0.1); for (const sx of [-1, 1]) box(g, 0.36, 0.5, 0.04, color === 0x8a3a2a ? 0x6e1a2c : color, sx * 0.34, 2.1, 0.1);
+            const e = new THREE.Mesh(new THREE.OctahedronGeometry(0.34, 0), mat(0xd8c8a0)); e.scale.set(0.8, 1.3, 0.12); e.position.set(0, 4.2, 0.13); g.add(e); break; }
+        case 'brazier': {   // an iron bowl of fire on three legs
+            for (let i = 0; i < 3; i++) { const a = i * 2.094, l = cyl(g, 0.035, 0.045, 1.05, 0x2a2628, Math.cos(a) * 0.26, 0.5, Math.sin(a) * 0.26, 5); l.rotation.set(Math.sin(a) * -0.22, 0, Math.cos(a) * 0.22); }
+            cyl(g, 0.46, 0.26, 0.34, 0x322c30, 0, 1.12, 0, 10);
+            for (const [r, h2, x, c] of [[0.3, 0.75, 0, 0xff8a2a], [0.17, 0.6, 0.1, 0xffd060]]) { const f = new THREE.Mesh(new THREE.ConeGeometry(r, h2, 7), mat(c, { emissive: c, emissiveIntensity: 1.1 })); f.position.set(x, 1.2 + h2 / 2, x); g.add(f); }
+            g.userData.light = { y: 1.9, color: 0xff9a48, i: 12, r: 10 }; break; }
+        case 'tent': {   // a soldier's tent, its door flap open
+            const c = color === 0x8a3a2a ? 0x544c5e : color, t = new THREE.Mesh(prism(3.4, 2.2, 3.2), mat(c)); t.rotation.y = Math.PI / 2; t.castShadow = t.receiveShadow = true; g.add(t);
+            const door = new THREE.Mesh(prism(0.05, 1.7, 1.3), mat(0x1c1822)); door.rotation.y = Math.PI / 2; door.position.z = 1.72; g.add(door);
+            for (const sz of [-1, 1]) cyl(g, 0.05, 0.05, 2.5, dark, 0, 1.25, sz * 1.74, 6); box(g, 0.34, 0.7, 0.03, 0x6e1a2c, 0.95, 1.0, 1.4, 0.0); break; }
+        case 'dummy': {   // a training figure: straw on a post, a crossbar, a battered shield
+            cyl(g, 0.07, 0.09, 1.9, wood, 0, 0.95, 0, 7); const b = new THREE.Mesh(new THREE.SphereGeometry(0.3, 9, 7), mat(0xb89a58)); b.scale.set(1, 1.35, 0.85); b.position.y = 1.2; b.castShadow = true; g.add(b);
+            const h1 = new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 6), mat(0xc4a866)); h1.position.y = 1.78; g.add(h1); const bar = cyl(g, 0.05, 0.05, 1.2, wood, 0, 1.38, 0, 6); bar.rotation.z = Math.PI / 2;
+            const sh = cyl(g, 0.27, 0.27, 0.06, 0x4a3c50, -0.52, 1.25, 0.12, 10); sh.rotation.x = Math.PI / 2; break; }
+        case 'rack': {   // spears and swords stood in a rack
+            for (const sx of [-1, 1]) box(g, 0.1, 1.2, 0.1, wood, sx * 0.85, 0.6, 0); box(g, 1.8, 0.08, 0.12, wood, 0, 1.1, 0); box(g, 1.8, 0.08, 0.3, wood, 0, 0.2, 0.06);
+            for (let i = 0; i < 5; i++) { const x = -0.64 + i * 0.32, sp = i % 2; cyl(g, 0.022, 0.022, sp ? 2.0 : 1.1, sp ? 0x4a3420 : 0x9a98a4, x, sp ? 1.1 : 0.8, 0.02, 5).rotation.x = -0.08; if (sp) { const t = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.26, 5), mat(0xb0aeba)); t.position.set(x, 2.2, -0.07); g.add(t); } } break; }
+        case 'hedge': {   // clipped dark yew
+            for (let i = 0, n = Math.max(1, Math.round(len / 0.9)); i < n; i++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 1), mat(i % 2 ? 0x2f4a3c : 0x35523f)); b.scale.set(1, 0.92, 0.8); b.position.set((i - (n - 1) / 2) * 0.86, 0.5, 0); b.castShadow = true; g.add(b); } break; }
+        case 'yew': {   // a tall dark yew, as in a churchyard
+            cyl(g, 0.13, 0.2, 1.0, 0x3a2c26, 0, 0.5, 0, 7);
+            for (const [y, r, hh] of [[1.7, 0.95, 1.5], [2.9, 0.78, 1.5], [4.0, 0.5, 1.3]]) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), mat(y > 2 && y < 3 ? 0x35523f : 0x2c4638)); b.scale.set(r, hh * 0.72, r); b.position.y = y; b.castShadow = true; g.add(b); } break; }
         default: box(g, 0.5, 0.5, 0.5, 0x8a867e, 0, 0.25, 0);
     }
     return raw ? g : shapedProp(`prop_${type}`, g);   // (its layer from the Sculptor, if it has one: LIBRARY_PLAN phase 3)
 }
 // Footprint radius for a prop's collider (0 = walk through).
-export const PROP_R = { stall: 1.2, well: 1.0, lamp: 0.15, cart: 1.0, barrel: 0.4, crate: 0.45, bench: 0, signpost: 0.15, fence: 0, column: 0.45, ruin_wall: 0, steps: 0, platform: 0, pier: 0, boat: 0.9, glow: 0, mine: 2.6, heap: 2.4, chimney: 1.2, rails: 0, weeping_stone: 0.8, flowers: 0, keep: 0, stone_wall: 0, glass_stair: 0, runestone: 0.5, flame_gate: 0, golem: 1.0, crucible: 0, arch: 0, keeper: 0.7, dead_gate: 0, pedestal: 0.9, ancient_door: 0, citadel: 0, umbral_spire: 3.2, umbral_arch: 0, umbral_column: 0.6 };
+export const PROP_R = { banner: 0.35, brazier: 0.45, tent: 1.6, dummy: 0.35, rack: 0.6, hedge: 0.5, yew: 0.45, stall: 1.2, well: 1.0, lamp: 0.15, cart: 1.0, barrel: 0.4, crate: 0.45, bench: 0, signpost: 0.15, fence: 0, column: 0.45, ruin_wall: 0, steps: 0, platform: 0, pier: 0, boat: 0.9, glow: 0, mine: 2.6, heap: 2.4, chimney: 1.2, rails: 0, weeping_stone: 0.8, flowers: 0, keep: 0, stone_wall: 0, glass_stair: 0, runestone: 0.5, flame_gate: 0, golem: 1.0, crucible: 0, arch: 0, keeper: 0.7, dead_gate: 0, pedestal: 0.9, ancient_door: 0, citadel: 0, umbral_spire: 3.2, umbral_arch: 0, umbral_column: 0.6 };
