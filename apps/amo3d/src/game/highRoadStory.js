@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { mulberry32, flat } from '../engine/lib.js';
 import { placeRock, mergeRocks } from '../content/rockShapes.js';
 import { VIEW, ROCKFALL } from '../content/world/highRoad.js';
+import { edgeDist } from '../engine/stream.js';
 
 const KEY = 'amo3d_title_view';   // the title screen's view, unlocked on this device
 export const titleViewUnlocked = () => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } };
@@ -44,6 +45,32 @@ export function createHighRoadStory({ stats, hud, camera, save, active }) {
         rocks = new THREE.Mesh(mergeRocks(out), flat(0xffffff, { vertexColors: true })); rocks.castShadow = rocks.receiveShadow = true; rocks.name = 'rockfall'; map.scene.add(rocks);
         wall = { ax: x0 - 6, az: c.y, bx: x1 + 14, bz: c.y, r: 2.4, kind: 'wall', y0: -12, y1: 60 }; map.addWall(wall);
     }
+    // The only road (0.71, the user: "make the road we need to take the only road, to make sure player goes there"): until the
+    // view has been seen, the town's other ways in lie under rocks and fallen trees, and off the roads he turns back at 45 m
+    // from its edge. Arriving any other way (a monolith, a boat's fare) is never undone: only a step across the line is.
+    const SHUT = [[1620, -2010], [1520, -1665], [1144, -1839], [1149, -1800], [1148, -1747]];
+    let piles = null, pilesOn = null, out = null, said = 0;
+    function shutWays(map) {
+        pilesOn = map; const H = map.heightAt, rng = mulberry32(29122026), L = [], g = new THREE.Group(), bark = flat(0x5a432e), cut = flat(0xb08a5a);
+        for (const [cx, cz] of SHUT) {
+            const T = map.stamps.find(s => s.id === 'thaloria'), a = Math.atan2(cx - T.cx, cz - T.cz), nx = Math.cos(a), nz = -Math.sin(a);   /* (across the way into town) */
+            for (let i = -4; i <= 4; i++) placeRock(L, rng, H, cx + nx * i * 1.9 + rng(), cz + nz * i * 1.9 + rng(), 1.9 - Math.abs(i) * 0.24 + rng() * 0.6, { tone: '#77726a', moss: 0.2 });
+            for (let i = 0; i < 9; i++) placeRock(L, rng, H, cx + (rng() - 0.5) * 18, cz + (rng() - 0.5) * 18, 0.3 + rng() * 0.5, { tone: '#7f7a72', moss: 0.1 });
+            for (const [o, tilt] of [[-1.5, 0.12], [1.8, -0.09]]) { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.55, 13, 9), bark), e = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.06, 9), cut); e.position.y = -6.52; t.add(e); t.position.set(cx + Math.sin(a) * (2.6 + o), H(cx, cz) + 1.5, cz + Math.cos(a) * (2.6 + o)); t.rotation.set(0, a + tilt, Math.PI / 2 + tilt, 'YXZ'); t.castShadow = t.receiveShadow = true; g.add(t); }
+        }
+        const m = new THREE.Mesh(mergeRocks(L), flat(0xffffff, { vertexColors: true })); m.castShadow = m.receiveShadow = true; g.add(m); g.name = 'shut_ways'; piles = g; map.scene.add(g);
+    }
+    function onlyRoad(dt, map, player) {
+        if (!closed()) { if (piles) { piles.parent?.remove(piles); piles = null; } out = null; return; }
+        said -= dt; const x = player.pos.x, z = player.pos.z, far = Math.hypot(x - 1370, z + 1840);
+        if (far > 900) { out = null; return; }
+        if (pilesOn !== map) shutWays(map);
+        const d = Math.min(...map.stamps.filter(s => s.id === 'thaloria' || s.id === 'thaloria_lower' || s.id === 'citadel_plateau').map(s => edgeDist(s, x, z)));
+        if (d > 45) { out = { x, z }; return; }
+        if (!out || Math.hypot(out.x - x, out.z - z) > 12) return;   /* (carried here, not walked) */
+        player.pos.x = out.x; player.pos.z = out.z;
+        if (said <= 0) { said = 14; hud.message('Rocks and fallen trees: every way in has come down in the storms. Only the old high road is left, over the stone bridge, south of the river.'); }
+    }
     function open() { if (rocks) rocks.visible = false; if (wall) { wall.y0 = wall.y1 = -9999; } }
 
     function start() {
@@ -72,6 +99,7 @@ export function createHighRoadStory({ stats, hud, camera, save, active }) {
             if (!active || !map?.stamps || map.id === 'nythoria' || !map.spawns?.['place:Thaloria'] && !map.stamps.some(s => s.id === 'thaloria')) return;
             if (closed() && builtOn !== map && Math.hypot(player.pos.x - ROCKFALL.x, player.pos.z - ROCKFALL.z) < 420) build(map);
             if (rocks?.visible && !closed()) open();
+            onlyRoad(dt, map, player);
             if (rocks?.visible && (told -= dt) <= 0 && Math.hypot(player.pos.x - ROCKFALL.x, player.pos.z - ROCKFALL.z) < 24) { told = 25; hud.message('A rockfall has closed the river road. The old high road still goes to Thaloria: back a little way, over the stone bridge.'); }
             if (!run && !flags().high_road_view && !player.dead && near(player.pos, 11) && Math.abs(player.pos.y - VIEW.h) < 6) start();
             if (!run) return;
