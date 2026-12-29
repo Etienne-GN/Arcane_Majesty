@@ -15,6 +15,7 @@ import { createNav } from './nav.js';
 import { createBeasts } from '../content/actors/beast.js';
 import { buildChest } from '../game/chest.js';
 import { setLevelContext } from '../content/actors/enemyCore.js';
+import { storyCap } from '../content/world/bands.js';
 
 const THEMES = {
     mine: { floor: [0x5a4e42, 0x665848], wall: 0x6a5e50, wallTop: 0x4a4238, fog: 0x0c0a08, torch: 0xffa850, ambient: 0x6a5a48, timber: 0x5a3e24 },
@@ -80,7 +81,7 @@ export function layoutDungeon({ seed = 1, size = 36, rooms: want = 8, layout = '
 
 // Its creatures at the dungeon's level (def.level, bands.js scaling — ±1 each), like the open world's land
 export function buildDungeon(def) {
-    setLevelContext(def.level ? () => def.level : null);
+    setLevelContext(def.level ? () => (def.story ? storyCap(def.level) : def.level) : null);
     try { return buildDungeonLevel(def); } finally { setLevelContext(null); }
 }
 function buildDungeonLevel(def) {

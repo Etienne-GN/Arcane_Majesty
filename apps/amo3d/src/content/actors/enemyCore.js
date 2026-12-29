@@ -54,8 +54,9 @@ export function setPlatesVisible(v) { if (plateLayer) plateLayer.style.display =
 let levelCtx = null;
 export function setLevelContext(fn) { levelCtx = fn; }
 export function createEnemyCore({ type, name, pos, rng = Math.random, respawnS = 20, def = null, elite = null }) {
-    const BASE0 = def ?? ENEMY_TYPES[type], L = BASE0 && levelCtx ? levelCtx(pos.x, pos.z) : null;
-    const BASE = L ? scaleToLevel(BASE0, Math.max(1, Math.min(50, L + Math.round((rng() - 0.5) * 2)))) : BASE0;   // (±1 round the land's level)   // def: a creature amo keeps outside ENEMY_TYPES (its boss)
+    const BASE0 = def ?? ENEMY_TYPES[type], land = BASE0 && levelCtx, home = { x: pos.x, z: pos.z }, L = land ? land(home.x, home.z) : null;
+    const jit = L ? Math.round((rng() - 0.5) * 2) : 0, levelNow = () => Math.max(1, Math.min(50, land(home.x, home.z) + jit));
+    const BASE = L ? scaleToLevel(BASE0, levelNow()) : BASE0;   // (±1 round the land's level)   // def: a creature amo keeps outside ENEMY_TYPES (its boss)
     const DEF = elite ? { ...BASE, ...EL.eliteStats({ health: BASE.health, damage: BASE.damage, xpReward: BASE.xpReward }) } : BASE;
     const family = affinityOf(type);
     const s = { hp: DEF.health, fx: {}, dead: false, deadT: 0, flash: 0, seen: false, engaged: false, by: new Set(), byMe: false };
@@ -65,8 +66,8 @@ export function createEnemyCore({ type, name, pos, rng = Math.random, respawnS =
     plate.style.cssText = 'position:absolute;left:0;top:0;opacity:0;transition:opacity .3s;white-space:nowrap;text-align:center';
     const label = document.createElement('div');
     label.style.cssText = 'font:calc(15px * var(--ui, 1)) Georgia,serif;color:#f0e6d2;text-shadow:0 1px 3px #000;letter-spacing:.06em';
-    label.textContent = (elite?.boss ? (elite.affixes.length ? `${name} (${elite.affixes.map(a => EL.AFFIX_LABELS[a]).join(', ')})` : name) : elite ? `Elite ${name} — ${elite.affixes.map(a => EL.AFFIX_LABELS[a]).join(', ')}` : name) + (family.family ? ` · ${family.family[0].toUpperCase()}${family.family.slice(1)}` : '');
-    if (DEF.level) label.textContent = `Lv ${DEF.level} · ${label.textContent}`;
+    const named = (elite?.boss ? (elite.affixes.length ? `${name} (${elite.affixes.map(a => EL.AFFIX_LABELS[a]).join(', ')})` : name) : elite ? `Elite ${name} — ${elite.affixes.map(a => EL.AFFIX_LABELS[a]).join(', ')}` : name) + (family.family ? ` · ${family.family[0].toUpperCase()}${family.family.slice(1)}` : '');
+    const relabel = () => { label.textContent = DEF.level ? `Lv ${DEF.level} · ${named}` : named; }; relabel();
     if (elite) { label.style.color = '#ffd76a'; }
     const barBox = document.createElement('div');
     barBox.style.cssText = `width:${elite ? 130 : 100}px;height:6px;margin:3px auto 0;border:1px solid ${elite ? '#ffd76a' : '#eee6d288'};border-radius:4px;background:#0009;overflow:hidden`;
@@ -77,6 +78,15 @@ export function createEnemyCore({ type, name, pos, rng = Math.random, respawnS =
     plates().append(plate);
     allPlates.push(plate);
 
+    // the land's level moved (the story's road follows the hero: bands.js): an unhurt creature, not yet fighting, takes it
+    let fitT = rng();
+    function refit(dt) {
+        if (!L || (fitT -= dt) > 0) return; fitT = 1;
+        if (s.engaged || s.hp !== DEF.health || net.puppet) return;
+        const n = levelNow(); if (n === DEF.level) return;
+        const B = scaleToLevel(BASE0, n); Object.assign(DEF, { level: n, health: B.health, damage: B.damage, xpReward: B.xpReward }, elite ? EL.eliteStats(B) : null);
+        s.hp = DEF.health; relabel();
+    }
     const fxMult = field => Object.keys(s.fx).reduce((m, id) => m * (STATUS_DEFS[id]?.[field] ?? 1), 1);
     const stunned = () => Object.keys(s.fx).some(id => STATUS_DEFS[id]?.stunned);
 
@@ -138,6 +148,7 @@ export function createEnemyCore({ type, name, pos, rng = Math.random, respawnS =
         lastCtx = ctx;
         s.flash = Math.max(0, s.flash - dt);
         if (s.dead) { s.deadT += dt; if (api.caster?.casting) api.caster.interrupt(); return false; }
+        refit(dt);
         if (elite?.affixes.includes('arcane') && s.engaged && !net.puppet && (s.boltT = (s.boltT ?? 4) - dt) <= 0) {   // an arcane bolt at the player
             s.boltT = 6;
             const P = ctx.player.pos;

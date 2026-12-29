@@ -255,7 +255,8 @@ export function createChapters({ stats, hud, dialogue, quests, save, player, wor
             takeMult: h => { if (st.vulnerable > 0) { h.label = null; return 2.2; } h.label = 'the fire takes it'; return 0.25; },
             channel: { every: 7, dur: 2.8, color: 0xffb040,
                 begin: () => { if (!st.warned) { st.warned = true; say([['Xarathos', 'You burn so brightly, keeper. Let me drink it. A light like yours would make a vessel the Stone could not refuse.'], 'A thread of gold light pulls out of your chest toward him. Your strength goes with it. — Turn it back: strike him with a spell while he drinks.']); } else hud.message('He drinks your light — strike him with a spell!'); },
-                tick: (dt) => { stats.mana = Math.max(0, stats.mana - 12 * dt); st.drain = (st.drain ?? 0) + dt; if (st.drain > 0.5) { st.drain = 0; stats.health = Math.max(1, stats.health - 3); } },
+                tick: (dt) => { stats.mana = Math.max(16, stats.mana - 12 * dt);   /* (16: always one spell left, the one that turns it back) */
+                    st.drain = (st.drain ?? 0) + dt; if (st.drain > 0.5) { st.drain = 0; stats.health = Math.max(1, stats.health - 3); } },
                 broken: () => { st.counters++; st.vulnerable = 4; xar.stun(3.5); cam?.kick(0.4); hud.message(st.counters === 1 ? 'The rune-drain counter — his own hunger turns on him! Strike now.' : 'Turned back again!'); } } });
         xar.hold(true); map.hittables.push(xar);
         return { update(dt, ctx) {

@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { createCharacter } from '../models/character.js';
 import { createEnemyCore } from './enemyCore.js';
+import { STORY } from '../world/bands.js';
 
 export function createDuelist({ scene, map, at, look, name, def, scale = 1, body = null, plateY = null, reach = 1.8, speed = 3.2, windup = 0.45,
     lowAt = 0, onLow = null, takeMult = null, onHit = null, channel = null, aura = null, blow = null, rng = Math.random }) {   // blow(dmg) → the damage a blow really deals (a scene can make it never kill)
@@ -19,6 +20,11 @@ export function createDuelist({ scene, map, at, look, name, def, scale = 1, body
     const pos = new THREE.Vector3(at.x, map.heightAt(at.x, at.z), at.z);
     const core = createEnemyCore({ type: def.id, name, pos, rng, respawnS: 1e9, def: { ...def }, elite: { boss: true, affixes: [] } });
     const s = core.s;
+    // (2026-12-29) fitted to the hero when the duel begins: a story-only hero is level 5 to 9 here, and 1300 health took him
+    // three minutes. Half the health and two thirds of the blow at level 7, all of it from level 33.
+    const full = { health: core.DEF.health, damage: core.DEF.damage };
+    function fit() { if (s.hp !== core.DEF.health || full.health > 9000) return; const L = STORY.hero() ?? 50; core.DEF.health = s.hp = Math.round(full.health * Math.min(1, 0.35 + 0.02 * L)); core.DEF.damage = Math.round(full.damage * Math.min(1, 0.6 + 0.0125 * L)); }
+    fit();
     const ai = { state: 'idle', timer: 0, heading: at.facing ?? 0, cd: 1.5, hit: false, t: 0, chT: (channel?.every ?? 99), lowDone: false, held: false };
     let ring = null;
     if (aura) { const l = new THREE.PointLight(aura, 10, 9, 1.6); l.position.y = 1.6 * scale; model.root.add(l); }
@@ -46,7 +52,7 @@ export function createDuelist({ scene, map, at, look, name, def, scale = 1, body
             } else if (ai.state === 'windup') { turn(ang, dt * 8); strikeK = 0.05; if ((ai.timer -= dt) <= 0) { ai.state = 'strike'; ai.timer = 0.32; ai.hit = false; } }
             else if (ai.state === 'strike') {
                 strikeK = 1 - ai.timer / 0.32; move = speed * 0.5;
-                if (!ai.hit && toP < reach + 0.7) { ai.hit = true; const d = blow ? blow(def.damage) : def.damage; if (d > 0 && ctx.hurtPlayer(d, pos)) core.onDealt(d); }
+                if (!ai.hit && toP < reach + 0.7) { ai.hit = true; const d = blow ? blow(core.DEF.damage) : core.DEF.damage; if (d > 0 && ctx.hurtPlayer(d, pos)) core.onDealt(d); }
                 if ((ai.timer -= dt) <= 0) { ai.state = 'recover'; ai.timer = 0.5; }
             } else if (ai.state === 'recover') { if ((ai.timer -= dt) <= 0) { ai.state = 'chase'; ai.cd = 0.7 + rng() * 0.8; } }
             else {   // close in
@@ -72,6 +78,7 @@ export function createDuelist({ scene, map, at, look, name, def, scale = 1, body
 
     function hit(dmg, from, burnMs, ctx, status, element, attacker) {
         if (s.dead) return 'handled';
+        element ??= burnMs ? 'fire' : null; ctx ??= core.lastCtx;   /* (a plain Fireball says only that it burns: it never counted as a spell here) */
         const h = { dmg, from, element, ctx, channelling: ai.state === 'channel' };
         if (h.channelling && element && channel?.broken) { endChannel(); channel.broken(api, ctx); }
         onHit?.(h, api);
@@ -90,7 +97,7 @@ export function createDuelist({ scene, map, at, look, name, def, scale = 1, body
         get debug() { return { state: ai.state, hp: s.hp }; },
         update, hit,
         heal() { s.hp = core.DEF.health; ai.lowDone = false; },
-        hold(v = true) { ai.held = v; if (v && ai.state === 'channel') endChannel(); if (v) ai.state = 'idle'; },   // stop fighting (a scene)
+        hold(v = true) { ai.held = v; if (!v) fit(); if (v && ai.state === 'channel') endChannel(); if (v) ai.state = 'idle'; },   // stop fighting (a scene)
         forceChannel() { ai.chT = 0; },   // tests
         stun(sec) { ai.state = 'recover'; ai.timer = sec; },
         kill(ctx) { s.hp = 0; core.die?.(ctx); s.dead = true; s.deadT = 0; },

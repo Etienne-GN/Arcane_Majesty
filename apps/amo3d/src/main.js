@@ -61,6 +61,7 @@ import { scale as hitStopScale } from './engine/hitstop.js';
 import { umbralTwin } from './engine/umbralTwin.js';
 import { createStreamWorld } from './engine/stream.js';
 import { createEldoriaWorld } from './content/world/eldoria.js';
+import { STORY } from './content/world/bands.js';
 import { createNythoriaWorld, NYTHORIA_GATES } from './content/world/nythoria.js';
 import './game/theme.js';   // one look for every menu and panel
 import { updateEnemyMagic, debugMagic } from './content/actors/enemyMagic3d.js';
@@ -693,6 +694,7 @@ const quests = createQuests({ stats, hud });
 const findGoal = createGoal({ stats, quests, player: player.state, days: () => days }), hints = createHints({ stats, input, player: player.state, cam, quests, goal: () => mapView.goal() }), goalMote = createGoalMote();   /* (0.71) the first hour: hints and the gold mark */
 mapView.goal = () => (settings.goalMark === false ? null : findGoal(world.current, mapView.mapId));
 registerSanctuaryQuests(stats);
+STORY.hero = () => (CUSTOM || stats.flags?.campaign_complete ? null : stats.level);   /* (the story's road follows him: bands.js) */
 registerPrologueQuests(stats);   // chapters 1–2 (the study, the vision)
 registerChapterQuests(stats);   // Eldoria's Prophecy, chapters 6–12   // game quests from the campaign spec, run by amo's quest manager as generated quests
 const bountyBoard = createBountyBoard({ stats, hud, save: () => save() });

@@ -69,7 +69,7 @@ export const DUNGEONS = {
     // far side by the crucible. The Pyre-Lord himself waits for the campaign.
     inferno_halls: {
         puzzles: [{ type: 'runes', count: 5, reward: ['heart_crystal', 'ember_stone', 'soul_gem_mana'] }],   // (2026-12-02, TODO §10: a puzzle)
-        id: 'inferno_halls', name: 'The Inferno Labyrinth — the halls', seed: 6606, level: 42, size: 33, rooms: 6, layout: 'maze', theme: 'inferno',
+        id: 'inferno_halls', name: 'The Inferno Labyrinth — the halls', seed: 6606, level: 42, story: true, size: 33, rooms: 6, layout: 'maze', theme: 'inferno',
         enemies: { kinds: ['lava_elemental', 'ember_imp', 'ember_imp', 'ash_crawler', 'forge_daemon'], per: [1, 2] },
         boss: { kind: 'stone_golem', name: 'The Obsidian Warden' },
         chests: ['ember_stone', 'ember_stone', 'health_potion', 'mana_potion', 'soul_gem_mana', 'heart_crystal'],

@@ -32,7 +32,15 @@ function blend(list, R = 450) {
         return Math.max(1, Math.min(50, Math.round(s / w)));
     };
 }
-export const levelAtEldoria = blend([...ELDORIA, ISLES, ...LANDS]);
+// The story's road (2026-12-29): a hero who only follows the story reaches the Fire Gate (level 36) at level 5 and the
+// Labyrinth's halls (level 42) at level 6. (The East Road, the Summit and the Sanctuary are built before the levels: natural strength.) Round the places the story sends him to, the creatures stand at most
+// STORY.over levels above him until the campaign is done; then the land goes back to its own level. Never harder than
+// the land. STORY.hero: () => his level, or null (no campaign, or done) — set by main.js; read live (enemyCore.js refit).
+export const STORY = { over: 2, hero: () => null };
+export const storyCap = L => { const h = STORY.hero(); return h == null ? L : Math.min(L, Math.max(1, h + STORY.over)); };
+const ROAD = ['The East Road (Thalorian Wilds)', 'Summit of Despair — the Approach', 'Summit of Despair', 'Sylvan Sanctuary', 'Fire Gate', 'Inferno Labyrinth', 'Heartstone Chamber', 'Ruins of Eldoria', 'The Ancient Door'].map(at).filter(Boolean);
+const land = blend([...ELDORIA, ISLES, ...LANDS]);
+export const levelAtEldoria = (x, z) => { const L = land(x, z); return ROAD.some(p => Math.hypot(x - p[0], z - p[1]) < 650) ? storyCap(L) : L; };
 export const levelAtNythoria = blend(NYTHORIA);
 
 // A creature's stats at a level: its type keeps its character (a wolf stays a wolf), scaled from its natural level
