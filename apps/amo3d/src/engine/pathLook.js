@@ -27,6 +27,8 @@ export function stripLook(m, cobble) {
         sh.fragmentShader = 'varying vec4 vBed; varying vec3 vX; varying vec2 vWp;\n' + NOISE + sh.fragmentShader
             .replace('#include <map_fragment>', '')
             .replace('#include <color_fragment>', `
+                ${cobble ? `if ( vX.z < 0.999 ) { vec2 st = floor( vec2( vMapUv.x * 9.2 + mod( floor( vMapUv.y * 8.0 ), 2.0 ) * 0.5, vMapUv.y * 8.0 ) );   /* the stones end one by one, not on a line */
+                    if ( vX.z < 0.12 + 0.8 * ( 0.55 * pH( st + 0.5 ) + 0.45 * pN( vWp * 0.7 ) ) || abs( vX.x ) > vX.y ) discard; }` : ''}
                 vec3 tx = texture2D( map, vMapUv ).rgb, grass = vColor.rgb;
                 float in0 = vX.y - abs( vX.x ), far = length( vViewPosition );
                 vec3 was = mix( grass, mix( grass, vBed.rgb, 0.88 ) * tx, clamp( in0 / 1.3 + 1.0, 0.0, 1.0 ) );

@@ -876,8 +876,8 @@ export function createEldoriaWorld({ quality } = {}) {
         /* (2026-12-13, the user: "roads defined") the roads as strips on the near ground (engine/roadStrips.js): cobbles
            near the towns, packed earth beyond — the earth darker or lighter than the land it crosses, so it always reads */
         roads: { curves: ROAD_CURVES, styleAt: (x, z) => (cobbleAt(x, z) ? 'cobble' : 'dirt'),
-            colourAt: (x, z, ground, out) => {
-                if (cobbleAt(x, z)) return out.set('#8a8680');
+            colourAt: (x, z, ground, out, style) => {
+                if (style === 'cobble') return out.set('#8a8680');
                 return roadEarth(x, z, out);
             } },
         id: 'eldoria', name: 'Eldoria — the open world', seed: 501, size: 11200, heightAt, quality, stamps,

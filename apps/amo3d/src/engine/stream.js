@@ -981,7 +981,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         if (t.mesh) { scene.remove(t.mesh); t.mesh.geometry.dispose(); }
         t.sample = tileSampler(geo, t.tx * TILE - half, t.tz * TILE - half, LOD(lod), TILE / LOD(lod));   /* (the road strips lie on it) */
         dropRoads(t);
-        if (roadStrips && lod <= 2) {   /* (2026-12-20, the user: "the road changes too much and too fast": the strip ran out ~130 m ahead into a thin painted trail — now to the trees' reach) */  yield 'r'; t.roads = roadStrips.build(t.tx, t.tz, groundSample); for (const m of t.roads) { scene.add(m); m.updateMatrixWorld(true); } }
+        if (roadStrips && lod <= 2) {   /* (2026-12-20, the user: "the road changes too much and too fast": the strip ran out ~130 m ahead into a thin painted trail — now to the trees' reach) */  yield 'r'; layRoads(t); }
         t.mesh = new THREE.Mesh(geo, terrainMat);
         t.mesh.receiveShadow = lod <= 1; t.mesh.userData.dynamic = true;
         scene.add(t.mesh); freeze(t.mesh);
@@ -991,13 +991,18 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         if (wantTrees && !t.trees.length && !t.wild) { yield 'f'; yield* tileFloraGen(t, cheap, mid); if (landDress && (wildOn || forcedLook())) yield* tileWildGen(t, cheap); }   // (the trees in a slice of their own)
         if (!wantTrees && (t.trees.length || t.wild)) dropFlora(t);
         t.lod = lod; t.pending = false; stats.built++;
+        if (roadStrips) for (const o of tiles.values()) if (o !== t && o.roads && Math.abs(o.tx - t.tx) <= 1 && Math.abs(o.tz - t.tz) <= 1 && o.roadsOn?.has(t.tx + ',' + t.tz)) relay.add(o);   /* (their road's end lies on this ground, which has just changed) */
     }
     function dropFlora(t) { collFrame = -1; for (const im of t.trees) { scene.remove(im); im.dispose(); } t.trees = []; t.colliders = []; t.treePts = []; if (t.wild) { for (const m of t.wild) { scene.remove(m); m.geometry.dispose(); } t.wild = null; } }
     function drop(key, t) { if (active?.t === t) active = null; if (t.mesh) { scene.remove(t.mesh); t.mesh.geometry.dispose(); } dropRoads(t); dropFlora(t); tiles.delete(key); }
     function dropRoads(t) { for (const m of t.roads ?? []) { scene.remove(m); m.geometry.dispose(); } t.roads = null; }
+    // a tile's road strips; roadsOn: the neighbours whose ground they reach onto (2026-12-29, the user's picture: a hump on the
+    // high road — an end laid on the next tile while that was still coarse, and never laid again once it was fine)
+    const relay = new Set(); let reach = null;
+    function layRoads(t) { reach = new Set(); dropRoads(t); t.roads = roadStrips.build(t.tx, t.tz, groundSample); reach.delete(t.tx + ',' + t.tz); t.roadsOn = reach; reach = null; for (const m of t.roads) { scene.add(m); m.updateMatrixWorld(true); } }
     // (2026-12-13) the ground as drawn at a point: its tile's mesh when built, else the land itself
     function groundSample(x, z, out) {
-        const t = tiles.get(`${Math.floor((x + half) / TILE)},${Math.floor((z + half) / TILE)}`), h = t?.sample?.(x, z, out);
+        const key = `${Math.floor((x + half) / TILE)},${Math.floor((z + half) / TILE)}`, t = tiles.get(key), h = t?.sample?.(x, z, out); reach?.add(key);
         return h ?? heightAt(x, z) - sinkAt(x, z);
     }
 
@@ -1056,6 +1061,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             if (r.done) active = null;
             else if (r.value === 'wait') { if (queue.length && !bakeWaiting(queue[0].t)) { queue.push({ t: active.t, lod: active.lod, d: 99 }); active = null; continue; } break; }   /* (waiting on its baked block: let a tile whose block is here go first, else stop this frame) */
         } while (performance.now() - s0 < (map.sliceMs ?? SLICE_MS));   /* (map.sliceMs: more while nobody plays — the title, a teleport's black: main.js) */
+        if (relay.size && !active) { const o = relay.values().next().value; relay.delete(o); if (o.roads && tiles.get(o.tx + ',' + o.tz) === o) layRoads(o); }   /* (one a frame) */
         { const ms = performance.now() - s0; if (ms > 2) hev('tiles', null, Math.round(ms)); }
         water.position.set(px, WATER, pz);
     }

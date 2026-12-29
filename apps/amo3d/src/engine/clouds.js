@@ -29,7 +29,7 @@ export function createClouds({ count = 1 } = {}) {
         transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, uniforms: U,
         /* form: the sun as the card sees it — to its right, over it, toward the viewer — and how thin the cloud is */
         vertexShader: `attribute vec4 form; varying vec2 vUv; varying vec4 vForm; varying float vEl;
-            void main() { vUv = uv; vForm = form; vec3 d = position - cameraPosition; vEl = d.y / length( d.xz ); gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }`,
+            void main() { vUv = uv; vForm = form; vec3 d = position - cameraPosition; vEl = d.y / length( d.xz ); gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); gl_Position.z = gl_Position.w * 0.99999; }`   /* (as far as can be: a card 1 km off cut through the mountain behind Thaloria and flickered there; the sky's things are behind all land) */,
         fragmentShader: `uniform sampler2D map; uniform vec3 uLit; uniform vec3 uShade; uniform vec3 uAir; uniform float uAmount; varying vec2 vUv; varying vec4 vForm; varying float vEl;
             void main() {
                 vec4 c = texture2D( map, vUv ); if ( c.a < 0.004 ) discard;
