@@ -76,9 +76,9 @@ export function body2(type, layer = null) {
         // (animals.js kind 'frost_bear': its own Sculptor layer), icicles along its back, cold eyes; it walks and crouches to lunge
         const d = buildAnimal('frost_bear', { layer: layer ?? 'frost_bear' }); root.add(d.root);
         const ice = flat(0x9ad0f0, { transparent: true, opacity: 0.85, emissive: 0x3a6a8a, emissiveIntensity: 0.4 });
-        for (let i = 0; i < 6; i++) { const c = add(new THREE.ConeGeometry(0.075, 0.44, 4), ice, (i % 2 ? 0.1 : -0.1), 0.66, 0.5 - i * 0.22, d.body); c.rotation.x = -0.25; }   // (standing out of the back)
-        const hs = 1.36 * 0.34, em = glow(0x8ad8ff);   // (on the v2 head's eyes: animals' K.h × 0.34)
-        for (const s of [1, -1]) { const e = add(new THREE.BoxGeometry(0.04, 0.045, 0.085), em, s * hs * 0.62, hs * 0.22, hs * 0.44, d.parts.head); e.rotation.y = s * 0.5; if (s > 0) parts.eyes = e; }
+        for (let i = 0; i < 6; i++) { const c = add(new THREE.ConeGeometry(0.075, 0.44, 4), ice, (i % 2 ? 0.12 : -0.12), 0.2 - Math.abs(i - 1.5) * 0.02, 0.45 - i * 0.22, d.body); c.rotation.x = -0.25; }   // (standing out of the back)
+        const u = 1.36 / 0.88, em = glow(0x8ad8ff);   // (over the bear's own eyes: models/v2/wild2.js)
+        for (const s of [1, -1]) { const e = add(new THREE.BoxGeometry(0.04, 0.045, 0.085), em, s * 0.076 * u, 0.088 * u, 0.462 * u, d.parts.head); e.rotation.y = s * 0.5; if (s > 0) parts.eyes = e; }
         parts.legs = d.parts.legs.map(l => l.g); parts.kind = 'legs';
     } else if (type === 'ice_revenant') {   // (2026-12-05, TODO §5) the v2 man in blue ice under a hood,
         // a crown of icicles, a shard of ice for a blade; drifting
@@ -152,8 +152,8 @@ export function body2(type, layer = null) {
         parts.armL = R.arms.L.upper; parts.armR = R.arms.R.upper; parts.walk = R; parts.kind = 'brute';
     } else if (type === 'plague_rat') {   // (2026-11-27, TODO §5: on v2) a v2 rat body (its own layer), mangy green, sick glowing eyes
         const d = buildAnimal('plague_rat', { layer: layer ?? 'plague_rat' }); root.add(d.root);
-        const hs = 0.4 * 0.34, em = glow(0x9aff5a);
-        for (const s of [1, -1]) { const e = add(new THREE.BoxGeometry(0.025, 0.025, 0.04), em, s * hs * 0.62, hs * 0.22, hs * 0.44, d.parts.head); e.rotation.y = s * 0.5; if (s > 0) parts.eyes = e; }
+        const u = 0.4 / 0.15, em = glow(0x9aff5a);
+        for (const s of [1, -1]) { const e = add(new THREE.BoxGeometry(0.025, 0.025, 0.04), em, s * 0.0255 * u, 0.007 * u, 0.07 * u, d.parts.head); e.rotation.y = s * 0.5; if (s > 0) parts.eyes = e; }
         parts.legs = d.parts.legs.map(l => l.g); parts.kind = 'legs';
     } else if (type === 'rot_toad') {   // a bloated toad of the bogs, warty and swollen, sacs of rot on its back
         const skin = flat(0x4a5a2a), sac = flat(0x8a9a3a, { emissive: 0x3a4a0a, emissiveIntensity: 0.4 });

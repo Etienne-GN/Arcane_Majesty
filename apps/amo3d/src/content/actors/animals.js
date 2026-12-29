@@ -8,7 +8,7 @@ import { flat } from '../../engine/lib.js';
 import { sfx } from '../../engine/sfx.js';
 import { buildAnimalV2 } from '../models/v2/creatures.js';
 import { poseWing } from '../models/v2/wild.js';
-import { stride, legAt, footOf, COW_GAITS, BOAR_GAITS, FOX_GAITS, RABBIT_GAITS, CROC_GAITS, LIZARD_GAITS } from '../models/gaits.js';
+import { stride, legAt, footOf, COW_GAITS, BOAR_GAITS, FOX_GAITS, RABBIT_GAITS, CROC_GAITS, LIZARD_GAITS, WOLF_GAITS, DEER_GAITS, SHEEP_GAITS, BEAR_GAITS, SCURRY_GAITS } from '../models/gaits.js';
 
 export const NAMES = { rabbit: 'Rabbit', forest_fox: 'Fox', crow: 'Crow', feral_boar: 'Feral Boar', black_bear: 'Black Bear', grizzly_bear: 'Grizzly Bear',
     sheep: 'Sheep', cow: 'Cow', pig: 'Pig', chicken: 'Chicken', goat: 'Goat',
@@ -93,13 +93,24 @@ const KINDS = {
     blight_moth:   { bird: true, moth: true, len: 0.2, h: 0.16, fur: 0x4a5a2a, beakC: 0x3a4a1a, flies: true, hover: 1.4, wingK: 1.7, eyeC: 0xc0e040 },
 };
 // (2026-12-26) the kinds with their own anatomy (models/v2/wild.js), and the foxes' jointed legs
-for (const [k, sh] of [['feral_boar', 'boar'], ['boar', 'boar'], ['corrupted_boar', 'boar'], ['cow', 'cow'], ['rabbit', 'rabbit'], ['corrupted_rabbit', 'rabbit'], ['pig', 'pig'], ['crocodile', 'croc'], ['fire_lizard', 'lizard'], ['ember_lizard', 'lizard']]) KINDS[k].shape = sh;
+for (const [k, sh] of [['feral_boar', 'boar'], ['boar', 'boar'], ['corrupted_boar', 'boar'], ['cow', 'cow'], ['rabbit', 'rabbit'], ['corrupted_rabbit', 'rabbit'], ['pig', 'pig'], ['crocodile', 'croc'], ['fire_lizard', 'lizard'], ['ember_lizard', 'lizard'],
+    ['sheep', 'sheep'], ['goat', 'goat'], ['dog', 'dog'], ['shiba', 'dog'], ['black_bear', 'bear'], ['grizzly_bear', 'bear'], ['polar_bear', 'bear'], ['frost_bear', 'bear'], ['stray_cat', 'cat'], ['hollow_cat', 'cat'], ['lion', 'lion'], ['lioness', 'lion'], ['llama', 'llama'],
+    ['elk', 'cervid'], ['corrupted_elk', 'cervid'], ['dark_deer', 'cervid'], ['dark_deer_doe', 'cervid'], ['corrupted_deer', 'cervid'],
+    ['squirrel', 'rodent'], ['chipmunk', 'rodent'], ['rat', 'rodent'], ['giant_rat', 'rodent'], ['plague_rat', 'rodent'], ['field_mouse', 'rodent'], ['white_mouse', 'rodent'],
+    ['snake', 'snake'], ['heron', 'heron'], ['plague_heron', 'heron'], ['turkey', 'turkey'], ['giant_frog', 'frog'], ['rot_frog', 'frog'], ['glow_moth', 'moth'], ['blight_moth', 'moth']]) KINDS[k].shape = sh;
+// (2026-12-28, the user: "do all the animals you can" — models/v2/wild2.js; colours after the sheets)
+Object.assign(KINDS.stray_cat, { fur: 0xdc9048, belly: 0xf2e6cc, stripe: 0xb05a24 });
+Object.assign(KINDS.black_bear, { bear: 'black', muzzle: 0x7a5a48 }); Object.assign(KINDS.grizzly_bear, { bear: 'grizzly', fur: 0x4a3024, head: 0x86694a, muzzle: 0xa89070 });
+Object.assign(KINDS.polar_bear, { bear: 'white', muzzle: 0xe0ddd2 }); Object.assign(KINDS.frost_bear, { bear: 'white', muzzle: 0xcfdae6 }); KINDS.elk.kind = 'elk';
+for (const k of ['rat', 'giant_rat', 'plague_rat', 'field_mouse', 'white_mouse']) KINDS[k].rodent = 'rat'; for (const k of ['field_mouse', 'white_mouse']) KINDS[k].mouse = true;
+Object.assign(KINDS.squirrel, { rodent: 'squirrel' }); Object.assign(KINDS.chipmunk, { rodent: 'chipmunk', stripe: 0x3a2c22 }); Object.assign(KINDS.plague_rat, { tailC: 0x6a6a4a, skin: 0x8a8a5a, belly: 0x7a7a52 });
+Object.assign(KINDS.snake, { fur: 0xc4552a, belly: 0xe0b878, stripe: 0xb0401e });
 for (const K of Object.values(KINDS)) if (K.bird && K.flies && !K.moth && !K.neck) K.shape = 'bird';
 Object.assign(KINDS.chicken, { shape: 'hen', legC: 0xd8a040 });
 for (const k of ['forest_fox', 'arctic_fox', 'void_fox']) KINDS[k].foxy = true;
 for (const k of ['bird_sparrow', 'bird_robin', 'bird_cardinal', 'bird_brown', 'bird_blue', 'bird_bluejay', 'bird_white', 'bird_black']) KINDS[k].beakK = 0.6;
 KINDS.ember_lizard.armour = true;
-const GAITS = { boar: BOAR_GAITS, cow: COW_GAITS, rabbit: RABBIT_GAITS, pig: BOAR_GAITS, croc: CROC_GAITS, lizard: LIZARD_GAITS };
+const GAITS = { boar: BOAR_GAITS, cow: COW_GAITS, rabbit: RABBIT_GAITS, pig: BOAR_GAITS, croc: CROC_GAITS, lizard: LIZARD_GAITS, sheep: SHEEP_GAITS, goat: SHEEP_GAITS, dog: WOLF_GAITS, bear: BEAR_GAITS, cat: FOX_GAITS, lion: WOLF_GAITS, llama: COW_GAITS, rodent: SCURRY_GAITS, frog: RABBIT_GAITS, cervid: DEER_GAITS };
 const FIGHTERS = new Set(['feral_boar', 'black_bear', 'grizzly_bear', 'snake', 'crocodile', 'crocodile_old']);
 
 // Character models: New (2026-11-26, LAYERS_PLAN step 6) — each kind's v2 body over the same joints (models/v2/creatures.js,
@@ -134,16 +145,11 @@ function buildClassic(kind) {
         return { root, body, parts, K };
     }
     if (K.snake) {   // a snake: a chain of segments behind the head (the walk sways them — createAnimal)
-        body.position.y = K.h; parts.spine = [];
-        const N = 10, seg = K.len * 0.82 / N, R = 0.045;
-        parts.head = new THREE.Group(); parts.head.position.set(0, 0, K.len * 0.18); body.add(parts.head);
-        add(new THREE.SphereGeometry(R * 1.25, 7, 5), M.fur, 0, 0, R * 0.6, parts.head).scale.set(1, 0.7, 1.6);
-        for (const s of [1, -1]) add(new THREE.SphereGeometry(R * 0.22, 5, 4), M.dark, s * R * 0.75, R * 0.35, R * 1.0, parts.head);
+        // (2026-12-28, after snake_reference.jpg: the head raised on its neck — the first links go down from it, the rest lie in bends)
+        body.position.y = K.h * 0.8; parts.spine = []; const N = 14, seg = parts.seg = K.len * 0.86 / N; parts.head = new THREE.Group(); body.add(parts.head);
         let prev = body;
-        for (let i = 0; i < N; i++) {
-            const g = new THREE.Group(); g.position.set(0, 0, i === 0 ? K.len * 0.18 : -seg); prev.add(g); parts.spine.push(g); prev = g;
-            const r = R * (1 - 0.75 * (i / N)); add(new THREE.CylinderGeometry(r, r * 0.92, seg * 1.05, 6).rotateX(Math.PI / 2).translate(0, 0, -seg / 2), i % 2 ? flat(K.pattern ?? K.fur) : M.fur, 0, 0, 0, g).scale.set(1, 0.8, 1);
-        }
+        for (let i = 0; i < N; i++) { const g = new THREE.Group(); g.position.z = i ? -seg : 0; prev.add(g); parts.spine.push(g); prev = g; }
+        poseSnake(parts, 1, 0.42, 0);
         return { root, body, parts, K };
     }
     body.position.y = K.h;
@@ -229,10 +235,10 @@ function animateBird(d, K, ai, dt) {
     for (const s of [1, -1]) poseWing(p, s, ai.open, 0.14 + f * (0.1 + b * 0.72), -0.06 + f * Math.sin(ai.wingPh - 1.1) * 0.45, up ? 0.18 : 0);
     // on the ground: it pecks, looks up, walks with a nod
     const idle = !up && ai.state === 'idle' && air === 'ground', c = (ai.t * 0.31) % 1, peck = idle && c < 0.42 ? Math.max(0, Math.sin(ai.t * 6.5)) ** 0.7 : 0, look = idle && c > 0.5 ? Math.sign(Math.sin(ai.t * 1.7)) * 0.55 : 0;
-    near(ai, 'bPitch', air === 'crouch' ? 0.35 : air === 'climb' ? -0.12 : low ? -0.4 : up ? 0.34 : air === 'settle' ? 0.2 : peck * 0.75, dt * (peck || air === 'crouch' ? 16 : 6));
+    near(ai, 'bPitch', air === 'crouch' ? 0.35 : air === 'climb' ? -0.12 : low ? -0.4 : up ? 0.34 : air === 'settle' ? 0.2 : peck * (d.shape?.peck?.[0] ?? 0.75), dt * (peck || air === 'crouch' ? 16 : 6));
     d.body.rotation.x = ai.bPitch; d.body.rotation.z = -(ai.bank ?? 0); d.body.position.y = d.bodyY + (air === 'crouch' ? -0.03 * K.len / 0.26 * Math.sin(Math.min(1, ai.airT / 0.24) * Math.PI) : air === 'settle' ? -0.018 * K.len / 0.26 * (1 - Math.min(1, ai.airT / 0.35)) : 0) + (up ? -b * f * 0.012 * K.len / 0.26 : 0);
     const gait = up ? 0 : Math.min(1, ai.speed / 0.6), ph = (ai.legPh = (ai.legPh ?? 0) + dt * (3 + ai.speed * 9 / Math.max(0.6, K.len / 0.26)));
-    p.head.rotation.x = up ? -ai.bPitch * 0.7 : peck * 0.6 + Math.sin(ph * 2) * 0.1 * gait; near(ai, 'hYaw', look, dt * 14); p.head.rotation.y = ai.hYaw;
+    p.head.rotation.x = up ? -ai.bPitch * 0.7 : peck * (d.shape?.peck?.[1] ?? 0.6) + Math.sin(ph * 2) * 0.1 * gait; near(ai, 'hYaw', look, dt * 14); p.head.rotation.y = ai.hYaw;
     near(ai, 'legX', up ? (low ? -0.5 : 1.35) : 0, dt * 7);
     for (const L of p.legs) L.g.rotation.x = up ? ai.legX : -ai.bPitch * 0.9 + ai.legX + Math.sin(ph + L.ph) * 0.55 * gait;
 }
@@ -258,14 +264,26 @@ function reptileBody(d, Sh, ai, st, amp, dt, rest) {
     tail.rotation.y = lie - Math.sin(w - 0.7) * 0.2 * amp; tailB[0].rotation.y = lie * 1.3 - Math.sin(w - 1.6) * 0.3 * amp; tailB[1].rotation.y = lie * 1.5 - Math.sin(w - 2.5) * 0.36 * amp;
     const bask = rest && Math.sin(t * 0.19) > 0.8 ? 0.45 : 0; near(ai, 'jaw', ai.state === 'windup' ? Sh.gape : bask * Sh.gape, dt * (ai.state === 'windup' ? 8 : ai.state === 'idle' ? 2 : 22)); jaw.rotation.x = ai.jaw;
 }
+// a snake: neck — how far its first links stand up (radians), bend — how deep the curves it lies in, ph — where they are
+function poseSnake(p, neck, bend, ph, yaw = 0) {
+    const A = [0.5, 1, 1, 0.55], h = p.seg * A.reduce((a, k) => a + Math.sin(neck * k), 0), z = p.seg * (A.reduce((a, k) => a + Math.cos(neck * k), 0) + 1);
+    p.head.position.set(0, h, z); p.head.rotation.set(0, yaw, 0); p.spine[0].position.set(0, h, z);
+    p.spine.forEach((g, i) => g.rotation.set(i < 5 ? neck * ((A[i - 1] ?? 0) - (A[i] ?? 0)) : 0, i < 5 ? 0 : Math.sin(ph - i * 0.72) * bend, 0));
+}
+function animateSnake(d, ai, dt) {
+    const p = d.parts, wind = ai.state === 'windup', go = Math.min(1, ai.speed / 1.2); ai.legPh = (ai.legPh ?? d.root.id) + dt * (0.35 + ai.speed * 3.4);
+    ai.neck ??= 0.95; ai.bend ??= 0.46;
+    near(ai, 'neck', wind ? 1.35 : ai.state === 'strike' ? 0.25 : go > 0.3 && ai.state !== 'chase' ? 0.55 : 0.95 + Math.sin(ai.t * 0.8) * 0.06, dt * (ai.state === 'strike' ? 22 : 6)); near(ai, 'bend', wind ? 0.6 : 0.46 - go * 0.06, dt * 4);
+    poseSnake(p, ai.neck, ai.bend, ai.legPh, ai.state === 'idle' ? Math.sin(ai.t * 0.7) * 0.45 : 0);
+}
 export function animateAnimal(d, K, ai, dt, graze) {
-    if (K.shape === 'bird' || K.shape === 'hen') return animateBird(d, K, ai, dt);
-    if (K.shape || K.foxy) { d.bodyY0 ??= K.h; return animateJointed(d, K, ai, dt, graze); }
+    if (K.snake) return animateSnake(d, ai, dt);
+    if (K.bird && K.shape && !K.moth) return animateBird(d, K, ai, dt);
+    if ((K.shape && !K.moth) || K.foxy) { d.bodyY0 ??= K.h; return animateJointed(d, K, ai, dt, graze); }
     const gait = Math.min(1, ai.speed / 1.5);
     ai.legPh = (ai.legPh ?? 0) + dt * (2 + ai.speed * 2.6 / Math.max(0.45, K.h));
     const ph = ai.legPh, swing = 0.5 + 0.2 * Math.min(1, ai.speed / 4);
     for (const L of d.parts.legs) L.g.rotation.x = Math.sin(ph + L.ph) * swing * gait;
-    if (d.parts.spine) d.parts.spine.forEach((sg, i) => { sg.rotation.y = Math.sin(ai.t * 6 - i * 0.8) * (0.25 + 0.2 * gait); });   // (a snake: waves along its body, even at rest)
     if (K.bird) {
         const flap = ai.fly > 0.1 ? Math.sin(ai.t * (K.moth ? 30 : 22)) * 0.9 : (ai.state === 'flee' ? Math.sin(ai.t * 18) * 0.5 : 0);
         d.parts.wingL.rotation.z = flap; d.parts.wingR.rotation.z = -flap;

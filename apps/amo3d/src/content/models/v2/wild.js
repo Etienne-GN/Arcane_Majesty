@@ -16,7 +16,7 @@ export function tools(sk, u, N = 12) {
     const P = (x, y, z) => v3(x * u, y * u, z * u);
     // a body ring: { z, y, rx, up, dn, a: how much the spine climbs here (degrees), e: 2 round … 3 boxy, w, col }
     const off = (r, th) => { const s = Math.sin(th), c = Math.cos(th), k = 2 / (r.e ?? 2), q = v => Math.sign(v) * Math.abs(v) ** k, a = (r.a ?? 0) * RAD, v = q(c) * (c > 0 ? r.up : r.dn); return [q(s) * r.rx, v * Math.cos(a), -v * Math.sin(a)]; };
-    const spine = (R, opts = {}) => sk.loft(R.map(r => ({ c: P(0, r.y, r.z), pts: Array.from({ length: N }, (_, i) => { const [x, y, z] = off(r, i / N * 2 * Math.PI); return [x * u, z * u, y * u]; }), w: r.w, col: r.col })), { mat: 'double', cap: true, capStart: true, ...opts });
+    const spine = (R, opts = {}) => sk.loft(R.map(r => ({ c: P(0, r.y, r.z), pts: Array.from({ length: N }, (_, i) => { const [x, y, z] = off(r, i / N * 2 * Math.PI), b = r.b ? r.b(i) * u : u; return [x * b, z * b, y * b]; }), w: r.w, col: r.col })), { mat: 'double', cap: true, capStart: true, ...opts });
     // a spot on the body's surface: ring k (may lie between two), th round it (0 the top, 90 the side); its way out
     const surf = (R, k, deg) => {
         const at = (kk, th) => { const i = Math.max(0, Math.min(R.length - 2, Math.floor(kk))), f = kk - i, p = off(R[i], th), q = off(R[i + 1], th); return v3(p[0] + (q[0] - p[0]) * f, R[i].y + p[1] + (R[i + 1].y + q[1] - R[i].y - p[1]) * f, R[i].z + p[2] + (R[i + 1].z + q[2] - R[i].z - p[2]) * f); };
@@ -62,14 +62,14 @@ export function tools(sk, u, N = 12) {
     return { P, spine, surf, eye, leaf, patch, legs, tube, S };
 }
 // spine rings from rows [z, y, rx, up, dn, a, head's share 0…1, e]
-const rows = (R, body, head, col) => R.map(([z, y, rx, up, dn, a = 0, t = 0, e = 2, c = col]) => ({ z, y, rx, up, dn, a, e, col: c, w: t <= 0 ? [[body, 1]] : t >= 1 ? [[head, 1]] : [[body, 1 - t], [head, t]] }));
-const legJoints = (root, pair, [hx, hy, hz], [kx, ky, kz]) => { for (const L of pair) { const s = Math.sign(L.g.position.x) || 1; setJoint(root, L.g, s * hx, hy, hz); setJoint(root, L.low, s * kx, ky, kz); L.at = { x: s }; } };
+export const rows = (R, body, head, col) => R.map(([z, y, rx, up, dn, a = 0, t = 0, e = 2, c = col]) => ({ z, y, rx, up, dn, a, e, col: c, w: t <= 0 ? [[body, 1]] : t >= 1 ? [[head, 1]] : [[body, 1 - t], [head, t]] }));
+export const legJoints = (root, pair, [hx, hy, hz], [kx, ky, kz]) => { for (const L of pair) { const s = Math.sign(L.g.position.x) || 1; setJoint(root, L.g, s * hx, hy, hz); setJoint(root, L.low, s * kx, ky, kz); L.at = { x: s }; } };
 
 // ---------- the deer (his sheet: deer_reference.jpg): a level back, a deep chest and a tucked belly, an upright neck, great
 // ears, thin legs under strong haunches; a white throat, belly and rump. The stag: a thick neck, a dark mane, swept antlers ----------
 export const deer = {
     joints({ root, legs, tail }) { const f = legs.filter(l => l.front), h = legs.filter(l => !l.front), as = l => { const L = { g: l.upper, low: l.lower }; return L; }; this.f = f.map(as); this.h = h.map(as); legJoints(root, this.f, [0.115, 0.88, 0.35], [0.11, 0.44, 0.35]); legJoints(root, this.h, [0.12, 0.92, -0.42], [0.115, 0.46, -0.54]); setJoint(root, tail, 0, 1.09, -0.63); return [this.f, this.h]; },
-    build(sk, d, { u = 1, fur, stag, pair }) {
+    build(sk, d, { u = 1, fur, stag, pair, eye = null, rack = 1, horn = null, face = null }) {
         const { body, neck, head, tail } = d, T = tools(sk, u), [F, H] = pair, leg = mix(fur, '#4a2c18', 0.25), hoof = '#1e1612', k = stag ? 1.28 : 1;
         const nk = t => [[body, 1 - t], [neck, t]], W = (z, y, rx, up, dn, a, w, e = 2) => ({ z, y, rx, up, dn, a, w, e, col: fur });
         const R = [
@@ -80,15 +80,16 @@ export const deer = {
             W(0.575, 1.665, 0.07, 0.08, 0.075, 40, [[neck, 0.25], [head, 0.75]]), W(0.635, 1.7, 0.086, 0.075, 0.085, 6, [[head, 1]]), W(0.71, 1.69, 0.078, 0.066, 0.08, -10, [[head, 1]]),
             W(0.8, 1.665, 0.054, 0.05, 0.06, -14, [[head, 1]]), W(0.89, 1.64, 0.04, 0.036, 0.042, -14, [[head, 1]]), W(0.945, 1.625, 0.04, 0.034, 0.036, -14, [[head, 1]]), W(0.972, 1.618, 0.026, 0.022, 0.024, -14, [[head, 1]]),
         ];
+        if (face) for (const r of R.slice(9, 15)) r.col = face;
         R[15].col = R[16].col = R[17].col = '#1c1614';
         sk.section('torso'); T.spine(R);
         sk.section('head');
-        T.eye(R, 13.15, 70, 0.019, { rim: mix(fur, '#e8dcc4', 0.35) });
+        T.eye(R, 13.15, 70, 0.019, { ...(eye && { col: eye }), rim: mix(fur, '#e8dcc4', eye ? 0 : 0.35) });
         for (const s of [1, -1]) T.leaf([v3(s * 0.05, 1.755, 0.6), v3(s * 0.085, 1.7, 0.575), v3(s * 0.2, 1.75, 0.545), v3(s * 0.265, 1.835, 0.535), v3(s * 0.19, 1.86, 0.555), v3(s * 0.1, 1.82, 0.585)], [[head, 1]], fur, 0.018, '#ecdcc2', v3(0, 0, 1));
         if (stag) {   /* antlers: a beam back and out, then forward, its tines standing up from it */
-            sk.section('antlers'); const an = '#cdbb98', tip = '#efe6d0', B = [[0.045, 1.76, 0.615, 0.026], [0.075, 1.86, 0.565, 0.021], [0.17, 1.99, 0.5, 0.019], [0.265, 2.13, 0.49, 0.017], [0.3, 2.27, 0.545, 0.013], [0.27, 2.37, 0.625, 0.004]];
+            sk.section('antlers'); const an = horn ?? '#cdbb98', tip = horn ? mix(horn, '#ffffff', 0.25) : '#efe6d0', B = [[0.045, 1.76, 0.615, 0.026], [0.075, 1.86, 0.565, 0.021], [0.17, 1.99, 0.5, 0.019], [0.265, 2.13, 0.49, 0.017], [0.3, 2.27, 0.545, 0.013], [0.27, 2.37, 0.625, 0.004]];
             for (const s of [1, -1]) {
-                const Q = p => p.map(([x, y, z, r], i) => [s * x, y, z, r, r, i === p.length - 1 ? tip : an]);
+                const Q = p => p.map(([x, y, z, r], i) => [s * (0.045 + (x - 0.045) * rack), 1.76 + (y - 1.76) * rack, 0.615 + (z - 0.615) * rack, r * (rack > 1 ? 1.2 : 1), undefined, i === p.length - 1 ? tip : an]);
                 T.tube(Q(B), [[head, 1]], an, { seg: 5 });
                 T.tube(Q([[0.07, 1.84, 0.575, 0.017], [0.09, 1.87, 0.67, 0.013], [0.1, 1.95, 0.735, 0.003]]), [[head, 1]], an, { seg: 4 });
                 T.tube(Q([[0.165, 1.985, 0.505, 0.015], [0.185, 2.05, 0.6, 0.011], [0.18, 2.15, 0.645, 0.003]]), [[head, 1]], an, { seg: 4 });
@@ -228,9 +229,9 @@ export const pig = {
 // ---------- the reptiles: a body slung low between legs that reach out to the side, a jaw that opens, a tail in three lengths ----------
 const reptJoints = (root, p, j) => { setJoint(root, p.head, 0, ...j.head); setJoint(root, p.jaw, 0, ...j.jaw); setJoint(root, p.tail, 0, ...j.tail[0]); p.tailB.forEach((g, i) => setJoint(root, g, 0, ...j.tail[i + 1])); legJoints(root, p.legs.filter(l => l.front), ...j.front); legJoints(root, p.legs.filter(l => !l.front), ...j.hind); };
 // rows with their own weights: [z, y, rx, up, dn, a, weights, e, colour]
-const wrows = (R, col) => R.map(([z, y, rx, up, dn, a, w, e = 2, c = col]) => ({ z, y, rx, up, dn, a, w, e, col: c }));
+export const wrows = (R, col) => R.map(([z, y, rx, up, dn, a, w, e = 2, c = col]) => ({ z, y, rx, up, dn, a, w, e, col: c }));
 // more rings along the tail (up to z), so its bands are narrow
-const dense = (R, z, n) => R.flatMap((r, i) => { const q = R[i + 1]; if (!q || r.z >= z) return [r]; return Array.from({ length: n }, (_, j) => { const f = j / n, l = k => r[k] + (q[k] - r[k]) * f, w = f ? [...r.w.map(([g, v]) => [g, v * (1 - f)]), ...q.w.map(([g, v]) => [g, v * f])].reduce((o, [g, v]) => { const e = o.find(x => x[0] === g); if (e) e[1] += v; else o.push([g, v]); return o; }, []) : r.w; return { ...r, z: l('z'), y: l('y'), rx: l('rx'), up: l('up'), dn: l('dn'), a: l('a'), w }; }); });
+export const dense = (R, z, n) => R.flatMap((r, i) => { const q = R[i + 1]; if (!q || r.z >= z) return [r]; return Array.from({ length: n }, (_, j) => { const f = j / n, l = k => r[k] + (q[k] - r[k]) * f, w = f ? [...r.w.map(([g, v]) => [g, v * (1 - f)]), ...q.w.map(([g, v]) => [g, v * f])].reduce((o, [g, v]) => { const e = o.find(x => x[0] === g); if (e) e[1] += v; else o.push([g, v]); return o; }, []) : r.w; return { ...r, z: l('z'), y: l('y'), rx: l('rx'), up: l('up'), dn: l('dn'), a: l('a'), w }; }); });
 // a keeled scale: a low pyramid on the hide, its point toward the tail
 function scute(sk, T, R, k, deg, len, wid, h, col, w = null) {
     const q = T.surf(R, k, deg), side = q.n.clone().cross(q.t1).normalize(), W = w ?? q.w, B = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([a, b]) => ({ p: T.S(q.p.clone().addScaledVector(q.t1, a * len).addScaledVector(side, b * wid).addScaledVector(q.n, -h * 0.3)), w: W }));
@@ -238,7 +239,7 @@ function scute(sk, T, R, k, deg, len, wid, h, col, w = null) {
     for (let i = 0; i < 4; i++) sk.poly([B[i], B[(i + 1) % 4], top], col, c);
 }
 // toes spread from a foot, each ending in a claw
-function toes(T, L, [x, y, z], angs, len, r, col, claw) { const s = L.at.x; for (const a of angs) { const dx = Math.sin(a) * s, dz = Math.cos(a), at = f => [s * x + dx * len * f, y * (1 - f * 0.55) + (f < 0.6 && f > 0 ? r * 0.6 : 0), z + dz * len * f]; T.tube([[...at(0), r], [...at(0.45), r * 0.95], [...at(0.8), r * 0.6, r * 0.6, claw], [...at(1.12), r * 0.1, r * 0.1, claw]], [[L.low, 1]], col, { seg: 5 }); } }
+export function toes(T, L, [x, y, z], angs, len, r, col, claw) { const s = L.at.x; for (const a of angs) { const dx = Math.sin(a) * s, dz = Math.cos(a), at = f => [s * x + dx * len * f, y * (1 - f * 0.55) + (f < 0.6 && f > 0 ? r * 0.6 : 0), z + dz * len * f]; T.tube([[...at(0), r], [...at(0.45), r * 0.95], [...at(0.8), r * 0.6, r * 0.6, claw], [...at(1.12), r * 0.1, r * 0.1, claw]], [[L.low, 1]], col, { seg: 5 }); } }
 
 // ---------- the crocodile (crocodile_reference.jpg): a long flat snout swelling at the nostrils, eyes under raised brows, teeth
 // along the lip, a pale jaw and banded belly, keeled scales in rows down the back, a great tail flattened side to side ----------

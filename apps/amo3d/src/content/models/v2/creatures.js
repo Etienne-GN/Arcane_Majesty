@@ -7,7 +7,8 @@
 // the characters' (skin.js; buildBase's layer passes). The wolf first; the others kind by kind.
 import * as THREE from 'three';
 import { createSkin, applyPaint, stackPaint, applyFacing, stackFacing } from './skin.js';
-import { SHAPES, deer, wolf, markCoat, poseWing, foxJoints, foxLegs, foxMark, tools, mix } from './wild.js';
+import { SHAPES as SHAPES1, deer, wolf, markCoat, poseWing, foxJoints, foxLegs, foxMark, tools, mix } from './wild.js';
+import { SHAPES2 } from './wild2.js';
 import { LAYERS } from './base.js';
 
 // The kind's layer turned into positions for this body, then the real build (as buildBase: a dry pass maps the points).
@@ -281,11 +282,12 @@ function slab(sk, pts, col, thick) {
     for (let i = 0; i < pts.length; i++) { const j = (i + 1) % pts.length; sk.poly([front[i], front[j], back[j], back[i]], col, c); }
 }
 // a kind with its own anatomy (wild.js): its joints set, its skin built, its coat marked
+const SHAPES = { ...SHAPES1, ...SHAPES2 };
 function buildShaped(d, kind, layer) {
     const { root, body, parts, K } = d, Sh = SHAPES[K.shape], u = Sh.bird ? K.len / 0.26 : K.h / Sh.h;
     Sh.joints(root, parts, K); d.bodyY = body.position.y; d.shape = Sh;
-    const C = { u, fur: hex(K.fur), belly: hex(K.belly ?? K.fur), patch: hex(K.patches ?? 0x2a2220), eye: K.eyeC != null ? hex(K.eyeC) : '#17100b', beak: hex(K.beakC ?? 0xe0a030), comb: K.comb != null ? hex(K.comb) : null, breast: K.breast != null ? hex(K.breast) : null, leg: hex(K.legC ?? 0x4a4a50) };
-    const bones = [body, parts.head, ...(parts.jaw ? [parts.jaw] : []), ...(parts.tail ? [parts.tail] : []), ...(parts.tailB ?? []), ...parts.legs.flatMap(l => (l.low ? [l.g, l.low] : [l.g])), ...(parts.wingL ? [parts.wingL, parts.wingR, parts.tipL, parts.tipR] : [])];
+    const C = { u, fur: hex(K.fur), belly: hex(K.belly ?? K.fur), patch: hex(K.patches ?? 0x2a2220), eye: K.eyeC != null ? hex(K.eyeC) : '#17100b', beak: hex(K.beakC ?? 0xe0a030), comb: K.comb != null ? hex(K.comb) : null, breast: K.breast != null ? hex(K.breast) : null, leg: hex(K.legC ?? 0x4a4a50), head: hex(K.head ?? K.fur), horn: hex(K.hornC ?? 0xd8ccb0), saddle: hex(K.saddle ?? 0x1c1612), muzzle: hex(K.muzzle ?? K.head ?? K.fur), stripe: hex(K.stripe ?? 0x1a141e), mane: K.mane != null ? hex(K.mane) : null, tail: hex(K.tailC ?? K.fur), skin: hex(K.skin ?? 0xc8a098) };
+    const bones = [body, parts.head, ...(parts.jaw ? [parts.jaw] : []), ...(parts.tail ? [parts.tail] : []), ...(parts.tailB ?? []), ...parts.legs.flatMap(l => (l.low ? [l.g, l.low] : [l.g])), ...(parts.wingL ? [parts.wingL, parts.wingR, ...(parts.tipL ? [parts.tipL, parts.tipR] : [])] : []), ...(parts.spine ?? [])];
     const out = beast(buildLayered(root, kind, ({ edits = null, dry = false, topo = null } = {}) => { root.updateMatrixWorld(true); const sk = createSkin(root, bones, { edits, dry, topo }); Sh.build(sk, d, C); return dry ? { points: sk.build().points, bones } : { mesh: sk.build() }; }, layer));
     if (out?.mesh) { markCoat(out.mesh, u, Sh.mark(C, K)); applyPaint(out.mesh, out.mesh.userData.paint); }
     if (Sh.bird) { poseWing(parts, 1, 0); poseWing(parts, -1, 0); }

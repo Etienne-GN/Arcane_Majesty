@@ -27,3 +27,12 @@ Rules: the sheet gives proportions and details, the game keeps round soft shapes
 
 ## Done since
 - 2026-12-28: pig, crocodile, fire lizard, ember lizard (wild.js `pig`, `croc`, `lizard`; a jaw that opens, a tail in three lengths). The old bodies are kept as `crocodile_old`, `fire_lizard_old`, `ember_lizard_old` ("Goofy …") for Easter eggs; in the world since the same day: the crocodile on Lake Aethera's smallest island (−1495, −402), the lizards on a rock of the sand wastes (−1006, 1509). The attack windup keeps a reptile level.
+
+## Second batch, 2026-12-28 (the user: "do all the animals you can")
+Every kind left in the list above has its own body now: `apps/amo3d/src/content/models/v2/wild2.js` (sheep, goat, dog and shiba, one
+bear body for four, one cat body for two, lion and lioness, llama, the elk / dark deer / corrupted on the deer's body, one rodent body
+for seven, snake, herons, turkey, frogs, moths). The stray cat is the sheet's orange tabby.
+- **Seen** (test scene): standing from four sides; walking or running in sequence, at least one of each body.
+- **Not seen yet**: the attack poses, the herons and moths in flight, the Frost Bear and the Plague Rat (monsters on these bodies: icicles and glowing
+  eyes moved by calculation), any of them in the game itself, their load near the player, the phone.
+- Known: the shiba's hind paw brushes through its flank at a full gallop; the sheep's fleece is smoother than the sheet's.
