@@ -15,6 +15,9 @@ export const STATUS_DEFS = {
         id: 'wet', label: 'Wet', duration: 30000, tint: 0x4488ff,
         fireDmgMult: 0.5, lightningDmgMult: 2.0,
     },
+    /* the weather's (2026-12-29, amo3d game/comfort.js): light on purpose, a reason to find a fire or some shade */
+    chilled: { id: 'chilled', label: 'Cold', duration: 4000, tint: 0xa8c8e8, speedMult: 0.94 },
+    overheated: { id: 'overheated', label: 'Hot', duration: 4000, tint: 0xe8b070, speedMult: 0.96 },
     dried: {
         id: 'dried', label: 'Dried', duration: 15000, tint: 0xddaa66,
         fireDmgMult: 1.3,

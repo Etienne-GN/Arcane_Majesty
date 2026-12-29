@@ -6,6 +6,7 @@
 // temple, the market hall, the guild hall, the manor, the barracks, the inn; the gorge on the north with the high bridge
 // from the North Gate straight across to the Citadel's plateau. Everything merged per material (a phone carries it).
 // Local metres (x east, z south), the same frame as the plan; the map interface the open world's stamps expect.
+import { treeForm } from './treeForm.js';
 import * as THREE from 'three';
 import { wayLook } from '../engine/pathLook.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -711,7 +712,7 @@ export function createThaloriaCity({ quality }) {
       }
       for (const part of ['trunk', 'crown']) {
           const im = new THREE.InstancedMesh((quality.treeDetail ?? 2) === 0 ? (part === 'crown' ? treeLods().MID.broad : treeLods().LO_TRUNK.broad) : part === 'crown' ? CROWN_MED : K.broad[part], flat(part === 'trunk' ? K.broad.trunkColor : 0xffffff), pts.length), c = new THREE.Color();
-          pts.forEach(([x, z, h, s, r], i) => { q4.setFromAxisAngle(Y, r); tmpM.compose(pv.set(x, h - 0.1, z), q4, sc.setScalar(s)); im.setMatrixAt(i, tmpM); if (part === 'crown') im.setColorAt(i, c.setHSL(0.27 + rng() * 0.04, 0.42, 0.27 + rng() * 0.06)); });
+          pts.forEach(([x, z, h, s, r], i) => { q4.setFromAxisAngle(Y, r); { const f = treeForm(x, z, 'broad'); sc.set(s * f.w, s * f.h, s * f.w); } tmpM.compose(pv.set(x, h - 0.1, z), q4, sc); im.setMatrixAt(i, tmpM); if (part === 'crown') im.setColorAt(i, c.setHSL(0.27 + rng() * 0.04, 0.42, 0.27 + rng() * 0.06)); });
           im.castShadow = true; if (part === 'crown') im.userData.crownOf = 'broad'; scene.add(im);
       }
       pts.forEach(([x, z, h, s]) => colliders.push({ x, z, r: 0.3, kind: 'wall', y0: h - 0.5, y1: h + 5 * s })); }

@@ -4,6 +4,7 @@
 // noon, gold flanks at dusk, a bright rim when it is behind them, moonlit at night. Low ones melt into the horizon.
 // Cards on a ring that follows the camera, turning slowly with the wind: one draw, ~40 triangles.
 // Options › Graphics › Look › Clouds (everywhere, not the glade's lands only; off = a clear sky).
+import { greyOf, fogOf, dustOf, WX } from './weatherNow.js';
 import * as THREE from 'three';
 import { look } from './look.js';
 
@@ -51,14 +52,14 @@ export function createClouds({ count = 1 } = {}) {
         // S: the sky's state (engine/sky.js) · top, air: the dome's colours above and at the horizon
         update(dt, S, top, air, weather, cam) {
             mesh.visible = look.on('clouds') && !!tex.userData.ready;
-            turn += dt * 0.0022; if (!mesh.visible) return;
-            const wet = weather === 'rain' || weather === 'storm' || weather === 'snowstorm' ? 1 : weather === 'fog' || weather === 'snow' ? 0.7 : 0;
+            turn += dt * 0.0006 * Math.min(9, 1 + WX.wind); if (!mesh.visible) return;
+            const wet = Math.min(1, greyOf(weather) * 1.5);
             dir.copy(S.dir).normalize();
             U.uAir.value.copy(air);
             const day = Math.min(1, Math.max(0, S.day));
             U.uLit.value.setRGB(1, 1, 1).lerp(S.sun, 0.3 + 0.55 * (1 - day)).multiplyScalar(0.2 + 1.25 * day).lerp(air, 0.65 * wet).multiplyScalar(1 - 0.22 * wet);
             U.uShade.value.copy(air).lerp(top, 0.3 - 0.12 * (1 - day)).multiplyScalar(0.92 + 0.14 * (1 - day) - 0.25 * wet); grey.setScalar((U.uShade.value.r + U.uShade.value.g + U.uShade.value.b) / 3); U.uShade.value.lerp(grey, 0.08 + 0.27 * day);
-            U.uAmount.value = (0.62 + 0.3 * day) * (1 - 0.25 * wet);
+            U.uAmount.value = (0.62 + 0.3 * day) * (1 - 0.25 * wet) * (0.35 + 0.65 * Math.min(1, WX.cloud / 0.45)) * (1 - 0.95 * Math.max(fogOf(weather), dustOf(weather)));   /* (a high: a few; before the rain they gather) */
             list.forEach((q, i) => {   /* each card faces the camera: its right and up from where it stands */
                 const a = q.a + turn, ca = Math.cos(a), sa = Math.sin(a), ce = Math.cos(q.el), se = Math.sin(q.el), x = cam.x + ca * q.d * ce, y = cam.y + se * q.d, z = cam.z + sa * q.d * ce, w = q.w / 2, h = q.w / 4;
                 const ux = -ca * se * h, uy = ce * h, uz = -sa * se * h, rx = -sa * w, rz = ca * w;

@@ -3,6 +3,8 @@
 // wall, gargoyles), and its spawns — the Old Waystone (the Trader's rumour), the Shepherd's Lean-to with
 // Oren (Odyssey's Dawn), journal-page chests (the Innkeeper's saddlebags), campfires, gathering, the
 // East Road Monolith, void-stalkers. West exit: Thaloria's East Gate; east exit: the climb to the Summit.
+import { seeThrough } from '../engine/look.js';
+import { treeForm } from './treeForm.js';
 import { OREN_ROAD } from './storyLooks.js';
 import * as THREE from 'three';
 import { wayLook } from '../engine/pathLook.js';
@@ -382,13 +384,13 @@ export function createEastRoad({ quality, joins = [] }) {
             if (!list.length) continue;
             const lite = (quality.treeDetail ?? 2) === 0, L = treeLods();   /* (low: as many trees, low-poly — docs/3d/PERF_BUDGET.md) */
             const trunks = new THREE.InstancedMesh(lite && L.LO_TRUNK[kind] ? L.LO_TRUNK[kind] : K[kind].trunk, flat(kind === 'dead' ? 0x4a4440 : K[kind].trunkColor), list.length);
-            const crowns = kind === 'dead' ? null : new THREE.InstancedMesh(lite && L.LO[kind] ? L.LO[kind] : K[kind].crown, flat(0xffffff), list.length);
+            const crowns = kind === 'dead' ? null : new THREE.InstancedMesh(lite && L.LO[kind] ? L.LO[kind] : K[kind].crown, seeThrough(flat(0xffffff)), list.length);
             list.forEach((t, i) => {
-                m4.compose(v.set(t.x, heightAt(t.x, t.z) - 0.1, t.z), q.setFromAxisAngle(Y, t.rot), s.setScalar(t.s));
+                m4.compose(v.set(t.x, heightAt(t.x, t.z) - 0.1, t.z), q.setFromAxisAngle(Y, t.rot), s.set(t.s * treeForm(t.x, t.z, kind).w, t.s * treeForm(t.x, t.z, kind).h, t.s * treeForm(t.x, t.z, kind).w));
                 trunks.setMatrixAt(i, m4);
                 /* (the land's colours: stream.js tileFlora) */
                 if (crowns) { crowns.setMatrixAt(i, m4); crowns.setColorAt(i, kind === 'pine' ? col.setHSL(0.33, 0.4, 0.18 + t.tint * 0.06) : kind === 'birch' ? col.setHSL(0.25 + t.tint * 0.03, 0.42, 0.38) : col.setHSL(0.25 + t.tint * 0.05, 0.45, 0.25)); }
-                add({ x: t.x, z: t.z, r: K[kind].r * t.s, kind: 'wall' }, 5);
+                add({ x: t.x, z: t.z, r: K[kind].r * s.x, kind: 'wall' }, 5);
             });
             for (const im of [trunks, crowns]) if (im) { im.castShadow = im.receiveShadow = true; im.userData.tree = true; scene.add(im); }   /* (tree: 96 m blocks, near / far by block — stream.js treeLod) */
         }

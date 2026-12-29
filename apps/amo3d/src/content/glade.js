@@ -3,6 +3,7 @@
 // a fenced pen, deer, and a mountain rim.
 // Colliders: 'wall' blocks everything, 'hop' blocks walking but a hop clears it
 // (the vocabulary of amo's movementRules.hopLanding).
+import { treeForm } from './treeForm.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { flat, bladeTuft, bladeMaterial, mulberry32, colliderAt, pushOut, fbm, smoothstep, NO_DECOR, DECOR, collGrid } from '../engine/lib.js';
@@ -24,7 +25,7 @@ import { createNav } from '../engine/nav.js';
 import { buildMonolith } from '../game/travel.js';
 import { gateSpawn } from '../engine/gates.js';
 import { buildArch } from '../engine/region.js';
-import { look, windy, windOn } from '../engine/look.js';
+import { look, windy, windOn, seeThrough } from '../engine/look.js';
 import { createGladeGrass } from './gladeGrass.js';
 import { dressGlade } from './gladeDressing.js';
 import { craterWall } from './craterRim.js';
@@ -356,22 +357,22 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     for (const gname of Object.keys(groups)) {
         const g = groups[gname];
         const trunks = new THREE.InstancedMesh(shapes[gname].trunk[0], flat(g.trunkColor, { vertexColors: true, flatShading: gname !== 'birch' }), g.list.length);
-        const crowns = new THREE.InstancedMesh(shapes[gname].crown[0], windy(flat(0xffffff, { vertexColors: true, flatShading: false }), 1.6, 5.2, gname === 'birch' ? 0.34 : gname === 'pine' ? 0.16 : 0.24), g.list.length);
+        const crowns = new THREE.InstancedMesh(shapes[gname].crown[0], seeThrough(windy(flat(0xffffff, { vertexColors: true, flatShading: false }), 1.6, 5.2, gname === 'birch' ? 0.34 : gname === 'pine' ? 0.16 : 0.24)), g.list.length);
         g.list.forEach((t, i) => {
             q.setFromAxisAngle(Y, t.rot);
             // Taller trunks, crowns lifted (2026-11-28, the user: the hero should stand clear under them): the trunk
             // stretched by the lift, the crown raised by it.
-            const sx = t.s * (gname === 'pine' && t.tint > 0.6 ? 0.8 : 1);
-            m4.compose(v.set(t.x, t.h - 0.1, t.z), q, sc.set(sx, t.s * (g.trunkH + g.lift) / g.trunkH, t.s));
+            const f = treeForm(t.x, t.z, gname), sx = t.s * f.w, sy = t.s * f.h;
+            m4.compose(v.set(t.x, t.h - 0.1, t.z), q, sc.set(sx, sy * (g.trunkH + g.lift) / g.trunkH, sx));
             trunks.setMatrixAt(i, m4);
-            m4.compose(v.set(t.x, t.h - 0.1 + g.lift * t.s, t.z), q, sc.set(sx, t.s, t.s));
+            m4.compose(v.set(t.x, t.h - 0.1 + g.lift * sy, t.z), q, sc.set(sx, sy, sx));
             crowns.setMatrixAt(i, m4);
             if (t.kind === 'pine') col.setHSL(0.33 + t.tint * 0.04, 0.45, 0.2 + t.tint * 0.08);
             else if (t.kind === 'oak') col.setHSL(0.24 + t.tint * 0.07, 0.55, 0.3 + t.tint * 0.1);
             else if (t.kind === 'birch') col.setHSL(0.24 + t.tint * 0.03, 0.5, 0.38 + t.tint * 0.06);
             else col.setHSL(0.29 + t.tint * 0.04, 0.5, 0.27 + t.tint * 0.07);   // maple, in its summer green (2026-12-10, the user: no orange trees in a green forest — one season, each land its own)
             crowns.setColorAt(i, col);
-            addCollider({ x: t.x, z: t.z, r: g.r * t.s, kind: 'wall' }, (5.5 + g.lift) * t.s);
+            addCollider({ x: t.x, z: t.z, r: g.r * sx, kind: 'wall' }, (5.5 + g.lift) * sy);
         });
         trunks.userData.shape = shapes[gname].trunk; crowns.userData.shape = shapes[gname].crown;   /* (kept when batch.js cuts them in blocks) */
         if (lowTrees) { trunks.userData.lod = { k: gname, trunk: true }; crowns.userData.lod = { k: gname, far: shapes[gname].far }; }   /* (stream.js: its far twin) */

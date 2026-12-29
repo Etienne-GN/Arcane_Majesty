@@ -1,6 +1,7 @@
 // The outdoor shell every open-air map shares: sky dome, sun (with shadows that follow the player),
 // hemisphere light, fog and weather, driven by the hour and weather in ctx (amo clock + weather) and
 // tinted by the map's mood { fog, fogNear, fogFar, fogMix, light, nightFloor }.
+import { fogOf, dustOf } from './weatherNow.js';
 import * as THREE from 'three';
 import { skyState, createWeather } from './sky.js';
 import { radialTexture } from './lib.js';
@@ -90,6 +91,7 @@ export function createOutdoorShell(scene, { quality, mood = {} }) {
             scene.fog.far = Math.min(quality.fogCap ?? Infinity, (M.fogFar ?? 200) * quality.fogFar * S.fogMul);   /* (the land streams no farther: quality.view) */
             scene.fog.near = Math.min((M.fogNear ?? 50) * S.fogMul, scene.fog.far * 0.6);
             sky.material.uniforms.top.value.copy(S.top).lerp(fogCol, (M.fogMix ?? 0.6) * 0.5 * (1 - 0.8 * lk));
+            { const F = Math.max(fogOf(ctx.weather), dustOf(ctx.weather)); if (F > 0.01) { sky.material.uniforms.top.value.lerp(scene.fog.color, 0.85 * F); sun.intensity *= 1 - 0.5 * F; } }   /* (in fog or flying sand there is no sky to see) */
             sky.material.uniforms.bottom.value.copy(scene.fog.color);
             { const pp = ctx.player.pos; if (umbral) look.k = 0; setHaze(S, sky.material.uniforms.top.value, scene.fog.color, ctx.weather ?? 'clear'); setFar(ctx.weather ?? 'clear', !umbral && !!M.farLand); setRim(S); setWater(dt, sky.material.uniforms.top.value, scene.fog.color); setWind(dt, ctx.weather ?? 'clear', pp.x, pp.y, pp.z); }
             sky.position.copy(ctx.camera.position);

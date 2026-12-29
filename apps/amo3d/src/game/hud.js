@@ -87,7 +87,7 @@ export function createHud() {
                     const tag = document.createElement('div');
                     const tint = `#${(d?.tint ?? 0xcccccc).toString(16).padStart(6, '0')}`;
                     tag.style.cssText = `font:calc(14px * var(--ui, 1)) Georgia,serif;color:#eee6d2;padding:3px 8px;border-radius:7px;background:#000a;border:1px solid ${tint};text-shadow:0 1px 2px #000`;
-                    tag.textContent = `${d?.label ?? id} ${Math.ceil(b.left)}s`;
+                    tag.textContent = `${d?.label ?? id}${b.left > 86400 ? '' : ` ${Math.ceil(b.left)}s`}`;
                     icons.append(tag);
                 }
             }

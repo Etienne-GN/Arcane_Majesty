@@ -18,6 +18,7 @@
 // has reached (content/world/eldoria.js lookAt: all of Eldoria since 2026-12-26), 0 indoors.
 // The shader pieces go into three's own chunks (fog, opaque) so every material has them; their uniforms are
 // Float32Arrays, which three hands to each material as they are (one shared copy: written once a frame).
+import { greyOf, fogOf, dustOf, WX } from './weatherNow.js';
 import * as THREE from 'three';
 import { settings, setSetting } from './settings.js';
 
@@ -34,7 +35,8 @@ export const forcedLook = () => forced;
 const HZ = new Float32Array(4), HZ_FAR = new Float32Array(4), HZ_AIR = new Float32Array(4), HZ_GLOW = new Float32Array(4), HZ_SUN = new Float32Array(4), RIM = new Float32Array(4), SHADE = new Float32Array(4), FAR = new Float32Array(4);
 export const HZ_GLOW_LIN = new Float32Array(4);   // the glow for the sky dome (before tone mapping)
 export const WIND = new Float32Array(4), EYE = new Float32Array(4);   // time, strength, direction x z · the player
-const UNI = { uHz: { value: HZ }, uHzFar: { value: HZ_FAR }, uHzAir: { value: HZ_AIR }, uHzGlow: { value: HZ_GLOW }, uHzSun: { value: HZ_SUN }, uRim: { value: RIM }, uShade: { value: SHADE }, uFar: { value: FAR } };
+const CUT = new Float32Array(4);   // the way from the camera to the hero, its length (setCut)
+const UNI = { uHz: { value: HZ }, uHzFar: { value: HZ_FAR }, uHzAir: { value: HZ_AIR }, uHzGlow: { value: HZ_GLOW }, uHzSun: { value: HZ_SUN }, uRim: { value: RIM }, uShade: { value: SHADE }, uFar: { value: FAR }, uCut: { value: CUT } };
 export const SKY_UNI = { uHz: { value: HZ }, uHzSun: { value: HZ_SUN }, uHzGL: { value: HZ_GLOW_LIN } };
 
 let installed = false;
@@ -60,6 +62,19 @@ export function installLook() {   // (the game only, before anything is drawn)
             gl_FragColor.rgb = mix( gl_FragColor.rgb, mix( uHzAir.rgb, uHzGlow.rgb, hg ), ha );
             gl_FragColor.rgb = mix( gl_FragColor.rgb, mix( mix( fogColor, uHzFar.rgb, uHz.w ), uHzGlow.rgb, hg ), fogFactor );
         } else gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );`);
+    /* a crown between the camera and the hero thins to a sieve round him (2026-12-29: with trees of every size, the small ones hid him) */
+    C.fog_pars_fragment += '\n#if defined( LOOK_CUT ) && defined( USE_FOG )\n uniform vec4 uCut;\n#endif\n';
+    C.clipping_planes_fragment = `
+#if defined( LOOK_CUT ) && defined( USE_FOG )
+    if ( uCut.w > 0.0 ) {
+        float cutA = dot( vHzDir, uCut.xyz );
+        if ( cutA < uCut.w ) {
+            float cutR = length( vHzDir - uCut.xyz * max( cutA, 0.0 ) ), cutK = 0.94 * ( 1.0 - smoothstep( 1.1, 2.3, cutR ) );
+            if ( cutK > fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) ) discard;
+        }
+    }
+#endif
+` + C.clipping_planes_fragment;
     C.normal_pars_fragment += '\n#ifdef LOOK_RIM\n uniform vec4 uRim;\n#endif\n';
     /* the shadows' own light: only where a surface is dark, more for a dark colour (which the tone curve crushes to black) */
     C.normal_pars_fragment += '\n#if defined( LAMBERT ) || defined( STANDARD )\n uniform vec4 uShade;\n#endif\n';
@@ -97,14 +112,14 @@ const KEYS = [
 ];
 const G = { top: c(0), bottom: c(0), sun: c(0), sky: c(0), gnd: c(0) }, grey = c(0x7d848c);
 const HEMI_SKY = c(0xbfd8ff), HEMI_GND = c(0x5c4e36);
-const wetness = w => (w === 'rain' ? 0.6 : w === 'storm' || w === 'snowstorm' ? 0.85 : w === 'snow' ? 0.5 : w === 'fog' ? 0.4 : 0);
+const wetness = w => Math.max(greyOf(w), 0.4 * fogOf(w), 0.5 * dustOf(w));
 // S (engine/sky.js skyState) taken toward the glade's own day; bad weather greys it as it greys the world's
 export function gradeLight(S, hour, weather, hemi) {
     const k = look.on('light') ? look.k * look.grade : 0;   /* (grade: a grim or a snowy land keeps its own day — biomes/*.json mood.grade) */
     hemi.color.copy(HEMI_SKY); hemi.groundColor.copy(HEMI_GND);
     if (k <= 0) return 0;
     let i = 0; while (i < KEYS.length - 2 && hour >= KEYS[i + 1].h) i++;
-    const a = KEYS[i], b = KEYS[i + 1], t = (hour - a.h) / (b.h - a.h), wet = wetness(weather), kk = k * (1 - 0.75 * wet);
+    const a = KEYS[i], b = KEYS[i + 1], t = (hour - a.h) / (b.h - a.h), wet = wetness(weather), kk = k * (1 - 0.75 * wet) * (1 - 0.8 * dustOf(weather));
     for (const n of ['top', 'bottom', 'sun', 'sky', 'gnd']) G[n].copy(a[n]).lerp(b[n], t);
     S.top.lerp(G.top, kk); S.bottom.lerp(G.bottom, kk); S.sun.lerp(G.sun, kk);
     S.sunI += (a.sunI + (b.sunI - a.sunI) * t - S.sunI) * kk; S.hemiI += (a.hemiI + (b.hemiI - a.hemiI) * t - S.hemiI) * kk;
@@ -127,7 +142,7 @@ function shown(col, exposure, arr) {   // (three's ACESFilmicToneMapping, for on
 const air = c(0), glow = c(0), dir = new THREE.Vector3();
 export function setHaze(S, top, bottom, weather, exposure = 1.05) {
     const k = look.on('haze') ? look.k : 0, wet = wetness(weather);
-    HZ[0] = 0.85 * k; HZ[1] = (0.0062 - 0.0041 * look.open) * (1 + wet); HZ[2] = (0.15 + 0.6 * S.day) * (1 - wet) * k; HZ[3] = k;
+    HZ[0] = 0.85 * k; HZ[1] = (0.0062 - 0.0041 * look.open) * (1 + wet) * (1 + 5 * fogOf(weather) + 4 * dustOf(weather)); HZ[2] = (0.15 + 0.6 * S.day) * (1 - wet) * k; HZ[3] = k;
     if (k <= 0) return;
     dir.copy(S.dir).normalize(); HZ_SUN[0] = dir.x; HZ_SUN[1] = dir.y; HZ_SUN[2] = dir.z;
     air.copy(bottom).lerp(top, 0.62);   // (what is a few hundred metres off: bluer than the horizon behind it)
@@ -139,9 +154,9 @@ export function setHaze(S, top, bottom, weather, exposure = 1.05) {
 // ---------- the far land: high ground (and the Citadel's spire) stands clear of the mist the low land sinks in ----------
 export const farAir = { clear: 1 };   // how much of the far land shows through the weather (engine/farLand.js: it melts into the sky)
 export function setFar(weather, on) {
-    const wet = weather === 'fog' ? 1 : wetness(weather);
-    farAir.clear = weather === 'fog' ? 0 : 1 - 0.75 * wet;
-    FAR[0] = on && look.on('far') ? (weather === 'fog' ? 0 : Math.max(0.45, 1 - 1.15 * wet)) : 0; FAR[1] = 2600 - 900 * wet;   /* (in the rain a dim shape: gone all to the mist's colour it was a white cut-out on the sky) */
+    const F = fogOf(weather), w0 = wetness(weather), wet = w0 + (1 - w0) * F;
+    farAir.clear = (1 - 0.75 * w0) * (1 - F);
+    FAR[0] = on && look.on('far') ? Math.max(0.45, 1 - 1.15 * w0) * (1 - F) : 0; FAR[1] = 2600 - 900 * wet;   /* (in the rain a dim shape: gone all to the mist's colour it was a white cut-out on the sky) */
     FAR[2] = 38; FAR[3] = 135;
 }
 
@@ -162,7 +177,7 @@ export function setWater(dt, top, bottom) {
 export const windOn = () => look.on('grass') && look.k > 0;
 let blow = 0.5;
 export function setWind(dt, weather, x, y, z) {
-    const want = weather === 'storm' || weather === 'snowstorm' ? 1.7 : weather === 'rain' ? 1.0 : 0.6;
+    const want = Math.min(1.9, 0.28 + 0.11 * WX.wind);   /* (its direction stays: turning it would make every wave of grass jump) */
     blow += (want - blow) * Math.min(1, dt * 0.4);
     WIND[0] = (WIND[0] + dt * (0.7 + 0.5 * blow)) % 6283.1853; WIND[1] = windOn() ? blow * look.k : 0; WIND[2] = 0.86; WIND[3] = 0.51;
     EYE[0] = x; EYE[1] = y; EYE[2] = z;
@@ -194,6 +209,13 @@ export function windy(m, y0, y1, amp) {
     };
     m.customProgramCacheKey = () => `windy|${y0}|${y1}|${amp}`;
     return m;
+}
+
+// ---------- crowns the hero is seen through ----------
+export function seeThrough(m) { m.defines = { ...(m.defines ?? {}), LOOK_CUT: '' }; return m; }
+export function setCut(cam, P, on = true) {
+    const x = P.x - cam.x, y = P.y + 1.1 - cam.y, z = P.z - cam.z, d = Math.hypot(x, y, z);
+    CUT[3] = on && d > 1.6 && d < 40 ? d - 0.7 : 0; CUT[0] = x / (d || 1); CUT[1] = y / (d || 1); CUT[2] = z / (d || 1);
 }
 
 // ---------- the edge light ----------

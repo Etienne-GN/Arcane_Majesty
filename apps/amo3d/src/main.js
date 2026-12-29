@@ -4,11 +4,11 @@ import { drapeAll } from './engine/drape.js';
 import { installMatte } from './engine/matte.js';
 import * as THREE from 'three';
 import { spells as spellsAll, mastery as masteryRules, abilityData } from '@rules';
-import { gameClock as clockRules, weather as weatherRules, eastRoadMap, thaloriaMap } from '@rules';
+import { gameClock as clockRules, weather as weatherRules, climate as climateRules, eastRoadMap, thaloriaMap } from '@rules';
 import { tradeSkills } from '@rules';
 import { movementRules, PlayerStats as PS, items as itemRules, weapons as weaponRules, talents as talentRules } from '@rules';
 import { pickQuality, nextQuality, setQualityName, setTweaks } from './engine/quality.js';
-import { installLook, look, stepRim, setLook } from './engine/look.js';
+import { installLook, look, stepRim, setLook, setCut } from './engine/look.js';
 import { stepBeasts } from './engine/softBeasts.js';
 import { measureLook, showMeasure } from './engine/lookMeasure.js';
 import { settings } from './engine/settings.js';
@@ -98,6 +98,8 @@ import { createPrologue, registerPrologueQuests } from './content/prologue.js';
 import { createHighRoadStory, titleViewUnlocked, viewShot } from './game/highRoadStory.js';
 import { VIEW as ROAD_VIEW } from './content/world/highRoad.js';
 import { createTalkStage } from './game/talkStage.js';
+import { WX, stepWX } from './engine/weatherNow.js';
+import { createComfort } from './game/comfort.js';
 let roadStory = null;
 import { createVision } from './content/vision.js';
 import { populate, populateSteps, outdoors } from './content/actors/animals.js';
@@ -978,7 +980,19 @@ if (stats.flags.weatherSeed == null) {
     stats.flags.weatherSeed = Math.floor(Math.random() * 1e6);
     stats.flags.clearUntil = (stats.gameMinutes ?? clockRules.START_MINUTES) + 180;
 }
-const weatherOf = (def, min) => (min < (stats.flags.clearUntil ?? 0) ? 'clear' : weatherRules.weatherAt({ ...def, id: `${def.id}#${stats.flags.weatherSeed}` }, min).id);
+// The climate (2026-12-29): highs and lows drifting over the plane, from the save's seed (online: the server's). skyAt: the
+// weather where you stand; the numbers go to engine/weatherNow.js, which every sky, cloud, blade and drop reads.
+const climates = new Map(); let skyLast = null, skyJump = 0;
+const climateOf = seed => { let c = climates.get(seed); if (!c) climates.set(seed, c = climateRules.createClimate({ seed: (seed | 0) + 1 })); return c; };
+function skyAt(min, seed) {
+    const m = world.current, P = player?.state?.pos ?? { x: 0, y: 0, z: 0 };
+    const kind = climateRules.BIOME_CLIMATE[m.biomeAt?.(P.x, P.z)?.biome?.id] ?? { snow: 'snow', arid: 'arid', forest: 'forest', coast: 'coast' }[(m.weatherDef ?? GLADE_WEATHER).biome] ?? (m.plane === 'nythoria' ? 'umbral' : 'temperate');
+    const v = climateOf(seed).at(P.x, P.z, m.stamps ? P.y : 20, kind, min);
+    if (snowed('rain') === 'snow') { v.temp = Math.min(v.temp, -2); v.feels = Math.min(v.feels, -4); if (v.id === 'rain') v.id = 'snow'; else if (v.id === 'storm') v.id = 'snowstorm'; }   /* (a winter land, the snow of the peaks) */
+    if (!sky0(min)) return v;
+    return { ...v, id: 'clear', precip: 0, thunder: 0, fog: 0, cloud: Math.min(v.cloud, 0.4) };   /* (a new journey begins with three clear hours) */
+}
+const sky0 = min => min < (stats.flags.clearUntil ?? 0);
 // A chest's seed (an id, or [id, qty] for a stack) fills it the first time it is opened.
 // TESTING convenience — station.restock (Eldrin's chest, the fighting-style test kit): on every opening, a seed item
 // found nowhere (not in this chest, the satchel or worn) is put back, so saves that opened the chest before get it too.
@@ -1007,11 +1021,13 @@ function clock(min = stats.gameMinutes ?? clockRules.START_MINUTES) {
     // online (§3, 2026-11-26): the server's sky — everyone on it sees the same hour and weather (the save keeps its own clock)
     let sky = null; try { sky = net.worldSky(); } catch { /* (before the net exists) */ }
     if (sky) { min = sky.minutes; }
-    const weather = world.current?.terrain ? (weatherOverride || (roadStory?.clearSky(player.state.pos, world.current) ? 'clear' : null) || (sky ? weatherRules.weatherAt({ ...(world.current.weatherDef ?? GLADE_WEATHER), id: `${(world.current.weatherDef ?? GLADE_WEATHER).id}#${sky.seed}` }, min).id : weatherOf(world.current.weatherDef ?? GLADE_WEATHER, min))) : 'clear', felt = snowed(weather);
-    return { minutes: min, hour: clockRules.gameHour(min), weather: felt, voidMult: clockRules.isNight(min) ? clockRules.NIGHT_DAMAGE_MULT : 1 };
+    if (!world.current?.terrain) { skyLast = null; return { minutes: min, hour: clockRules.gameHour(min), weather: 'clear', sky: null, voidMult: clockRules.isNight(min) ? clockRules.NIGHT_DAMAGE_MULT : 1 }; }
+    const named = weatherOverride || (roadStory?.clearSky(player.state.pos, world.current) ? 'clear' : null), v = named ? null : skyAt(min, sky ? sky.seed : stats.flags.weatherSeed), felt = named ? snowed(named) : v.id;
+    return { minutes: min, hour: clockRules.gameHour(min), weather: felt, sky: v ?? felt, voidMult: clockRules.isNight(min) ? clockRules.NIGHT_DAMAGE_MULT : 1 };
 }
 
-let simT = 0, airSlow = 0;
+let comfort = null, simT = 0, airSlow = 0;
+const roofOver = (m, P) => { for (const st of m.stamps) if (st.built && st.map.roofAt) { const y = st.map.roofAt(P.x - st.ox, P.z - st.oz); if (y != null && y + st.oy > P.y + 1.5) return true; } return false; };
 function tick(dt) {
     dt = hitStopScale(dt);   // a heavy blow holds the world a moment
     /* (the user's bow sheet, 05) a bow drawn in a jump: time slows (1.2 s of it a jump at most) */
@@ -1173,7 +1189,9 @@ function tick(dt) {
         if (sight.level > 0 && !(stats.spells.aether_sight >= sight.level)) stats.spells.aether_sight = Math.min(3, sight.level);
     }
     document.body.classList.toggle('sight-on', sight.level > 0); document.body.classList.toggle('sight-cd', sight.cooldown > 0 || sight.active);   // the SIGHT button (touch)   // amo: one real minute = one game hour
-    const ctx = { ...clock(), message: hud.message, attunedGates: stats.attunedGates, player: player.state, camera,
+    const now = clock(); if (now.sky) { if (skyLast && now.minutes - skyLast > 20) comfort.pass(now.minutes - skyLast); stepWX(dt, now.sky, now.weather, !skyLast || Math.abs(now.minutes - skyLast) > 20); skyLast = now.minutes; }   /* (at once after a sleep or a journey) */
+    comfort.update(dt, { outdoor: !!map.terrain, roof: map.stamps ? roofOver(map, player.state.pos) : false, swimming: !!map.swimming?.(player.state.pos.x, player.state.pos.z) && !player.state.mounted, hour: now.hour, fire: (map.stations ?? []).some(q => /^(cook|campfire|fire|brazier)$/.test(q.mode) && Math.hypot(q.pos.x - player.state.pos.x, q.pos.z - player.state.pos.z) < 4.5) });
+    const ctx = { ...now, message: hud.message, attunedGates: stats.attunedGates, player: player.state, camera,
         flags: (stats.flags ??= {}), shake: a => cam.kick(a), customHero: CUSTOM, players: net.targets(), hurtRemote: (id, dmg, from) => net.hurtRemote(id, dmg, from),
         drainVigor: n => { stats.vigor = Math.max(0, stats.vigor - n); },
         onRetreat: () => { stats.flags.malphas_retreated = true; save(); }, map: world.current, coreOf,
@@ -1195,6 +1213,7 @@ function tick(dt) {
     if (cam.firstPerson !== fpShown) { fpShown = cam.firstPerson; hero.root.visible = !fpShown && !player.state.dead; }   // first person: Eldrin's own body out of the way
     const ceil = map.cameraCeiling?.(p.pos.x, p.pos.z, p.pos.y);   // under a cave roof: pull in below it
     if (ceil != null && camera.position.y > ceil) { const t = cam.target; camera.position.lerpVectors(t, camera.position, Math.max(0.2, (ceil - t.y) / (camera.position.y - t.y))); camera.lookAt(t); }
+    setCut(camera.position, p.pos, !cam.firstPerson);
     if (gatherText && !hud.ui.prompt.textContent && (gatherText !== WHISTLE_TEXT || whistleHint(p))) { hud.ui.prompt.textContent = gatherText; hud.ui.prompt.style.opacity = 1; }
     if (map.levelName && !p.hop && p.vy === 0) {
         const lv = map.levelName(p.pos.y);
@@ -1237,7 +1256,7 @@ function tick(dt) {
     if (p.speed > 0.6 && !p.hop && !p.dead && p.vy === 0) sfx.step(map.weatherDef?.biome === 'snow' || map.id === 'the_summit' ? 'snow' : (map.terrain ? 'grass' : 'stone'), p.sprinting);
     hud.update(dt, { stats, player: p, camera, spell: player.activeSpell() });
     const c = clock();
-    clockEl.textContent = `${clockRules.clockLabel(c.minutes)} · ${weatherRules.WEATHER[c.weather] ?? c.weather}`;
+    clockEl.textContent = `${clockRules.clockLabel(c.minutes)} · ${weatherRules.WEATHER[c.weather] ?? c.weather}${map.terrain ? ` · ${Math.round(WX.temp)}°` : ''}`;
     if (settings.showCoords) {   // Options → Coordinates: where you stand (x east, z south, height), metres
         const pp = player.state.pos;
         coordEl.textContent = `x ${Math.round(pp.x)} · z ${Math.round(pp.z)} · h ${Math.round(pp.y)}${world.id && world.id !== 'eldoria' ? ' · ' + world.id : ''}`;
@@ -1251,6 +1270,7 @@ function tick(dt) {
     if (archery.armed()) hud.ui.speed.textContent += `${hud.ui.speed.textContent ? ' · ' : ''}${archery.ready()} arrows ready (+${archery.spare()} in the satchel)`;
 }
 
+comfort = createComfort({ stats, hud, player });
 talkStage = createTalkStage({ camera, player, body: () => model, hero: HERO_NAME });
 roadStory = createHighRoadStory({ stats, hud, camera, save: () => save(), active: !CUSTOM });
 addEventListener('pointerdown', () => roadStory.tap());

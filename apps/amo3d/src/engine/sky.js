@@ -1,6 +1,7 @@
 // Time of day and weather for an outdoor scene. The hour comes from amo's gameClock (a 24-minute
 // day), the weather from amo's weatherAt. skyState(hour, weatherId) gives every colour and light;
 // createWeather draws stars, the moon, rain streaks and lightning.
+import { greyOf, fogOf, dustOf, WX } from './weatherNow.js';
 import * as THREE from 'three';
 
 const C = h => new THREE.Color(h);
@@ -17,7 +18,7 @@ const KEYS = [
     { h: 21.6, top: C(0x0b0e24), bottom: C(0x262a44), sun: C(0x8aa0d0), sunI: 0.5, hemiI: 0.42 },
     { h: 24,   top: C(0x070a1a), bottom: C(0x1a2238), sun: C(0x8aa0d0), sunI: 0.5, hemiI: 0.42 },
 ];
-const GREY = C(0x7d848c);
+const GREY = C(0x7d848c), DUST = C(0xc49a62);
 
 // The Umbral Plane (Nythoria — DB: "the Umbral Plane of shadow and silence"): no true day, a sun forever eclipsed — a
 // black disc in a silver corona — high in a grey sky; the light breathes a little over the hours, never warm.
@@ -32,8 +33,8 @@ function umbralState(hour, weather = 'clear') {
         day: 0.12 + 0.6 * d, night: 1 - d,
         dir: el > -0.05 ? new THREE.Vector3(Math.cos(arc) * 50, Math.max(0.25, el) * 48 + 12, -42) : new THREE.Vector3(36, 46, -34),   // the eclipsed sun by day, the eclipsed moon by night
     };
-    const wet = weather === 'rain' ? 0.5 : weather === 'storm' ? 0.8 : weather === 'snow' ? 0.6 : 0;
-    if (wet) { s.top.lerp(C(0x101014), wet * 0.6); s.bottom.multiplyScalar(1 - 0.35 * wet); s.sunI *= 1 - 0.5 * wet; s.hemiI *= 1 - 0.2 * wet; s.fogMul = 1 - 0.45 * wet; }
+    const wet = Math.min(0.8, greyOf(weather));
+    if (wet > 0.01) { s.top.lerp(C(0x101014), wet * 0.6); s.bottom.multiplyScalar(1 - 0.35 * wet); s.sunI *= 1 - 0.5 * wet; s.hemiI *= 1 - 0.2 * wet; s.fogMul = 1 - 0.45 * wet; }
     return s;
 }
 
@@ -53,14 +54,16 @@ export function skyState(hour, weather = 'clear', plane = null) {
         ? new THREE.Vector3(Math.cos(arc) * 55, el * 60 + 6, 25)
         : new THREE.Vector3(-30, 55, -35);
     s.night = 1 - s.day;
-    const wet = weather === 'rain' ? 0.6 : weather === 'storm' || weather === 'snowstorm' ? 0.85 : weather === 'snow' ? 0.5 : 0;
-    if (wet) {
+    const wet = greyOf(weather);
+    { const D = dustOf(weather); if (D > 0.01) { s.top.lerp(DUST, 0.55 * D * s.day); s.bottom.lerp(DUST, 0.8 * D * s.day); s.sunI *= 1 - 0.35 * D; s.fogMul *= 1 - 0.84 * D; } }   /* (a sandstorm: the air itself is sand) */
+    { const F = fogOf(weather); if (F > 0.01) s.fogMul *= 1 - 0.9 * F; }
+    if (wet > 0.01) {
         const lum = (s.bottom.r + s.bottom.g + s.bottom.b) / 3;
         s.top.lerp(GREY.clone().multiplyScalar(lum * 1.1), wet);
         s.bottom.lerp(GREY.clone().multiplyScalar(lum * 1.2), wet);
         s.sunI *= 1 - 0.6 * wet;
         s.hemiI *= 1 - 0.25 * wet;
-        s.fogMul = 1 - 0.5 * wet;
+        s.fogMul *= 1 - 0.5 * wet;
     }
     return s;
 }
@@ -133,14 +136,14 @@ export function createWeather(scene, quality = { particles: 1 }) {
         update(dt, s, weather, camera, umbral = false) {   // umbral: Nythoria — black rain, ash for snow, no plain moon
             t += dt;
             stars.position.copy(camera.position);
-            stars.material.opacity = Math.max(0, s.night - (weather === 'clear' ? 0 : 0.8)) * 0.9;
+            stars.material.opacity = Math.max(0, s.night - 1.1 * Math.min(1, WX.cloud * 0.5 + WX.grey)) * 0.9;
             moon.position.copy(camera.position).add(new THREE.Vector3(-150, 260, -170));
             moon.material.opacity = umbral ? 0 : stars.material.opacity;
             const falls = weather === 'snow' || weather === 'snowstorm', snow = falls && umbral;   /* (Nythoria's ash falls as before; snow has its own flakes) */
-            flakes.update(dt, falls && !umbral ? (weather === 'snowstorm' ? 1 : 0.9) : 0, weather === 'snowstorm', s.day, camera.position);
-            const wet = weather === 'rain' ? 0.55 : weather === 'storm' ? 0.8 : snow ? 0.9 : 0;
+            flakes.update(dt, umbral ? 0 : Math.min(1, WX.fall * 1.15) * WX.snow, weather === 'snowstorm', s.day, camera.position);
+            const wet = WX.fall * (umbral ? (snow ? 0.9 : 0.8) : 0.8 * (1 - WX.snow));
             rain.material.color.setHex(umbral ? (snow ? 0x7a7880 : 0x4a4856) : snow ? 0xffffff : 0xaab8c8);
-            rain.material.opacity += (wet - rain.material.opacity) * Math.min(1, dt * 0.8);
+            rain.material.opacity = wet;   /* (eased already: weatherNow.js) */
             rain.visible = rain.material.opacity > 0.01;
             if (rain.visible) {
                 const fall = (snow ? 2.6 : weather === 'storm' ? 26 : 19) * t, slant = snow ? 0.05 : weather === 'storm' ? 0.35 : 0.12, len = snow ? 0.07 : 0.7;

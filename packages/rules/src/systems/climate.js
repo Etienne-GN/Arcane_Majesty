@@ -17,11 +17,19 @@ export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 /** What the land adds: t mean °C at sea level, swing day/night, year summer/winter, hum 0…1, rain = how readily cloud rains. */
 export const CLIMATES = {
     temperate: { t: 14, swing: 5, year: 7, hum: 0.5, rain: 1 },
-    forest:    { t: 13, swing: 4, year: 6, hum: 0.6, rain: 1.1 },
+    forest:    { t: 13, swing: 4, year: 6, hum: 0.58, rain: 1.04 },
     snow:      { t: -7, swing: 4, year: 5, hum: 0.55, rain: 1.15 },
-    arid:      { t: 27, swing: 11, year: 6, hum: 0.12, rain: 0.35 },
+    arid:      { t: 27, swing: 11, year: 6, hum: 0.16, rain: 0.8 },
     coast:     { t: 17, swing: 3, year: 5, hum: 0.68, rain: 1.05 },
     ash:       { t: 24, swing: 6, year: 3, hum: 0.2, rain: 0.4 },
+    umbral:    { t: 2, swing: 3, year: 2, hum: 0.5, rain: 1.1 },   /* (Nythoria: black rain, or ash falling when it is cold) */
+};
+/** The climate of each biome (apps/amo3d src/content/world/biomes/*.json). */
+export const BIOME_CLIMATE = {
+    temperate_meadow: 'temperate', tended_country: 'temperate', emerald_meadow: 'temperate', lush_vale: 'forest', sylvan_spring: 'forest', deep_forest: 'forest', east_forest: 'forest',
+    whisper_forest: 'forest', divide_wilds: 'forest', iron_hills: 'temperate', ruined_moor: 'temperate', marsh: 'coast', lakeshore: 'coast', coastland: 'coast', sunward_isles: 'coast',
+    alpine: 'snow', frost_highlands: 'snow', sand_waste: 'arid', red_canyons: 'arid', oasis: 'arid', scarland_heath: 'ash', ash_lands: 'ash', inferno: 'ash', rift_scar: 'ash',
+    umbral_ash: 'umbral', umbral_twin: 'umbral', umbral_vale: 'umbral', umbral_well: 'umbral',
 };
 
 function rngOf(seed) { let s = (seed >>> 0) || 1; return () => { s = Math.imul(s ^ (s >>> 15), 2246822507); s = Math.imul(s ^ (s >>> 13), 3266489909); s ^= s >>> 16; return (s >>> 0) / 4294967296; }; }
@@ -53,9 +61,9 @@ export function createClimate({ seed = 1, startDay = 18 } = {}) {
         const lift = sm(0.15, 1.15, -p0 + 0.55 * fall + 0.12 * Math.max(0, h) / 100);
         const hum = cl(C.hum + 0.2 * mass + 0.25 * lift - 0.07 * sun);
         const cloud = cl(sm(0.28, 0.95, lift * 0.75 + hum * 0.45) + 0.12 * Math.max(0, mass));
-        const precip = cl((lift * (0.45 + hum) * C.rain + 0.3 * shower - 1.0) / 0.4);
+        const precip = cl((lift * (0.45 + hum) * C.rain + 0.3 * shower - 1.18) / 0.34);
         const temp = C.t + C.year * summer + C.swing * sun * (1 - 0.6 * cloud) + 4 * mass - 0.039 * Math.max(0, h - 10) - 3 * precip;
-        const thunder = precip > 0.45 && temp > 11 ? cl((precip - 0.45) * 2.2) * sm(-0.7, 0.5, sun + 0.05 * (temp - 15)) : 0;
+        const thunder = precip > 0.45 && temp > 11 ? cl((precip - 0.45) * 2.2) * sm(-0.4, 0.8, sun + 0.05 * (temp - 15)) : 0;
         const fog = temp > -2 && precip === 0 ? sm(0.62, 0.8, hum) * sm(3, 1.4, wind) * sm(9.5, 7, hour) * sm(2.5, 5, hour) : 0;
         const dust = C.hum < 0.25 && precip === 0 ? sm(6.5, 9, wind) * sm(-0.6, 0.2, sun) : 0;
         const id = dust > 0.4 ? 'sandstorm' : precip > 0.08 ? (temp < 1 ? (precip > 0.6 && wind > 6 ? 'snowstorm' : 'snow') : thunder > 0.35 ? 'storm' : 'rain') : fog > 0.45 ? 'fog' : cloud > 0.62 ? 'cloudy' : 'clear';

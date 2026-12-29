@@ -11,7 +11,7 @@ export function toLambert(m) {
     if (!m?.isMeshStandardMaterial || m.isMeshPhysicalMaterial || m.userData.keepStandard) return;
     if (m.roughness < 0.5 || m.metalness > 0.15 || m.envMap || m.roughnessMap || m.metalnessMap) return;
     delete m.isMeshStandardMaterial; delete m.roughness; delete m.metalness; delete m.roughnessMap; delete m.metalnessMap;
-    m.defines = {};
+    m.defines = m.defines && 'LOOK_CUT' in m.defines ? { LOOK_CUT: '' } : {};   /* (a crown stays one the hero is seen through) */
     Object.setPrototypeOf(m, LAMBERT);
     m.isMeshLambertMaterial = true; m.type = 'MeshLambertMaterial';
     m.specularMap = null; m.combine = THREE.MultiplyOperation; m.reflectivity = 1; m.refractionRatio = 0.98;

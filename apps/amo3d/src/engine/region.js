@@ -2,6 +2,8 @@
 // a terrain recipe (noise, features), palette, mood, trees, gathering, actors, gates and links to
 // neighbouring regions; the builder returns the same map interface the glade has (heightAt,
 // colliders, nav, mapInfo, spawns, triggers, update with sky and weather…).
+import { seeThrough } from './look.js';
+import { treeForm } from '../content/treeForm.js';
 import { fitCollider, rockGeometry } from '../content/rockShapes.js';
 import * as THREE from 'three';
 import { wayLook } from './pathLook.js';
@@ -271,13 +273,13 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
         const Kd = K[kind];
         const lite = (quality.treeDetail ?? 2) === 0, L = treeLods();   // (low: a single crown and a plain trunk)
         const trunks = new THREE.InstancedMesh(lite && L.LO_TRUNK[kind] ? L.LO_TRUNK[kind] : Kd.trunk, flat(def.trees?.trunk?.[kind] ?? Kd.trunkColor), list.length);
-        const crowns = kind === 'dead' ? null : new THREE.InstancedMesh(lite && L.MID[kind] ? L.MID[kind] : Kd.crown, flat(0xffffff), list.length);
+        const crowns = kind === 'dead' ? null : new THREE.InstancedMesh(lite && L.MID[kind] ? L.MID[kind] : Kd.crown, seeThrough(flat(0xffffff)), list.length);
         list.forEach((t, i) => {
             q.setFromAxisAngle(Y, t.rot);
-            m4.compose(v.set(t.x, t.h - 0.1, t.z), q, sc.setScalar(t.s));
+            const f = treeForm(t.x, t.z, t.kind); m4.compose(v.set(t.x, t.h - 0.1, t.z), q, sc.set(t.s * f.w, t.s * f.h, t.s * f.w));
             trunks.setMatrixAt(i, m4);
             if (crowns) { crowns.setMatrixAt(i, m4); crowns.setColorAt(i, crownColor(t)); }
-            addCollider({ x: t.x, z: t.z, r: Kd.r * t.s, kind: 'wall' }, 5 * t.s);
+            addCollider({ x: t.x, z: t.z, r: Kd.r * sc.x, kind: 'wall' }, 5 * sc.y);
         });
         for (const im of [trunks, crowns]) if (im) { im.castShadow = im.receiveShadow = true; scene.add(im); }
         yield 'r239';

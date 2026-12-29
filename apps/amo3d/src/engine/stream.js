@@ -9,6 +9,7 @@
 //   · one water plane follows the player;
 //   · no floating origin: at Eldoria's planned size (±3.75 km) float precision stays ~0.5 mm — not needed yet.
 // The map object has the same shape as a region's, so the player, the camera and the HUD use it unchanged.
+import { treeForm } from '../content/treeForm.js';
 import { landLook } from './landLook.js';
 import { wayLook } from './pathLook.js';
 import { worldTreeShapes, white, bushShapes } from '../content/gladeTrees.js';
@@ -25,7 +26,7 @@ import { splitBigSteps } from './batch.js';
 import { treeKinds, treeLods } from '../content/models/flora.js';
 import { coreOf, registerCore, CORPSE_S } from '../content/actors/enemyCore.js';
 import { createRoadStrips, tileSampler } from './roadStrips.js';
-import { look, windy, forcedLook } from './look.js';
+import { look, windy, forcedLook, seeThrough } from './look.js';
 
 const TILE = 128, VIEW = 6, SLICE_MS = 6, WATER = -2, SWIM_DEPTH = 1.35, NOSLOPE = { k: 0, dx: 0, dz: 0 };
 const KIND_ORDER = ['pine', 'broad', 'birch', 'dead', 'palm', 'banana', 'cactus', 'bush'];   // (the tree kinds a biome may grow: content/models/flora.js)
@@ -817,7 +818,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     // shapes, plain and fine, swapped at once by Look › Trees and bushes; elsewhere they are drawn as ever.
     let fineShapes = null, fineTrees = look.on('trees'); const fineMats = new Map(), WILD_KIND = new Set(['palm', 'banana', 'cactus', 'bush', 'dead']), extraTrees = [];   /* (extraTrees: trees the world plants itself — the Citadel's cliffs) */
     const fineMat = (kind, part, color) => { const k = `${kind}|${part}|${color}`; let m = fineMats.get(k);
-        if (!m) fineMats.set(k, m = part === 'trunk' ? flat(color, { vertexColors: true, flatShading: !WILD_KIND.has(kind) }) : WILD_WIND[kind] ? windy(flat(0xffffff, { vertexColors: true, flatShading: false }), ...WILD_WIND[kind]) : windy(flat(0xffffff, { vertexColors: true, flatShading: false }), 1.6, 5.2, kind === 'birch' ? 0.34 : kind === 'pine' ? 0.16 : 0.24)); return m; };
+        if (!m) fineMats.set(k, m = part === 'trunk' ? seeThrough(flat(color, { vertexColors: true, flatShading: !WILD_KIND.has(kind) })) : seeThrough(WILD_WIND[kind] ? windy(flat(0xffffff, { vertexColors: true, flatShading: false }), ...WILD_WIND[kind]) : windy(flat(0xffffff, { vertexColors: true, flatShading: false }), 1.6, 5.2, kind === 'birch' ? 0.34 : kind === 'pine' ? 0.16 : 0.24))); return m; };
     const fineAt = t => !!lookAt && lookAt(t.tx * TILE - half + TILE / 2, t.tz * TILE - half + TILE / 2) > 0;
     const shapesOf = kind => (fineShapes ??= worldTreeShapes({ K, MID, LO, LO_TRUNK, CHEAP, detail: TREE_DETAIL }))[kind];
     // What lies on the open land (Look › Rocks, logs and thickets; `landDress`: content/world/wildDress.js): a mesh a tile, built with
@@ -837,6 +838,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         t.wild = [];
         for (const part of ['big', 'small']) { if (!R[part]) continue; const m = new THREE.Mesh(R[part], landDress.wildMaterial()); m.position.set(R.mx, 0, R.mz); m.receiveShadow = !far; m.castShadow = !far && part === 'big'; m.userData.dynamic = true; m.userData.near = part === 'small'; m.visible = false; scene.add(m); freeze(m); t.wild.push(m); }
     }
+    const formed = (tr, kind, s) => { const f = treeForm(tr.x, tr.z, kind); return sc.set(s * f.w, s * f.h, s * f.w); };
     function dressWorldTrees() {
         const want = look.on('trees'); if (want === fineTrees) return; fineTrees = want;
         for (const t of tiles.values()) for (const im of t.trees) if (im.userData.shape) { im.geometry = im.userData.shape[+want]; im.boundingSphere = null; im.computeBoundingSphere(); }
@@ -946,10 +948,10 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
                 const shape = fine ? shapesOf(g).far.crown : null, im = new THREE.InstancedMesh(shape ? shape[+fineTrees] : CHEAP[g], shape ? fineMat(g, 'crown') : flat(0xffffff), list.length);
                 if (shape) im.userData.shape = shape;
                 list.forEach(([tr, kind], i) => {
-                    q.setFromAxisAngle(Y, tr.r); m4.compose(v.set(tr.x, tr.h - 0.1, tr.z), q, sc.setScalar(tr.s * (kind === 'dead' || kind === 'cactus' ? 0.7 : kind === 'banana' ? 0.6 : 1))); im.setMatrixAt(i, m4);
+                    q.setFromAxisAngle(Y, tr.r); m4.compose(v.set(tr.x, tr.h - 0.1, tr.z), q, formed(tr, kind, tr.s * (kind === 'dead' || kind === 'cactus' ? 0.7 : kind === 'banana' ? 0.6 : 1))); im.setMatrixAt(i, m4);
                     const tc = tr.tc;
                     im.setColorAt(i, kind === 'dead' ? col.setHex(0x4a4038) : kind === 'cactus' ? col.setHex(0x4e7a3a) : tc ? col.set(tc) : kind === 'pine' ? col.setHSL(0.33, 0.4, 0.18 + tr.tint * 0.06) : kind === 'birch' ? col.setHSL(0.25, 0.42, 0.38) : col.setHSL(0.25 + tr.tint * 0.05, 0.45, 0.25));
-                    collFrame = -1; t.colliders.push({ x: tr.x, z: tr.z, r: K[kind].r * tr.s, kind: 'wall', y0: tr.h - 0.5, y1: tr.h + 5 * tr.s, tree: true });
+                    collFrame = -1; t.colliders.push({ x: tr.x, z: tr.z, r: K[kind].r * sc.x, kind: 'wall', y0: tr.h - 0.5, y1: tr.h + 5 * sc.y, tree: true });
                 });
                 im.userData.dynamic = true; scene.add(im); freeze(im); t.trees.push(im);
             }
@@ -961,13 +963,13 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             const shape = fineTile ? shapesOf(kind)[mid ? 'mid' : 'own'] : null;
             const Kd = K[kind], noCrown = !Kd.crown.attributes.position;
             const loTrunk = LO_TRUNK[kind] && (TREE_DETAIL === 0 || (TREE_DETAIL === 1 && mid)), crownGeo = TREE_DETAIL === 0 ? (mid ? LO[kind] : MID[kind]) ?? Kd.crown : mid && MID[kind] ? MID[kind] : Kd.crown;
-            const trunks = cheap && !noCrown ? null : new THREE.InstancedMesh(shape ? shape.trunk[+fineTrees] : loTrunk ? LO_TRUNK[kind] : Kd.trunk, shape ? fineMat(kind, 'trunk', B?.trunk?.[kind] ?? Kd.trunkColor) : flat(B?.trunk?.[kind] ?? Kd.trunkColor), list.length), crowns = noCrown ? null : new THREE.InstancedMesh(shape ? shape.crown[+fineTrees] : crownGeo, shape ? fineMat(kind, 'crown') : flat(0xffffff), list.length);
+            const trunks = cheap && !noCrown ? null : new THREE.InstancedMesh(shape ? shape.trunk[+fineTrees] : loTrunk ? LO_TRUNK[kind] : Kd.trunk, shape ? fineMat(kind, 'trunk', B?.trunk?.[kind] ?? Kd.trunkColor) : flat(B?.trunk?.[kind] ?? Kd.trunkColor), list.length), crowns = noCrown ? null : new THREE.InstancedMesh(shape ? shape.crown[+fineTrees] : crownGeo, shape ? fineMat(kind, 'crown') : seeThrough(flat(0xffffff)), list.length);
             if (shape) { if (trunks) trunks.userData.shape = shape.trunk; if (crowns) crowns.userData.shape = shape.crown; }
             list.forEach((tr, i) => {
-                q.setFromAxisAngle(Y, tr.r); m4.compose(v.set(tr.x, tr.h - 0.1, tr.z), q, sc.setScalar(tr.s));
+                q.setFromAxisAngle(Y, tr.r); m4.compose(v.set(tr.x, tr.h - 0.1, tr.z), q, formed(tr, kind, tr.s));
                 trunks?.setMatrixAt(i, m4); crowns?.setMatrixAt(i, m4);
                 if (crowns) crowns.setColorAt(i, tr.tc ? col.set(tr.tc).offsetHSL(0, 0, (tr.tint - 0.5) * 0.06) : kind === 'pine' ? col.setHSL(0.33, 0.4, 0.18 + tr.tint * 0.06) : kind === 'birch' ? col.setHSL(0.25 + tr.tint * 0.03, 0.42, 0.38) : col.setHSL(0.25 + tr.tint * 0.05, 0.45, 0.25));
-                if (kind !== 'bush') { collFrame = -1; t.colliders.push({ x: tr.x, z: tr.z, r: Kd.r * tr.s, kind: 'wall', y0: tr.h - 0.5, y1: tr.h + 5 * tr.s, tree: true }); }   /* (you walk through a shrub) */
+                if (kind !== 'bush') { collFrame = -1; t.colliders.push({ x: tr.x, z: tr.z, r: Kd.r * sc.x, kind: 'wall', y0: tr.h - 0.5, y1: tr.h + 5 * sc.y, tree: true }); }   /* (you walk through a shrub) */
             });
             for (const im of [trunks, crowns]) { if (!im) continue; im.castShadow = !cheap; im.receiveShadow = !cheap; im.userData.dynamic = true; scene.add(im); freeze(im); t.trees.push(im); }
         }
