@@ -580,7 +580,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         if (_ge.lengthSq() > 1e-6 && _gp.lengthSq() > 1e-6) { const ang = Math.atan2(_gv.dot(_gh.crossVectors(_ge, _gp)), _ge.dot(_gp)); Ar.upper.quaternion.premultiply(_gq.setFromAxisAngle(_gv, ang)); }
     }
     // speed in m/s, sprinting bool, hopK 0..1 progress (null when grounded), castK 0..1 (null when not casting)
-    function update(dt, { speed, sprinting, hopK, attack = null, look = null, hurtK = null, hurtSide = 0, limp = 0, castK = null, strikeK = null, thrust = false, incant = false, strikeHand = 'R', castHand = 'R', blockK = null, move = null, strikeCombo = 1, rollK = null, seated = false, swim = null, fallV = 0, landing = null, plunge = false, putK = null, climb = null }) {
+    function update(dt, { speed, sprinting, hopK, attack = null, look = null, hurtK = null, hurtSide = 0, limp = 0, castK = null, strikeK = null, thrust = false, incant = false, strikeHand = 'R', castHand = 'R', blockK = null, move = null, strikeCombo = 1, rollK = null, seated = false, swim = null, fallV = 0, landing = null, plunge = false, putK = null, climb = null, talk = null }) {
         t += dt;
         const ease = k => 1 - Math.exp(-dt * k);
         amp += (Math.min(1, speed / 4) - amp) * ease(10);
@@ -1172,6 +1172,7 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
         climbW += ((climb ? 1 : 0) - climbW) * ease(12); if (climb) climbY = climb.y; if (!!climb !== climbHid) { climbHid = !!climb; mainMount.visible = offMount.visible = !climbHid; }   /* (both hands for the rungs) */ if (climbW > 0.01) climbPose(climbW, climbY);
         plantFeet(ease, !swim && !seated && !climb && hopK == null && strikeK == null && !move && castK == null && fallW < 0.05);
         canePose(ease, plantW > 0.5 && !busy && rollK == null && !swim && !seated && !climb && hopK == null && t - fightT > 3);
+        talkPose(dt, ease, talk);
         for (const fn of lates) fn({ t, dt, amp, run, air, seated });
         v2?.late?.({ t, dt, amp, run, jog, air, legs, hips, swim: swimW, fall: fallW, seated, climb: climbW, roll: rollK != null });
         // Two hands on a two-handed weapon (0.64): the other hand on the grip below the first (a hilt) or down the shaft
@@ -1223,6 +1224,23 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
     // runs"): its foot comes down with the left foot, stays where it is on the ground while he passes it, then is lifted and
     // swung ahead; the hand slides up the grip for it. Standing, it rests upright by him; at a run, or after a blow, it is carried.
     const _cf = new THREE.Vector3(), _ch = new THREE.Vector3(), _cq = new THREE.Quaternion(), _cq2 = new THREE.Quaternion(), _cU = new THREE.Quaternion(), _cF = new THREE.Quaternion(), _cM = new THREE.Quaternion(), CANE_POLE = new THREE.Vector3(-0.12, -0.8, -0.58).normalize(), UP = new THREE.Vector3(0, 1, 0);
+    // (2026-12-29) a conversation (game/talkStage.js): talk.k 1 while this one speaks — the free hand opens and turns with the
+    // words, the head marks them; listening: still, a small nod now and then. w eases the whole in and out.
+    let talkW = 0, sayW = 0, talkT = 0, talkOn = false;
+    const talkSeed = Math.random() * 40;   /* (two people never in step) */
+    function talkPose(dt, ease, talk) {
+        talkW += ((talk ? 1 : 0) - talkW) * ease(6); sayW += ((talk?.k ? 1 : 0) - sayW) * ease(5);
+        if (talkW < 0.01) { if (talkOn) { talkOn = false; head.rotation.z = 0; } return; }
+        talkOn = true; talkT += dt; const T = talkT + talkSeed, W = talkW, S = sayW * W;
+        const beat = Math.sin(T * 2.6) * 0.6 + Math.sin(T * 4.3 + 1.1) * 0.4, slow = Math.sin(T * 0.9), nod = Math.max(0, Math.sin(T * 0.8)) ** 10 * Math.sin(T * 7);
+        head.rotation.x += S * beat * 0.055 + (W - S) * nod * 0.09; head.rotation.y += S * slow * 0.09; head.rotation.z = S * Math.sin(T * 1.7) * 0.035 + (W - S) * slow * 0.03;   /* (set, not added: nothing else resets the head's tilt) */
+        spine.rotation.y += S * slow * 0.05; spine.rotation.x += S * 0.03;
+        const mix = (o, k, v, w) => { o[k] += (v - o[k]) * w; };
+        const lift = 0.5 + 0.5 * Math.sin(T * 0.75);   /* (the hand comes up for a phrase, then rests) */
+        const open = (Ar, sd, w) => { mix(Ar.upper.rotation, 'x', -0.42 - 0.16 * beat, w); mix(Ar.upper.rotation, 'z', sd * (0.2 + 0.06 * slow), w); mix(Ar.fore.rotation, 'x', -1.15 + 0.22 * beat, w); mix(Ar.fore.rotation, 'z', sd * -0.18 * beat, w); };
+        if (!offType || offType === 'fists') open(arms.L, 1, S * (0.35 + 0.65 * lift));
+        if (mainType === 'fists') open(arms.R, -1, S * (0.15 + 0.7 * (1 - lift)));
+    }
     function canePose(ease, on) {
         if (!cane) { caneW = 0; return; }
         caneW += ((on ? 1 - jog : 0) - caneW) * ease(on ? 7 : 14);

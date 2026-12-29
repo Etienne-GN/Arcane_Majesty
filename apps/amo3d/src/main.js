@@ -97,6 +97,7 @@ import { createChapters, registerChapterQuests } from './content/chapters.js';
 import { createPrologue, registerPrologueQuests } from './content/prologue.js';
 import { createHighRoadStory, titleViewUnlocked, viewShot } from './game/highRoadStory.js';
 import { VIEW as ROAD_VIEW } from './content/world/highRoad.js';
+import { createTalkStage } from './game/talkStage.js';
 let roadStory = null;
 import { createVision } from './content/vision.js';
 import { populate, populateSteps, outdoors } from './content/actors/animals.js';
@@ -453,28 +454,8 @@ function placeStory(id) {
     // The Sanctuary: the Elemental's trial (Song 5).
     if (id === 'sylvan_sanctuary' && !stats.questLog?.main_elementals_trial) quests.start('main_elementals_trial');
 }
-// A conversation's camera: it eases round to frame you and the one you speak with (over your shoulder, close, at eye
-// level), then gives the camera back when the talk ends. Every talk with a person uses it — the Hermit, Oren on the road…
-let cine = null;
-const cineFrom = new THREE.Vector3(), cineLook = new THREE.Vector3();
-function cineCamera(dt) {
-    const P = player.state.pos, N = cine.pos, dx = N.x - P.x, dz = N.z - P.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
-    const want = new THREE.Vector3(P.x - ux * 2.6 + uz * 1.1, P.y + 1.9, P.z - uz * 2.6 - ux * 1.1);   // behind and beside your shoulder
-    if (cine.t === 0) { cineFrom.copy(camera.position); cineLook.copy(cam.target); }
-    const look = new THREE.Vector3((P.x + N.x) / 2 + ux * 0.6, Math.max(P.y, N.y) + 1.5, (P.z + N.z) / 2 + uz * 0.6);
-    const ease = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
-    if (cine.intro) {   // (2026-12-05, TODO ch. 3–5) the first meeting with Oren or the Hermit: a slow arc round to their face, a beat on it, then over your shoulder
-        cine.t += dt; const T = cine.t, a = Math.atan2(-ux, -uz) + 1.2 - ease(T / 2.4) * 0.3;
-        const face = new THREE.Vector3(N.x + Math.sin(a) * 2.6, N.y + 1.7, N.z + Math.cos(a) * 2.6), head = new THREE.Vector3(N.x, N.y + 1.55, N.z);
-        if (T < 2.4) { const k = ease(T / 1.6); camera.position.lerpVectors(cineFrom, face, k); camera.lookAt(cineLook.clone().lerp(head, k)); }
-        else { const k = ease((T - 2.4) / 1.1); camera.position.lerpVectors(face, want, k); camera.lookAt(head.clone().lerp(look, k)); if (k >= 1) { cine.intro = false; cine.t = 1; } }
-        player.state.facing = Math.atan2(dx, dz); return;
-    }
-    cine.t = Math.min(1, cine.t + dt / 0.9); const k = ease(cine.t);
-    camera.position.lerpVectors(cineFrom, want, k);
-    camera.lookAt(cineLook.clone().lerp(look, k));
-    player.state.facing = Math.atan2(dx, dz);
-}
+// A conversation's camera and its two bodies: game/talkStage.js (2026-12-29). cine: the talk going on.
+let cine = null, talkStage = null;
 // Eldrin's horse (Phase 13, first pass): it waits where you left it (stats.flags.horse, in the open world); G beside it to
 // ride (2.4× as fast, not in deep water), G again to get down. The open world only.
 import('./content/models/horse.js').then(({ buildHorse, buildBoat, buildSailboat, SADDLE_Y }) => { horse.build = buildHorse; horse.buildBoat = buildBoat; horse.buildSailboat = buildSailboat; horse.model = buildHorse(horseLook()); horse.saddle = SADDLE_Y; boat.model = buildBoat(); sailboat.model = buildSailboat(); gladeBoat.model = buildBoat(); hiredBoat.model = buildBoat(); });
@@ -1127,8 +1108,8 @@ function tick(dt) {
     skills.update(dt);
     { const f = player.takePerfect(); if (f) { const h = (world.current.hittables ?? []).filter(x => x.alive).sort((a, b) => a.pos.distanceTo(f) - b.pos.distanceTo(f))[0]; if (h && h.pos.distanceTo(f) < 3) h.hit(1, player.state.pos, 0, player.lastCtx, { id: 'dazed', ms: 1500 }); } }   // a perfect block: the attacker reels
     dialogue.update(dt, camera, project);
-    if (cine && !dialogue.open && !shop.open) cine = null;   // the talk is over: the camera goes back
-    if (cine && dialogue.open) cineCamera(dt);
+    if (cine && !dialogue.open) { cine = null; talkStage.end(); }   // the talk is over: the camera goes back
+    if (cine) { if (!talkStage.on) talkStage.begin(cine.person); talkStage.update(dt, world.current, dialogue); }
     if (inventory.open || sheet.open || campfire.open || chests.open || mapView.open || travel.open || dialogue.open || shop.open || quests.open || codex.open || bountyBoard.open || options.open || book.open || skillBook.open || pause.open || gameMenu.isOpen || net.trading) { hud.update(dt, { stats, player: player.state, camera, spell: player.activeSpell() }); return; }   // paused
     const map = world.current;
     // Gathering: G / Enter / tap the prompt — and gamepad A next to a node (instead of a hop).
@@ -1175,7 +1156,7 @@ function tick(dt) {
         }
         else if (station?.onUse) station.onUse({ hud, stats, save, quests });   // (a station with its own action: a dungeon's levers and rune stones — 2026-12-02)
         else if (station) campfire.toggle(station.mode);
-        else if (person) { const pid = person.r?.id ?? '', met = (stats.flags.cineMet ??= {}); cine = { pos: person.pos.clone(), t: 0, intro: /oren|hermit/.test(pid) && !met[pid] }; if (cine.intro) met[pid] = true; if (person.r.onTalk) person.r.onTalk({ start: dialogue.start, quests, stats, hud, save, talk: () => dialogue.talk(person, clock()) }); else dialogue.talk(person, clock()); }   // onTalk: a map's own conversation (the Sanctuary)
+        else if (person) { cine = { person }; if (person.r.onTalk) person.r.onTalk({ start: dialogue.start, quests, stats, hud, save, talk: () => dialogue.talk(person, clock()) }); else dialogue.talk(person, clock()); }   // onTalk: a map's own conversation (the Sanctuary)
         else if (!gatherPrompt && rideWith) net.board(rideWith.id);
         else if (!gatherPrompt && whistleOk()) whistle();
         else gathering.harvest(simT * 1000);
@@ -1270,6 +1251,7 @@ function tick(dt) {
     if (archery.armed()) hud.ui.speed.textContent += `${hud.ui.speed.textContent ? ' · ' : ''}${archery.ready()} arrows ready (+${archery.spare()} in the satchel)`;
 }
 
+talkStage = createTalkStage({ camera, player, body: () => model, hero: HERO_NAME });
 roadStory = createHighRoadStory({ stats, hud, camera, save: () => save(), active: !CUSTOM });
 addEventListener('pointerdown', () => roadStory.tap());
 prologue = createPrologue({ stats, hud, dialogue, quests, save: () => save(), player, world, sfx });
