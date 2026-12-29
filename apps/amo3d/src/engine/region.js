@@ -313,13 +313,13 @@ export function* buildRegionSteps(def, { quality = { foliage: 1, shadows: true, 
     const g0 = new THREE.Color(P.grassA ?? '#4d7a35'), hsl = g0.getHSL({}), tuftC = new THREE.Color(P.undergrowth ?? '#3f6a2c');
     /* the tufts take after their ground: dry stalks on ash and bare earth, frosted straw on snow, green on green */
     if (hsl.l > 0.7) tuftC.set('#a9a78f'); else if (hsl.s < 0.16 || !(hsl.h > 0.17 && hsl.h < 0.45)) tuftC.copy(g0).lerp(new THREE.Color('#8d7d5e'), 0.5); else if (!P.undergrowth) tuftC.copy(g0).multiplyScalar(0.92);
-    { const t = tuftC.getHSL({}); if (t.l < 0.3) tuftC.setHSL(t.h, t.s, 0.3); }   /* (never a black spike) */
+    { const t = tuftC.getHSL({}); if (t.l < 0.13) tuftC.setHSL(t.h, t.s, 0.13); }   /* (never a black spike) */
     { fern.userData.fern = g0.g > g0.r * 1.2; }   /* (gives way to the blades of grass where they grow: stream.js) */
     fern.userData.small = true;   /* (drawn only near: stream.js) */
     ferns.forEach(([x, h, z], i) => {
         q.setFromEuler(new THREE.Euler((rng() - 0.5) * 0.6, rng() * 6, (rng() - 0.5) * 0.6));
         fern.setMatrixAt(i, m4.compose(v.set(x, h, z), q, sc.setScalar(0.7 + rng())));
-        fern.setColorAt(i, col.copy(tuftC).offsetHSL(0, 0, (rng() - 0.5) * 0.1));
+        fern.setColorAt(i, col.copy(tuftC).multiplyScalar(0.8 + rng() * 0.4));
     });
     fern.receiveShadow = true;
     scene.add(fern);
