@@ -33,7 +33,7 @@ Every kind left in the list above has its own body now: `apps/amo3d/src/content/
 bear body for four, one cat body for two, lion and lioness, llama, the elk / dark deer / corrupted on the deer's body, one rodent body
 for seven, snake, herons, turkey, frogs, moths). The stray cat is the sheet's orange tabby.
 - **Seen** (test scene): standing from four sides; walking or running in sequence, at least one of each body.
-- **Not seen yet**: the attack poses, the herons and moths in flight, the Frost Bear and the Plague Rat (monsters on these bodies: icicles and glowing
+- **Not seen that day** (checked on 2026-12-29, below): the attack poses, the herons and moths in flight, the Frost Bear and the Plague Rat (monsters on these bodies: icicles and glowing
   eyes moved by calculation), any of them in the game itself, their load near the player, the phone.
 - Known: the shiba's hind paw brushes through its flank at a full gallop; the sheep's fleece is smoother than the sheet's.
 
