@@ -16,7 +16,7 @@ Citadel) and Odyssey's Dawn (the East Road, Oren). Goal: someone new, on a phone
 - [x] A2 (DONE 2026-12-28: a gold star on the minimap (on the rim with the distance), on the world map, and floating over the spot when near; in the tower it leads by the ladders; before the view is seen it leads to the high road. Options › Controls › Next step.) The way: the active step's place on the map and minimap (gold), at its edge when far. After the vision it is Eldrin's own
       needle ("a compass whose needle has been nailed to the page"). Steps → places in one table, checked against the maps.
 - [x] A3 (DONE 2026-12-28: "Boars under the Oaks" (2 boars, 60 XP), offered on stepping out after the vision.) A first small fight near home, by choice, before the Citadel: from creatures already in the glade; no new lore.
-- [x] A4 (DONE in the game ("thirtieth year"). The book's ch. 3 still says fortieth: the user's call.) The fortieth year → his age.
+- [x] A4 (DONE in the game ("thirtieth year"). The book's ch. 3 corrected too (the user's OK, 2026-12-28).) The fortieth year → his age.
 - [ ] A5 Play Act I from New Game to Oren, every step by the hints alone: time it, note every place one is lost.
 - [ ] A6 The user plays it on the phone.
 
