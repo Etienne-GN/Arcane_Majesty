@@ -26,3 +26,14 @@ Rules: book and lore DB first; no one speaks of songs; nothing under apps/amo; s
 Followed by the gold star alone, warping along the way: start → tower → ladder → cores → letter → vision → study; the boars (6 s, no damage: easy);
 Citadel → Great Library → Archive → three fragments → out → tower, the packing → stalkers → monolith → Oren's prompt. Every step completes.
 Not covered: walking the whole distance on foot (the high road was walked before), three real stalker fights at level 2, the talk with Oren, the time it takes.
+
+## Played from New Game to Oren (2026-12-29, by a script that follows the gold star with real keys or taps)
+
+High with keys and both days; Low, phone screen, taps only, straight to the night. Found and fixed:
+- **Oren could not be reached at all**: a `//` in the middle of a line (main.js, since 0.56) swallowed `onAttune`: touching the East Road's monolith never told the quest. A save already attuned goes on by touching it again.
+- The telescope of day two worked on day one and ended the days.
+- Day two: the hand held four favourites, Stilling was announced and was not in it. A lesson's spell now takes the last lesson's place.
+- The satchel (ten kinds) filled with the farm's goods and the herbs could not be picked: they go to his chest downstairs.
+- Behind the black between two places you could pick, use or cast; a fallen hero could open a gate's menu, which held his return.
+- The second boar quest came right after the boars of day two; the star stood by the lean-to instead of over Oren; the pause menu had two ways to the title on PC.
+Not judged by the script: the walking (it steps from star to star), the pace, and how hard the three stalkers are (it was healed between them).

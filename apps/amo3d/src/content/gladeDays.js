@@ -18,6 +18,7 @@ export function registerGladeDays(stats) { stats.generatedQuests ??= {}; for (co
 
 const SPOTS = { d1_water: [1934, -1435], d1_eggs: [1903, -1404], d1_milk: [1906, -1403], d1_wood: [1912, -1400], d1_garden: [1909.5, -1389], d2_herbs: [1992, -1359], d2_boars: [1925, -1343], d2_potion: [1916, -1407] };
 const GOT = { well_water: 'd1_water', fresh_egg: 'd1_eggs', fresh_milk: 'd1_milk', wood: 'd1_wood', stick: 'd1_wood', firewood: 'd1_wood', carrot: 'd1_garden', potato: 'd1_garden', cabbage: 'd1_garden', forest_herb: 'd2_herbs', silverleaf: 'd2_herbs', moonpetal: 'd2_herbs' };
+const LESSONS = ['guiding_hand', 'drying_wind', 'stilling'].map(k => `spell:${k}`);
 const HOURS = { main_day_one: [7, 19.5], main_day_two: [8, 20] };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -28,7 +29,7 @@ export function createGladeDays({ stats, hud, dialogue, quests, save, player, wo
     const left = () => { const q = active(); return q ? GLADE_QUESTS[q].steps.filter(s => (stats.questLog[q].progress?.[s.id] ?? 0) < s.required) : []; };
     const say = (lines, then) => dialogue.start(lines.map(l => (typeof l === 'string' ? { speaker: '', text: l } : { speaker: l[0], text: l[1] })), then);
     const day0 = () => Math.floor((stats.gameMinutes ?? 0) / 1440) * 1440;
-    const wield = id => { if (!hands.enabled) return; const side = hands.magicHand() ?? 'L'; hands.equip(side, `spell:${id}`); };
+    const wield = id => { if (!hands.enabled) return; const side = hands.magicHand() ?? 'L'; const a = `spell:${id}`; if (hands.equip(side, a, LESSONS.filter(x => x !== a)) === 'full') hands.equip(side, a, ['hit', ...Object.keys(stats.spells ?? {}).map(k => `spell:${k}`)]); };   /* (a full hand: the last lesson's spell gives way, or Stilling was said to be in it and was not) */
     let clockTo = null, told = {}, then = null;   /* (then: what waits for the black to lift — a dialogue pauses the game, the fade with it) */
 
     function tell(id) {
@@ -36,7 +37,20 @@ export function createGladeDays({ stats, hud, dialogue, quests, save, player, wo
         quests.manager.onTalk(id); const n = GLADE_QUESTS[q].steps.length, k = 1 - left().length / n, [a, b] = HOURS[q];
         clockTo = Math.max(stats.gameMinutes ?? 0, day0() + (a + (b - a) * k) * 60); save(); return true;
     }
-    function give(list) { for (const [id, n] of list) if (stats.countItem(id) < n) stats.addItem(id, n - stats.countItem(id)); }
+    function give(list) { for (const [id, n] of list) if (stats.countItem(id) < n && !stats.addItem(id, n - stats.countItem(id)) && makeRoom(id)) stats.addItem(id, n - stats.countItem(id)); }
+    /** The satchel holds ten kinds of things, a day's chores bring more: what the farm gave goes to his chest downstairs. */
+    function makeRoom(id = null) {
+        if (flags().glade_days !== 'on') return false;
+        const box = (stats.chestContents.eldrin_tower_hall ??= []), cooked = active() !== 'main_day_one' || done('d1_meal');
+        let n = 0;
+        for (const it of [...stats.inventory]) {
+            if (it.id === id || !(cooked ? /^(wood|stick|firewood|bark|resin|feather\w*|fresh_egg|fresh_milk|well_water|carrot|potato|cabbage)$/ : /^(wood|stick|firewood|bark|resin|feather\w*)$/).test(it.id)) continue;
+            const got = box.find(c => c.id === it.id); if (!got && box.length >= 24) continue;
+            const q = it.qty; stats.removeItem(it.id, q); if (got) got.qty += q; else box.push({ id: it.id, qty: q }); n++;
+        }
+        if (n) hud.message('What the farm gave is in your chest, downstairs in the tower');
+        return n > 0;
+    }
     const put = (x, z, facing) => { const m = world.current; p.pos.set(x, m.groundAt?.(x, z) ?? m.heightAt(x, z), z); p.facing = facing; if (p.vel) p.vel.set?.(0, 0, 0); };
     const setHour = h => { stats.gameMinutes = day0() + h * 60; };
 
@@ -79,12 +93,12 @@ export function createGladeDays({ stats, hud, dialogue, quests, save, player, wo
         if (q === 'main_day_two') { hud.message('Not yet. The sky will clear tonight, and the telescope is waiting.'); return true; }
         if (rest.length) { hud.message(`Not yet: ${rest[0].label.toLowerCase()}.`); return true; }
         tell('d1_sleep'); stats.health = stats.maxHealth; stats.mana = stats.maxMana; stats.vigor = stats.maxVigor; stats.gameMinutes = day0() + 1440 + 480;
-        cinema.play({ shots: [{ len: 3.2, free: true, eye: [V(-1.6, 12, 1.6), V(-1.4, 11.8, 1.5)], look: V(1.3, 10.6, -1.7), text: 'You sleep. Toward morning, it begins to rain.', fade: 0.9 }], onEnd: () => wake(2) });
+        cinema.play({ shots: [{ len: 3.2, free: true, eye: [V(-1.6, 12, 1.6), V(-1.4, 11.8, 1.5)], look: V(1.3, 10.6, -1.7), text: 'You sleep. Toward morning, it begins to rain.', fade: 0.9 }], onEnd: () => { makeRoom(); wake(2); } });
         return true;
     }
     function desks(map) {
         if (map._days) return; map._days = true; const D = map.desk ?? { x: -1, z: -1.15 }, C = map.compassAt ?? { x: 2.35, z: 0.1 };
-        const add = (id, x, z, use) => map.stations.push({ mode: id === 'd2_stars' ? 'stargaze' : 'desk_study', id, pos: V(x, 5, z), onUse: use, get hidden() { return done(id); } });
+        const add = (id, x, z, use) => map.stations.push({ mode: id === 'd2_stars' ? 'stargaze' : 'desk_study', id, pos: V(x, 5, z), onUse: use, get hidden() { const q = active(); return !q || !GLADE_QUESTS[q].steps.some(s => s.id === id) || done(id); } });   /* (each on its own day: the telescope on day one ended the days) */
         add('d1_study', D.x + 0.95, D.z + 0.3, () => { if (done('d1_study')) return; if (left().some(s => s.id === 'd1_meal')) return hud.message('Not on an empty stomach. A meal first.'); player.playMove('write', 4, 'R');
             say(['You read until the light goes amber. Four chronicles, four hands, four centuries: and in every one, the same year is missing. Not torn out. Simply not there, as if nobody had noticed they had skipped it.', ['Eldrin', 'A copyist\'s error. Four times.'], 'You underline it anyway.'], () => tell('d1_study')); });
         add('d2_stars', C.x, C.z, () => { if (done('d2_stars')) return; if (left().length > 1) return hud.message(`Too early for stars. ${left()[0].label}.`); setHour(22); player.playMove('gaze', 4.5, 'R');
@@ -100,7 +114,7 @@ export function createGladeDays({ stats, hud, dialogue, quests, save, player, wo
             if (f.glade_days === 'new' && !cinema.on) { if (f.opening_seen) setTimeout(() => wake(1), 600); else setTimeout(opening, 50); }
             return true;
         },
-        get on() { return flags().glade_days === 'on'; }, sleep, tell,
+        get on() { return flags().glade_days === 'on'; }, sleep, tell, makeRoom,
         gathered(id) { if (GOT[id]) tell(GOT[id]); if (id && /carrot|potato|cabbage/.test(id) && active() === 'main_day_one') give([['carrot', 1], ['potato', 1], ['cabbage', 1], ['well_water', 1]]);
             if (GOT[id] === 'd2_herbs') give([['forest_herb', 2], ['empty_bottle', 1]]); },   /* (always enough for the stew and the potion) */
         cooked() { tell(active() === 'main_day_two' ? 'd2_potion' : 'd1_meal'); },

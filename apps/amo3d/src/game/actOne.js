@@ -42,6 +42,7 @@ export function createGoal({ stats, quests, player, days = () => null }) {
         if (!WORLDS.has(id)) { const o = q.id === 'main_odysseys_dawn' && (map.triggers ?? []).find(x => WORLDS.has(x.to)); return o ? mark(o, text) : null; }
         if (step.target === 'void_stalker') { const h = near((map.hittables ?? []).filter(x => x.alive && x.kind === 'void_stalker')); return h ? { x: h.pos.x, z: h.pos.z, name: text, far: true } : mark(map.spawns?.gate_east_road ?? { x: 2160, z: -1992 }, text); }
         if (step.target === 'gate_east_road') return mark(map.spawns?.gate_east_road ?? { x: 2160, z: -1992 }, text);
+        if (step.target === 'oren') for (const st of map.stamps ?? []) { const o = st.map?.people?.find?.(n => n.r?.npc?.name === 'Oren' || /oren/i.test(n.r?.npc?.id ?? '')); if (o) return { x: o.pos.x + st.ox, z: o.pos.z + st.oz, name: text }; }   /* (over him, not over his shelter) */
         if (step.target === 'oren') return mark((map.mapInfo?.landmarks ?? []).find(l => /Lean-to/.test(l.name)), text);
         return null;
     }

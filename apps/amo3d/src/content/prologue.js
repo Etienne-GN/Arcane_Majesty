@@ -176,7 +176,7 @@ export function createPrologue({ stats, hud, dialogue, quests, save, player, wor
     // ---------- the threads between chapters 3–6 ----------
     function threads() {
         const f = flags();
-        if (world.current?.id === 'eldoria' && log('main_scholars_life') === 'active' && !stats.questLog?.side_oak_boars && !f.high_road_view && !dialogue.open) { begin('side_oak_boars'); hud.banner('Boars under the Oaks'); hud.message('By choice: two boars are rooting under the oaks, past the farm.'); }
+        if (world.current?.id === 'eldoria' && log('main_scholars_life') === 'active' && !stats.questLog?.side_oak_boars && !(stats.questLog?.main_day_two?.progress?.d2_boars >= 2) && !f.high_road_view && !dialogue.open) { begin('side_oak_boars'); hud.banner('Boars under the Oaks'); hud.message('By choice: two boars are rooting under the oaks, past the farm.'); }
         if (log('main_odysseys_dawn') === 'completed' && !stats.questLog?.main_whisperer_of_doubt) { begin('main_whisperer_of_doubt'); hud.banner('Next: the Summit of Despair — beyond the East Road'); }
         if (f.malphas_retreated && !stats.questLog?.main_elementals_trial) { begin('main_elementals_trial'); hud.banner('Next: over the pass, the river bridge — the Sylvan Sanctuary'); }
         if (f.aether_sight && log('main_elementals_trial') === 'completed' && !stats.questLog?.main_treacherys_bite) { begin('main_treacherys_bite'); hud.banner('Next: down from the Sanctuary — the Fire Gate'); }

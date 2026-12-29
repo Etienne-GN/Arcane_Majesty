@@ -138,9 +138,9 @@ export function createTravel({ stats, hud, world, player, allGates, onAttune, in
     function useGate(id) {
         const g = gates().find(x => x.id === id);
         if (!g) return;
+        onAttune?.(id);   /* (each touch: a save attuned before the quest was told of it goes on, 2026-12-29) */
         if (!stats.attunedGates.includes(id)) {
             stats.attunedGates.push(id);
-            onAttune?.(id);
             hud.banner(`Attuned: ${g.label}`);
             return;
         }

@@ -122,7 +122,7 @@ function buildNode(type, rng) {
 }
 
 const SHOW_M = LITE ? 60 : 90;   // nodes are drawn only this close (small things: no one sees a herb at 200 m)
-export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd = null }) {
+export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd = null, onFull = null }) {
     let nodes = [], scene = null, nearest = null;
     const rng = Math.random;
 
@@ -277,7 +277,7 @@ export function createGathering({ stats, hud, onGather, onWork = null, onWorkEnd
     function stash(n, got) {
         let full = false;
         for (const { id, qty } of got) {
-            if (stats.addItem(id, qty)) { onGather?.(id, qty); hud.floater(n.pos.clone().setY(n.pos.y + 1.2), `+${qty} ${ITEMS[id]?.name ?? id}`, '#bfe6a0'); }
+            if (stats.addItem(id, qty) || (onFull?.(id) && stats.addItem(id, qty))) { onGather?.(id, qty); hud.floater(n.pos.clone().setY(n.pos.y + 1.2), `+${qty} ${ITEMS[id]?.name ?? id}`, '#bfe6a0'); }
             else full = true;
         }
         if (full) hud.message('Your satchel is full');

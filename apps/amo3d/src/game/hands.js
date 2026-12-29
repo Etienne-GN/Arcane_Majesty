@@ -151,10 +151,11 @@ export function createHands({ stats, hud, isTouch, input }) {
         return true;
     }
     // The Book's Equip: make it this hand's action now (added to its favourites if it isn't one).
-    function equip(side, action) {
+    // instead: favourites it may take the place of when the hand is full (a lesson's spell after the last lesson's).
+    function equip(side, action, instead = null) {
         const t = slotKey(side); if (!t || !canHold(t, action)) return false;
         const list = favs(t);
-        if (!list.includes(action)) { if (list.length >= MAX_FAVS) return 'full'; list.push(action); }   // full: the Book asks which to replace
+        if (!list.includes(action)) { const old = instead?.find(x => list.includes(x)); if (list.length < MAX_FAVS) list.push(action); else if (old) list[list.indexOf(old)] = action; else return 'full'; }   // full: the Book asks which to replace
         (flags().favSel ??= {})[t] = list.indexOf(action);
         render(true);
         return true;

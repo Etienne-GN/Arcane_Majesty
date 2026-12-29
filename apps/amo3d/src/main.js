@@ -685,7 +685,7 @@ function workNode(tool, type, at, hold = 1300, ready = false) {   /* ready: only
         clearTimeout(toolTimer); toolTimer = setTimeout(showWeapons, hold);   /* (fishing: the rod stays out while you wait for a bite) */
     } else player.playMove('kneel', 1.1, 'R');   // kneel and pick (or skin)
 }
-const gathering = createGathering({ stats, hud, onGather: (id, n) => { quests?.onGather(id, n); days?.gathered(id); net.shareProgress('gather', id, n); }, onWork: workNode, onWorkEnd: () => { clearTimeout(toolTimer); toolTimer = setTimeout(showWeapons, 700); } });
+const gathering = createGathering({ stats, hud, onFull: id => days?.makeRoom(id), onGather: (id, n) => { quests?.onGather(id, n); days?.gathered(id); net.shareProgress('gather', id, n); }, onWork: workNode, onWorkEnd: () => { clearTimeout(toolTimer); toolTimer = setTimeout(showWeapons, 700); } });
 const chests = createChests({ stats, hud });
 const mapView = createMapView({ stats, hud, quality });
 const shop = createShop({ stats, hud, save: () => save() });
@@ -799,7 +799,7 @@ questHooks.power = id => id === 'aetheric_tear' ? travel?.tear() : sight.use(); 
 const sight = createSight({ stats, hud, getMap: () => world.current, getPlayer: () => player.state });   // Aether Sight, the active use (L)
 travel = createTravel({
     stats, hud, world, player, mapView,
-    warpOut: go => teleport.out(world.current.scene, go), warpIn: () => teleport.arrive(world.current.scene),   // (the teleport's light: content/game/teleport.js) onAttune: id => quests.onAttune(id), interiors: Object.keys(interiorBuilders),
+    warpOut: go => teleport.out(world.current.scene, go), warpIn: () => teleport.arrive(world.current.scene),   /* (the teleport's light: content/game/teleport.js) */ onAttune: id => quests.onAttune(id), interiors: Object.keys(interiorBuilders),
     allGates: () => [
         ...(world.maps.eldoria?.stamps?.find(st => st.id === 'outdoor')?.map.gates ?? world.maps.outdoor?.gates ?? []).map(g => ({ ...g, map: 'outdoor' })),
         ...EAST_ROAD_GATES.map(g => ({ ...g, map: 'east_road' })),
@@ -1052,6 +1052,7 @@ function tick(dt) {
         return;
     }
     const act = cinema.hold(roadStory.hold(input.poll(dt)));
+    if (world.busy) { act.gather = act.strike = act.tear = false; act.hotbar = act.skill = act.classFav = -1; act.hand = act.hand.filter(h => !h.includes(':down')); }   /* (behind the black between two places nothing is picked, used or cast: 2026-12-29) */
     if (act.keys.includes('F2')) { save(); nextQuality(quality); location.reload(); return; }
     if (act.keys.includes('F3')) { settings.showFps = !settings.showFps; perf.set(settings.showFps); }   // the counters and the open world's readout together
     if (act.inventory) inventory.toggle();
@@ -1146,7 +1147,7 @@ function tick(dt) {
     let station = (map.stations ?? []).filter(st => !st.hidden && Math.hypot(st.pos.x - pp.x, st.pos.z - pp.z) < 2.3 && (st.dive ? !!player.state.diving : Math.abs(st.pos.y - pp.y) < 1.6))   /* (a sunken chest: reached diving) */
         .reduce((b, st) => (!b || Math.hypot(st.pos.x - pp.x, st.pos.z - pp.z) < Math.hypot(b.pos.x - pp.x, b.pos.z - pp.z) ? st : b), null);   // the nearest, when two are close
     let person = map.town ? map.town.nearestPerson(pp) : null;
-    const aloft = !!player.state.drift;   /* (in the Aether Drift you are light and smoke in the sky: no one to talk to, nothing to read or pick — 2026-12-10) */
+    const aloft = !!player.state.drift || !!player.state.dead;   /* (nor when fallen: a gate's menu opened then held the return) */   /* (in the Aether Drift you are light and smoke in the sky: no one to talk to, nothing to read or pick — 2026-12-10) */
     if (aloft || player.state.climb) { station = null; person = null; }
     // Whichever is closer wins: a person standing by a chest or sign is still someone to talk to.
     if (station && person) { if (Math.hypot(person.pos.x - pp.x, person.pos.z - pp.z) < Math.hypot(station.pos.x - pp.x, station.pos.z - pp.z)) station = null; else person = null; }

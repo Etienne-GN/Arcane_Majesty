@@ -44,7 +44,7 @@ const CSS = `
 #camp { position: fixed; inset: 0; z-index: 8; display: none; place-items: center; background: #05060acc;
     font-family: Georgia, 'Times New Roman', serif; color: #eee6d2; }
 #camp.open { display: grid; }
-#camp .panel { width: min(760px, 94vw); max-height: 90vh; overflow: auto; padding: 18px 22px; border: 1px solid #ff9a4a66;
+#camp .panel { width: min(760px, 94vw); max-height: 90vh; overflow: auto; scrollbar-width: thin; scrollbar-color: #c8965a66 transparent; padding: 18px 22px; border: 1px solid #ff9a4a66;
     border-radius: 14px; background: linear-gradient(160deg, #24160fee, #0e0a08f2); box-shadow: 0 10px 40px #000a, 0 0 60px #ff7a2a22; }
 #camp h2 { margin: 0 0 4px; font-weight: normal; letter-spacing: .14em; font-size: calc(24px * var(--ui, 1)); color: #ffc27a; }
 #camp .meta { font-size: calc(15px * var(--ui, 1)); opacity: .75; margin-bottom: 12px; }

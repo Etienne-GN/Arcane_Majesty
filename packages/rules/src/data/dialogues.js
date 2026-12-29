@@ -38,7 +38,7 @@ export const DIALOGUES = {
 
     // ── Chapter 3 — Odyssey's Dawn (Thaloria, East Road) ─────────────────────
     innkeeper_greeting: [
-        { speaker: 'Innkeeper', text: 'Morning, scholar. Out of your tower before the bell? The road east is hard-frozen this week — good for walking, bad for sleeping.' },
+        { speaker: 'Innkeeper', text: 'Morning, scholar. Out of your tower before the bell? The road east has been quiet this week — good for walking, bad for my trade.' },
         { speaker: 'Innkeeper', text: 'Mind the travelers in the common room. They talk more than they drink, and they drink plenty.' },
     ],
     innkeeper_after: [

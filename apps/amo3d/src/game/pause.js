@@ -31,7 +31,7 @@ export function createPause({ save, hud, onOptions = null }) {
         if (onOptions) btn('Options', () => { toggle(false); onOptions(); });   // (2026-11-27, the user: "on PC I can't reach the options in game: Esc doesn't offer it")
         btn('Save', () => { note.textContent = save() ? 'Saved.' : 'Could not save.'; });
         btn('Return to the title', () => { save(); location.href = location.pathname; });
-        btn(native ? 'Quit the game' : 'Quit to the title', () => { save(); if (native) App.exitApp(); else location.href = location.pathname; }, 'quit');
+        if (native) btn('Quit the game', () => { save(); App.exitApp(); }, 'quit');
         note.textContent = '';
         p.append(note);
         root.append(p);
