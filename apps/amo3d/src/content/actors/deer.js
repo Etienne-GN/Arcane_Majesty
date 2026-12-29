@@ -153,6 +153,7 @@ export function createDeer({ home, stag = false, rng, map }) {
     }
 
     function update(dt, { player, fx, dropLoot }) {
+        if (s.held > 0 && s.state !== 'dead') { s.held -= dt; return; }   /* (Stilling: game/everyday.js) */
         const toPlayer = Math.hypot(player.pos.x - pos.x, player.pos.z - pos.z);
         s.timer -= dt;
         let want = 0, lookAtPlayer = false, grazing = false;
@@ -232,7 +233,7 @@ export function createDeer({ home, stag = false, rng, map }) {
     }
 
     bakeRig(d.root);
-    return { kind: 'deer', root: d.root, pos, update, hit, get alive() { return s.state !== 'dead'; } };
+    return { kind: 'deer', root: d.root, pos, update, still: t => { if (s.state === 'dead') return false; s.held = t; s.speed = 0; return true; }, hit: (...a) => { s.held = 0; return hit(...a); }, get alive() { return s.state !== 'dead'; } };
 }
 
 function turn(a, b, k) {

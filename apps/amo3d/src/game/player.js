@@ -198,6 +198,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
     // Spells on yourself (amo Player: barkskin, mends, ward, veil, tempest step, cleanse, arcane circle…).
     const BAD = new Set(['burning', 'poison', 'cold', 'frozen', 'shocked', 'wet', 'dried', 'dirty', 'silenced', 'entangled', 'cursed', 'void_tainted', 'marked', 'hushed', 'dazed', 'crippled', 'sundered', 'bleeding', 'snared']);
     function castSelf(sp, lvl) {
+        if (sp.everyday && hooks.everyday?.(sp, lvl)) return;   /* (game/everyday.js) */
         const st = sp.applyStatus, pos = p.pos.clone().setY(p.pos.y + 2.2);
         if (sp.id === 'aetheric_ward') { p.ward = [25, 45, 70][lvl - 1] ?? 25; addBuff('warded', 1e9); hud.floater(pos, `ward ${p.ward}`, '#9ab8ff'); }
         else if (sp.id === 'shadow_veil') { p.veil = (sp.duration?.[lvl - 1] ?? 2000) / 1000 + (stats.skills?.shadow_step?.level ?? 0);   // + Shadow Step
@@ -654,6 +655,7 @@ export function createPlayer({ hooks = {}, name = 'Eldrin', stats, hero, cam, wo
                         const off = 1 - (dx * fx + dz * fz) / d;   // 0 = dead ahead
                         if (off < 0.35 && off * 10 + d * 0.1 < bs) { bs = off * 10 + d * 0.1; best = h; }
                     }
+                    if (sp.id === 'drying_wind') hooks.everyday?.(sp, lvl);
                     const at = c.target ? c.target.clone() : best ? best.pos.clone() : p.pos.clone().add(new THREE.Vector3(fx, 0, fz).multiplyScalar(range * 0.85));
                     at.y = map().groundAt ? map().groundAt(at.x, at.z, at.y + 3) : (map().heightAt?.(at.x, at.z) ?? at.y);
                     fireballs.blastAt(at, sp, lvl, stats.attributes.intelligence, map().hittables ?? [], { dir: new THREE.Vector3(fx, 0, fz), from: p.pos.clone(), mult: c.power ?? 1 });

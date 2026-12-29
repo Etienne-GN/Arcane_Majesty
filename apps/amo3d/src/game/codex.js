@@ -69,7 +69,7 @@ export function createCodex({ stats, hud, getPlace = () => null }) {
     const auto = () => (stats.skills?.field_notes?.level ?? 0) > 0;
     const clone = o => JSON.parse(JSON.stringify(o));
     function note(kind, fn) {
-        if (!kind || kind === 'deer') return;
+        if (!kind) return;
         const c = book(), n = (c.notes[kind] ??= { kills: 0, places: [], drops: {} });
         fn(n);
         const place = getPlace();
@@ -123,7 +123,8 @@ export function createCodex({ stats, hud, getPlace = () => null }) {
         if (fresh(k)) R.append(el('div', 'todoBox', 'New notes waiting — write them up at a campfire or a table.'));
         if (e.desc) R.append(el('div', 'hand', e.desc));
         if (w.kills && e.facts) R.append(el('div', 'facts', e.facts));
-        if (!w.kills) R.append(el('div', 'hand', 'Seen, never beaten — beat one to learn its strength and weaknesses.'));
+        if (!w.kills && !w.studied) R.append(el('div', 'hand', 'Seen, never beaten — beat one to learn its strength and weaknesses.'));
+        if (w.studied) R.append(el('div', 'hand', 'Looked at closely, held still a few moments and let go unhurt.'));
         R.append(el('h4', null, 'Beaten'), el('div', 'hand', `${w.kills || 'none yet'}`));
         R.append(el('h4', null, 'Where I met them'), el('div', 'hand', w.places.join(' · ') || '—'));
         const drops = Object.entries(w.drops ?? {});
@@ -161,6 +162,12 @@ export function createCodex({ stats, hud, getPlace = () => null }) {
             if (isNew && !auto()) hud?.message?.('A new creature — noted for the codex');
         },
         killed(type) { if (!type) return; stats.trackKill(type); note(type, n => { n.kills++; }); lastKill = { type, at: performance.now() }; },
+        // An animal held still and looked at closely (Stilling): its page is written there and then.
+        studied(type) {
+            if (!type) return; const first = !(book().notes[type]?.studied);
+            note(type, n => { n.studied = true; }); const c = book(); if (c.notes[type]) c.written[type] = clone(c.notes[type]);
+            hud?.message?.(first ? `Studied: ${nice(type).toLowerCase()} — its page is in your codex` : `You know this one well: ${nice(type).toLowerCase()}`);
+        },
         // Loot that fell from the creature just beaten.
         dropped(ids) { if (!lastKill || performance.now() - lastKill.at > 400 || !ids?.length) return; note(lastKill.type, n => { for (const id of ids) n.drops[id] = (n.drops[id] ?? 0) + 1; }); },
         visited(id, name) { (stats.flags ??= {})[`visited:${id}`] = name; },

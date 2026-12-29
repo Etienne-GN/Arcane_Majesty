@@ -172,7 +172,8 @@ export function createBook({ stats, hud, save, hands = null, classSlot = null, k
         p.append(svg(drawingSVG(s, { locked: !k })));
         const h = el('h2'); h.append(svg(iconSVG(s)), document.createTextNode(s.name)); p.append(h);
         const how = s.targetingType === 'targeted_directional' ? ' · a bolt' : s.targetingType === 'targeted_aoe' ? ' · lands where you aim' : s.targetingType === 'self' ? ' · on yourself' : '';
-        p.append(el('div', 'sub', `${E.name} · ${k ? tierName(lvl) : 'not yet learned'}${how}`));
+        const daily = s.everyday ? ' · everyday magic' : '';
+        p.append(el('div', 'sub', `${E.name} · ${k ? tierName(lvl) : 'not yet learned'}${s.everyday && s.id !== 'drying_wind' ? '' : how}${daily}`));
         // Equip sits on the name's line, at the right.
         const side = t => { const x = el('span', 'tag side', t); h.append(x); };
         if (k && s.passive) side('Always on');

@@ -107,7 +107,7 @@ const GLYPH = {
     water_conjure: 'drop', water_blade: 'waterBlade', tidal_bolt: 'wave', healing_spring: 'healDrop', riptide: 'riptide', tide_step: 'tideStep', geyser: 'geyser', torrent_lance: 'torrent', mistward: 'mistward', maelstrom: 'spiral',
     frost_shard: 'crystal', frostbite: 'snowflake', blizzard_shard: 'shards3', glacial_spike: 'glacial', ice_prison: 'icePrison',
     vine_grasp: 'vine', petal_storm: 'petals', acid_splash: 'acid', vessel_mend: 'mendLeaf', spore_cloud: 'spore', barkskin: 'bark', purifying_sweep: 'sweep', thornwall: 'thorns',
-    wind_knife: 'windKnife', drying_wind: 'dryWind', gale_slash: 'gale', tempest_step: 'tempest', cyclone: 'cyclone', wind_barrier: 'windWall',
+    wind_knife: 'windKnife', drying_wind: 'dryWind', guiding_hand: 'blessing', stilling: 'hush', gale_slash: 'gale', tempest_step: 'tempest', cyclone: 'cyclone', wind_barrier: 'windWall',
 };
 export const elementOf = spell => ELEMENTS[spell?.element] ?? ELEMENTS.arcane;
 const glyph = (spell, k) => (G[GLYPH[spell.id]] ?? G.star)(k);

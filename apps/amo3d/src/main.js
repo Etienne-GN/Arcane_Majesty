@@ -51,6 +51,7 @@ import { createTravel, OPEN_WORLD_IDS } from './game/travel.js';
 import { createDialogue } from './game/dialogue.js';
 import { createShop } from './game/shop.js';
 import { createQuests } from './game/quests.js';
+import { createEveryday } from './game/everyday.js';
 import { createCodex } from './game/codex.js';
 import { buildRegion } from './engine/region.js';
 // Every region file is a map (content/regions/*.json → buildRegion).
@@ -843,6 +844,7 @@ const net = createNet({ world, player, createCharacter, hud, fireballs, hurtSelf
     questOffer: { title: id => { const q = quests.manager.questDef(id); return q && q.type !== 'main' && !stats.questLog?.[id] ? q.title : null; }, accept: id => quests.start(id) }, onKill: (...a) => player.onKill(...a),
     giveLoot: (ids, at) => { if (at) dropLoot(ids.map(id => ({ id, chance: 1 })), at); else for (const id of ids) if (stats.addItem(id, 1)) hud.message(`+ ${ITEMS[id]?.name ?? id}`); } });
 stats.onEquipChange(() => net.refresh());
+let everyday = null;
 questHooks.onCast = (origin, dir, spellId) => net.cast(origin, dir, spellId);
 archery.onShot = (from, vel, type) => net.arrow(from, vel, type);
 mapView.friends = () => net.friends();
@@ -1190,6 +1192,7 @@ function tick(dt) {
     }
     document.body.classList.toggle('sight-on', sight.level > 0); document.body.classList.toggle('sight-cd', sight.cooldown > 0 || sight.active);   // the SIGHT button (touch)   // amo: one real minute = one game hour
     const now = clock(); if (now.sky) { if (skyLast && now.minutes - skyLast > 20) comfort.pass(now.minutes - skyLast); stepWX(dt, now.sky, now.weather, !skyLast || Math.abs(now.minutes - skyLast) > 20); skyLast = now.minutes; }   /* (at once after a sleep or a journey) */
+    everyday?.update(dt, map, world.id);
     comfort.update(dt, { outdoor: !!map.terrain, roof: map.stamps ? roofOver(map, player.state.pos) : false, swimming: !!map.swimming?.(player.state.pos.x, player.state.pos.z) && !player.state.mounted, hour: now.hour, fire: (map.stations ?? []).some(q => /^(cook|campfire|fire|brazier)$/.test(q.mode) && Math.hypot(q.pos.x - player.state.pos.x, q.pos.z - player.state.pos.z) < 4.5) });
     const ctx = { ...now, message: hud.message, attunedGates: stats.attunedGates, player: player.state, camera,
         flags: (stats.flags ??= {}), shake: a => cam.kick(a), customHero: CUSTOM, players: net.targets(), hurtRemote: (id, dmg, from) => net.hurtRemote(id, dmg, from),
@@ -1271,6 +1274,9 @@ function tick(dt) {
 }
 
 comfort = createComfort({ stats, hud, player });
+everyday = createEveryday({ player, hud, comfort, codex, onEvent: (k, d) => questHooks.onEveryday?.(k, d) });   /* (dry, move, still: game/everyday.js) */
+questHooks.everyday = (sp, lvl) => everyday.cast(sp, lvl);
+if ((stats.flags.hero?.id ?? 'eldrin') === 'eldrin') for (const id of ['drying_wind', 'guiding_hand', 'stilling']) if (!(stats.spells?.[id] > 0)) stats.learnSpell(id);
 talkStage = createTalkStage({ camera, player, body: () => model, hero: HERO_NAME });
 roadStory = createHighRoadStory({ stats, hud, camera, save: () => save(), active: !CUSTOM });
 addEventListener('pointerdown', () => roadStory.tap());
@@ -1296,6 +1302,7 @@ const loop = startLoop({ renderer, tick: dt => { perf.tickStart(); tick(dt); }, 
 
 // Handle for headless checks.
 window.__poc = {
+    get everyday() { return everyday; }, get comfort() { return comfort; }, codex,
     climbTest: o => player.climb(o),
     look, setLook, fogCull, perf, measureLook: o => measureLook(perf, o),
     player: player.state, stats, input, cam, quality, save, skills, playerApi: player, quests,

@@ -354,6 +354,7 @@ function createAnimal({ scene, map, rng, type, home, layer = type }) {
         const fp = ctx.player?.pos; ai.far = (ai.far ?? 0) + dt;
         if (fp && !s.engaged && !s.dead && (fp.x - pos.x) ** 2 + (fp.z - pos.z) ** 2 > 4900 && ai.far < 0.25) return;
         dt = Math.min(ai.far, 0.5); ai.far = 0;
+        if (ai.held > 0 && !s.dead) { ai.held -= dt; core.tick(dt, ctx); s.engaged = false; core.updatePlate(ctx.camera, K.h * 2 + 0.6); return; }   /* (Stilling: as it was, mid-step) */
         ai.t += dt;
         if (!core.tick(dt, ctx)) {
             d.root.rotation.z = Math.min(1, s.deadT / 0.5) * Math.PI / 2;
@@ -427,8 +428,9 @@ function createAnimal({ scene, map, rng, type, home, layer = type }) {
         get engaged() { return s.engaged; },
         get debug() { return { state: ai.state, hp: s.hp }; },
         update,
+        still: t => { if (s.dead || ai.alt > 0.6) return false; ai.held = t; ai.speed = 0; return true; },
         distract: pt => { if (!s.dead && (ai.state === 'idle' || ai.state === 'wander')) { ai.state = 'wander'; ai.target = { x: pt.x, z: pt.z }; } },   /* (a thrown stone: it goes to look) */
-        hit: (...a) => { const r = core.hit(...a); if (!s.dead) { if (fighter) ai.state = 'chase'; else { ai.state = 'flee'; ai.timer = K.flies ? 6 : 3; ai.veer = 0.3; } } return r; },
+        hit: (...a) => { ai.held = 0; const r = core.hit(...a); if (!s.dead) { if (fighter) ai.state = 'chase'; else { ai.state = 'flee'; ai.timer = K.flies ? 6 : 3; ai.veer = 0.3; } } return r; },
         reset: () => { if (!s.dead) ai.state = fighter ? 'return' : 'idle'; },
         net: core.net, snapshot, applySnapshot,
         hitFromNet: (h, attacker) => { core.hit(h.dmg, h.from ? new THREE.Vector3(h.from.x, h.from.y, h.from.z) : pos, h.burnMs, core.lastCtx, h.status, h.element, attacker); if (!s.dead) { if (fighter) ai.state = 'chase'; else { ai.state = 'flee'; ai.timer = K.flies ? 6 : 3; ai.veer = 0.3; } } },

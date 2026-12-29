@@ -356,7 +356,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     const shapes = gladeTreeShapes(Object.fromEntries(Object.keys(groups).map(k => [k, { trunk: lowTrees?.LO_TRUNK[k] ?? groups[k].trunk, crown: lowTrees?.MID[k] ?? groups[k].crown, far: lowTrees?.FAR[k] }])));
     for (const gname of Object.keys(groups)) {
         const g = groups[gname];
-        const trunks = new THREE.InstancedMesh(shapes[gname].trunk[0], flat(g.trunkColor, { vertexColors: true, flatShading: gname !== 'birch' }), g.list.length);
+        const trunks = new THREE.InstancedMesh(shapes[gname].trunk[0], seeThrough(flat(g.trunkColor, { vertexColors: true, flatShading: gname !== 'birch' })), g.list.length);
         const crowns = new THREE.InstancedMesh(shapes[gname].crown[0], seeThrough(windy(flat(0xffffff, { vertexColors: true, flatShading: false }), 1.6, 5.2, gname === 'birch' ? 0.34 : gname === 'pine' ? 0.16 : 0.24)), g.list.length);
         g.list.forEach((t, i) => {
             q.setFromAxisAngle(Y, t.rot);

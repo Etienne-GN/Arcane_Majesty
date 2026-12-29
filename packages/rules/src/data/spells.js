@@ -1169,12 +1169,27 @@ export const SPELLS = {
         masteryThresholds: [20, 42],
     },
 
+    // Everyday magic (3D, 2026-12-29; game-only, origin "game"): held in a hand like the rest, no harm in them.
+    guiding_hand: {
+        id: 'guiding_hand', name: 'Guiding Hand', element: 'arcane', targetingType: 'self', everyday: true, origin: 'game',
+        lore: "The first thing every apprentice learns and the last thing most of them use well. A loose object rises and goes where you look. Eldrin has not swept his own floor in eleven years.",
+        passive: false, manaCost: [6, 5, 4], cooldown: [600, 500, 400],
+        learnFrom: ['npc'], discoverCondition: { element: 'arcane', threshold: 4 }, masteryThresholds: [18, 40],
+    },
+    stilling: {
+        id: 'stilling', name: 'Stilling', element: 'arcane', targetingType: 'self', everyday: true, origin: 'game',
+        lore: "A held breath, lent to something else. The animal stays as it is for a few moments, unhurt and unafraid, and you may look at it as long as that lasts. It does nothing to a creature that means you harm.",
+        passive: false, manaCost: [10, 8, 6], cooldown: [3000, 2400, 1800],
+        learnFrom: ['npc'], discoverCondition: { element: 'arcane', threshold: 6 }, masteryThresholds: [20, 44],
+    },
+
     drying_wind: {
         id: 'drying_wind',
         name: 'Drying Wind',
+        everyday: true,
         element: 'wind',
         targetingType: 'targeted_aoe',
-        lore: "A warm, dry wind that strips moisture from anything in range. Removes the wet condition. Applies the dried condition. Against fire, this is significant. Against lightning, the opposite — Eldrin uses it carefully and with awareness of who is standing where.",
+        lore: "A warm, dry wind that strips moisture from anything in range. It dries the one who casts it, and it dries what it is sent at. Against fire, this is significant. Against lightning, the opposite — Eldrin uses it carefully and with awareness of who is standing where.",
         passive: false,
         baseDmg:   [0, 0, 0],
         applyStatus: { id: 'dried', chance: 1.0, duration: 10000 },

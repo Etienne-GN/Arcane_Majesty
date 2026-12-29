@@ -69,7 +69,7 @@ export function installLook() {   // (the game only, before anything is drawn)
     if ( uCut.w > 0.0 ) {
         float cutA = dot( vHzDir, uCut.xyz );
         if ( cutA < uCut.w ) {
-            float cutR = length( vHzDir - uCut.xyz * max( cutA, 0.0 ) ), cutK = 0.94 * ( 1.0 - smoothstep( 1.1, 2.3, cutR ) );
+            float cutR = length( vHzDir - uCut.xyz * max( cutA, 0.0 ) ), cutK = 0.94 * ( 1.0 - smoothstep( 1.1, 2.3, cutR / ( 0.3 + 0.7 * clamp( cutA / uCut.w, 0.0, 1.0 ) ) ) );
             if ( cutK > fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) ) discard;
         }
     }

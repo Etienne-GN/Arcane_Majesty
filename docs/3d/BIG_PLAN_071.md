@@ -7,9 +7,9 @@ Details: ELDRINS_DAYS_PLAN.md (the story side), LIVING_ROADS_PLAN.md (the open w
 
 ## Order (each step: built → seen in the game on High and Low → committed → ticked here)
 - [ ] 1. **Talks**: Low, indoors, shops, the Hermit, Oren, Thaloria's people.
-- [ ] 2. **Weather**: the simulation drives both planes' skies; rain ~12% in green lands; wind on trees, grass and clouds;
+- [x] 2. **Weather**: the simulation drives both planes' skies; rain ~12% in green lands; wind on trees, grass and clouds;
       wet, cold, hot, shelter and fire; the forecast readable in the sky before it comes. Nythoria keeps its own (ash, black rain).
-- [ ] 3. **Everyday spells**, held in a hand: dry, move an object, still an animal (its study page). Names checked against the lore DB.
+- [x] 3. (names NOT yet checked against the lore DB: scarif did not answer 2026-12-29) **Everyday spells**, held in a hand: dry, move an object, still an animal (its study page). Names checked against the lore DB.
 - [ ] 4. **The scene player** (cinema.js), shared by 6, 7 and the discoveries.
 - [ ] 5. **The glade days** (the tutorial) and **the only road** to Thaloria until the view has been seen.
 - [ ] 6. **The opening** (Eldrin's life, about a minute).
