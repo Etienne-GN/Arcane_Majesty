@@ -11,6 +11,7 @@
 // The rest of Eldoria is gentle land for now (W4 shapes each region). Markers stand where each place will be built (W2.2).
 import { summitStamps } from './summitPass.js';
 import { waysideStamps, FIELD_COLOURS } from './wayside.js';
+import { livingStamps } from './livingRoads.js';
 import LAYOUT from './eldoria_layout.json';
 import ROUTED from './roads_routed.json';   // (the roads' courses found by tools/route_roads.mjs: round hills, along valleys — 0.61)
 import { fbm } from '../../engine/lib.js';
@@ -525,7 +526,7 @@ function roadNear(x, z) {
 }
 let NO_ROADS = false;
 export function routingGround(x, z) { NO_ROADS = true; try { return eldoriaHeight(x, z); } finally { NO_ROADS = false; } }   // (tools/route_roads.mjs)
-export { riverDist, WATER };
+export { riverDist, WATER, roadNear };
 // The roads' beds, from the land as it is (places included); held to the grade; then the land graded to them.
 function graded(ground, stamps) {
     stamps = stamps.filter(st => !st.overlay);   // (overlay places — camps, farms, cairns — sit on the land as it is)
@@ -792,7 +793,7 @@ function worldHeights0(stamps) { const g = graded(stampHeights(eldoriaHeight, st
 export function roadLife(stamps, heightAt) {
     const solid = stamps.filter(st => !st.overlay);
     const nearTown = (x, z, m) => solid.some(st => x >= st.X0 - m && x <= st.X1 + m && z >= st.Z0 - m && z <= st.Z1 + m);
-    let fieldAt = () => null, added = [];
+    let fieldAt = () => null, added = [], liveNear = () => false;
     /* the heights the wayside asks for while it chooses its spots (dry, flat, near water...), kept with the baked land: seconds on a phone. Rounded to the mm in every build, so the choices are the same baked or not */
     const useB = LAND_MEMO.wayH !== undefined && (!import.meta.env.DEV || /Android/i.test(navigator.userAgent)), HB = useB ? LAND_MEMO.wayH : null, rec = {};
     let choosing = true;
@@ -802,10 +803,14 @@ export function roadLife(stamps, heightAt) {
             places: LAYOUT.places.map(p => ({ name: p.name, x: p.world[0], z: p.world[1] })).concat([{ name: 'Coldhearth', x: VILLAGE.x, z: VILLAGE.z }]),
             avoid: (x, z, m) => nearTown(x, z, m) || z < northFoot(x) + 60 || x < westFoot(z) + 60 || (nearTrail(x, z, m + 30)?.d ?? 999) < m + 30 || Math.hypot(x - LAB.x, z - LAB.z) < 600 + m || polyDist(RIFT, x, z) < 160 + m });
         added = W.stamps; stamps.push(...added); fieldAt = W.fieldAt;
+        // the living road (0.71, livingRoads.js): what there is to see, meet and find along the roads and between them
+        const B = makeBiomes(stamps), far = (x, z, m) => nearTown(x, z, m) || z < northFoot(x) + 60 || x < westFoot(z) + 60 || (nearTrail(x, z, m + 20)?.d ?? 999) < m + 20 || Math.hypot(x - LAB.x, z - LAB.z) < 600 + m || polyDist(RIFT, x, z) < 120 + m || highRoadForce(x, z) > 0.02;
+        const live = livingStamps({ H, prepStamp, roads: ROAD_CURVES, existing: stamps, avoid: far, roadNear, riverDist, landAt: (x, z) => B(x, z).biome?.id, WATER });
+        stamps.push(...live); added = added.concat(live); liveNear = live.near;
     } catch (e) { console.warn('[eldoria] the roads\' places failed', e); }
     choosing = false; MEMO_OUT.wayH = rec;
     if (import.meta.env.DEV && !useB && LAND_MEMO.wayH !== undefined && JSON.stringify(LAND_MEMO.wayH) !== JSON.stringify(rec)) console.warn('[land] the baked "wayH" is older than the land — rebake: npm run bake-land');
-    return { nearTown, fieldAt, added };
+    return { nearTown, fieldAt, added, liveNear };
 }
 export function createEldoriaWorld({ quality } = {}) {
     const stamps = makeStamps(quality);
@@ -813,7 +818,7 @@ export function createEldoriaWorld({ quality } = {}) {
     // the overlay places, set on the land as it now stands (engine/stream.js st.overlay): the Summit's pass and cairns
     try { stamps.push(...summitStamps({ quality, H: heightAt, prepStamp })); } catch (e) { console.warn('[eldoria] the Summit\'s places failed', e); }
     // and the life of the roads (wayside.js): bridges, milestones, signposts, shrines, an inn, bandit camps, farmsteads…
-    const { nearTown, fieldAt } = roadLife(stamps, heightAt);
+    const { nearTown, fieldAt, liveNear } = roadLife(stamps, heightAt);
     /* cobbles only near the towns, within 140 m of their edge, by the 8 m (2026-12-20, the user: "the road changes too much and
        too fast": every inn, farm, camp and hamlet made a 260 m square of cobbles, in 64 m steps — the road flipped cobble/earth all along) */
     const TOWNS = new Set(['thaloria', 'thaloria_lower', 'citadel_plateau', 'duskmeet', 'graywatch', 'port_silver', 'new_ravenspire', 'coldhearth']), townSt = stamps.filter(st => TOWNS.has(st.id));
@@ -903,7 +908,7 @@ export function createEldoriaWorld({ quality } = {}) {
             return [];
         },
         chart: { pxPerM: 0.04, tileM: 4, detail: true, baked: 'eldoria', biomeLabels: biomeLabels(stamps), groundAt: (x, z) => (roadDist(x, z) < 6 ? 'road' : null) },
-        clearAt: (x, z) => roadDist(x, z) < 5 || highRoadClear(x, z) || lateDist(x, z) < 6 || gorgeSteep(x, z, eldoriaHeight) || Math.hypot(x - RELIQUARY.x, z - RELIQUARY.z) < 13 || (() => { const L = lakeInfo(x, z); return (L.beach > 0.3 && L.inside > -45) || (L.marsh > 0.4 && L.inside > -120 && fbm(x * 0.05, z * 0.05, 2) > 0.45); })() || Math.hypot(x - GLADE.x, z - GLADE.z) < 70 || riverDist(x, z) < 9 || (() => { const r = nearestRiver(riverProfiles(landHeight), x, z, 24); return !!r && r.d < r.w + 4; })() || polyDist(RIFT, x, z) < 34 || Math.hypot(x - OGATE.x, z - OGATE.z) < 26,   // (nothing grows in the Rift, nor on the Gate's pad)
+        clearAt: (x, z) => roadDist(x, z) < 5 || liveNear(x, z) || highRoadClear(x, z) || lateDist(x, z) < 6 || gorgeSteep(x, z, eldoriaHeight) || Math.hypot(x - RELIQUARY.x, z - RELIQUARY.z) < 13 || (() => { const L = lakeInfo(x, z); return (L.beach > 0.3 && L.inside > -45) || (L.marsh > 0.4 && L.inside > -120 && fbm(x * 0.05, z * 0.05, 2) > 0.45); })() || Math.hypot(x - GLADE.x, z - GLADE.z) < 70 || riverDist(x, z) < 9 || (() => { const r = nearestRiver(riverProfiles(landHeight), x, z, 24); return !!r && r.d < r.w + 4; })() || polyDist(RIFT, x, z) < 34 || Math.hypot(x - OGATE.x, z - OGATE.z) < 26,   // (nothing grows in the Rift, nor on the Gate's pad)
         groundColor: function gc(x, z, h, col, noRoad) {
             /* (2026-12-10: slopes read from the land as drawn — a place's ground and the ring easing into it — not the raw land under it:
                round the East Road the raw hills against its levelled floor read as cliffs, and painted it the massif's violet rock) */

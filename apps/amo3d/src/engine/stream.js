@@ -557,6 +557,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     let lives = [], cullT = 0;   // { px, h, wpos, st }
     // Wildlife of the open land (between places): drawn from the biome where it appears — its wildlife (animals, often)
     // and its creatures (rarer, a few at a time); spawned 90–170 m from you out of sight, gone when you are far.
+    const HERDS = { deer: [3, 6], elk: [3, 5], sheep: [4, 6], goat: [3, 5], llama: [3, 5], crow: [4, 7], rabbit: [2, 4], dark_deer_doe: [3, 5], heron: [1, 3], bird_eagle: [1, 2], bird_white: [4, 7], bird_sparrow: [4, 7], bird_blue: [4, 7], bird_cardinal: [4, 7], corrupted_deer: [3, 5], bird_bluejay: [4, 7], bird_robin: [4, 7], dark_deer: [3, 5], bird_black: [4, 7] };   /* those who keep together */
     const wild = [];   // { h, kind: 'animal' | 'beast', deadT }
     let wildT = 0, wildRng = mulberry32(seed * 31 + 7);
     const pickW = list => { const tot = list.reduce((a, w) => a + (Array.isArray(w) ? w[1] : 1), 0); let r = wildRng() * tot; for (const w of list) { r -= Array.isArray(w) ? w[1] : 1; if (r <= 0) return Array.isArray(w) ? w[0] : w; } return null; };
@@ -579,15 +580,16 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             hn.alive = true;
         }
         const nA = wild.filter(w => w.kind === 'animal' && !w.haunt).length, nB = wild.filter(w => w.kind === 'beast' && !w.haunt).length;
-        if (nA < 9 || nB < 3) {
+        const capA = quality.name === 'low' ? 10 : 14;   /* herds and flocks (0.71): room for one more group on Medium and High */
+        if (nA < capA || nB < 3) {
             const a = wildRng() * Math.PI * 2, r = 90 + wildRng() * 80, x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r, h = heightAt(x, z);
             if (h > WATER + 0.8 && !stamps.some(st => inShape(st, x, z, 30))) {
                 const B = biomeAt(x, z).biome ?? {};
                 const beast = nB < 3 && (B.creatures?.length ?? 0) > 0 && wildRng() < 0.3;
-                const type = beast ? pickW(B.creatures) : nA < 9 ? pickW(B.wildlife ?? []) : null;
+                const type = beast ? pickW(B.creatures) : nA < capA ? pickW(B.wildlife ?? []) : null;
                 if (type) {
-                    const n = beast ? 1 + Math.floor(wildRng() * 2) : 1 + Math.floor(wildRng() * 3), posts = [];
-                    for (let k = 0; k < n; k++) posts.push({ x: x + (wildRng() - 0.5) * 8, z: z + (wildRng() - 0.5) * 8 });
+                    const G = HERDS[type], n = beast ? 1 + Math.floor(wildRng() * 2) : G ? Math.min(capA + 2 - nA, G[0] + Math.floor(wildRng() * (G[1] - G[0] + 1))) : 1 + Math.floor(wildRng() * 2), sp = G ? 7 + n * 1.6 : 8, posts = [];
+                    for (let k = 0; k < n; k++) posts.push({ x: x + (wildRng() - 0.5) * sp, z: z + (wildRng() - 0.5) * sp });
                     setLevelContext(levelAt); const made = (() => { try { return spawnWild(beast ? 'beast' : 'animal', type, posts, wildRng) ?? []; } finally { setLevelContext(null); } })();
                     for (const hh of made) { if (hh.root) hh.root.userData.dynamic = true; wild.push({ h: hh, kind: beast ? 'beast' : 'animal' }); changed = true; }
                 }
@@ -656,7 +658,9 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     // colour of its land's own follows), x and z in the tile (1/512 m), height (cm), size (/100), turn (/40), tint (/255), colour (RGB).
     const TREC = 13;
     function treeSlice(tr, bx, bz, tx, tz) { const dv = new DataView(tr.buffer, tr.byteOffset), i = (tz - bz * BB) * BB + (tx - bx * BB), a = dv.getUint32(i * 4, true), b = i < BB * BB - 1 ? dv.getUint32(i * 4 + 4, true) : tr.length; return tr.subarray(a, b); }
+    const LIVE_TREES = import.meta.env.DEV && /[?&]liveland/.test(location.search);   /* (?liveland: the trees worked out as they are now, for tests before a bake) */
     function bakedTrees(tx, tz) {
+        if (LIVE_TREES) return null;
         const b = bakeBlock(tx, tz); if (!b?.trees) return null;
         const u = treeSlice(b.trees, b.bx, b.bz, tx, tz), dv = new DataView(u.buffer, u.byteOffset, u.length), x0 = tx * TILE - half, z0 = tz * TILE - half, out = [];
         for (let o = 0; o + TREC <= u.length; o += TREC) {

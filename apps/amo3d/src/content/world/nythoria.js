@@ -8,7 +8,8 @@ import NYTHORIA_MAP from './biome_maps/nythoria.json';
 import { createStreamWorld, prepStamp, stampHeights } from '../../engine/stream.js';
 import { buildRegion, buildRegionSteps, regionHeight } from '../../engine/region.js';
 import { umbralTwin } from '../../engine/umbralTwin.js';
-import { eldoriaHeight, makeBiomes, divideWalls } from './eldoria.js';
+import { eldoriaHeight, makeBiomes, divideWalls, ROAD_CURVES, roadNear, riverDist } from './eldoria.js';
+import { livingStamps } from './livingRoads.js';
 import { createBeasts, NAMES as BEAST_NAMES } from '../actors/beast.js';
 import { createAnimals, NAMES as ANIMAL_NAMES } from '../actors/animals.js';
 import { createDeer } from '../actors/deer.js';
@@ -87,6 +88,10 @@ export function createNythoriaWorld({ quality } = {}) {
     PLACES.push(...[['The shadow harbour', 'Port Silver'], ["The deep-miners' village", 'Iron Hollow']].map(([n, p]) => ({ name: n, ...at(p) })).filter(p => p.x != null));
     const heightAt = stampHeights(eldoriaHeight, stamps, 60);   // the twin's relief with its places' own ground set in (you walked on Eldoria's raw relief over them)
     const biomes = makeBiomes(stamps, NYTHORIA_MAP), biomeAt = (x, z) => biomes(x, z);
+    let liveNear = () => false;
+    // the living road's umbral twin (0.71): lanterns, exiles and cairns where Eldoria's roads run on the other side
+    try { const solid = stamps.filter(st => !st.overlay), near = (x, z, m) => solid.some(st => x >= st.X0 - m && x <= st.X1 + m && z >= st.Z0 - m && z <= st.Z1 + m);
+        const live = livingStamps({ H: heightAt, prepStamp, roads: ROAD_CURVES, existing: stamps, avoid: near, roadNear, riverDist, landAt: () => 'umbral_ash', WATER, plane: 'n', wilds: 70, half: 4300 }); stamps.push(...live); liveNear = live.near; } catch (e) { console.warn('[nythoria] the living roads failed', e); }
     const gate = at('The Obsidian Gate');
     let world = null;
     world = createStreamWorld({
@@ -105,7 +110,7 @@ export function createNythoriaWorld({ quality } = {}) {
             return [];
         },
         chart: { pxPerM: 0.04, tileM: 4, detail: true },
-        clearAt: (x, z) => Math.hypot(x - gate.x, z - gate.z) < 26 || Math.hypot(x - RELIQUARY.x, z - RELIQUARY.z) < 13 || [['Lake Aethera', 22], ['Inferno Labyrinth', 60]].some(([n, r]) => { const p = at(n); return p && Math.hypot(x - p.x, z - p.z) < r; }),   // (no trees on the Gate's pad, in old Ravenspire, at the Black Well, in the Citadel)
+        clearAt: (x, z) => liveNear(x, z) || Math.hypot(x - gate.x, z - gate.z) < 26 || Math.hypot(x - RELIQUARY.x, z - RELIQUARY.z) < 13 || [['Lake Aethera', 22], ['Inferno Labyrinth', 60]].some(([n, r]) => { const p = at(n); return p && Math.hypot(x - p.x, z - p.z) < r; }),   // (no trees on the Gate's pad, in old Ravenspire, at the Black Well, in the Citadel)
         groundColor: (x, z, h, col) => {
             if (h < WATER + 0.9 && h > WATER - 0.4) { col.set('#1e1c24'); return true; }   // black sand at the black water's edge
             return false;

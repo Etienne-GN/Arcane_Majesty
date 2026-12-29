@@ -20,6 +20,12 @@ try {
     const E = await vite.ssrLoadModule('/src/content/world/eldoria.js'), S = await vite.ssrLoadModule('/src/engine/stream.js');
     const stamps = E.makeStamps({ foliage: 0.3, shadows: false, particles: 0.5, fogFar: 0.75 }), H = E.worldHeights(stamps), { edgeDist } = S;
     const [cmd, ...args] = process.argv.slice(2);
+    if (cmd === 'nyth') {   // Nythoria's living roads (livingRoads.js, plane 'n')
+        const L = await vite.ssrLoadModule('/src/content/world/livingRoads.js');
+        const l = L.livingStamps({ H: E.eldoriaHeight, prepStamp: S.prepStamp, roads: E.ROAD_CURVES, existing: [], avoid: () => false, roadNear: E.roadNear, riverDist: E.riverDist, landAt: () => 'umbral_ash', WATER: E.WATER, plane: 'n', wilds: 70, half: 4300 }), by = {};
+        for (const st of l) (by[st.id.split('_').slice(2, -2).join('_')] ??= []).push(`${Math.round(st.ox)},${Math.round(st.oz)}`);
+        for (const [k, v] of Object.entries(by)) console.log(`${k.padEnd(16)} ${String(v.length).padStart(3)}  ${v.slice(0, 5).join('  ')}`);
+    }
     if (cmd === 'wayside') {   // the roads' places (wayside.js): how many of each, and where
         const { added } = E.roadLife(stamps, H), by = {};
         for (const st of added) { const k = st.id.replace(/_\d.*$/, ''); (by[k] ??= []).push(`${Math.round(st.ox)},${Math.round(st.oz)}`); }
