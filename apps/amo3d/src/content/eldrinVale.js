@@ -477,7 +477,7 @@ export function buildEldrin({ quality, scene, heightAt, addCollider, rng, bed, l
     const lupinStem = mergeGeometries([new THREE.CylinderGeometry(0.01, 0.014, 0.5, 4).translate(0, 0.25, 0),
         ...Array.from({ length: 6 }, (_, k) => new THREE.BoxGeometry(0.16, 0.006, 0.035).translate(0.08, 0.05, 0).rotateZ(-0.35).rotateY(k * Math.PI / 3))]);
     const lupinBloom = mergeGeometries(Array.from({ length: 6 }, (_, k) => new THREE.IcosahedronGeometry(0.045 - k * 0.005, 0).scale(1, 0.8, 1).translate(0, 0.4 + k * 0.055, 0)));
-    const lupins = new THREE.InstancedMesh(lupinStem, flat(0xffffff), lupinPts.length), blooms = new THREE.InstancedMesh(lupinBloom, flat(0xffffff), lupinPts.length);
+    const lupins = new THREE.InstancedMesh(lupinStem, flat(0xffffff), lupinPts.length), blooms = new THREE.InstancedMesh(lupinBloom, flat(0xffffff), lupinPts.length); lupins.userData.small = blooms.userData.small = true;   /* (drawn only near: stream.js) */
     lupinPts.forEach(([x, y, z, on], i) => {
         m4.compose(v3.set(x, y - 0.02, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rng() * 6.28), s3.setScalar((0.8 + rng() * 0.6) * on));
         lupins.setMatrixAt(i, m4); blooms.setMatrixAt(i, m4);

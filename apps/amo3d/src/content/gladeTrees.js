@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry32, fbm, smoothstep } from '../engine/lib.js';
 import { wildTreeShapes } from './wildTrees.js';
+import { liteShadow } from '../engine/liteShadow.js';
 
 const bare = g => { const o = g.index ? g.toNonIndexed() : g; o.deleteAttribute('uv'); return o; };
 export const white = g => { const o = g.index ? g.toNonIndexed() : g.clone(); o.deleteAttribute('uv'); o.computeVertexNormals(); o.setAttribute('color', new THREE.BufferAttribute(new Float32Array(o.attributes.position.count * 3).fill(1), 3)); return o; };
@@ -74,7 +75,7 @@ function birch(rng) {
 function bush(rng) {
     return crownOf(rng, [clump(rng, 0.7, 1, 0, 0.42, 0, 0.9), clump(rng, 0.52, 1, 0.5, 0.34, 0.2, 0.9), clump(rng, 0.46, 1, -0.36, 0.3, 0.38, 0.9)], 0.4, 0.62);
 }
-export const bushShapes = old => [white(old), bush(mulberry32(612))];
+export const bushShapes = (old, inst = false) => { const g = bush(mulberry32(612)); return [white(old), inst ? liteShadow(g, crownOf(mulberry32(7), [clump(mulberry32(7), 0.72, 0, 0, 0.42, 0, 0.9), clump(mulberry32(8), 0.5, 0, 0.5, 0.34, 0.2, 0.9)], 0.4, 0.62)) : g]; };   // (inst: drawn in instances, with its light shadow)
 // A pine: tiers of boughs — each a skirt of points hanging out and down, with its own underside
 function pine(rng) {
     const P = [], T = [[1.55, 1.25, 1.75], [1.28, 2.15, 1.6], [0.98, 3.05, 1.45], [0.64, 3.9, 1.5]], N = 7;   // (radius, hem height, height of the tier)
@@ -117,6 +118,14 @@ function birchTrunk(rng, H = 4.4, sides = 9) {
     return g;
 }
 
+// What each casts (engine/liteShadow.js): two skirts, two or three plain masses, a plain stem
+let LITE = null;
+const lite = k => (LITE ??= (() => { const r = mulberry32(29), ball = (...a) => clump(r, a[0], 0, ...a.slice(1)); return {
+    pine: skirts(r, [[1.5, 1.35, 2.4], [1.0, 3.0, 2.3]], 4),
+    broad: crownOf(r, [ball(1.85, 0, 3.8, 0), ball(1.3, 1.1, 3.25, 0.3), ball(1.25, -1.0, 3.3, 0.5)], 3.6, 1.7),
+    birch: crownOf(r, [ball(1.0, 0.05, 4.3, 0, 1.25), ball(0.88, -0.2, 3.3, 0.2, 1.1)], 3.9, 1.4),
+    stem: bare(new THREE.CylinderGeometry(0.12, 0.18, 4.2, 5, 1, true).translate(0, 2.1, 0)),
+}; })())[k];
 // { pine | broad | birch: { trunk: [plain, fine], crown: [plain, fine] } } — plain: the shapes given, whitened (one material draws both)
 export function gladeTreeShapes(old) {
     const rng = mulberry32(20261226), limb = (r0, r1, l, rz, ry, x, y, z) => new THREE.CylinderGeometry(r0, r1, l, 4, 1, true).rotateZ(rz).rotateY(ry).translate(x, y, z);
@@ -125,6 +134,7 @@ export function gladeTreeShapes(old) {
         broad: { trunk: trunk(rng, 0.36, 0.2, 2.8, 7, { roots: 4, limbs: [limb(0.07, 0.13, 1.5, -0.9, 0, 0.55, 2.5, 0), limb(0.07, 0.12, 1.3, 0.8, 2, 0.19, 2.45, 0.42), limb(0.06, 0.11, 1.2, 0.85, 4.4, 0.1, 2.6, -0.4)] }), crown: broad(rng) },
         birch: { trunk: birchTrunk(rng), crown: birch(rng) },
     };
+    for (const k of Object.keys(fine)) fine[k].crown = liteShadow(fine[k].crown, lite(k)); fine.birch.trunk = liteShadow(fine.birch.trunk, lite('stem'), 1);
     return Object.fromEntries(Object.entries(old).map(([k, o]) => [k, { trunk: [white(o.trunk), fine[k].trunk], crown: [white(o.crown), fine[k].crown], far: o.far && white(o.far) }]));
 }
 
@@ -155,6 +165,7 @@ export function worldTreeShapes({ K, MID, LO, LO_TRUNK, CHEAP, detail }) {
         broad: crownOf(rng, [clump(rng, 1.9, 1, 0, 3.75, 0), clump(rng, 1.2, 0, 1.0, 3.2, 0.3)], 3.6, 1.7),
         birch: crownOf(rng, [clump(rng, 1.15, 1, 0.05, 4.1, 0, 1.3)], 3.9, 1.4),
     };
+    for (const set of [mid, dense]) for (const k of ['broad', 'pine', 'birch']) if (set[k].attributes.position.count > lite(k).attributes.position.count * 1.3) set[k] = liteShadow(set[k], lite(k));
     const far = {
         pine: skirts(rng, [[1.5, 1.4, 2.6], [0.95, 3.0, 2.4]], 4, false),
         broad: crownOf(rng, [clump(rng, 2.05, 0, 0, 3.7, 0)], 3.6, 1.7),

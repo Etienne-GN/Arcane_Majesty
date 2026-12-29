@@ -217,3 +217,14 @@ High, by the lake: ~1,000 draws, 11 ms of game code and draw calls (31.7 ms in t
   draws the horizon. Compared pixel by pixel on and off, clear and storm, four ways round at two places: ≤ 90 faint pixels of 920k.
   `__poc.fogCull.on = false` turns it off.
 - Measure: off/on in alternating order, the card's time read at the quarter mark (a phone changes its own clock).
+
+## 2026-12-29 (0.71): shadows cast by a lighter shape
+- `engine/liteShadow.js`: an instanced crown carries a light twin at the end of its own geometry (past its drawRange); the
+  shadow pass draws that one. No extra object or draw call. Trees and bushes that are instanced only — never a shape that is
+  merged with others afterwards (a merge would copy both). Shadows were 20–45% of a wooded view's triangles.
+- The glade's trees and bushes have their far shapes on every preset (`userData.lod`), not on Low alone; a place's trees turn
+  simple at 180 m (High), 140 m (Medium), 100 m (Low).
+- The rocks across the ways to Thaloria: a group a place, drawn within 300 m.
+- High, before → after: (2386,-1782) 1,497k → 1,307k; glade entrance 1,298k → 1,167k; East Road's wood 1,435k → 1,200k.
+  Medium: meadow west of the glade's road 1,329k → 1,121k. (Counted on the PC; not timed on a phone.)
+

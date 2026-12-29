@@ -52,8 +52,9 @@ export function createHighRoadStory({ stats, hud, camera, save, active }) {
     const SHUT = [[1620, -2010], [1520, -1665], [1144, -1839], [1149, -1800], [1148, -1747]];
     let piles = null, pilesOn = null, out = null, said = 0;
     function shutWays(map) {
-        pilesOn = map; const H = map.heightAt, rng = mulberry32(29122026), L = [], g = new THREE.Group(), barkMat = flat(0xffffff, { vertexColors: true, flatShading: false });
+        pilesOn = map; const H = map.heightAt, rng = mulberry32(29122026), all = new THREE.Group(), barkMat = flat(0xffffff, { vertexColors: true, flatShading: false });
         for (const [cx, cz] of SHUT) {
+            const L = [], g = new THREE.Group(); g.userData.at = [cx, cz]; all.add(g);   /* (one group a place: only the near ones drawn) */
             const T = map.stamps.find(s => s.id === 'thaloria'), a = Math.atan2(cx - T.cx, cz - T.cz), nx = Math.cos(a), nz = -Math.sin(a);   /* (across the way into town) */
             for (let i = -4; i <= 4; i++) placeRock(L, rng, H, cx + nx * i * 1.9 + rng(), cz + nz * i * 1.9 + rng(), 1.9 - Math.abs(i) * 0.24 + rng() * 0.6, { tone: '#77726a', moss: 0.2 });
             for (let i = 0; i < 9; i++) placeRock(L, rng, H, cx + (rng() - 0.5) * 18, cz + (rng() - 0.5) * 18, 0.3 + rng() * 0.5, { tone: '#7f7a72', moss: 0.1 });
@@ -65,14 +66,16 @@ export function createHighRoadStory({ stats, hud, camera, save, active }) {
                 const mid = Math.max(0, h0 + 0.8 - (A.y + B.y) / 2), t = new THREE.Mesh(fallenLog(A.distanceTo(B)), barkMat);
                 t.position.copy(A).lerp(B, 0.5); t.position.y += mid; t.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()); t.scale.set(1.5, 1, 1.5); t.castShadow = t.receiveShadow = true; g.add(t);
             }
+            const m = new THREE.Mesh(mergeRocks(L), flat(0xffffff, { vertexColors: true })); m.castShadow = m.receiveShadow = true; g.add(m);
         }
-        const m = new THREE.Mesh(mergeRocks(L), flat(0xffffff, { vertexColors: true })); m.castShadow = m.receiveShadow = true; g.add(m); g.name = 'shut_ways'; piles = g; map.scene.add(g);
+        all.name = 'shut_ways'; piles = all; map.scene.add(all);
     }
     function onlyRoad(dt, map, player) {
         if (!closed()) { if (piles) { piles.parent?.remove(piles); piles = null; } out = null; return; }
         said -= dt; const x = player.pos.x, z = player.pos.z, far = Math.hypot(x - 1370, z + 1840);
         if (far > 900) { out = null; return; }
         if (pilesOn !== map) shutWays(map);
+        for (const g of piles?.children ?? []) g.visible = Math.hypot(x - g.userData.at[0], z - g.userData.at[1]) < 300;
         const d = Math.min(...map.stamps.filter(s => s.id === 'thaloria' || s.id === 'thaloria_lower' || s.id === 'citadel_plateau').map(s => edgeDist(s, x, z)));
         if (d > 45) { out = { x, z }; return; }
         if (!out || Math.hypot(out.x - x, out.z - z) > 12) return;   /* (carried here, not walked) */

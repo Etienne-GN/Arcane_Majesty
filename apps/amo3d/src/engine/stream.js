@@ -76,7 +76,6 @@ const UNLOAD_R = 1100, UNLOAD_S = 20;   /* (a place built again only past BUILD_
 const freeze = o => { o.updateMatrix(); o.updateMatrixWorld(true); o.matrixAutoUpdate = false; o.matrixWorldAutoUpdate = false; };
 const hev = (...e) => { const H = globalThis.__hitch; if (H?.on) H.ev.push(e); };   // (the hitch recorder: engine/loop.js)
 const STEP_MS = 6;   // a lazy place's building per frame (buildStep)
-const TREE_NEAR = LITE ? 100 : 220;   /* (a place's trees at their own detail this close: farther, low-poly crowns) */
 const SMALL_I = LITE ? 80 : 140;   /* scattered small things (rocks, bushes, flowers, ferns), by 64 m block */
 const SMALL_M = LITE ? 120 : 170;   // small static props (bounding radius < 1.6 m) are drawn only this close   // a lazy place is built when you come this near its footprint
 const inRect = (st, x, z, m = 0) => x >= st.X0 - m && x <= st.X1 + m && z >= st.Z0 - m && z <= st.Z1 + m;
@@ -173,6 +172,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     scene.updateMatrixWorld = function (force) { visibleWorld(this, force); };
     const shell = createOutdoorShell(scene, { quality, mood: mood ?? { fog: '#c8d4d8', fogNear: 160, fogFar: 700, fogMix: 0.55 } });
     const VIEWQ = quality.view ?? VIEW, TREE_DETAIL = quality.treeDetail ?? 2, PLACE_R = quality.placeR ?? null;   /* (the quality's reach: engine/quality.js) */
+    const TREE_NEAR = LITE ? 100 : TREE_DETAIL < 2 ? 140 : 180;   /* (a place's trees at their own detail this close: farther, low-poly crowns) */
     const lights = createLightPool(scene, quality.lights ?? (quality.name === 'low' ? 4 : 8));   // only the nearest lamps really light (a phone can't afford them all on every pixel)
     const half = size / 2, NT = Math.ceil(size / TILE);
     // the world's own walls (barriers along mountain crests, a lighthouse…): bucketed by tile once; add() for later ones
@@ -850,7 +850,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         for (const im of extraTrees) im.geometry = im.userData.shape[+want];
     }
     const addTrees = (im, shape) => { im.userData.shape = shape; im.geometry = shape[+fineTrees]; extraTrees.push(im); };
-    const bushShape = new Map(), bushOf = (g, k) => { let s = bushShape.get(g); if (!s) bushShape.set(g, s = [whitened(g), bushShapes(g)[1].clone().scale(k, k, k)]); return s; };   /* (a place's own bushes: userData.bush = their size) */
+    const bushShape = new Map(), bushOf = (g, k) => { let s = bushShape.get(g); if (!s) bushShape.set(g, s = [whitened(g), bushShapes(g, true)[1].scale(k, k, k)]); return s; };   /* (a place's own bushes: userData.bush = their size) */
     // A place's own trees in the same hand: each block of them given its plain and its finer shape (its far twin: lod.far)
     const whiteOf = new Map(), whitened = g => { let w = whiteOf.get(g); if (!w) whiteOf.set(g, w = white(g)); return w; };
     function dressPlaceTrees(g, st) {

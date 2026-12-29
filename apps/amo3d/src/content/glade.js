@@ -353,7 +353,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
     const Y = new THREE.Vector3(0, 1, 0);
     const lowTrees = (quality.treeDetail ?? 2) === 0 ? treeLods() : null;   /* (low: as many trees, low-poly — docs/3d/PERF_BUDGET.md) */
-    const shapes = gladeTreeShapes(Object.fromEntries(Object.keys(groups).map(k => [k, { trunk: lowTrees?.LO_TRUNK[k] ?? groups[k].trunk, crown: lowTrees?.MID[k] ?? groups[k].crown, far: lowTrees?.FAR[k] }])));
+    const shapes = gladeTreeShapes(Object.fromEntries(Object.keys(groups).map(k => [k, { trunk: lowTrees?.LO_TRUNK[k] ?? groups[k].trunk, crown: lowTrees?.MID[k] ?? groups[k].crown, far: treeLods().FAR[k] }])));
     for (const gname of Object.keys(groups)) {
         const g = groups[gname];
         const trunks = new THREE.InstancedMesh(shapes[gname].trunk[0], seeThrough(flat(g.trunkColor, { vertexColors: true, flatShading: gname !== 'birch' })), g.list.length);
@@ -375,7 +375,7 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
             addCollider({ x: t.x, z: t.z, r: g.r * sx, kind: 'wall' }, (5.5 + g.lift) * sy);
         });
         trunks.userData.shape = shapes[gname].trunk; crowns.userData.shape = shapes[gname].crown;   /* (kept when batch.js cuts them in blocks) */
-        if (lowTrees) { trunks.userData.lod = { k: gname, trunk: true }; crowns.userData.lod = { k: gname, far: shapes[gname].far }; }   /* (stream.js: its far twin) */
+        { trunks.userData.lod = { k: gname, trunk: true }; crowns.userData.lod = { k: gname, far: shapes[gname].far }; }   /* (stream.js: its far twin) */
         for (const im of [trunks, crowns]) { im.castShadow = im.receiveShadow = true; scene.add(im); }
     }
     // Look › Trees and Props: plain or finer, the same meshes with another geometry — found from the top of whatever scene holds them now
@@ -403,9 +403,9 @@ export function createOutdoor({ quality = { foliage: 1, shadows: true, shadowMap
         bushList.push({ x, z, h, s: 0.4 + rng() * 0.75 }); n++;
     }
     offWay(bushList, b => 0.7 * b.s); offWay(flowerList, () => 0.1);
-    const bushShape = bushShapes(mergeGeometries([new THREE.IcosahedronGeometry(0.7, LOWPOLY ? 0 : 1).translate(0, 0.45, 0), new THREE.IcosahedronGeometry(0.5, LOWPOLY ? 0 : 1).translate(0.5, 0.35, 0.2)]));   /* (low graphics: fewer faces, as many bushes) */
+    const bushShape = bushShapes(mergeGeometries([new THREE.IcosahedronGeometry(0.7, LOWPOLY ? 0 : 1).translate(0, 0.45, 0), new THREE.IcosahedronGeometry(0.5, LOWPOLY ? 0 : 1).translate(0.5, 0.35, 0.2)]), true);   /* (low graphics: fewer faces, as many bushes) */
     const bushes = new THREE.InstancedMesh(bushShape[0], windy(flat(0xffffff, { vertexColors: true, flatShading: false }), 0.1, 1.1, 0.12), bushList.length);
-    bushes.userData.shape = bushShape;
+    bushes.userData.shape = bushShape; bushes.userData.lod = { k: 'broad', trunk: true };   /* (not drawn from beyond the glade: stream.js treeLod) */
     bushList.forEach((b, i) => {
         q.setFromAxisAngle(Y, rng() * 6);
         m4.compose(v.set(b.x, b.h, b.z), q, sc.setScalar(b.s));
