@@ -83,6 +83,8 @@ export function createEveryday({ player, hud, comfort, codex, onEvent = () => {}
     return {
         /** A spell of these was cast: true when it is done here. */
         cast(sp, lvl) { if (!map) return false; if (sp.id === 'drying_wind') { dry(); return true; } if (sp.id === 'guiding_hand') { guide(lvl); return true; } if (sp.id === 'stilling') { calm(lvl); return true; } return false; },
+        /** The broom set going without a cast (the opening). */
+        sweepNow() { const it = items.find(i => i.kind === 'broom'); if (!it || sweep) return false; sweep = { it, t: 0, len: 14, x: it.o.position.x, z: it.o.position.z, y: it.o.position.y, a: 0 }; return true; },
         dry, get held() { return held; }, get items() { return items; }, get sweeping() { return !!sweep; }, get stilled() { return still?.h ?? null; },
         update(dt, m, id = m.id) {
             if (m !== map) { if (held) held.falling = true; held = null; sweep = null; still = null; map = m; items = []; }

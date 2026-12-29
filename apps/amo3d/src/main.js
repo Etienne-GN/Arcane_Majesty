@@ -96,12 +96,14 @@ import { createMountain } from './content/mountain.js';
 import { createSanctuary, registerSanctuaryQuests } from './content/sanctuary.js';
 import { createChapters, registerChapterQuests } from './content/chapters.js';
 import { createPrologue, registerPrologueQuests } from './content/prologue.js';
+import { createGladeDays, registerGladeDays } from './content/gladeDays.js';
+import { createCinema } from './game/cinema.js';
 import { createHighRoadStory, titleViewUnlocked, viewShot } from './game/highRoadStory.js';
 import { VIEW as ROAD_VIEW } from './content/world/highRoad.js';
 import { createTalkStage } from './game/talkStage.js';
 import { WX, stepWX } from './engine/weatherNow.js';
 import { createComfort } from './game/comfort.js';
-let roadStory = null;
+let roadStory = null, cinema = null, days = null;
 import { createVision } from './content/vision.js';
 import { populate, populateSteps, outdoors } from './content/actors/animals.js';
 import { dailyRng } from './content/actors/beast.js';
@@ -683,12 +685,12 @@ function workNode(tool, type, at, hold = 1300, ready = false) {   /* ready: only
         clearTimeout(toolTimer); toolTimer = setTimeout(showWeapons, hold);   /* (fishing: the rod stays out while you wait for a bite) */
     } else player.playMove('kneel', 1.1, 'R');   // kneel and pick (or skin)
 }
-const gathering = createGathering({ stats, hud, onGather: (id, n) => { quests?.onGather(id, n); net.shareProgress('gather', id, n); }, onWork: workNode, onWorkEnd: () => { clearTimeout(toolTimer); toolTimer = setTimeout(showWeapons, 700); } });
+const gathering = createGathering({ stats, hud, onGather: (id, n) => { quests?.onGather(id, n); days?.gathered(id); net.shareProgress('gather', id, n); }, onWork: workNode, onWorkEnd: () => { clearTimeout(toolTimer); toolTimer = setTimeout(showWeapons, 700); } });
 const chests = createChests({ stats, hud });
 const mapView = createMapView({ stats, hud, quality });
 const shop = createShop({ stats, hud, save: () => save() });
 const quests = createQuests({ stats, hud });
-const findGoal = createGoal({ stats, quests, player: player.state }), hints = createHints({ stats, input, player: player.state, cam, quests, goal: () => mapView.goal() }), goalMote = createGoalMote();   /* (0.71) the first hour: hints and the gold mark */
+const findGoal = createGoal({ stats, quests, player: player.state, days: () => days }), hints = createHints({ stats, input, player: player.state, cam, quests, goal: () => mapView.goal() }), goalMote = createGoalMote();   /* (0.71) the first hour: hints and the gold mark */
 mapView.goal = () => (settings.goalMark === false ? null : findGoal(world.current, mapView.mapId));
 registerSanctuaryQuests(stats);
 registerPrologueQuests(stats);   // chapters 1–2 (the study, the vision)
@@ -808,7 +810,7 @@ travel = createTravel({
 const crossing = createCrossing({ stats, hud, dialogue, world, player, sight, day: () => clockRules.gameDay(stats.gameMinutes ?? 0), onTearToGate: () => travel.tear(true) });   // across the veil (game/crossing.js)
 travel.beforeTear = () => crossing.tryOffer();
 const campfire = createCampfire({
-    stats, hud, onCraft: id => quests?.onCook(id), codexPending: () => codex.pending(), onWriteCodex: () => writeCodex(),
+    stats, hud, onCraft: id => { quests?.onCook(id); days?.cooked(id); }, codexPending: () => codex.pending(), onWriteCodex: () => writeCodex(),
     onRest: () => { stats.health = stats.maxHealth; stats.mana = stats.maxMana; stats.vigor = stats.maxVigor; stats.vigorWinded = false; save(); },
 });
 hud.ui.prompt.style.pointerEvents = 'auto';   // touch: tap the prompt to gather
@@ -1024,7 +1026,7 @@ function clock(min = stats.gameMinutes ?? clockRules.START_MINUTES) {
     let sky = null; try { sky = net.worldSky(); } catch { /* (before the net exists) */ }
     if (sky) { min = sky.minutes; }
     if (!world.current?.terrain) { skyLast = null; return { minutes: min, hour: clockRules.gameHour(min), weather: 'clear', sky: null, voidMult: clockRules.isNight(min) ? clockRules.NIGHT_DAMAGE_MULT : 1 }; }
-    const named = weatherOverride || (roadStory?.clearSky(player.state.pos, world.current) ? 'clear' : null), v = named ? null : skyAt(min, sky ? sky.seed : stats.flags.weatherSeed), felt = named ? snowed(named) : v.id;
+    const named = weatherOverride || days?.weather() || (roadStory?.clearSky(player.state.pos, world.current) ? 'clear' : null), v = named ? null : skyAt(min, sky ? sky.seed : stats.flags.weatherSeed), felt = named ? snowed(named) : v.id;
     return { minutes: min, hour: clockRules.gameHour(min), weather: felt, sky: v ?? felt, voidMult: clockRules.isNight(min) ? clockRules.NIGHT_DAMAGE_MULT : 1 };
 }
 
@@ -1049,7 +1051,7 @@ function tick(dt) {
         world.current.update(simT, dt, { ...clock((world.id === 'eldoria' && TITLE_COVER ? 17.9 : 19.4) * 60), weather: 'clear', player: { pos: titleFocus(), dead: true, speed: 0 }, camera, fx: world.current.fx ?? fireballs, hurtPlayer: () => false, floater: hud.floater, onKill: player.onKill, dropLoot: loot.drop });
         return;
     }
-    const act = roadStory.hold(input.poll(dt));
+    const act = cinema.hold(roadStory.hold(input.poll(dt)));
     if (act.keys.includes('F2')) { save(); nextQuality(quality); location.reload(); return; }
     if (act.keys.includes('F3')) { settings.showFps = !settings.showFps; perf.set(settings.showFps); }   // the counters and the open world's readout together
     if (act.inventory) inventory.toggle();
@@ -1089,8 +1091,8 @@ function tick(dt) {
     net.update(dt, camera);
     for (const h of world.current.hittables ?? []) if (h.engaged) codex.seen(h.kind === 'shadow' ? 'mirror_shade' : h.kind);
     const menuOpen = inventory.open || sheet.open || campfire.open || chests.open || mapView.open || travel.open || dialogue.open || shop.open || quests.open || codex.open || bountyBoard.open || options.open || book.open || skillBook.open || pause.open || gameMenu.isOpen || net.trading;
-    goalMote.update(world.current, mapView.goal(), player.state.pos, !roadStory.on);
-    hints.update(dt, act, world.current, { menu: menuOpen, scene: roadStory.on || !!cine, mapOpen: mapView.open });
+    goalMote.update(world.current, mapView.goal(), player.state.pos, !roadStory.on && !cinema.on);
+    hints.update(dt, act, world.current, { menu: menuOpen, scene: roadStory.on || cinema.on || !!cine, mapOpen: mapView.open });
     if (menuOpen) { act.hotbar = -1; act.classFav = -1; act.skill = -1; act.tear = false; act.sight = false; act.strike = false; }   // the D-pad and buttons drive the menu, not the hotbar
     if (act.tear) travel.tear();
     if (act.classFav >= 0 && !player.state.dead) classSlot.useAt(act.classFav);   /* the D-pad: the class slot's four favourites */
@@ -1136,7 +1138,7 @@ function tick(dt) {
     if (player.state.mounted?.kind === 'wagon' && act.gather) { roadfolk.carterMenu(); act.gather = false; }
     if (player.state.mounted?.kind === 'passenger' && act.gather) { net.stepOff(); act.gather = false; }   /* (0.68 H7: off another's boat or cart) */   /* (in the carter's wagon: speak to the carter) */
     if (player.state.mounted && act.gather && !fishFromBoat) { toggleMount(false); act.gather = false; }   // get down from the horse
-    let station = (map.stations ?? []).filter(st => Math.hypot(st.pos.x - pp.x, st.pos.z - pp.z) < 2.3 && (st.dive ? !!player.state.diving : Math.abs(st.pos.y - pp.y) < 1.6))   /* (a sunken chest: reached diving) */
+    let station = (map.stations ?? []).filter(st => !st.hidden && Math.hypot(st.pos.x - pp.x, st.pos.z - pp.z) < 2.3 && (st.dive ? !!player.state.diving : Math.abs(st.pos.y - pp.y) < 1.6))   /* (a sunken chest: reached diving) */
         .reduce((b, st) => (!b || Math.hypot(st.pos.x - pp.x, st.pos.z - pp.z) < Math.hypot(b.pos.x - pp.x, b.pos.z - pp.z) ? st : b), null);   // the nearest, when two are close
     let person = map.town ? map.town.nearestPerson(pp) : null;
     const aloft = !!player.state.drift;   /* (in the Aether Drift you are light and smoke in the sky: no one to talk to, nothing to read or pick — 2026-12-10) */
@@ -1167,6 +1169,7 @@ function tick(dt) {
         else if (station?.mode === 'boatman') boatmen.use(station);
         else if (station?.mode === 'boat') toggleBoat(true, station.vessel);
         else if (station?.mode === 'cairn') { stats.respawnPoint = { map: map.id, spawn: station.key }; hud.banner('A cairn — if you fall, you will come back here'); save(); }
+        else if (station?.mode === 'bed' && days?.sleep()) { /* (the days in the glade) */ }
         else if (station?.mode === 'bed') {   // Eldrin's bed (2026-11-28): sleep until 7 in the morning, rested
             const m0 = stats.gameMinutes ?? clockRules.START_MINUTES, wake = Math.floor(m0 / 1440) * 1440 + 420 + (m0 % 1440 >= 390 ? 1440 : 0);
             stats.gameMinutes = wake; stats.health = stats.maxHealth; stats.mana = stats.maxMana; stats.vigor = stats.maxVigor; stats.vigorWinded = false; save();
@@ -1212,6 +1215,7 @@ function tick(dt) {
       breathBar.style.display = b ? 'block' : 'none'; if (b) { const k = b.left / b.max; breathFill.style.width = `${Math.round(k * 100)}%`; breathFill.style.background = k < 0.25 ? '#f08a7a' : '#9fe0f0'; } }   // under water: a blue-green veil
     const camFloor = map.heightAt && !p.diving && map.mapInfo?.water != null ? (x, z) => (map.waterAt ? map.waterAt(x, z) : map.mapInfo.water) + 0.35 : null;   // (above the water's surface, unless you dive — only the camera's lowest point: the water never stands "in the way")
     cam.update(dt, p.pos, lift, map.heightAt ?? null, map.camBlockedAt ? (x, z, r, y) => map.camBlockedAt(x, z, y) : null, camFloor);   // the camera never sinks into the ground or the mountain, nor behind a wall
+    days?.update(dt); cinema.update(dt, map);
     roadStory.update(dt, map, p);   /* the high road's top: the view and the title */
     if (cam.firstPerson !== fpShown) { fpShown = cam.firstPerson; hero.root.visible = !fpShown && !player.state.dead; }   // first person: Eldrin's own body out of the way
     const ceil = map.cameraCeiling?.(p.pos.x, p.pos.z, p.pos.y);   // under a cave roof: pull in below it
@@ -1274,13 +1278,15 @@ function tick(dt) {
 }
 
 comfort = createComfort({ stats, hud, player });
-everyday = createEveryday({ player, hud, comfort, codex, onEvent: (k, d) => questHooks.onEveryday?.(k, d) });   /* (dry, move, still: game/everyday.js) */
+everyday = createEveryday({ player, hud, comfort, codex, onEvent: (k, d) => { days?.magic(k); questHooks.onEveryday?.(k, d); } });   /* (dry, move, still: game/everyday.js) */
 questHooks.everyday = (sp, lvl) => everyday.cast(sp, lvl);
 if ((stats.flags.hero?.id ?? 'eldrin') === 'eldrin') for (const id of ['drying_wind', 'guiding_hand', 'stilling']) if (!(stats.spells?.[id] > 0)) stats.learnSpell(id);
 talkStage = createTalkStage({ camera, player, body: () => model, hero: HERO_NAME });
 roadStory = createHighRoadStory({ stats, hud, camera, save: () => save(), active: !CUSTOM });
-addEventListener('pointerdown', () => roadStory.tap());
-prologue = createPrologue({ stats, hud, dialogue, quests, save: () => save(), player, world, sfx });
+addEventListener('pointerdown', () => { roadStory.tap(); cinema.tap(); });
+cinema = createCinema({ camera, world, arms: on => { if (on) showWeapons(); else hero.setWeapons(null, null); } });
+if (!CUSTOM && params.get('days') !== '0') { registerGladeDays(stats); days = createGladeDays({ stats, hud, dialogue, quests, save: () => save(), player, world, cinema, hands, everyday: () => everyday, onDone: () => prologue.enter(world.current, world.id) }); }
+prologue = createPrologue({ stats, hud, dialogue, quests, save: () => save(), player, world, sfx, days });
 chapters = createChapters({ stats, hud, dialogue, quests, save: () => save(), player, world, cam, relock: m => lockDoors(m, world.id) });
 if (REGIONS[params.get('region')] || ['the_summit', 'thaloria', 'east_road', 'outdoor', 'sylvan_sanctuary', 'tower'].includes(params.get('region'))) world.enter(params.get('region'), 'start');   // the editor's "Play here"
 else if (savedAt && world.maps && ['eldoria', 'nythoria', 'outdoor', 'tower', 'thaloria', 'east_road', 'the_summit', 'sylvan_sanctuary', 'citadel_library', 'forbidden_archive', ...Object.keys(DUNGEONS), ...Object.keys(interiorBuilders), ...Object.keys(REGIONS)].includes(savedAt.map)) world.enter(savedAt.map, null, savedAt);
@@ -1302,7 +1308,7 @@ const loop = startLoop({ renderer, tick: dt => { perf.tickStart(); tick(dt); }, 
 
 // Handle for headless checks.
 window.__poc = {
-    get everyday() { return everyday; }, get comfort() { return comfort; }, codex,
+    get everyday() { return everyday; }, get cinema() { return cinema; }, get days() { return days; }, hands, get comfort() { return comfort; }, codex,
     climbTest: o => player.climb(o),
     look, setLook, fogCull, perf, measureLook: o => measureLook(perf, o),
     player: player.state, stats, input, cam, quality, save, skills, playerApi: player, quests,

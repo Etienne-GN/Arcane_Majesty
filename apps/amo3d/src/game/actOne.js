@@ -13,7 +13,7 @@ const STEP_MAP = { ch1_strata: 'tower', ch1_letter: 'tower', ch3_compass: 'tower
 const ROUTE = { forbidden_archive: 'citadel_library' };   // reached through another inside
 const WORLDS = new Set(['eldoria', 'outdoor']);
 
-export function createGoal({ stats, quests, player }) {
+export function createGoal({ stats, quests, player, days = () => null }) {
     const door = (map, to) => (map.triggers ?? []).find(t => t.to === to);
     const mark = (o, name) => (o ? { x: o.x, y: o.y, z: o.z, name } : null);
     const near = list => { const p = player.pos; let b = null, bd = Infinity; for (const o of list) { const d = Math.hypot(o.pos.x - p.x, o.pos.z - p.z); if (d < bd) { bd = d; b = o; } } return b; };
@@ -22,6 +22,13 @@ export function createGoal({ stats, quests, player }) {
         if (!q) return null;
         const step = QR.questSteps(q).find(s => (log[q.id]?.progress?.[s.id] ?? 0) < s.required);
         if (!step) return null;
+        const sp = days()?.spot(step.id);
+        if (sp) {   /* (the days in the glade) */
+            const name = step.label.replace(/\(\d+\/\d+\)/, '').trim(), home = sp.map ?? 'eldoria', here = WORLDS.has(id) ? 'eldoria' : id;
+            if (here !== home) return mark(here === 'eldoria' ? door(map, 'tower') : (map.triggers ?? []).find(x => WORLDS.has(x.to)), name);
+            const st = sp.x == null && (map.stations ?? []).find(s => (sp.id ? s.id === sp.id : s.mode === sp.mode));
+            return sp.x != null ? { x: sp.x, y: sp.y, z: sp.z, name } : st ? { x: st.pos.x, y: st.pos.y, z: st.pos.z, name } : null;
+        }
         const goal = STEP_MAP[step.target], text = step.label.replace(/\(\d+\/\d+\)/, '').trim();
         if (goal) {
             if (id === goal) { const st = (map.stations ?? []).find(s => s.id === step.target); return st ? { x: st.pos.x, y: st.pos.y, z: st.pos.z, name: text } : null; }

@@ -47,7 +47,7 @@ const TEXT = {
     letter: 'A letter ten days old, from the monastery at Silverrun, in the cramped, kind hand of a brother you have written to for half your life. Travellers along the river, he says, ask one strange question in every village and shrine and inn — not about the archives, not about the old gods. About the Anchor. What it is. Where it lies. Who keeps it. He laughs it off. You do not.',
 };
 
-export function createPrologue({ stats, hud, dialogue, quests, save, player, world, sfx }) {
+export function createPrologue({ stats, hud, dialogue, quests, save, player, world, sfx, days = null }) {
     const flags = () => (stats.flags ??= {});
     const log = id => stats.questLog?.[id]?.status;
     const say = (lines, then) => dialogue.start(lines.map(l => (typeof l === 'string' ? { speaker: '', text: l } : { speaker: l[0], text: l[1] })), then);
@@ -191,6 +191,7 @@ export function createPrologue({ stats, hud, dialogue, quests, save, player, wor
         enter(map, id) {
             scene = null;
             const f = flags();
+            if (days?.enter(map, id)) return;   /* (0.71) the opening and the two days at home come first */
             // A new campaign starts at chapter 1 (saves already past it are left as they are).
             if ((id === 'outdoor' || id === 'tower' || id === 'eldoria') && !stats.questLog?.main_read_the_erasure && !stats.questLog?.main_odysseys_dawn && !f.vision_seen) {
                 begin('main_read_the_erasure'); hud.banner('Echoes of Stone');

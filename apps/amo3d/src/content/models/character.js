@@ -1139,6 +1139,13 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
                 A.upper.rotation.x = x0 + (ux - x0) * v; A.fore.rotation.x = f0 + (fx - f0) * v; A.upper.rotation.z = sz * -0.15 * v;
                 wmount(H, 0.75 + ((1.4 + (2.05 - 1.4) * flick) - 0.75) * v);   /* (less tips it back: over the shoulder, then the tip up over the water) */
                 spine.rotation.x += (-0.15 * wind + 0.25 * flick) * v; spine.rotation.y += sz * (0.3 * wind - 0.3 * flick) * v;
+            } else if (id === 'write' || id === 'stir' || id === 'gaze') {   // (0.71, the opening and the glade days) bent over a page; round the cauldron; the head back, a hand to the brow
+                const v = hold(0.12, 0.9), w = id === 'write', g = id === 'gaze';
+                spine.rotation.x += (g ? -0.14 : w ? 0.34 : 0.2) * v; head.rotation.x += (g ? -0.42 : 0.24) * v;
+                const ux = g ? -2.0 : w ? -0.72 : -1.0 + Math.cos(t * 2.4) * 0.16, fx = g ? -1.75 : w ? -1.0 : -0.75 + Math.cos(t * 2.4) * 0.14;
+                A.upper.rotation.x += (ux - A.upper.rotation.x) * v; A.fore.rotation.x += (fx - A.fore.rotation.x) * v;
+                A.upper.rotation.z += (sz * (w ? 0.22 + Math.sin(t * 7) * 0.03 : g ? 0.2 : Math.sin(t * 2.4) * 0.2) - A.upper.rotation.z) * v;
+                if (!g) { B.upper.rotation.x += (-0.62 - B.upper.rotation.x) * v; B.fore.rotation.x += (-0.95 - B.fore.rotation.x) * v; }
             } else if (id === 'kneel') {   // (0.64) down on one knee, the hand reaching to the ground: picking, skinning
                 const v = hold(0.18, 0.78);
                 body.position.y -= 0.43 * v;
