@@ -21,7 +21,7 @@ Details: ELDRINS_DAYS_PLAN.md (the story side), LIVING_ROADS_PLAN.md (the open w
 - [x] 10. **Nythoria**: the new look (its own ground cover, trees, rocks), then the same living world, in its own mood.
 - [x] 11. (done 2026-12-29; the clothes were already right, checked in pictures) **Leftovers**: New Ravenspire's streets, clothes, the shiba's paw, the sheep's wool, the crack at the glade's entrance.
 - [x] 12. (done 2026-12-29: 1.31M → 1.12M on Medium at the glade's meadow, 1.44M → 1.25M on High at the heaviest view) **Performance**: the heavy views back under the budget (PERF_BUDGET.md) with all of the above in.
-- [ ] 13. **Act I played** from New Game to Oren by script, on High and Low, touch and keys; the save of 0.70 loads.
+- [x] 13. **Act I played** from New Game to Oren by script, on High and Low, touch and keys; the save of 0.70 loads.
 - [ ] 14. Land and map baked again, release notes, **tag 0.71.0**, installed on the S25.
 
 Left out, waiting for the user: the title view after the album cover; Thomas's numbers on the Note 10+.
