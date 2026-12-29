@@ -93,7 +93,8 @@ export function createOutdoorShell(scene, { quality, mood = {} }) {
             sky.material.uniforms.top.value.copy(S.top).lerp(fogCol, (M.fogMix ?? 0.6) * 0.5 * (1 - 0.8 * lk));
             { const F = Math.max(fogOf(ctx.weather), dustOf(ctx.weather)); if (F > 0.01) { sky.material.uniforms.top.value.lerp(scene.fog.color, 0.85 * F); sun.intensity *= 1 - 0.5 * F; } }   /* (in fog or flying sand there is no sky to see) */
             sky.material.uniforms.bottom.value.copy(scene.fog.color);
-            { const pp = ctx.player.pos; if (umbral) look.k = 0; setHaze(S, sky.material.uniforms.top.value, scene.fog.color, ctx.weather ?? 'clear'); setFar(ctx.weather ?? 'clear', !umbral && !!M.farLand); setRim(S); setWater(dt, sky.material.uniforms.top.value, scene.fog.color); setWind(dt, ctx.weather ?? 'clear', pp.x, pp.y, pp.z); }
+            { const pp = ctx.player.pos; const k0 = look.k; if (umbral) look.k = 0; setHaze(S, sky.material.uniforms.top.value, scene.fog.color, ctx.weather ?? 'clear'); setFar(ctx.weather ?? 'clear', !umbral && !!M.farLand); setWater(dt, sky.material.uniforms.top.value, scene.fog.color); look.k = k0;   /* (under the eclipse: no golden haze, no blue water — but the wind, the soft shades and the edge light) */
+              setRim(S); setWind(dt, ctx.weather ?? 'clear', pp.x, pp.y, pp.z); }
             sky.position.copy(ctx.camera.position);
             clouds?.update(dt, S, sky.material.uniforms.top.value, scene.fog.color, ctx.weather ?? 'clear', ctx.camera.position);
             const texel = (2 * SR) / quality.shadowMap;

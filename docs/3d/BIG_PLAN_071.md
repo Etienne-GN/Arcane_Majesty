@@ -10,15 +10,15 @@ Details: ELDRINS_DAYS_PLAN.md (the story side), LIVING_ROADS_PLAN.md (the open w
 - [x] 2. **Weather**: the simulation drives both planes' skies; rain ~12% in green lands; wind on trees, grass and clouds;
       wet, cold, hot, shelter and fire; the forecast readable in the sky before it comes. Nythoria keeps its own (ash, black rain).
 - [x] 3. (names NOT yet checked against the lore DB: scarif did not answer 2026-12-29) **Everyday spells**, held in a hand: dry, move an object, still an animal (its study page). Names checked against the lore DB.
-- [ ] 4. **The scene player** (cinema.js), shared by 6, 7 and the discoveries.
-- [ ] 5. **The glade days** (the tutorial) and **the only road** to Thaloria until the view has been seen.
-- [ ] 6. **The opening** (Eldrin's life, about a minute).
-- [ ] 7. **The vision** as a real cinematic.
+- [x] 4. **The scene player** (cinema.js), shared by 6, 7 and the discoveries.
+- [ ] 5. (days DONE; the other ways round the rockfall still to check) **The glade days** (the tutorial) and **the only road** to Thaloria until the view has been seen.
+- [x] 6. **The opening** (Eldrin's life, about a minute).
+- [x] 7. **The vision** as a real cinematic.
 - [ ] 8. **The biomes defined**: one sheet for each (what grows, lives, falls from the sky; temperature; relief; what may lie beside it),
       from the lore DB and what the game holds. Both planes. The base for 9 and 10.
-- [ ] 9. **The living world, Eldoria**: the glade → Thaloria first, then every road, then the land between.
+- [x] 9. **The living world, Eldoria**: the glade → Thaloria first, then every road, then the land between.
       a rhythm along the roads · landmarks ahead · local relief · animals that live · people with a reason · discoveries · few enemies · sounds.
-- [ ] 10. **Nythoria**: the new look (its own ground cover, trees, rocks), then the same living world, in its own mood.
+- [x] 10. **Nythoria**: the new look (its own ground cover, trees, rocks), then the same living world, in its own mood.
 - [ ] 11. **Leftovers**: New Ravenspire's streets, clothes, the shiba's paw, the sheep's wool, the crack at the glade's entrance.
 - [ ] 12. **Performance**: the heavy views back under the budget (PERF_BUDGET.md) with all of the above in.
 - [ ] 13. **Act I played** from New Game to Oren by script, on High and Low, touch and keys; the save of 0.70 loads.

@@ -10,10 +10,11 @@ import { buildRegion, buildRegionSteps, regionHeight } from '../../engine/region
 import { umbralTwin } from '../../engine/umbralTwin.js';
 import { eldoriaHeight, makeBiomes, divideWalls, ROAD_CURVES, roadNear, riverDist } from './eldoria.js';
 import { livingStamps } from './livingRoads.js';
+import { copses, dressTile, wildMaterial } from './wildDress.js';
 import { createBeasts, NAMES as BEAST_NAMES } from '../actors/beast.js';
 import { createAnimals, NAMES as ANIMAL_NAMES } from '../actors/animals.js';
 import { createDeer } from '../actors/deer.js';
-import { flat } from '../../engine/lib.js';
+import { flat, fbm, smoothstep } from '../../engine/lib.js';
 import { buildMonolith } from '../../game/travel.js';
 import { gateSpawn } from '../../engine/gates.js';
 import { levelAtNythoria } from './bands.js';
@@ -99,7 +100,10 @@ export function createNythoriaWorld({ quality } = {}) {
         id: 'nythoria', name: 'Nythoria — the shadow world', seed: 777, size: 11200, heightAt, quality, stamps,
         spawn: { x: gate.x - 18, z: gate.z, facing: -Math.PI / 2 },
         mood: { plane: 'nythoria', fog: '#4a4458', fogNear: 70, fogFar: 520, fogMix: 0.55, crows: 14, crowsAt: { x: gate.x, z: gate.z } },   // the eclipse sky (N-4): the black sun in its silver corona, falling ash, crows
-        places: PLACES, biomeAt,
+        places: PLACES, biomeAt, landDress: { copses, dressTile, wildMaterial }, lookAt: () => 1,
+        // silver grass where the ground is pale, in drifts; none on ash, rock or black sand (Q: the ground's colour there; the blades start from it)
+        grassOn: (x, z, Q) => { const k = smoothstep(0.045, 0.075, Q.g) * smoothstep(0.24, 0.42, fbm(x * 0.03 + 7, z * 0.03, 2)); if (k < 0.04) return false;
+            const v = fbm(x * 0.011, z * 0.011 + 4, 2); Q.k = k; Q.r *= 0.92 + 0.16 * v; Q.g *= 0.98; Q.b *= 1.5; return true; },
         spawnWild: (kind, type, posts, rng) => {
             const sc = world?.scene; if (!sc) return [];
             try {
@@ -109,7 +113,7 @@ export function createNythoriaWorld({ quality } = {}) {
             } catch (e) { console.warn('[nythoria wild]', type, e); }
             return [];
         },
-        chart: { pxPerM: 0.04, tileM: 4, detail: true },
+        chart: { pxPerM: 0.04, tileM: 4, detail: true, umbral: true }, waterTint: 0x0d0c16,
         clearAt: (x, z) => liveNear(x, z) || Math.hypot(x - gate.x, z - gate.z) < 26 || Math.hypot(x - RELIQUARY.x, z - RELIQUARY.z) < 13 || [['Lake Aethera', 22], ['Inferno Labyrinth', 60]].some(([n, r]) => { const p = at(n); return p && Math.hypot(x - p.x, z - p.z) < r; }),   // (no trees on the Gate's pad, in old Ravenspire, at the Black Well, in the Citadel)
         groundColor: (x, z, h, col) => {
             if (h < WATER + 0.9 && h > WATER - 0.4) { col.set('#1e1c24'); return true; }   // black sand at the black water's edge

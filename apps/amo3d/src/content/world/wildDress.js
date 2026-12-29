@@ -40,6 +40,13 @@ const LANDS = {
     inferno: of(DRY, { charred: true, fern: '#3a302c', open: { basalt: 0.07, stones: 0.14 } }),
     rift_scar: of(DRY, { charred: true, fern: '#4a4046', open: { basalt: 0.05, stones: 0.12, shards: 0.02 } }),
 };
+// Nythoria (0.71): pale grass, black stone, violet leaves, and fungi that give their own light
+const UMBRAL = { moss: 0, charred: true, leaf: '#4c3568', fern: '#6f6a92', flowers: ['#b9a2ff', '#d9d4ff', '#8f7ad8'], copse: 0.32,
+    open: { outcrop: 0.05, stones: 0.1, thicket: 0.09, flowers: 0.09, ferns: 0.1, fungi: 0.07, gems: 0.006, shards: 0.008 }, wood: { fungi: 0.2, ferns: 0.2, log: 0.05, stump: 0.05, stones: 0.08, outcrop: 0.03 }, edge: { thicket: 0.2, fungi: 0.14, ferns: 0.12 } };
+LANDS.umbral_twin = UMBRAL; LANDS.umbral_vale = of(UMBRAL, { leaf: '#6a4f92', open: { ...UMBRAL.open, flowers: 0.17, outcrop: 0.02 } });
+LANDS.umbral_well = of(UMBRAL, { open: { ...UMBRAL.open, fungi: 0.14, flowers: 0.02, reeds: 0.08, gems: 0.002 } });
+LANDS.umbral_ash = of(UMBRAL, { copse: 0, fern: '#4a4456', open: { basalt: 0.07, stones: 0.13, shards: 0.03, gems: 0.012, bones: 0.008, stump: 0.02 }, wood: { basalt: 0.05, stones: 0.1, stump: 0.05 }, edge: null });
+const GLOWS = [[0.75, 0.55, 2.4], [0.35, 1.5, 1.7], [1.5, 0.75, 2.0]];   /* (above 1: they shine by night without a lamp) */
 export const landOf = id => LANDS[id] ?? GREEN;
 
 // ---------- the pieces (made once, the first time a land wants them) ----------
@@ -80,6 +87,14 @@ const flowerPiece = i => piece(`flower|${i}`, () => {   // a handful of small ro
             add([hx, y - r * 0.5, hz], 0, -0.4, 0, [0.6, 0.62, 0.55]); add(B, Math.cos(b) * 0.7, 0.2, Math.sin(b) * 0.7, [0.75, 0.76, 0.7]); add(D, Math.cos(c) * 0.7, 0.2, Math.sin(c) * 0.7, [0.75, 0.76, 0.7]); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g;
 });
+const fungiPiece = i => piece('fungi|' + i, () => {   // a family of caps on pale stalks; the caps carry the light (tint above 1), the stalks a tenth of it
+    const rng = seeded('fungi' + i), P = [], N = [], C = [], n = LITE ? 3 : 5, sd = LITE ? 5 : 7, add = (v, nx, ny, nz, l) => { P.push(...v); N.push(nx, ny, nz); C.push(l, l, l); };
+    for (let k = 0; k < n; k++) { const a = rng() * 6.283, d = k ? 0.18 + rng() * 0.32 : 0, x = Math.cos(a) * d, z = Math.sin(a) * d, h = k ? 0.14 + rng() * 0.26 : 0.5 + rng() * 0.2, r = h * (0.34 + rng() * 0.14), w = h * 0.075;
+        for (let e = 0; e < sd; e++) { const b = e / sd * 6.283, c = (e + 1) / sd * 6.283, cb = Math.cos(b), sb = Math.sin(b), cc = Math.cos(c), sc = Math.sin(c);
+            const A = [x + cb * r, h, z + sb * r], B = [x + cc * r, h, z + sc * r], T = [x, h + r * 0.75, z], U = [x, h + r * 0.12, z], S0 = [x + cb * w, 0, z + sb * w], S1 = [x + cc * w, 0, z + sc * w], S2 = [x + cb * w, h + 0.02, z + sb * w], S3 = [x + cc * w, h + 0.02, z + sc * w];
+            add(T, 0, 1, 0, 0.62); add(B, cc * 0.7, 0.7, sc * 0.7, 0.95); add(A, cb * 0.7, 0.7, sb * 0.7, 0.95); add(U, 0, -0.2, 0, 1.25); add(A, cb, 0.1, sb, 1.0); add(B, cc, 0.1, sc, 1.0);
+            add(S0, cb, 0.3, sb, 0.12); add(S2, cb, 0.3, sb, 0.4); add(S3, cc, 0.3, sc, 0.4); add(S0, cb, 0.3, sb, 0.12); add(S3, cc, 0.3, sc, 0.4); add(S1, cc, 0.3, sc, 0.12); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g; });
 const bushPiece = snowy => piece('bush|' + snowy, () => { const g = (LITE ? leafBall(0.62, '#ffffff').translate(0, 0.36, 0) : bushShapes(leafBall(0.5, '#ffffff'))[1].clone()); if (snowy) { const c = g.attributes.color, n = g.attributes.normal; for (let i = 0; i < c.count; i++) { const k = n.getY(i) > 0.35 ? 1.12 : 0.5; c.setXYZ(i, c.getX(i) * k, c.getY(i) * k, c.getZ(i) * k); } } return g; });
 const logPiece = i => piece('log|' + i, () => fallenLog([3.4, 5][i]).rotateZ(Math.PI / 2).translate(0, 0.24, 0));
 const stumpPiece = () => piece('stump', () => stump().translate(0, 0.22, 0));
@@ -156,11 +171,13 @@ export function* dressTile({ x0, z0, size, seed, far, biomeAt, woods, heightAt, 
             for (let k = 0; k < m; k++) { const [fx, fz] = around(k ? 0.5 + rng() * 2 : 0, RY()); if (ok(fx, fz)) put(sprayPiece(q, Math.floor(rng() * 3)), fx, sample(fx, fz) - 0.04, fz, RY(), 0.8 + rng() * 0.7, { tint: T.clone().offsetHSL(0, 0, (rng() - 0.5) * 0.05) }); }
         } else if (kind === 'flowers') { const c = L.flowers[Math.floor(rng() * L.flowers.length)], m = 5 + Math.floor(rng() * 6); T.set(c); for (let k = 0; k < m; k++) { const [fx, fz] = around(Math.sqrt(rng()) * 4.5, RY()); if (ok(fx, fz)) put(flowerPiece(k % 3), fx, sample(fx, fz), fz, RY(), 0.9 + rng() * 0.4, { tint: T }); } }
         else if (kind === 'log' || kind === 'stump') {
-            if (L.charred) T.set('#4a4442'); else T.set('#ffffff'); const s = 0.75 + rng() * 0.4;
+            if (L.charred) T.set(L.fungi || L.open.fungi || L.open.gems ? '#4a4660' : '#4a4442'); else T.set('#ffffff'); const s = 0.75 + rng() * 0.4;
             if (kind === 'stump') { put(stumpPiece(), x, seat(x, z, 0.3) - 0.03, z, RY(), s, { tint: T }); colliders.push({ x, z, r: 0.42 * s, y0: h - 0.5, y1: h + 0.5 * s, kind: 'hop', wild: true }); }
             else { const v = rng() < 0.5 ? 0 : 1, len = [3.4, 5][v] * s, a = RY(), dx = Math.cos(a) * len / 2, dz = -Math.sin(a) * len / 2; if (!ok(x + dx, z + dz) || !ok(x - dx, z - dz)) continue; const ya = sample(x - dx, z - dz), yb = sample(x + dx, z + dz), ym = Math.min(sample(x, z), (ya + yb) / 2 + 0.1);
                 if (Math.abs(ya - yb) > len * 0.5) continue; put(logPiece(v), x, ym - 0.05, z, a, s, { tint: T, pitch: Math.atan2(yb - ya, len) }); colliders.push({ ax: x - dx, az: z - dz, bx: x + dx, bz: z + dz, r: 0.36 * s, y0: Math.min(ya, yb) - 0.5, y1: ym + 0.62 * s, kind: 'hop', wild: true }); }
         } else if (kind === 'shards') { T.set(tone).lerp(WHITE, 0.12); const m = 1 + Math.floor(rng() * 3); for (let k = 0; k < m; k++) { const [sx, sz] = around(k ? 1.8 + rng() * 1.6 : 0, RY()), v = Math.min(2, k + (rng() < 0.4 ? 1 : 0)), e = shardPiece(v), ry = RY(), y = seat(sx, sz, 0.4); if (!ok(sx, sz)) continue; put(e, sx, y, sz, ry, 1, { tint: T, pitch: (rng() - 0.5) * 0.36 }); block2(e.col, sx, y, sz, ry, 1, 1); } }
+        else if (kind === 'fungi') { const G = GLOWS[Math.floor(fbm(x * 0.01, z * 0.01, 2) * 2.99) % 3], m = 1 + Math.floor(rng() * 4); for (let k = 0; k < m; k++) { const [fx, fz] = around(k ? 0.6 + rng() * 1.8 : 0, RY()), l = 0.75 + rng() * 0.45; if (ok(fx, fz)) put(fungiPiece(Math.floor(rng() * 4)), fx, sample(fx, fz) - 0.03, fz, RY(), 0.6 + rng() * 0.8, { tint: T.clone().setRGB(G[0] * l, G[1] * l, G[2] * l) }); } }
+        else if (kind === 'gems') { tiny = false; T.setRGB(0.6, 0.42, 1.5); for (let k = 0; k < 4; k++) { const [gx, gz] = around(k * 0.35, k * 2.4), v = Math.min(2, k); put(shardPiece(v), gx, seat(gx, gz, 0.4) - 0.1, gz, RY(), 0.42, { sy: 0.95 - k * 0.14, tint: T, pitch: (k % 2 ? 1 : -1) * (0.1 + k * 0.13) }); } colliders.push({ x, z, r: 0.6, y0: h - 1, y1: h + 1.9, kind: 'wall', wild: true }); }
         else if (kind === 'bones') { T.set('#d8d0bc'); put(bonesPiece(), x, seat(x, z, 0.6), z, RY(), 1.1 + rng() * 0.9, { tint: T }); }
         else if (kind === 'wall') {   // a field wall fallen into gaps, along the slope
             const a = slope > 0.03 ? Math.atan2(heightAt(x, z + 3) - h, heightAt(x + 3, z) - h) + 1.571 : RY(), len = 7 + rng() * 9, step = 0.62;

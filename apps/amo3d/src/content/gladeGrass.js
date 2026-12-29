@@ -78,7 +78,7 @@ export function createGladeGrass({ scene, ground, clear, minY, edge, preset = 'h
 // sample(x, z, Q): the ground there into Q { h, nx, nz, r, g, b }, false where nothing grows · within(P, r): any grass within r of you ·
 // ready(x, z): the ground there is built (a cell waits for it) — the glade's own ground, or the open land's (engine/stream.js)
 const PAGE = 32;
-export function createGrass({ scene, sample, within, ready = null, preset = 'high' }) {
+export function createGrass({ scene, sample, within, ready = null, preset = 'high', own = false }) {
     const Q = { h: 0, nx: 0, nz: 0, r: 0, g: 0, b: 0 };
     const group = new THREE.Group(); group.name = 'gladeGrass'; group.userData.dynamic = true;
     const wanted = () => Math.max(40, Math.min(75, +settings.grassR || 60));
@@ -108,7 +108,7 @@ export function createGrass({ scene, sample, within, ready = null, preset = 'hig
                 const x = (cx + rng()) * F.cell, z = (cz + rng()) * F.cell, rot = rng() * 6.283, tint = rng(), rank = rng(), size2 = rng(), keep = rng();
                 let hh = 0;
                 if (sample(x, z, Q)) {
-                    const green = smoothstep(1.2, 1.6, Q.g / Math.max(0.001, Q.r));
+                    const green = own ? Q.k ?? 1 : smoothstep(1.2, 1.6, Q.g / Math.max(0.001, Q.r));
                     if (keep < green) hh = F.h * (0.55 + 0.75 * size2) * (0.6 + 0.4 * green);
                 }
                 if (!hh) continue;

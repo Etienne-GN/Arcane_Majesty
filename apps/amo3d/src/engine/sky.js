@@ -29,7 +29,7 @@ function umbralState(hour, weather = 'clear') {
     const arc = Math.PI * (hour - 6) / 12, el = Math.sin(arc), d = Math.max(0, Math.min(1, (el + 0.2) / 0.4));
     const s = {
         top: C(0x08080c).lerp(C(0x2a2c38), d), bottom: C(0x1c1820).lerp(C(0x62646f), d),
-        sun: C(0x9a7080).lerp(C(0xc8d0e8), d), sunI: 0.3 + 1.7 * d, hemiI: 0.3 + 0.85 * d, fogMul: 1,
+        sun: C(0x9a7080).lerp(C(0xc8d0e8), d), sunI: 0.3 + 2.3 * d, hemiI: 0.34 + 1.5 * d, fogMul: 1,   /* (0.71: at midday you see the land; it was dusk at 13:00) */
         day: 0.12 + 0.6 * d, night: 1 - d,
         dir: el > -0.05 ? new THREE.Vector3(Math.cos(arc) * 50, Math.max(0.25, el) * 48 + 12, -42) : new THREE.Vector3(36, 46, -34),   // the eclipsed sun by day, the eclipsed moon by night
     };

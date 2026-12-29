@@ -150,6 +150,7 @@ body.title-on #minimap { display: none; }
     }
 
     // ---- the chart, painted once per place ----
+    const ashInk = (c, wet) => { if (wet) return [46, 42, 62]; const l = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; return [l * 0.74, l * 0.7, l * 0.86]; };   /* Nythoria's chart: ash and violet, its waters black */
     function paint(map, PX_PER_M = map.mapInfo.pxPerM ?? 2) {
         const info = map.mapInfo, half = info.half, size = Math.round(half * 2 * PX_PER_M);
         const c = document.createElement('canvas'); c.width = c.height = size;
@@ -178,6 +179,7 @@ body.title-on #minimap { display: none; }
                 const b = info.biomeAt(px / PX_PER_M - half, py / PX_PER_M - half), bc = b.gA, f = 0.38 * Math.min(1, b.strength * 1.4 + 0.3);
                 col = [col[0] * (1 - f) + bc.r * 255 * f, col[1] * (1 - f) + bc.g * 255 * f, col[2] * (1 - f) + bc.b * 255 * f];
             }
+            if (info.umbral) col = ashInk(col, k <= 1);
             const hx = H[py * size + Math.max(0, px - 1)], hy = H[Math.max(0, py - 1) * size + px];
             const shade = 0.9 + 0.1 * Math.max(-1, Math.min(1, ((hx - h) + (hy - h)) * 0.5));
             let ink = 0;
@@ -365,6 +367,7 @@ body.title-on #minimap { display: none; }
             const gr = info.groundAt?.(d.x0 + i, d.z0 + y);
             let col = gr === 'road' ? [196, 172, 128] : v < wl - 0.6 ? [120, 158, 176] : v < wl ? [150, 184, 190] : v < wl + 0.5 ? [222, 200, 150]
                 : v > SNOW ? [240, 236, 226] : slope > 1.2 || v > ROCK ? [150, 138, 118] : [PARCH[0] * 0.8 + 24, PARCH[1] * 0.8 + 30, PARCH[2] * 0.8 + 16];
+            if (info.umbral) col = ashInk(col, v < wl);
             const shade = 0.88 + 0.14 * Math.max(-1, Math.min(1, -(dx + dz) * 0.6));   // light from the north-west
             let ink = (v >= wl && (h(i + 1, y + 1) < wl || h(i, y) < wl)) ? 0.75 : 0;   // the shoreline in ink
             if (Math.floor(v / 10) !== Math.floor(h(i + 1, y + 1) / 10) || Math.floor(v / 10) !== Math.floor(h(i, y) / 10)) ink = Math.max(ink, 0.22);   // a contour every 10 m

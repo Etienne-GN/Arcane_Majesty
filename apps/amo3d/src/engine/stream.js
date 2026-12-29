@@ -157,7 +157,7 @@ export function stampHeights(worldH, stamps, B = 60, keepAt = null, forceAt = nu
 // Hooks for a real world (content/world/eldoria.js): spawn {x,z,facing}; clearAt(x,z) — no trees here (roads, a town's
 // plateau); groundColor(x,z,h,col) — paint a road or a place (return true when painted); places [{name,x,z}] — markers
 // standing where a place will be built (W2.1), named when you come near.
-export function createStreamWorld({ id = 'stream_test', name = 'Open world test', size = 4096, seed = 4242, heightAt = continentHeight(size), spawn = null, clearAt = null, groundColor = null, places = [], stamps = [], chart = null, mood = null, biomeAt = null, lookAt = null, grassClear = null, spawnWild = null, extraGather = [], haunts = [], walls = [], levelAt = null, roads = null, bake = null, landDress = null, steep = Infinity, steepOff = null, quality = { foliage: 1, shadows: true, shadowMap: 2048, shadowRange: 48, fogFar: 1, particles: 1 } } = {}) {
+export function createStreamWorld({ id = 'stream_test', name = 'Open world test', size = 4096, seed = 4242, heightAt = continentHeight(size), spawn = null, clearAt = null, groundColor = null, places = [], stamps = [], chart = null, mood = null, biomeAt = null, lookAt = null, grassClear = null, grassOn = null, waterTint = 0x2b6480, spawnWild = null, extraGather = [], haunts = [], walls = [], levelAt = null, roads = null, bake = null, landDress = null, steep = Infinity, steepOff = null, quality = { foliage: 1, shadows: true, shadowMap: 2048, shadowRange: 48, fogFar: 1, particles: 1 } } = {}) {
     const scene = new THREE.Scene();
     // (2026-12-10) the per-frame matrix pass walks only what is shown: ~85% of the world's objects are hidden at any time
     // (sleeping places, far people, small props past their reach) and three updated them all. A hidden branch whose
@@ -200,7 +200,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     const roadStrips = roads ? createRoadStrips({ ...roads, TILE, half, skip: (x, z, h) => h < WATER + 0.8 || stamps.some(st => !st.overlay && inShape(st, x, z) && edgeDist(st, x, z) < -5) || !!roads.skip?.(x, z, h),   /* (none on water, none in a place but its first 5 m, under its ground: no gap where the land shows through at the outline; it has its own streets; past a signpost, a milestone or a farm it runs on: they stand on the land itself) */
         plainAt: (x, z) => { let k = 0; for (const st of stamps) if (!st.overlay && inRect(st, x, z, 20)) k = Math.max(k, 1 - sm(2, 18, edgeDist(st, x, z))); return k; } }) : null;
     const cGrassA = new THREE.Color('#4d7a35'), cGrassB = new THREE.Color('#7aa04a'), cRock = new THREE.Color('#77726b'), cSand = new THREE.Color('#9a8a62'), cSnow = new THREE.Color('#e8ecf0'), col = new THREE.Color();
-    const water = new THREE.Mesh(new THREE.PlaneGeometry(VIEWQ * TILE * 2.4, VIEWQ * TILE * 2.4).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2b6480, transparent: true, opacity: 0.82, roughness: 0.12, metalness: 0.15 }));
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(VIEWQ * TILE * 2.4, VIEWQ * TILE * 2.4).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: waterTint, transparent: true, opacity: 0.82, roughness: 0.12, metalness: 0.15 }));
     water.position.y = WATER; water.userData.dynamic = true; scene.add(water);
     /* (2026-12-20, the user) the glade's water everywhere: the 0.69 ripples looked pixelated and showed from too far */
     const stats = { built: 0, lastMs: 0, maxMs: 0 };
@@ -1016,7 +1016,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     const tileAt = (x, z) => tiles.get(`${Math.floor((x + half) / TILE)},${Math.floor((z + half) / TILE)}`);
     const gstep = TILE / LOD(0), gseg = LOD(0), gn = gseg + 1;
     const onTile = new Map(), placesOn = (x, z) => { const i = Math.floor(x / 64), j = Math.floor(z / 64), k = i * 4096 + j; let l = onTile.get(k); if (!l) onTile.set(k, l = stamps.filter(st => !st.overlay && inRect(st, i * 64 + 32, j * 64 + 32, 50))); return l; };
-    const landGrass = !lookAt ? null : createGrass({ scene, preset: quality.name,
+    const landGrass = !lookAt ? null : createGrass({ scene, preset: quality.name, own: !!grassOn,   /* (own: the land's rule says where, and in what colour — Nythoria's silver grass) */
         within: (P, r) => !stamps.some(st => !st.overlay && !st.map?.grassAt && inShape(st, P.x, P.z, -r)),   /* (deep inside a place: its own ground) */
         ready: (x, z) => { for (const st of placesOn(x, z)) if (!st.built && inShape(st, x, z, 2)) return false; const t = tileAt(x, z); return !!t && t.lod !== null && LOD(t.lod) === gseg && !!t.mesh; },
         sample: (x, z, Q) => {
@@ -1030,7 +1030,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
             const wx = low ? fx : 1 - fx, wz = low ? fz : 1 - fz, w0 = 1 - wx - wz, s = low ? 1 : -1, hp = H[p * 3 + 1], hx = H[qx * 3 + 1], hz = H[qz * 3 + 1];
             Q.h = hp * w0 + hx * wx + hz * wz; Q.nx = -s * (hx - hp) / gstep; Q.nz = -s * (hz - hp) / gstep;
             Q.r = C[p * 3] * w0 + C[qx * 3] * wx + C[qz * 3] * wz; Q.g = C[p * 3 + 1] * w0 + C[qx * 3 + 1] * wx + C[qz * 3 + 1] * wz; Q.b = C[p * 3 + 2] * w0 + C[qx * 3 + 2] * wx + C[qz * 3 + 2] * wz;
-            if (Q.g < Q.r * 1.2 || Q.h < WATER + 0.5 || Math.hypot(Q.nx, Q.nz) > 0.95) return false;   /* (green, dry, not a cliff — asked first: cheap) */
+            if ((grassOn ? !grassOn(x, z, Q) : Q.g < Q.r * 1.2) || Q.h < WATER + 0.5 || Math.hypot(Q.nx, Q.nz) > 0.95) return false;   /* (green, dry, not a cliff — asked first: cheap) */
             for (const st of stamps) if (st.overlay && inShape(st, x, z, 0.5)) { if (st.built && colliderAt(coll(x, z), x, z, 0.35, Q.h + 0.2)) return false; }   /* (a place has its own ground; a farm or a signpost stands on the land's: it grows up to their walls) */
             return !(grassClear?.(x, z));
         } });
