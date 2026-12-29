@@ -164,7 +164,7 @@ export function createChapters({ stats, hud, dialogue, quests, save, player, wor
                 const col = { x, z: z0 - 1.5, r: 1.1, kind: 'wall', y0: -1, y1: 5 }; map.colliders?.push(col);
                 const gol = { g, rune, col, fig, open: false, slide: 0 };
                 map.stations.push({ mode: 'sign', id: `halls_golem_${k}`, title: 'An obsidian golem', pos: new THREE.Vector3(x, 0, z0 - 0.2), text: 'An obsidian figure taller than a house, waiting. A rune is cut into its chest.',
-                    onUse: () => golemTalk(gol) });
+                    get open() { return gol.open; }, onUse: () => golemTalk(gol) });
                 st.golems.push(gol);
             });
         }
@@ -228,6 +228,10 @@ export function createChapters({ stats, hud, dialogue, quests, save, player, wor
                 ]);
             }
             for (const g of st.golems) if (g.open && g.slide < 3) { const d = Math.min(3 - g.slide, dt * 1.2); g.slide += d; g.g.position.x += (st.golems.indexOf(g) - 1 || 1) * d; g.rune.material.opacity = Math.max(0.15, g.rune.material.opacity - dt); }
+            /* (0.71: left or fell between the third golem and the end of the trial — it begins again; it never started twice before and the story stopped there) */
+            if (p.dead && st.trial === 'on') { for (const s of st.wisps) s.w.parent?.remove(s.w); st.wisps = []; st.trial = 'none'; st.again = 4; }
+            else if (story() && f.halls_golems && !f.halls_trial && st.trial === 'none' && !p.dead && !dialogue.open && (st.again = (st.again ?? 4) - dt) <= 0) { st.again = 4; startTrial(); }
+            if (st.trial === 'on') player.state.invuln = Math.max(player.state.invuln, 0.3);   /* (the halls' own creatures hold off: he is told to stand still) */
             if (st.trial === 'on' && !dialogue.open) {
                 const still = (p.speed ?? 0) < 0.25 && !p.move && !p.cast;
                 st.still = still ? st.still + dt : Math.max(0, st.still - dt * 2);

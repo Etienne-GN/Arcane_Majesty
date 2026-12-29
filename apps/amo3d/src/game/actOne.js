@@ -12,6 +12,17 @@ import { VIEW } from '../content/world/highRoad.js';
 const STEP_MAP = { ch1_strata: 'tower', ch1_letter: 'tower', ch3_compass: 'tower', ch3_seal: 'tower', ch3_manifest: 'forbidden_archive', ch3_canticle: 'forbidden_archive', ch3_physician: 'forbidden_archive' };
 const ROUTE = { forbidden_archive: 'citadel_library' };   // reached through another inside
 const WORLDS = new Set(['eldoria', 'outdoor']);
+// Acts II and III (0.71): step → the place of the open world it is done in, and the spot there in the place's own metres
+// (the scenes of content/chapters.js, sanctuary.js, mountain.js stand on the same numbers).
+const SPOT = {
+    defeat_malphas: ['the_summit', 0, -6],
+    answer: ['sylvan_sanctuary', 0, 30], hermit: ['sylvan_sanctuary', 1.3, -10.3], ch12_hermit: ['sylvan_sanctuary', 1.3, -10.3],
+    ch6_oren: ['fire_gate', 0, -8], ch6_betrayal: ['fire_gate', 0, -8],
+    ch7_halls: ['inferno_labyrinth', -10.6, 21.2], ch7_crucible: ['inferno_labyrinth', -10.6, 21.2], ch8_xarathos: ['inferno_labyrinth', 34, -34],
+    ch9_gate: ['ruins_of_eldoria', 0, 57], ch9_stone: ['ruins_of_eldoria', 0, -40], ch9_voraun: ['ruins_of_eldoria', 0, -36],
+    ch10_balrog: ['ruins_of_eldoria', 0, -47], ch11_vorgos: ['ruins_of_eldoria', 0, -42],
+};
+const CRUCIBLE = [34, -34];
 
 export function createGoal({ stats, quests, player, days = () => null }) {
     const door = (map, to) => (map.triggers ?? []).find(t => t.to === to);
@@ -29,6 +40,8 @@ export function createGoal({ stats, quests, player, days = () => null }) {
             const st = sp.x == null && (map.stations ?? []).find(s => (sp.id ? s.id === sp.id : s.mode === sp.mode));
             return sp.x != null ? { x: sp.x, y: sp.y, z: sp.z, name } : st ? { x: st.pos.x, y: st.pos.y, z: st.pos.z, name } : null;
         }
+        const act2 = SPOT[step.id];
+        if (act2 || step.id === 'ch12_ward') return later(map, id, step, act2, step.label.replace(/\(\d+\/\d+\)/, '').trim());
         const goal = STEP_MAP[step.target], text = step.label.replace(/\(\d+\/\d+\)/, '').trim();
         if (goal) {
             if (id === goal) { const st = (map.stations ?? []).find(s => s.id === step.target); return st ? { x: st.pos.x, y: st.pos.y, z: st.pos.z, name: text } : null; }
@@ -45,6 +58,25 @@ export function createGoal({ stats, quests, player, days = () => null }) {
         if (step.target === 'oren') for (const st of map.stamps ?? []) { const o = st.map?.people?.find?.(n => n.r?.npc?.name === 'Oren' || /oren/i.test(n.r?.npc?.id ?? '')); if (o) return { x: o.pos.x + st.ox, z: o.pos.z + st.oz, name: text }; }   /* (over him, not over his shelter) */
         if (step.target === 'oren') return mark((map.mapInfo?.landmarks ?? []).find(l => /Lean-to/.test(l.name)), text);
         return null;
+    }
+    // Acts II and III
+    function later(map, id, step, spot, name) {
+        const f = stats.flags ?? {}, out = () => mark((map.triggers ?? []).find(x => WORLDS.has(x.to)) ?? (map.triggers ?? []).find(x => x.to), name);
+        if (step.id === 'ch12_ward') {
+            const st = (map.stations ?? []).find(s => s.id === 'ch12_sanctum');
+            return st ? { x: st.pos.x, y: st.pos.y, z: st.pos.z, name } : WORLDS.has(id) ? mark(door(map, 'tower'), name) : out();
+        }
+        if (id === 'inferno_halls' && step.id !== 'ch9_gate') {   /* the golems in their order, the Warden, the way down to the crucible */
+            const g = !f.halls_golems && (map.stations ?? []).filter(s => /^halls_golem_/.test(s.id ?? '')).find(s => !s.open);
+            if (g) return { x: g.pos.x, y: g.pos.y, z: g.pos.z, name };
+            const w = !f.halls_walked && (map.hittables ?? []).find(h => h.alive && h.elite?.boss);
+            if (w) return { x: w.pos.x, y: w.pos.y, z: w.pos.z, name };
+            return mark((map.triggers ?? []).find(t => t.spawn === 'from_halls'), name) ?? out();
+        }
+        if (!WORLDS.has(id)) return out();
+        const st = (map.stamps ?? []).find(s => s.id === spot[0]); if (!st) return null;
+        const [x, z] = step.id === 'ch7_crucible' && f.halls_walked ? CRUCIBLE : [spot[1], spot[2]];
+        return { x: st.ox + x, z: st.oz + z, name, far: Math.hypot(st.ox + x - player.pos.x, st.oz + z - player.pos.z) > 200 };
     }
     // on another floor: the ladder that goes toward it (Eldrin's tower)
     function climb(map, g) {
