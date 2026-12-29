@@ -986,11 +986,11 @@ if (stats.flags.weatherSeed == null) {
 }
 // The climate (2026-12-29): highs and lows drifting over the plane, from the save's seed (online: the server's). skyAt: the
 // weather where you stand; the numbers go to engine/weatherNow.js, which every sky, cloud, blade and drop reads.
-const climates = new Map(); let skyLast = null, skyJump = 0;
+const climates = new Map(); const skyFrom = {}; let skyLast = null;
 const climateOf = seed => { let c = climates.get(seed); if (!c) climates.set(seed, c = climateRules.createClimate({ seed: (seed | 0) + 1 })); return c; };
 function skyAt(min, seed) {
     const m = world.current, P = player?.state?.pos ?? { x: 0, y: 0, z: 0 };
-    const kind = climateRules.BIOME_CLIMATE[m.biomeAt?.(P.x, P.z)?.biome?.id] ?? { snow: 'snow', arid: 'arid', forest: 'forest', coast: 'coast' }[(m.weatherDef ?? GLADE_WEATHER).biome] ?? (m.plane === 'nythoria' ? 'umbral' : 'temperate');
+    const B = m.biomeAt?.(P.x, P.z), kind = B?.mix ? climateRules.climateOfMix(B.mix, m.plane === 'nythoria' ? 'umbral' : 'temperate') : { snow: 'snow', arid: 'arid', forest: 'forest', coast: 'coast' }[(m.weatherDef ?? GLADE_WEATHER).biome] ?? (m.plane === 'nythoria' ? 'umbral' : 'temperate');
     const v = climateOf(seed).at(P.x, P.z, m.stamps ? P.y : 20, kind, min);
     if (snowed('rain') === 'snow') { v.temp = Math.min(v.temp, -2); v.feels = Math.min(v.feels, -4); if (v.id === 'rain') v.id = 'snow'; else if (v.id === 'storm') v.id = 'snowstorm'; }   /* (a winter land, the snow of the peaks) */
     if (!sky0(min)) return v;
@@ -1199,7 +1199,7 @@ function tick(dt) {
         if (sight.level > 0 && !(stats.spells.aether_sight >= sight.level)) stats.spells.aether_sight = Math.min(3, sight.level);
     }
     document.body.classList.toggle('sight-on', sight.level > 0); document.body.classList.toggle('sight-cd', sight.cooldown > 0 || sight.active);   // the SIGHT button (touch)   // amo: one real minute = one game hour
-    const now = clock(); if (now.sky) { if (skyLast && now.minutes - skyLast > 20) comfort.pass(now.minutes - skyLast); stepWX(dt, now.sky, now.weather, !skyLast || Math.abs(now.minutes - skyLast) > 20); skyLast = now.minutes; }   /* (at once after a sleep or a journey) */
+    const now = clock(); if (now.sky) { if (skyLast && now.minutes - skyLast > 20) comfort.pass(now.minutes - skyLast); const sp = player.state.pos, far = Math.hypot(sp.x - (skyFrom.x ?? sp.x), sp.z - (skyFrom.z ?? sp.z)) > 150; skyFrom.x = sp.x; skyFrom.z = sp.z; stepWX(dt, now.sky, now.weather, far || !skyLast || Math.abs(now.minutes - skyLast) > 20); skyLast = now.minutes; }   /* (at once after a sleep or a journey) */
     everyday?.update(dt, map, world.id);
     comfort.update(dt, { outdoor: !!map.terrain, roof: map.stamps ? roofOver(map, player.state.pos) : false, swimming: !!map.swimming?.(player.state.pos.x, player.state.pos.z) && !player.state.mounted, hour: now.hour, fire: (map.stations ?? []).some(q => /^(cook|campfire|fire|brazier)$/.test(q.mode) && Math.hypot(q.pos.x - player.state.pos.x, q.pos.z - player.state.pos.z) < 4.5) });
     const ctx = { ...now, message: hud.message, attunedGates: stats.attunedGates, player: player.state, camera,

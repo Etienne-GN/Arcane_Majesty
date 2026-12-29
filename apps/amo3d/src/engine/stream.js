@@ -658,7 +658,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     // colour of its land's own follows), x and z in the tile (1/512 m), height (cm), size (/100), turn (/40), tint (/255), colour (RGB).
     const TREC = 13;
     function treeSlice(tr, bx, bz, tx, tz) { const dv = new DataView(tr.buffer, tr.byteOffset), i = (tz - bz * BB) * BB + (tx - bx * BB), a = dv.getUint32(i * 4, true), b = i < BB * BB - 1 ? dv.getUint32(i * 4 + 4, true) : tr.length; return tr.subarray(a, b); }
-    const LIVE_TREES = import.meta.env.DEV && /[?&]liveland/.test(location.search);   /* (?liveland: the trees worked out as they are now, for tests before a bake) */
+    const LIVE_TREES = import.meta.env.DEV && typeof location !== "undefined" && /[?&]liveland/.test(location.search);   /* (?liveland: the trees worked out as they are now, for tests before a bake) */
     function bakedTrees(tx, tz) {
         if (LIVE_TREES) return null;
         const b = bakeBlock(tx, tz); if (!b?.trees) return null;
@@ -1195,6 +1195,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
         projectileHit(p) { if (p.y < heightAt(p.x, p.z) + 0.05) return 'ground'; const c = colliderAt(coll(p.x, p.z), p.x, p.z, 0.15, p.y); return c && p.y >= c.y0 + 0.5 ? 'object' : null; },
         groundNormal(x, z) { const e = 0.3; return new THREE.Vector3(heightAt(x - e, z) - heightAt(x + e, z), 2 * e, heightAt(x, z - e) - heightAt(x, z + e)).normalize(); },
         triggers: [], stations: [], hittables: [], gatherSpots: [], gates: [], spawns: { start: { x: 0, z: 0, facing: 0 } },   // (moved to dry, low ground below) stations: [], hittables: [], gatherSpots: [], gates: [],
+        biomeAt,   /* (the lands mixed at a point: main.js skyAt asks it for the climate) */
         coldAt: biomeAt ? (x, z, h) => (biomeAt(x, z).biome?.winter ? 50 : h - naturalLines(x, z).snow + 8) : null,   // (over 0: a winter land, or the snow of the peaks — it snows there when it rains below: main.js clock)
         mapInfo: null, weatherDef: { id, biome: 'temperate' },   // (a world's chart: set below from `chart`)
         // the trees standing now in an area (the minimap)

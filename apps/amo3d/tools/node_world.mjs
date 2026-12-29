@@ -26,6 +26,24 @@ try {
         for (const st of l) (by[st.id.split('_').slice(2, -2).join('_')] ??= []).push(`${Math.round(st.ox)},${Math.round(st.oz)}`);
         for (const [k, v] of Object.entries(by)) console.log(`${k.padEnd(16)} ${String(v.length).padStart(3)}  ${v.slice(0, 5).join('  ')}`);
     }
+    if (cmd === 'biomes') {   // each biome as it lies on the map: its share, relief, year of weather, neighbours (docs/3d/BIOMES.md); 'biomes nythoria' for the other plane
+        const nyth = args[0] === 'nythoria', C = await vite.ssrLoadModule('@rules').then(m => m.climate), clim = C.createClimate({ seed: 7 });
+        const N = nyth ? await vite.ssrLoadModule('/src/content/world/nythoria.js').then(m => m.createNythoriaWorld({ quality: { foliage: 0.3, shadows: false, particles: 0.5, fogFar: 0.75, name: 'low' } })) : null;
+        const at = nyth ? N.biomeAt : E.makeBiomes(stamps), G = nyth ? N.heightAt : H, st = 60, n = 140, ids = [], A = {}, P = {};
+        for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+            const x = (i - n / 2) * st, z = (j - n / 2) * st, h = G(x, z); if (h < E.WATER + 0.5) continue;
+            const b = at(x, z), id = b.biome.id, a = A[id] ??= { n: 0, h: [], g: [], pts: [] };
+            a.n++; a.h.push(h); a.g.push(Math.hypot(G(x + 4, z) - h, G(x, z + 4) - h) / 4); if (a.n % 29 === 1) a.pts.push([x, z, h, C.climateOfMix(b.mix)]); ids[j * n + i] = id;
+            for (const o of [ids[j * n + i - 1], ids[(j - 1) * n + i]]) if (o && o !== id) { const k = [o, id].sort().join(' + '); P[k] = (P[k] ?? 0) + st; }
+        }
+        const tot = Object.values(A).reduce((s, a) => s + a.n, 0), q = (l, f) => l.sort((a, b) => a - b)[Math.floor((l.length - 1) * f)];
+        for (const [id, a] of Object.entries(A).sort((a, b) => b[1].n - a[1].n)) {
+            let wet = 0, t = 0, snow = 0; const T = [];
+            for (const [x, z, h, c] of a.pts) for (let m = 0; m < 96 * 1440; m += 487) { const w = clim.at(x, z, h, c, m); t++; T.push(w.temp); if (/rain|storm$/.test(w.id) && !/snow|sand/.test(w.id)) wet++; if (/snow/.test(w.id)) snow++; }
+            console.log(`${id} | ${(a.n / tot * 100).toFixed(1)}% | ${q(a.h, 0.1).toFixed(0)}/${q(a.h, 0.5).toFixed(0)}/${q(a.h, 0.9).toFixed(0)} m | ${(q(a.g, 0.5) * 100).toFixed(0)}% / ${(q(a.g, 0.9) * 100).toFixed(0)}% | ${q(T, 0.05).toFixed(0)}..${q(T, 0.95).toFixed(0)} C | rain ${(wet / t * 100).toFixed(0)}% snow ${(snow / t * 100).toFixed(0)}%`);
+        }
+        for (const [k, v] of Object.entries(P).sort((a, b) => b[1] - a[1])) if (v >= 240) console.log(`next: ${k} ${v} m`);
+    }
     if (cmd === 'wayside') {   // the roads' places (wayside.js): how many of each, and where
         const { added } = E.roadLife(stamps, H), by = {};
         for (const st of added) { const k = st.id.replace(/_\d.*$/, ''); (by[k] ??= []).push(`${Math.round(st.ox)},${Math.round(st.oz)}`); }

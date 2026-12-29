@@ -32,6 +32,15 @@ export const BIOME_CLIMATE = {
     umbral_ash: 'umbral', umbral_twin: 'umbral', umbral_vale: 'umbral', umbral_well: 'umbral',
 };
 
+/** The climate where lands meet: mix = [[biome, share]…] (the world's biomeAt().mix) → one CLIMATES-like object, so the
+    air changes over the same wide band as the ground and the trees do (never 30° at a step). */
+export function climateOfMix(mix, fallback = 'temperate') {
+    const out = { t: 0, swing: 0, year: 0, hum: 0, rain: 0 }; let sum = 0;
+    for (const [B, w] of mix ?? []) { const C = CLIMATES[BIOME_CLIMATE[B?.id] ?? fallback]; sum += w; for (const k in out) out[k] += C[k] * w; }
+    if (!sum) return CLIMATES[fallback];
+    for (const k in out) out[k] /= sum; return out;
+}
+
 function rngOf(seed) { let s = (seed >>> 0) || 1; return () => { s = Math.imul(s ^ (s >>> 15), 2246822507); s = Math.imul(s ^ (s >>> 13), 3266489909); s ^= s >>> 16; return (s >>> 0) / 4294967296; }; }
 
 /** One world's climate. seed: a number (the save's); startDay: the day of the year the clock begins on. */

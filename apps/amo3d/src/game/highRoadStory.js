@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { mulberry32, flat } from '../engine/lib.js';
 import { placeRock, mergeRocks } from '../content/rockShapes.js';
+import { fallenLog } from '../content/gladeProps.js';
 import { VIEW, ROCKFALL } from '../content/world/highRoad.js';
 import { edgeDist } from '../engine/stream.js';
 
@@ -51,12 +52,19 @@ export function createHighRoadStory({ stats, hud, camera, save, active }) {
     const SHUT = [[1620, -2010], [1520, -1665], [1144, -1839], [1149, -1800], [1148, -1747]];
     let piles = null, pilesOn = null, out = null, said = 0;
     function shutWays(map) {
-        pilesOn = map; const H = map.heightAt, rng = mulberry32(29122026), L = [], g = new THREE.Group(), bark = flat(0x5a432e), cut = flat(0xb08a5a);
+        pilesOn = map; const H = map.heightAt, rng = mulberry32(29122026), L = [], g = new THREE.Group(), barkMat = flat(0xffffff, { vertexColors: true, flatShading: false });
         for (const [cx, cz] of SHUT) {
             const T = map.stamps.find(s => s.id === 'thaloria'), a = Math.atan2(cx - T.cx, cz - T.cz), nx = Math.cos(a), nz = -Math.sin(a);   /* (across the way into town) */
             for (let i = -4; i <= 4; i++) placeRock(L, rng, H, cx + nx * i * 1.9 + rng(), cz + nz * i * 1.9 + rng(), 1.9 - Math.abs(i) * 0.24 + rng() * 0.6, { tone: '#77726a', moss: 0.2 });
             for (let i = 0; i < 9; i++) placeRock(L, rng, H, cx + (rng() - 0.5) * 18, cz + (rng() - 0.5) * 18, 0.3 + rng() * 0.5, { tone: '#7f7a72', moss: 0.1 });
-            for (const [o, tilt] of [[-1.5, 0.12], [1.8, -0.09]]) { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.55, 13, 9), bark), e = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.06, 9), cut); e.position.y = -6.52; t.add(e); t.position.set(cx + Math.sin(a) * (2.6 + o), H(cx, cz) + 1.5, cz + Math.cos(a) * (2.6 + o)); t.rotation.set(0, a + tilt, Math.PI / 2 + tilt, 'YXZ'); t.castShadow = t.receiveShadow = true; g.add(t); }
+            /* the trees that came down with it: long trunks, each lying on the ground it has (never out over a drop) */
+            for (const [o, tilt, k] of [[-1.5, 0.12, 0], [1.8, -0.2, 1]]) {
+                const mx = cx + Math.sin(a) * (2.6 + o), mz = cz + Math.cos(a) * (2.6 + o), ux = Math.cos(a + tilt), uz = -Math.sin(a + tilt), h0 = H(mx, mz);
+                let half = 5.6; while (half > 2.4 && Math.max(...[-1, 1].map(q => Math.abs(H(mx + ux * half * q, mz + uz * half * q) - h0))) > half * 0.42) half -= 0.4;
+                const A = new THREE.Vector3(mx - ux * half, H(mx - ux * half, mz - uz * half) + 0.75, mz - uz * half), B = new THREE.Vector3(mx + ux * half, H(mx + ux * half, mz + uz * half) + 0.95 + k * 0.35, mz + uz * half);
+                const mid = Math.max(0, h0 + 0.8 - (A.y + B.y) / 2), t = new THREE.Mesh(fallenLog(A.distanceTo(B)), barkMat);
+                t.position.copy(A).lerp(B, 0.5); t.position.y += mid; t.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()); t.scale.set(1.5, 1, 1.5); t.castShadow = t.receiveShadow = true; g.add(t);
+            }
         }
         const m = new THREE.Mesh(mergeRocks(L), flat(0xffffff, { vertexColors: true })); m.castShadow = m.receiveShadow = true; g.add(m); g.name = 'shut_ways'; piles = g; map.scene.add(g);
     }

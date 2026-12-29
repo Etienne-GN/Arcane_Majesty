@@ -9,12 +9,12 @@ Details: ELDRINS_DAYS_PLAN.md (the story side), LIVING_ROADS_PLAN.md (the open w
 - [x] 1. **Talks**: Low, indoors, shops, the Hermit, Oren, Thaloria's people.
 - [x] 2. **Weather**: the simulation drives both planes' skies; rain ~12% in green lands; wind on trees, grass and clouds;
       wet, cold, hot, shelter and fire; the forecast readable in the sky before it comes. Nythoria keeps its own (ash, black rain).
-- [x] 3. (names NOT yet checked against the lore DB: scarif did not answer 2026-12-29) **Everyday spells**, held in a hand: dry, move an object, still an animal (its study page). Names checked against the lore DB.
+- [x] 3. (names checked 2026-12-29: "Guiding Hand" and "Stilling" are free) **Everyday spells**, held in a hand: dry, move an object, still an animal (its study page). Names checked against the lore DB.
 - [x] 4. **The scene player** (cinema.js), shared by 6, 7 and the discoveries.
 - [x] 5. **The glade days** (the tutorial) and **the only road** to Thaloria until the view has been seen.
 - [x] 6. **The opening** (Eldrin's life, about a minute).
 - [x] 7. **The vision** as a real cinematic.
-- [ ] 8. **The biomes defined**: one sheet for each (what grows, lives, falls from the sky; temperature; relief; what may lie beside it),
+- [x] 8. **The biomes defined** (BIOMES.md): one sheet for each (what grows, lives, falls from the sky; temperature; relief; what may lie beside it),
       from the lore DB and what the game holds. Both planes. The base for 9 and 10.
 - [x] 9. **The living world, Eldoria**: the glade → Thaloria first, then every road, then the land between.
       a rhythm along the roads · landmarks ahead · local relief · animals that live · people with a reason · discoveries · few enemies · sounds.
@@ -33,6 +33,7 @@ Left out, waiting for the user: the title view after the album cover; Thomas's n
 - Mobs never drop gold. No new buttons on the phone. The land keeps its great shapes; only local relief is added.
 
 ## Rules
+**Commit locally only; the push and the tag come last, together** (a push asks the user: it blocked the night of 2026-12-29).
 Lore DB first; new content is `origin: "game"`; no new named place without the canon check (unnamed ones are free); no one speaks of songs.
 Every visual addition has its switch. The phone's budget holds: things appear near you and go away behind you. One headless browser
 at a time, the PC's CPU cap, and nothing heavy while the user plays.
