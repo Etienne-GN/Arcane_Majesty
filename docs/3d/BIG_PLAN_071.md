@@ -24,6 +24,14 @@ Details: ELDRINS_DAYS_PLAN.md (the story side), LIVING_ROADS_PLAN.md (the open w
 - [x] 13. **Act I played** from New Game to Oren by script, on High and Low, touch and keys; the save of 0.70 loads.
 - [x] 14. Land and map baked again, release notes, **tag 0.71.0**, installed on the S25 (2026-12-29; not opened on the phone by Claude).
 
+After the plan (2026-12-29, "do all you can"), also in 0.71.0:
+- [x] Acts II-III played by script to "campaign complete", in pieces, with a level 30 hero on Low; the star shows every step.
+- [x] The story's places follow the hero's level (+2 at most, `STORY.over` in bands.js) until the campaign ends; duels fitted (duelist.js `fit`).
+- [x] The walks measured (`node tools/node_world.mjs walks "a>b"`): 99 to 164 m at most with nothing on 7 roads. No roads beyond the Divide.
+- [x] Menus at a phone's size.
+- [ ] Timings on the S25 (it was locked): the glade, the high road, New Ravenspire, Nythoria.
+- [ ] For 0.72: the later acts in one go at a real level and on touch; Voraun and Oren's duels timed at that level.
+
 Left out, waiting for the user: the title view after the album cover; Thomas's numbers on the Note 10+.
 
 ## Decisions already made

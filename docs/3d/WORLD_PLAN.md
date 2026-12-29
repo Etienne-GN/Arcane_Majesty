@@ -31,7 +31,7 @@ through the canon check before it is presented as lore.
 | Eldrin | A story path (the hero, started at the Tower) **and** a famous figure in the MMO — depends on the MMO's era (he might be sealed in his Tower). |
 | The MMO's era | **Decided later**; the world is built for 501 AGD. |
 | Races | Lifespan changes nothing in play (for now). **Age chosen at creation affects base stats.** Playable werewolves later. |
-| Levels | **1 to 50, five bands of 10**. |
+| Levels | **1 to 50, five bands of 10**. Within 650 m of the story's later places, creatures are at most 2 levels above the hero until the campaign ends (2026-12-29). |
 | Bands (approved draft) | **1–10** starters (the Emerald Fields, the Shadow-Vale, Eldrin's glade). **11–20** Eldoria's heartlands, the lake, the coast; Nythoria's twins of them. **21–30** the western woods (Whisper-Wood, Duskmeet), Iron Hollow, the isles; Nythoria's forests. **31–40** the Scarlands, the Great Rift's edges, beyond the Divide; Nythoria's harsher lands. **41–50** the Obsidian Citadel, the Rift's depths, the Inferno, the Underworld. Quests follow the bands. |
 | Auroria | Its map later, not yet. |
 
