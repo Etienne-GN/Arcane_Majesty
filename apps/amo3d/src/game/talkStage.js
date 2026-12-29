@@ -33,16 +33,33 @@ export function createTalkStage({ camera, body, player, hero = 'Eldrin' }) {
     const box = () => { const e = document.getElementById('dlg'), r = e?.getBoundingClientRect(); open = r?.height ? Math.max(0.3, Math.min(1, r.top / innerHeight)) : 1; };
     /* what stands between a face and the camera: a door, a stall, a post. Asked once per shot (a ray through the place's meshes) */
     const ray = new THREE.Raycaster(), dir = new THREE.Vector3();
-    function sight(map, T, p) {
+    const near = [], ball = new THREE.Sphere(), T2 = new THREE.Vector3(), p2 = new THREE.Vector3(), across = new THREE.Vector3();
+    /* what could stand in the way, gathered once a talk: the solid meshes within ten metres */
+    function gather(map, at) {
+        near.length = 0; const mine = body().root, his = on.person.model?.root;
+        const walk = o => {
+            if (!o.visible || o === mine || o === his || o.userData?.dynamic) return;
+            if (o.isMesh && !o.isSkinnedMesh && !o.material?.isShaderMaterial) {
+                if (o.isInstancedMesh) near.push(o);
+                else { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); ball.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); if (ball.distanceToPoint(at) < 10) near.push(o); }
+            }
+            for (const c of o.children) walk(c);
+        };
+        walk(map.scene);
+    }
+    function clear(T, p) {
         dir.subVectors(p, T); const far = dir.length(); dir.divideScalar(far || 1);
-        ray.set(v2.copy(T).addScaledVector(dir, 0.3), dir); ray.far = Math.max(0.05, far - 0.2); ray.camera = camera;
-        const mine = body().root, his = on.person.model?.root;
-        for (const h of ray.intersectObject(map.scene, true)) {
-            let o = h.object, skip = o.isSkinnedMesh || o.isSprite || o.isPoints || o.material?.isShaderMaterial; if (skip) continue;
-            for (; o; o = o.parent) if (o === mine || o === his || o.visible === false || o.userData?.dynamic) { skip = true; break; }
-            if (!skip) return h.distance + 0.3;
-        }
-        return Infinity;
+        ray.far = Math.max(0.05, far - 0.3); ray.camera = camera;
+        /* both ways: a wall drawn on one side only (a hut's roof, a tent) is met from the camera's side, not from the face's */
+        ray.set(v2.copy(T).addScaledVector(dir, 0.3), dir); const a = ray.intersectObjects(near, false)[0];
+        ray.set(v2.copy(p), dir.negate()); const b = ray.intersectObjects(near, false).pop();
+        return Math.min(a ? a.distance + 0.3 : Infinity, b ? far - b.distance : Infinity);
+    }
+    /* the face and a hand's breadth either side of it: a post must not cut it in two */
+    function sight(map, T, p) {
+        across.set(-(p.z - T.z), 0, p.x - T.x).normalize(); let m = clear(T, p);
+        for (const o of [-0.17, 0.17]) m = Math.min(m, clear(T2.copy(T).addScaledVector(across, o), p2.copy(p).addScaledVector(across, o * 0.4)));
+        return m;
     }
 
     /** The camera's place for this line. who: 'npc' | 'hero' | 'both'; close: 0 over the shoulder … 1 the face alone. */
@@ -56,7 +73,7 @@ export function createTalkStage({ camera, body, player, hero = 'Eldrin' }) {
             look.set((A.x + B.x) / 2, (A.y + B.y) / 2 - 0.2 - (1 - open) * 0.6, (A.z + B.z) / 2); eye.set(look.x + rx * s * w, look.y + 0.25, look.z + rz * s * w);
         } else {
             const far = 0.5 / open / 0.61;   /* (the whole head in the free part) */
-            const out = Math.max(far, close ? 1.35 - push * 0.16 : D + 0.8 - push * 0.12), wide = close ? 0.5 : 0.66;
+            const out = Math.max(far, close ? 1.35 - push * 0.16 : Math.min(D, 1.9) + 0.8 - push * 0.12), wide = !close ? 0.66 : out > D - 0.35 ? Math.max(0.5, 0.62 * out / D) : 0.5;   /* (a tall box of choices sends the camera back past the other's shoulder: round it) */
             eye.set(T.x + v.x * out + rx * wide, T.y + (close ? 0.02 : Math.max(0.1, O.y - T.y + 0.08)), T.z + v.z * out + rz * wide);
             const dist = eye.distanceTo(T); look.set(T.x, T.y - (1 - open * 0.92) * Math.tan(LENS * Math.PI / 360) * dist, T.z);   /* (the face in the middle of what the text box leaves) */
         }
@@ -85,7 +102,7 @@ export function createTalkStage({ camera, body, player, hero = 'Eldrin' }) {
         mine.root.updateMatrixWorld(true); model?.root.updateMatrixWorld(true);
         headOf(mine, P, 2, A); headOf(model, person.pos, person.height ?? 2.2, B);
         if (!on.side) {   /* on his left: the staff is in the right hand, and would stand before the other's face. The other side when this one is blocked (the staff put away meanwhile) */
-            box(); on.side = STAFF_FREE; const seen = s => { frame(map, 'npc', 0, s, 0); const a = sight(map, B, eye) / eye.distanceTo(B); frame(map, 'hero', 0, -s, 0); return Math.min(1, a) + Math.min(1, sight(map, A, eye) / eye.distanceTo(A)) * 0.6; };
+            gather(map, B); box(); on.side = STAFF_FREE; const seen = s => { frame(map, 'npc', 0, s, 0); const a = sight(map, B, eye) / eye.distanceTo(B); frame(map, 'hero', 0, -s, 0); return Math.min(1, a) + Math.min(1, sight(map, A, eye) / eye.distanceTo(A)) * 0.6; };
             if (seen(STAFF_FREE) < 1.55 && seen(-STAFF_FREE) > seen(STAFF_FREE) + 0.2) { on.side = -STAFF_FREE; on.staff = mine.mounts?.R ?? null; if (on.staff) on.staff.visible = false; }
         }
         const asking = !!dlg.choosing;

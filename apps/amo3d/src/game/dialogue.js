@@ -234,7 +234,7 @@ export function createDialogue({ stats, hud, onShop, onQuest, onTeach, onTalked,
         talk, start, say,
         get open() { return open; },
         /* (for the talk stage: who speaks, whether the words are still coming, which line, whether it waits for a choice) */
-        get speaker() { return lines[i]?.speaker ?? ''; }, get typing() { return open && shown < full.length; }, get line() { return i; }, get choosing() { return !!lines[i]?.choices && shown >= full.length; },
+        get cast() { return lines.map(l => l.speaker).filter(Boolean); }, get speaker() { return lines[i]?.speaker ?? ''; }, get typing() { return open && shown < full.length; }, get line() { return i; }, get choosing() { return !!lines[i]?.choices && shown >= full.length; },
         update(dt, camera, project) {
             if (open && shown < full.length) {
                 shown = Math.min(full.length, shown + dt * 55);

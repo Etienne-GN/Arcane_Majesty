@@ -119,7 +119,7 @@ export function createInterior({ id, def, exitTo, innerDoors = {} }) {
     scene.add(isCave ? new THREE.HemisphereLight(0x9ab0c8, 0x24242a, 0.75) : new THREE.HemisphereLight(0xffe8c8, 0x2a2018, 0.9));   // a cave: cold and dim, lit by its mushrooms and the daylight at the mouth
     const fill = new THREE.PointLight(isCave ? 0xa8c0d8 : 0xffd8a0, isCave ? 12 : 10, Math.max(W, H) * 1.4, 1.2);
     fill.position.set(0, 2.6, 0);
-    fill.castShadow = true;
+    fill.castShadow = true; fill.shadow.bias = -0.0006; fill.shadow.normalBias = 0.05;   /* (no stripes on a face) */
     scene.add(fill);
 
     const map = {

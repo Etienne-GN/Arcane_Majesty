@@ -460,7 +460,7 @@ function placeStory(id) {
     if (id === 'sylvan_sanctuary' && !stats.questLog?.main_elementals_trial) quests.start('main_elementals_trial');
 }
 // A conversation's camera and its two bodies: game/talkStage.js (2026-12-29). cine: the talk going on.
-let cine = null, talkStage = null;
+let cine = null, talkStage = null, talkAsked = false;
 // Eldrin's horse (Phase 13, first pass): it waits where you left it (stats.flags.horse, in the open world); G beside it to
 // ride (2.4× as fast, not in deep water), G again to get down. The open world only.
 import('./content/models/horse.js').then(({ buildHorse, buildBoat, buildSailboat, SADDLE_Y }) => { horse.build = buildHorse; horse.buildBoat = buildBoat; horse.buildSailboat = buildSailboat; horse.model = buildHorse(horseLook()); horse.saddle = SADDLE_Y; boat.model = buildBoat(); sailboat.model = buildSailboat(); gladeBoat.model = buildBoat(); hiredBoat.model = buildBoat(); });
@@ -1128,6 +1128,11 @@ function tick(dt) {
     skills.update(dt);
     { const f = player.takePerfect(); if (f) { const h = (world.current.hittables ?? []).filter(x => x.alive).sort((a, b) => a.pos.distanceTo(f) - b.pos.distanceTo(f))[0]; if (h && h.pos.distanceTo(f) < 3) h.hit(1, player.state.pos, 0, player.lastCtx, { id: 'dazed', ms: 1500 }); } }   // a perfect block: the attacker reels
     dialogue.update(dt, camera, project);
+    /* a story scene's own talk (Oren, the Hermit, Voraun…): whoever speaks and stands near takes the same camera. Asked once per talk */
+    if (dialogue.open && !cine && !talkAsked && !cinema.on && !roadStory.on) { talkAsked = true; const pp = player.state.pos, names = new Set(dialogue.cast), is = n => n && [...names].some(c => c !== HERO_NAME && (n === c || n.startsWith(c + ',') || n === `The ${c}`)), m = world.current;
+        const who = [...(m.hittables ?? []), ...(m.town?.people ?? [])].filter(h => h.pos && h.alive !== false && is(h.name ?? h.r?.npc?.name ?? h.npc?.name) && (h.scale ?? 1) < 1.35).map(h => [h, Math.hypot(h.pos.x - pp.x, h.pos.z - pp.z)]).filter(q => q[1] < 11).sort((a, b) => a[1] - b[1])[0]?.[0];
+        if (who?.model?.root) cine = { person: who }; }
+    if (!dialogue.open) talkAsked = false;
     if (cine && !dialogue.open) { cine = null; talkStage.end(); }   // the talk is over: the camera goes back
     if (cine) { if (!talkStage.on) talkStage.begin(cine.person); talkStage.update(dt, world.current, dialogue); }
     if (inventory.open || sheet.open || campfire.open || chests.open || mapView.open || travel.open || dialogue.open || shop.open || quests.open || codex.open || bountyBoard.open || options.open || book.open || skillBook.open || pause.open || gameMenu.isOpen || net.trading) { hud.update(dt, { stats, player: player.state, camera, spell: player.activeSpell() }); return; }   // paused

@@ -6,12 +6,12 @@ a build on the S25 when it can be reached, and the tag `amo3d-v0.71.0` at the en
 Details: ELDRINS_DAYS_PLAN.md (the story side), LIVING_ROADS_PLAN.md (the open world), ACT1_PLAN.md.
 
 ## Order (each step: built → seen in the game on High and Low → committed → ticked here)
-- [ ] 1. **Talks**: Low, indoors, shops, the Hermit, Oren, Thaloria's people.
+- [x] 1. **Talks**: Low, indoors, shops, the Hermit, Oren, Thaloria's people.
 - [x] 2. **Weather**: the simulation drives both planes' skies; rain ~12% in green lands; wind on trees, grass and clouds;
       wet, cold, hot, shelter and fire; the forecast readable in the sky before it comes. Nythoria keeps its own (ash, black rain).
 - [x] 3. (names NOT yet checked against the lore DB: scarif did not answer 2026-12-29) **Everyday spells**, held in a hand: dry, move an object, still an animal (its study page). Names checked against the lore DB.
 - [x] 4. **The scene player** (cinema.js), shared by 6, 7 and the discoveries.
-- [ ] 5. (days DONE; the other ways round the rockfall still to check) **The glade days** (the tutorial) and **the only road** to Thaloria until the view has been seen.
+- [x] 5. **The glade days** (the tutorial) and **the only road** to Thaloria until the view has been seen.
 - [x] 6. **The opening** (Eldrin's life, about a minute).
 - [x] 7. **The vision** as a real cinematic.
 - [ ] 8. **The biomes defined**: one sheet for each (what grows, lives, falls from the sky; temperature; relief; what may lie beside it),

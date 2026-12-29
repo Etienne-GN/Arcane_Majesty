@@ -83,7 +83,7 @@ export function createDuelist({ scene, map, at, look, name, def, scale = 1, body
         return r;
     }
     const api = {
-        pos, kind: def.id, root: model.root, elite: { boss: true }, model, s,
+        pos, kind: def.id, name, scale, root: model.root, elite: { boss: true }, model, s,
         get maxHp() { return core.DEF.health; },
         get alive() { return !s.dead; },
         get engaged() { return !ai.held && ai.state !== 'idle'; },

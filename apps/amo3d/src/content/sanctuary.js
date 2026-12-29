@@ -147,7 +147,7 @@ export function createSanctuary({ quality }) {
     const hut = buildHut(scene, HUT.x, HUT.z, H(HUT.x, HUT.z), colliders);
     const hermit = createCharacter(HERMIT);
     hermit.setWeapons({ type: 'staff', accent: 0x6a8a4a }, null);
-    hermit.root.position.set(HUT.x + 0.9, H(HUT.x, HUT.z), HUT.z + 1.5);
+    hermit.root.position.set(HUT.x + 1.3, H(HUT.x + 1.3, HUT.z + 3.7), HUT.z + 3.7);   /* before his door, not under the roof (2026-12-29) */
     hermit.root.rotation.y = 0.3;
     scene.add(hermit.root);
 
