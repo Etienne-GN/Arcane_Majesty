@@ -140,6 +140,8 @@ function shown(col, exposure, arr) {   // (three's ACESFilmicToneMapping, for on
     arr[0] = out.r; arr[1] = out.g; arr[2] = out.b;
 }
 const air = c(0), glow = c(0), dir = new THREE.Vector3();
+/** No haze at all: a place under a sky of its own (the vision). */
+export function noHaze() { HZ[0] = HZ[2] = HZ[3] = 0; FAR[0] = 0; }
 export function setHaze(S, top, bottom, weather, exposure = 1.05) {
     const k = look.on('haze') ? look.k : 0, wet = wetness(weather);
     HZ[0] = 0.85 * k; HZ[1] = (0.0062 - 0.0041 * look.open) * (1 + wet) * (1 + 5 * fogOf(weather) + 4 * dustOf(weather)); HZ[2] = (0.15 + 0.6 * S.day) * (1 - wet) * k; HZ[3] = k;

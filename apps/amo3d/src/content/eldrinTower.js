@@ -341,7 +341,7 @@ export function createTower() {
         },
         groundNormal: () => new THREE.Vector3(0, 1, 0),
         triggers: [{ x: -RL[1] + 0.7, z: 0, r: 0.9, yMax: 1, yMin: -0.5, label: 'Leave the tower', to: 'outdoor', spawn: 'door' }],
-        spawns: { door: { x: -RL[1] + 1.9, y: 0, z: 0, facing: Math.PI / 2 }, start: { x: -RL[1] + 1.9, y: 0, z: 0, facing: Math.PI / 2 } },
+        spawns: { study_floor: { x: DK.x + 0.95, y: 5, z: DK.z + 1.45, facing: Math.PI * 1.2 }, door: { x: -RL[1] + 1.9, y: 0, z: 0, facing: Math.PI / 2 }, start: { x: -RL[1] + 1.9, y: 0, z: 0, facing: Math.PI / 2 } },
         hittables: [],
         stations: [
             ...stations,

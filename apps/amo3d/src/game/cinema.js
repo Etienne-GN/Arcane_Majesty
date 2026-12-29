@@ -16,7 +16,7 @@ body.cinema > *:not(canvas):not(#cinema):not(#fade), body.cinema #minimap, body.
 export function createCinema({ camera, world, arms = () => {} }) {
     let run = null, el = null, black, cap, skip, tapped = false;
     const e = new THREE.Vector3(), l = new THREE.Vector3(), a = new THREE.Vector3();
-    const at = (v, k, out) => { if (typeof v === 'function') return v(k, out) ?? out; if (Array.isArray(v)) { const n = v[1] ?? v[0]; return out.copy(v[0]).lerp(a.copy(n), k); } return out.copy(v); };
+    const at = (v, k, out) => { if (typeof v === 'function') return out.copy(v(k)); if (Array.isArray(v)) { const n = v[1] ?? v[0]; return out.copy(v[0]).lerp(a.copy(n), k); } return out.copy(v); };
     function build() {
         const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
         el = document.createElement('div'); el.id = 'cinema'; el.append(document.createElement('i'), document.createElement('i'));

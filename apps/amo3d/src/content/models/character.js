@@ -1146,6 +1146,9 @@ export function* createCharacterSteps(lookIn = DEFAULT_LOOK) {
                 A.upper.rotation.x += (ux - A.upper.rotation.x) * v; A.fore.rotation.x += (fx - A.fore.rotation.x) * v;
                 A.upper.rotation.z += (sz * (w ? 0.22 + Math.sin(t * 7) * 0.03 : g ? 0.2 : Math.sin(t * 2.4) * 0.2) - A.upper.rotation.z) * v;
                 if (!g) { B.upper.rotation.x += (-0.62 - B.upper.rotation.x) * v; B.fore.rotation.x += (-0.95 - B.fore.rotation.x) * v; }
+            } else if (id === 'grieve') {   // (the vision) both knees down, sat back on the heels, bowed over the one she holds
+                body.position.y -= 0.62; spine.rotation.x += 0.5; head.rotation.x += 0.5;
+                for (const s of ['L', 'R']) { legs[s].thigh.rotation.x = -1.15; legs[s].shin.rotation.x = 2.45; const Ar = arms[s]; Ar.upper.rotation.x = -0.62; Ar.fore.rotation.x = -0.7; Ar.upper.rotation.z = (s === 'L' ? 1 : -1) * -0.12; }
             } else if (id === 'kneel') {   // (0.64) down on one knee, the hand reaching to the ground: picking, skinning
                 const v = hold(0.18, 0.78);
                 body.position.y -= 0.43 * v;

@@ -1286,7 +1286,7 @@ roadStory = createHighRoadStory({ stats, hud, camera, save: () => save(), active
 addEventListener('pointerdown', () => { roadStory.tap(); cinema.tap(); });
 cinema = createCinema({ camera, world, arms: on => { if (on) showWeapons(); else hero.setWeapons(null, null); } });
 if (!CUSTOM && params.get('days') !== '0') { registerGladeDays(stats); days = createGladeDays({ stats, hud, dialogue, quests, save: () => save(), player, world, cinema, hands, everyday: () => everyday, onDone: () => prologue.enter(world.current, world.id) }); }
-prologue = createPrologue({ stats, hud, dialogue, quests, save: () => save(), player, world, sfx, days });
+prologue = createPrologue({ stats, hud, dialogue, quests, save: () => save(), player, world, sfx, days, cinema });
 chapters = createChapters({ stats, hud, dialogue, quests, save: () => save(), player, world, cam, relock: m => lockDoors(m, world.id) });
 if (REGIONS[params.get('region')] || ['the_summit', 'thaloria', 'east_road', 'outdoor', 'sylvan_sanctuary', 'tower'].includes(params.get('region'))) world.enter(params.get('region'), 'start');   // the editor's "Play here"
 else if (savedAt && world.maps && ['eldoria', 'nythoria', 'outdoor', 'tower', 'thaloria', 'east_road', 'the_summit', 'sylvan_sanctuary', 'citadel_library', 'forbidden_archive', ...Object.keys(DUNGEONS), ...Object.keys(interiorBuilders), ...Object.keys(REGIONS)].includes(savedAt.map)) world.enter(savedAt.map, null, savedAt);

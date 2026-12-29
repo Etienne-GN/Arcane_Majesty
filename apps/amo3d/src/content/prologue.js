@@ -47,7 +47,7 @@ const TEXT = {
     letter: 'A letter ten days old, from the monastery at Silverrun, in the cramped, kind hand of a brother you have written to for half your life. Travellers along the river, he says, ask one strange question in every village and shrine and inn — not about the archives, not about the old gods. About the Anchor. What it is. Where it lies. Who keeps it. He laughs it off. You do not.',
 };
 
-export function createPrologue({ stats, hud, dialogue, quests, save, player, world, sfx, days = null }) {
+export function createPrologue({ stats, hud, dialogue, quests, save, player, world, sfx, days = null, cinema }) {
     const flags = () => (stats.flags ??= {});
     const log = id => stats.questLog?.[id]?.status;
     const say = (lines, then) => dialogue.start(lines.map(l => (typeof l === 'string' ? { speaker: '', text: l } : { speaker: l[0], text: l[1] })), then);
@@ -111,46 +111,42 @@ export function createPrologue({ stats, hud, dialogue, quests, save, player, wor
         } };
     }
 
-    // ---------- 2: the vision ----------
+    // ---------- 2: the vision (0.71: twelve shots through game/cinema.js; the place and its pieces: vision.js) ----------
     function vision(map) {
-        let ph = 'arrive', T = 0;
-        const p = player.state;
-        const go = (next, wait = 0) => { ph = next; T = -wait; };
-        return { update(dt, ctx) {
-            T += dt;
+        const V = (x, y, z) => new THREE.Vector3(x, y, z), p = player.state, H = map.HOLD, E = map.EYE, w = map.woman.root, side = V(0, 0, -2.05), at = H.clone().add(side);
+        let started = false, broke = false;
+        const eldrin = () => p.pos, runAt = k => { w.position.lerpVectors(map.WOMAN0, at, Math.min(1, k)); };
+        const shots = [
+            { len: 9, text: 'There is no floor under you, and no floor under anything else.', start: () => { wash(false, 2200); p.pos.set(0, 0, 2); p.facing = Math.PI; }, eye: [V(16, 24, 34), V(9, 13, 22)], look: [V(0, 8, -20), V(0, 3, -9)] },
+            { len: 9, text: 'At the far edge a man stands with his arms spread, holding a door that has no frame.', eye: [V(1.5, 2.1, 5.4), V(1, 1.9, 1.2)], look: V(H.x, 1.7, H.z) },
+            { len: 7, text: 'He is the last thing standing between the violet and everything else.', eye: [V(H.x + 2.4, 0.9, H.z - 2.2), V(H.x + 1.4, 1.3, H.z - 1.7)], look: V(H.x, 1.5, H.z), step: k => { map.holdK = 1 - 0.35 * k + Math.sin(k * 60) * 0.12 * k; } },
+            { len: 6, text: 'And then his hands slip. Not violently: strand by strand, the way a rope gives.', eye: [V(H.x - 2.6, 1.7, H.z + 4.2), V(H.x - 3, 1.5, H.z + 4.8)], look: [V(H.x, 1.6, H.z), V(H.x, 0.7, H.z)], step: (k, dt) => { if (k > 0.35 && !broke) { broke = true; map.shatter(); sfx?.parry?.(); setTimeout(() => sfx?.parry?.(), 220); } if (broke) map.holdK = Math.max(0, map.holdK - dt * 1.5); } },
+            { len: 5.5, text: 'A woman you had not seen runs to him. She was so still the eye had crossed over her.', start: () => { map.womanSpeed = 5.2; }, step: k => { runAt(k * 0.86); w.rotation.y = Math.atan2(at.x - map.WOMAN0.x, at.z - map.WOMAN0.z); }, eye: k => V(w.position.x + 1.6, 1.15, w.position.z + 3.6), look: k => V(w.position.x + 0.7, 1.15, w.position.z), fade: 0.25 },
+            { len: 10, text: 'She never looks up. Her grief is a vigil: the patience of one who decided long ago to be the one who remains.', start: () => { map.womanSpeed = 0; map.womanPose = 'grieve'; w.position.copy(at); w.rotation.y = 0; }, eye: k => V(H.x + 2.5 * Math.cos(k * 0.6 - 0.5), 0.95 + k * 0.4, H.z - 1.5 + 2.5 * Math.sin(k * 0.6 + 0.1)), look: V(H.x, 0.5, H.z - 1.5) },
+            { len: 8, text: 'Eldrin.', step: k => { map.eyeK = Math.max(map.eyeK, k); }, eye: [V(0.6, 1.4, -2.5), V(0.4, 1, -1)], look: k => V(0, 1 + k * k * 34, -11 - k * 100) },
+            { len: 8, text: 'You know the name before it is spoken. Vorgos. The Stormbringer.', eye: k => V(eldrin().x + 0.95 - k * 0.3, 1.75, eldrin().z - 1.7 + k * 0.25), look: () => V(eldrin().x, 1.62, eldrin().z) },
+            { len: 7, text: '\u201cThe Lock will fail. Find the Anchor.\u201d', eye: [V(0, 2.2, 7), V(0, 3, 4)], look: V(E.x, E.y * 0.72, E.z) },
+            { len: 8, text: '\u201cIt is the Heartstone of Creation. It is what holds. It has always been what holds.\u201d', eye: [V(-6, 5, -14), V(-3, 9, -26)], look: V(E.x, E.y, E.z) },
+            { len: 6, text: '\u201cWhy me?\u201d', eye: [V(-1.1, 1.72, 0.5), V(-0.95, 1.7, 0.75)], look: () => V(eldrin().x, 1.62, eldrin().z) },
+            { len: 7, text: '\u201cRise, Eldrin. The century is late.\u201d', eye: k => V(0, 4 + k * k * 30, 3 - k * k * 88), look: V(E.x, E.y, E.z), step: k => { if (k > 0.72) wash(true, 1300); } },
+        ];
+        function done() {
+            wash(true, 200); const f = flags(); f.vision_seen = true; f.compass = true;
+            quests.manager.onTalk('ch2_vision'); delete p.buffs.shaping;
+            world.go('tower', 'study_floor', null, null, () => { woke = true; });
+        }
+        return { update() {
             p.buffs.shaping = { left: 5, tick: 0 };   // held still: this is not a place to walk in
-            if (ph === 'arrive') { ph = 'wait'; wash(false, 2200); setTimeout(() => say([
-                'There is no floor under you — and no floor under anything else. Whatever holds you now is nothing a foundation could be made of.',
-                'The sky is the colour of a bruise and a wound at once, and you are inside it. A city lies wrong around you: spires you almost know, set a finger\'s width out of true, grown over in the sky\'s colour.',
-                'At the far edge of the wrong city a man stands with his arms spread, holding a door that has no frame. Light pools under him and through him. He is the last thing standing between the violet and everything else.',
-            ], () => go('hold', 2.5)), 900); }
-            else if (ph === 'hold' && T > 0) { ph = 'wait'; say(['And then his hands slip. Not violently — strand by strand, the way a rope gives.'], () => { map.shatter(); sfx?.parry?.(); setTimeout(() => sfx?.parry?.(), 220); go('broken', 1.8); }); }
-            else if (ph === 'broken') { map.holdK = Math.max(0, map.holdK - dt * 1.5); if (T > 0) { ph = 'run'; T = 0; } }
-            else if (ph === 'run') {   // the woman runs to him, and kneels
-                const w = map.woman.root, to = map.HOLD.clone().add(new THREE.Vector3(-0.7, 0, 0.4));
-                const d = w.position.distanceTo(to);
-                if (d > 0.15) { w.position.lerp(to, Math.min(1, dt * 2.2 / Math.max(0.3, d))); w.lookAt(to.x, 0, to.z); map.womanSpeed = 3; }
-                else { map.womanSpeed = 0; map.womanPose = 'vanish'; ph = 'wait'; say(['A woman you had not seen runs to him — she was so still the eye crossed over her. She kneels and gathers his head into her lap, and she weeps without a sound.', 'She never looks up. Her grief is a vigil: the patience of one who decided long ago to be the one who remains.'], () => go('eye', 0)); }
-            }
-            else if (ph === 'eye') { map.eyeK = Math.min(1, map.eyeK + dt * 0.4); if (map.eyeK >= 1) { ph = 'wait'; say([
-                ['A voice from the sky', 'Eldrin.'],
-                'The sky has an eye — not a face, but the centre a storm has: a violet-veined pupil of almost-black, ringed in the colour of old blood, fixed on you with the attention of something that saw you long ago and has been patient ever since. You know the name before it is spoken. Vorgos. The Stormbringer.',
-                ['Vorgos', 'The Lock will fail.'],
-                ['Vorgos', 'Find the Anchor.'],
-                ['Vorgos', 'The Anchor is the Heartstone of Creation. It is what holds. It has always been what holds. Find it, and it will hold again.'],
-                ['Eldrin', 'Why me?'],
-                'The eye does not answer. Who was the woman? Who was the man who held the door? What is the Lock? It answers none of it. It had one thing to give, and it has given it.',
-                ['Vorgos', 'Rise, Eldrin. The century is late.'],
-                'Something burns into you — a line drawn from the base of your skull to a point behind your right eye, cooling into a direction that will never cool. East. A compass whose needle has been nailed to the page. It points to the Heartstone.',
-            ], () => { ph = 'gone'; wash(true, 1200); setTimeout(() => {
-                const f = flags(); f.vision_seen = true; f.compass = true;
-                quests.manager.onTalk('ch2_vision'); delete p.buffs.shaping;
-                world.go('tower', 'study_floor', () => setTimeout(() => { wash(false, 1600); say([
-                    'You are lying on the floor of your study. The candle burns upright again, as if nothing had happened; the bell has stopped.',
-                    'Beneath the hollow, deep and steady as a second heartbeat, the needle lies in your mind. East.',
-                ], () => { f.archive_unsealed = true; begin('main_scholars_life'); hud.banner("The Scholar's Life"); save(); }); }, 400));   // Eldrin has held the Archive's key for ten years (book ch. 3; he is 34 — 2026-12-02)
-            }, 1300); }); } }
+            if (!started && !world.busy) { started = true; cinema.play({ shots, onEnd: done }); }
         } };
+    }
+    let woke = false;
+    function wakeUp() {
+        woke = false; wash(false, 1600); say([
+            'You are lying on the floor of your study. The candle burns upright again, as if nothing had happened; the bell has stopped.',
+            'Who was the woman? Who was the man who held the door? What is the Lock? It answered none of it. It had one thing to give, and it has given it: a line drawn from the base of your skull to a point behind your right eye, cooling into a direction that will never cool.',
+            'Beneath the hollow, deep and steady as a second heartbeat, the needle lies in your mind. East.',
+        ], () => { flags().archive_unsealed = true; begin('main_scholars_life'); hud.banner("The Scholar's Life"); save(); });   // Eldrin has held the Archive's key for ten years (book ch. 3; he is 34 — 2026-12-02)
     }
 
     // ---------- 3: the Archive's three fragments ----------
@@ -201,6 +197,6 @@ export function createPrologue({ stats, hud, dialogue, quests, save, player, wor
             if (id === 'forbidden_archive' && log('main_scholars_life') === 'active') { if (!map._ch3) map._ch3 = archive(map); scene = map._ch3; }
             if (id === 'tower' && log('main_scholars_life') === 'active' && fragmentsDone() && !prog('ch3_seal')) setTimeout(seal, 900);
         },
-        update(dt, ctx) { scene?.update(dt, ctx); if ((tick -= dt) <= 0) { tick = 1; threads(); } },
+        update(dt, ctx) { if (woke && !world.busy && !dialogue.open) wakeUp(); scene?.update(dt, ctx); if ((tick -= dt) <= 0) { tick = 1; threads(); } },
     };
 }
