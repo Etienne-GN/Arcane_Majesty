@@ -27,13 +27,15 @@ first fights must suit a trained hero.
 - Names: soft, short, of the same world as Eldrin, Anya, Oren. No viking lords.
 
 ## Proposed by Claude, not refused
-Elira is a year older and practically raised him; orphans of the Lower Town; the College had one free place and she let him have it.
+Elira is a year older and practically raised him; orphans of the Lower Town. **Both are at the College (the user)**: she is its best student,
+and Sorel gives his private lessons to Eldrin, because he fears what she does. Tavi's story (hamlet, the night, the leaf, the bread): in
+ELDRINS_CAMPAIGN_SCRIPT.md.
 She and Tavi love each other. The beast bears Sorel's burned handprints.
 
 ## The chapters
 **The rule of the whole book: every clue against Sorel is true, and every conclusion is wrong.**
 
-1. **One Free Place** (1 to 4; Thaloria, the Lower Town). A room for two above a shop. Errands to pay the rent, first class, Tavi.
+1. **Three Ways** (1 to 4; Thaloria, the Lower Town). The day they met Tavi, then two years on: a room for two above a shop. Errands to pay the rent, first class, Tavi.
    At night Elira does his homework better than he does. *Learn: moving, talking, trading, the map, first spell.*
 2. **Master Sorel** (4 to 7; the glade). Caught with a forbidden book (Elira's), Eldrin is punished with private lessons in Sorel's
    tower: new lessons, not the Prophecy's glade days. *Learn: fighting, spells, potions, wards.*
