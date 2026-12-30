@@ -256,7 +256,7 @@ export function buildProp(type, { len = 4, color = 0x8a3a2a, dark: blackStone = 
             box(g, 7.6, 1.2, 1.6, st, 0, 7.0, 0);
             break; }
         case 'pedestal': box(g, 1.6, 0.4, 1.6, 0x26232a, 0, 0.2, 0); box(g, 0.9, 1.1, 0.9, 0x2e2a32, 0, 0.95, 0); box(g, 1.1, 0.12, 1.1, 0x3a3640, 0, 1.56, 0);
-            box(g, 0.5, 0.06, 0.5, 0x6a5a8a, 0, 1.65, 0, 0, { emissive: 0x4a3a8a, emissiveIntensity: 0.8 }); break;   // where the Heart Stone lay — a faint glow remains
+            box(g, 0.5, 0.06, 0.5, 0x3e3652, 0, 1.65, 0, 0, { emissive: 0x4a3a8a, emissiveIntensity: 0.22 }); break;   // where the Heart Stone lay — a faint glow remains
         case 'ancient_door': {   // a door older than the valley: two vast leaves in a frame, covered in runes no one can read
             const st = mat(0x16141a, { roughness: 0.4, metalness: 0.2 });
             box(g, 9, 12, 2, st, 0, 6, -0.6);

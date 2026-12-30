@@ -52,9 +52,11 @@ export const CHAPTER_QUESTS = {
 };
 export function registerChapterQuests(stats) { stats.generatedQuests ??= {}; for (const [id, q] of Object.entries(CHAPTER_QUESTS)) { if (!stats.generatedQuests[id] || !stats.questLog?.[id]) stats.generatedQuests[id] = JSON.parse(JSON.stringify(q)); /* (not started yet: the current steps) */ stats.generatedQuests[id].reward = JSON.parse(JSON.stringify(q.reward)); } }   // rewards refreshed in older saves
 
+import { createStoryScenes } from './storyScenes.js';   // (0.72) the pulse, the weight of eternity, dawn's embrace
 import { LOOKS } from './storyLooks.js';   // the story's people (the Forge's cast list reads them too)
 
-export function createChapters({ stats, hud, dialogue, quests, save, player, world, relock, cam }) {
+export function createChapters({ stats, hud, dialogue, quests, save, player, world, relock, cam, cinema }) {
+    const scenes = createStoryScenes({ cinema, player, stats, world });
     const flags = () => (stats.flags ??= {});
     // The Drift-Codex (2026-12-06, game-only): once Malphas has retreated from the Summit pass (Whisperer of Doubt done), a
     // thin grey book lies in the ring of old stones — Aether Drift (main.js item drift_codex). Not before: flown, the early
@@ -304,7 +306,8 @@ export function createChapters({ stats, hud, dialogue, quests, save, player, wor
         stone.position.set(0, map.heightAt(0, -40) + 1.95, -40); stone.visible = !flags().heartstone_taken; map.scene.add(stone);
         const stoneLight = new THREE.PointLight(0xffd890, stone.visible ? 8 : 0, 10, 1.6); stoneLight.position.copy(stone.position); map.scene.add(stoneLight);
         let voraun = null, balrog = null, vorgos = null;
-        function startVoraun() {
+        function spawnVoraun() {
+            if (voraun) return;
             voraun = createDuelist({ scene: map.scene, map, at: { x: 0, z: -30, facing: Math.PI }, look: LOOKS.voraun, name: 'Voraun, the Silent Executioner', scale: 1.08, reach: 1.9, speed: 3.4,
                 def: { id: 'voraun', health: 420, damage: 20, xpReward: 700, lootTable: [] }, lowAt: 0.12, aura: 0x6a4aaa,
                 onHit: h => { if (h.element) { h.label = 'turned back'; h.ctx?.hurtPlayer?.(Math.max(1, Math.round(h.dmg * 0.5)), voraun.pos); if (!st.reflectWarned) { st.reflectWarned = true; hud.message('Runic reflection — your spells come back at you. It will have to be steel.'); } } },
@@ -315,11 +318,14 @@ export function createChapters({ stats, hud, dialogue, quests, save, player, wor
                     ['Voraun', 'Thirty years… I sat at the door for thirty years… Listen. The Legion is a gate, not the dark. The Legion is a gate—'],
                     'There is nothing left of him but the cold where he stood, and Oren\'s dagger of shadow lying on the stone, going out.',
                 ], () => { voraun.kill(); flags().voraun_burned = true; hud.banner("Eldoria's Heartbeat"); step('ch9_voraun', 'main_eldorias_heartbeat'); hud.message('The Ancient Door lies beyond the chamber.'); }); } });
-            map.hittables.push(voraun);
+            voraun.hold(true); map.hittables.push(voraun);
+        }
+        function startVoraun() {
+            spawnVoraun();
             say([
                 'The air behind you goes quiet in a way air should not — not silence, a subtraction, as if the world had been rubbed out in the shape of a man.',
                 ['Voraun', 'Thank you, keeper. Thirty years I waited at this door for a hand the Stone would take. Oren brought me your journal. You brought me the rest.'],
-            ], () => { st.voraun = 'fight'; hud.message('Voraun, the Silent Executioner'); });
+            ], () => { st.voraun = 'fight'; voraun.hold(false); hud.message('Voraun, the Silent Executioner'); });
         }
         function startBalrog() {
             balrog = createDuelist({ scene: map.scene, map, at: { x: 0, z: -51, facing: Math.PI }, body: buildBalrog(), scale: 1.45, plateY: 11.5, name: 'The Shadow Balrog', reach: 5.6, speed: 2.6, windup: 0.85,
@@ -356,39 +362,32 @@ export function createChapters({ stats, hud, dialogue, quests, save, player, wor
         }
         function startVorgos() {
             st.vorgos = 'talk';
+            const come = () => { if (vorgos) return vorgos;
             vorgos = createCharacter(LOOKS.vorgos);
-            vorgos.root.position.set(0, map.heightAt(0, -44), -44); vorgos.root.rotation.y = 0; map.scene.add(vorgos.root);
-            const storm = new THREE.Mesh(new THREE.SphereGeometry(1.15, 12, 8), new THREE.MeshBasicMaterial({ color: 0xb8c0d0, transparent: true, opacity: 0.08, depthWrite: false })); storm.position.y = 1.3; vorgos.root.add(storm); st.storm = storm;
+            vorgos.setWeapons?.(null, null); vorgos.root.position.set(0, map.heightAt(0, -47), -47); vorgos.root.rotation.y = 0; map.scene.add(vorgos.root);
+            return vorgos; };
             const again = [['Vorgos', 'Put down the Stone, and walk away.']];
             const test = () => say([
-                'The air of the ruins goes grey — a storm of grey, standing still. Out of it steps the one who moved you east. Vorgos, the Stormbringer, who reads the planes like a ledger.',
                 ['Vorgos', 'Put down the Stone, and walk away.', [
                     { text: 'Put it down. Walk away. Go home.', next: [['Vorgos', 'Then go.'], 'You cannot. Your hand will not open. The Stone is warm in it, and it is yours, and you are its.', ...again.map(([a, b]) => ({ speaker: a, text: b }))].map(l => (Array.isArray(l) ? { speaker: l[0], text: l[1] } : typeof l === 'string' ? { speaker: '', text: l } : l)), onPick: () => { st.again = true; } },
                     { text: 'No.', onPick: () => { st.refused = true; } },
                 ]],
             ].map(l => l), () => {
                 if (!st.refused) { st.again = false; test(); return; }
-                say([
-                    ['Vorgos', 'No. That is the answer I needed, and the one I feared. Then hear the condition, keeper, all of it.'],
-                    ['Vorgos', 'The one who will need this Stone is not born. He will not be born for a very long time. You will keep it until he comes — four hundred years. A hundred years, and then three more.'],
-                    ['Vorgos', 'Your friends will die. Thaloria will change its streets and its kings and its name for you. You will remain.'],
-                    ['Eldrin', 'Then I will remain.'],
-                    ['Vorgos', 'You are the bridge, Eldrin Nightshade — between the tragedy that was and the rescue that will be. Go home. Draw the ward. Begin.'],
-                    'The grey goes out of the air. He is gone, the way weather is gone.',
-                ], () => {
+                scenes.condition({ map, off: frame?.off ?? null, G: st.grey, him: vorgos, onEnd: () => {
                     vorgos.root.parent?.remove(vorgos.root); st.vorgos = 'done';
                     flags().vorgos_condition = true; hud.banner('The Weight of Eternity'); step('ch11_vorgos', 'main_weight_of_eternity');
                     hud.message('Bring the Stone home to your tower.');
-                });
+                } });
             });
             begin('main_weight_of_eternity');
-            test();
+            scenes.grey({ map, off: frame?.off ?? null, onCome: come, onEnd: g => { st.grey = g; test(); } });
         }
         return { update(dt, ctx) {
             const p = me(), f = flags();
             glow.opacity += ((f.ruins_gate_woken ? 0.9 : 0) - glow.opacity) * Math.min(1, dt * 2);
-            stone.rotation.y += dt; stone.visible = !f.heartstone_taken; stoneLight.intensity = stone.visible ? 8 + Math.sin(ctx.t ?? 0) : 0;
-            if (vorgos) { vorgos.update(dt, { speed: 0, sprinting: false, hopK: null }); if (st.storm) st.storm.rotation.y += dt * 0.6; }
+            stone.rotation.y += dt * (st.showing ? 0.15 : 1); if (!st.showing) stone.visible = !f.heartstone_taken; if (!st.showing) stoneLight.intensity = stone.visible ? 8 + Math.sin(ctx.t ?? 0) : 0;
+            if (vorgos) { vorgos.update(dt, { speed: 0, sprinting: false, hopK: null }); }
             if (p.dead) {   // a fight lost: it waits for you again
                 if (st.voraun === 'fight' && voraun) { voraun.remove(); map.hittables.splice(map.hittables.indexOf(voraun), 1); voraun = null; st.voraun = 'none'; }
                 if (st.balrog === 'fight' && balrog) { balrog.remove(); map.hittables.splice(map.hittables.indexOf(balrog), 1); balrog = null; st.balrog = 'none'; }
@@ -417,8 +416,8 @@ export function createChapters({ stats, hud, dialogue, quests, save, player, wor
                     'You reach for it, and it reads you — the way you read the strata at Echoes of Stone, layer by layer. It does not hurry. It will not be taken by force, and it will not be deceived.',
                     'Then it is in your hand, warm, heavier than a stone that size should be. It has accepted you.',
                 ], () => {
-                    f.heartstone_taken = true; stats.addItem?.('heartstone', 1); hud.banner('The Heart Stone of Creation'); step('ch9_stone', 'main_eldorias_heartbeat');
-                    setTimeout(startVoraun, 900);
+                    stats.addItem?.('heartstone', 1); hud.banner('The Heart Stone of Creation'); f.heartstone_taken = true; step('ch9_stone', 'main_eldorias_heartbeat');
+                    st.showing = true; scenes.pulse({ map, off: frame?.off ?? null, stone, light: stoneLight, onDoor: () => spawnVoraun(), onEnd: () => { st.showing = false; startVoraun(); } });
                 });
             }
             // 10: the Balrog, at the Ancient Door
@@ -445,12 +444,9 @@ export function createChapters({ stats, hud, dialogue, quests, save, player, wor
                 if (needsHermit && !(stats.questLog.main_dawns_embrace.progress?.ch12_hermit >= 1)) { say(['Not yet. The green valley lies on the road home, and the Hermit by his fire — the one other keeper in the world. He will want to see the Stone carried by the right hand.']); return; }
                 say([
                     'You set the Stone down in the middle of the old lines, and you draw the ward of the keeping round it — the same ward the Hermit drew, once, and could not hold.',
-                    ['Eldrin', 'I am the watcher, here and now.'],
-                    'The years fold. The city below changes its streets and its kings. Your sight remains; your life narrows to the Stone. Thaloria begins to call you the Blind Prophet — blind to the ordinary, seeing only the long line of time.',
+                    'Your sight remains; your life narrows to the Stone. In years to come Thaloria will call you the Blind Prophet — blind to the ordinary, seeing only the long line of time.',
                     'Far below the world, in the Underworld Sanctuary, a violet crack in an old seal stops growing for the first time in decades. Two people who will never meet you stake their lives on a name.',
-                    'Dawn breaks over the tower. The one who will need the key is not ready yet. You wait.',
-                    'Until the Star-Guard needs the key.',
-                ], () => { f.campaign_complete = true; step('ch12_ward', 'main_dawns_embrace'); hud.banner("Eldoria's Prophecy — the vigil begins"); });
+                ], () => { f.campaign_complete = true; step('ch12_ward', 'main_dawns_embrace'); scenes.dawn({ map, onEnd: () => { save(); hud.message('The world is yours to walk. The Stone keeps, and so do you.'); } }); });
             } });
         return { update() {
             if (active('main_dawns_embrace') && flags().hermit_return && !flags().tower_return) {   // the book's ch. 22: home

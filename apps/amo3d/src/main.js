@@ -103,6 +103,7 @@ import { createHighRoadStory, titleViewUnlocked, viewShot } from './game/highRoa
 import { VIEW as ROAD_VIEW } from './content/world/highRoad.js';
 import { createTalkStage } from './game/talkStage.js';
 import { WX, stepWX } from './engine/weatherNow.js';
+import { AIR } from './engine/sceneAir.js';
 import { createComfort } from './game/comfort.js';
 let roadStory = null, cinema = null, days = null;
 import { createVision } from './content/vision.js';
@@ -1028,7 +1029,7 @@ function clock(min = stats.gameMinutes ?? clockRules.START_MINUTES) {
     let sky = null; try { sky = net.worldSky(); } catch { /* (before the net exists) */ }
     if (sky) { min = sky.minutes; }
     if (!world.current?.terrain) { skyLast = null; return { minutes: min, hour: clockRules.gameHour(min), weather: 'clear', sky: null, voidMult: clockRules.isNight(min) ? clockRules.NIGHT_DAMAGE_MULT : 1 }; }
-    const named = weatherOverride || days?.weather() || (roadStory?.clearSky(player.state.pos, world.current) ? 'clear' : null), v = named ? null : skyAt(min, sky ? sky.seed : stats.flags.weatherSeed), felt = named ? snowed(named) : v.id;
+    const named = weatherOverride || AIR.weather || days?.weather() || (roadStory?.clearSky(player.state.pos, world.current) ? 'clear' : null), v = named ? null : skyAt(min, sky ? sky.seed : stats.flags.weatherSeed), felt = named ? snowed(named) : v.id;
     return { minutes: min, hour: clockRules.gameHour(min), weather: felt, sky: v ?? felt, voidMult: clockRules.isNight(min) ? clockRules.NIGHT_DAMAGE_MULT : 1 };
 }
 
@@ -1295,7 +1296,7 @@ addEventListener('pointerdown', () => { roadStory.tap(); cinema.tap(); });
 cinema = createCinema({ camera, world, arms: on => { if (on) showWeapons(); else hero.setWeapons(null, null); } });
 if (!CUSTOM && params.get('days') !== '0') { registerGladeDays(stats); days = createGladeDays({ stats, hud, dialogue, quests, save: () => save(), player, world, cinema, hands, everyday: () => everyday, onDone: () => prologue.enter(world.current, world.id) }); }
 prologue = createPrologue({ stats, hud, dialogue, quests, save: () => save(), player, world, sfx, days, cinema });
-chapters = createChapters({ stats, hud, dialogue, quests, save: () => save(), player, world, cam, relock: m => lockDoors(m, world.id) });
+chapters = createChapters({ stats, hud, dialogue, quests, save: () => save(), player, world, cam, cinema, relock: m => lockDoors(m, world.id) });
 if (REGIONS[params.get('region')] || ['the_summit', 'thaloria', 'east_road', 'outdoor', 'sylvan_sanctuary', 'tower'].includes(params.get('region'))) world.enter(params.get('region'), 'start');   // the editor's "Play here"
 else if (savedAt && world.maps && ['eldoria', 'nythoria', 'outdoor', 'tower', 'thaloria', 'east_road', 'the_summit', 'sylvan_sanctuary', 'citadel_library', 'forbidden_archive', ...Object.keys(DUNGEONS), ...Object.keys(interiorBuilders), ...Object.keys(REGIONS)].includes(savedAt.map)) world.enter(savedAt.map, null, savedAt);
 else if (CUSTOM) {   // a hero of your own begins where they chose in the Forge (docs/3d/WORLD_PLAN.md): the Fields' village, the Shadow-Vale, or Thaloria's inn
