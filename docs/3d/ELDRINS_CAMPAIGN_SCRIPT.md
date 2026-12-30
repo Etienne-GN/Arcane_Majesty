@@ -1,4 +1,4 @@
-# Eldrin's Campaign: the script (chapters 1 and 2, second draft, 2026-12-30, for the user to correct)
+# Eldrin's Campaign: the script (chapters 1 and 2 second draft, chapter 3 first draft, 2026-12-30, for the user to correct)
 
 The story and its rules are in BACKSTORY_PLAN.md. Nothing here is built. `origin: "game"`, lore check before the database.
 
@@ -253,14 +253,116 @@ Nobody makes a joke.
 
 ---
 
+# Chapter 3: Errands
+
+Levels 7 to 11. The Heartlands, the Silver Coast, the Emerald Fields. Three errands in any order, each a small journey with its own people.
+**The rule of the chapter:** everyone who has met Sorel is a little afraid of him, and every one of them is alive because of him. They
+say the first part. Nobody says the second, unless the player comes back and asks again.
+
+## 3.1 The list
+The tower, morning. Sorel writes with his fingertips, as always.
+
+> **Sorel:** Iron nails. Black salt. Red chalk. Not from Thaloria, if you please. Thaloria talks.
+> **Eldrin:** What are they for?
+> **Sorel:** Repairs.
+> **Eldrin:** What is broken?
+> **Sorel:** *(giving him the reins of an old grey mare)* Nothing, yet. That is the whole idea of repairs. She bites. Not hard.
+
+**[Play]** The first horse, lent. **[Learn]** riding. **[Seed]** "Nothing, yet" is the truest thing he says in the whole campaign.
+
+## 3.2 The Lock
+Before he goes, one lesson: the figure the masters call the lock, and the students the knot. **[Play]** Draw it, and hold it while Sorel
+pushes against it, first with one finger, then with everything he has. For a moment the room goes cold.
+
+> **Sorel:** Again. It must hold when you are tired. It must hold when you are *sorry*.
+
+**[Learn]** the ward that closes. **[Seed]** It is the figure the player will draw in chapter 6.
+
+## 3.3 Iron (the Crossroads, the Heartlands)
+All three ride out. The smith has the nails ready before Eldrin has finished asking.
+
+> **Smith:** Long as a hand, never cooled in water. Every autumn, the same. I asked him once whose coffin it was.
+> **Tavi:** What did he say?
+> **Smith:** He said, "Everyone's."
+
+**[Play]** The smith's cart was robbed on the road and the nails are short: a camp to clear, the first fight with companions
+against people who plan. **If asked again later:** *"My girl went missing, nine years back. He brought her home. He was... I didn't
+recognise him. I didn't ask."*
+
+## 3.4 The brother (the Silverrun)
+They shelter from rain with the monks by the river. A round, cheerful brother has read a page Eldrin once pinned to a College door, and
+disagrees with it entirely. They argue until the candles are out. It is the best evening of Eldrin's life: nobody there has ever heard
+of Elira.
+
+> **The brother:** Write to me when you find out I'm right.
+
+**[Seed]** The letters begin here. They last half his life, and the last one opens *Eldoria's Prophecy*.
+Elira has listened from the door. On the road next day she is merry, and sharp, and rides ahead.
+
+## 3.5 Salt (Port Silver, the Silver Coast)
+Black salt comes from one old woman at the end of the quay. She will not put it into Eldrin's hand. She sets it on the ground between them.
+
+> **Salt-woman:** You're too young for this.
+> **Eldrin:** It's for repairs.
+> **Salt-woman:** The last man who bought it from me had a village behind him with nobody in it. *(she looks at Tavi, a long time)*
+> You've a face I know, boy.
+> **Tavi:** It's a common face. There were two bears.
+
+He makes no more jokes until evening. **[Play]** The salt must be raked by night from a cove where things come out of the water.
+**If asked again later:** *"Nobody in it but one. He was carrying him."* It is the biggest clue in the campaign. The player who comes back for
+it learns the truth two chapters early, and can do nothing with it: Eldrin takes it as proof that Sorel had been there.
+
+## 3.6 The harvest dance (the Emerald Fields)
+The chalk is dug near a village that is bringing in its harvest. It will be ready tomorrow. Tonight there are fires, and fiddles.
+**[Play]** Free evening: games, food, a race, the dance.
+
+> **Tavi:** I don't dance. I'd hurt somebody.
+> **Elira:** Hurt me, then. I'm quick.
+
+They dance, badly, then less badly. Eldrin holds the coats. The player may join in, or go and sit on the wall and watch the two of them
+stop noticing that he is there. He is happy, and he is alone, and he does not mind yet.
+
+## 3.7 "Elira, don't."
+Going home by night, wolves; and one, huge and sick, that does not fall. It gets Eldrin down. Elira raises her hand.
+
+This is not a spell he knows. The wolf's strength runs out of it and into her, like water. Her eyes are very bright. The grass
+turns grey round her feet.
+
+> **Eldrin:** Elira, *don't!*
+
+She stops. At once. The wolf drags itself away. She laughs, and helps him up, and her hand is burning hot.
+
+> **Elira:** You should have seen your face.
+> **Eldrin:** What was that?
+> **Elira:** It was eating you, scholar. *(then, lightly)* I'd have stopped.
+> **Tavi:** *(quietly, to nobody)* The grass, though.
+
+**[Seed]** She stopped because he asked her to. She will do it once more.
+
+## 3.8 The page
+The room, late. Nails, salt and chalk on the table. Elira has found another book, and does not say where. She turns it round for them to read.
+
+> **Elira:** "Iron that has never known water. Salt that has never known sun. Chalk the colour of blood. Set at the four corners, the
+> way stands." *Stands*, Eldrin. As in open.
+> **Tavi:** Doors stand shut too.
+> **Elira:** Read the next line.
+> *(The next line has been cut out.)*
+> **Eldrin:** Someone didn't want it read.
+> **Elira:** Someone who turns pages with his fingertips.
+
+Everything she has said is true. **End of chapter 3.** In the street below, a lantern goes by, fast, towards the west gate.
+
+---
+
 # To settle with the user
 1. The tone: enough humour, enough shadow?
 2. Tavi's story: Sorel saved him as a child and pays for his place, and neither says so.
 3. Sorel kind to everybody but guarded with Elira.
 4. The one choice (2.1), and what Elira says of it in chapter 5.
-5. The landlady and the porter have no names yet.
+5. The landlady, the porter, the smith, the salt-woman and the brother have no names yet.
+6. The wolves' ground, the monks' house by the Silverrun and the salt cove: which exist in the game, which must be built (not checked).
 
-# To build for these two chapters
+# To build for chapters 1 and 2
 Models: Elira, Tavi, Sorel, the landlady, the porter. Places: the room, the classroom, Sorel's study, the port cellar, the tower as
 Sorel's. Systems: two companions who follow and fight; a campaign choice and lock on the title screen; lessons 1 and 3.
 Scenes: 1.0, 1.1, 1.4, 1.6, 2.2, 2.6, 2.7.

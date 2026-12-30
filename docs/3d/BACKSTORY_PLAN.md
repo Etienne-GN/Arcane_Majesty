@@ -47,12 +47,14 @@ She and Tavi love each other. The beast bears Sorel's burned handprints.
 5. **The Four Marks** (14 to 17; four lands). Elira reads the marks as nails holding a gate open. The player breaks them, one by one,
    each a real victory with its own fight. **They were holding it shut: the player does this, not a cutscene.** The last one bleeds.
 6. **The Door** (17 to 20; one night, under the College). The iron rooms below the Archive. The door bursts. People die. The fight
-   cannot be won. Tavi dies in front of Elira. Sorel drives the beast back; it drags her through; her hand comes back through the
-   gap, and is dragged away again; Sorel, dying: "Close it." The player closes it.
+   cannot be won. **(Agreed 2026-12-30:)** the beast comes at Elira; she could take its strength, as she took the candles'; Eldrin, afraid of what
+   she would become, shouts "Elira, don't!" She hesitates one second. Tavi steps in front of her and dies. Sorel wounds the beast and
+   drives it back; it drags her through. Sorel, dying: "Close it." The player closes it.
 7. **No** (short). The College calls it a fire, relabels a shelf with the wrong date, and asks him to be quiet. The tower is his.
    Sorel's letter: he knew they were following him, he chose Eldrin to replace him, and he never said so. A clerk asks whether he
    has any family. "No."
-   **After the credits:** darkness. A girl gets up. Something is breathing. She opens the book. *Book II unlocked.*
+   **After the credits:** darkness. A girl gets up. Something wounded is breathing. Nobody is left to tell her to stop. She raises
+   her hand. *Book II unlocked.*
 
 ## Elira's slope (seen by the player, never by Eldrin)
 Ch.1 she reads what he may not. Ch.2 the book was hers. Ch.3 she finds, too fast, what she is looking for. Ch.4 she uses it. Ch.5 she
@@ -71,6 +73,12 @@ Eldrin, Elira and Tavi look *in this campaign*, at 18 or around: people aged fas
 **Elira keeps both hands and has no scar** (the user). **Sorel**: sorel_reference.jpg; he looks calm and kind, not severe.
 **The name she goes by: Lady Nightshade** (the user): Eldrin recognizes it at once.
 Refused: her making herself a vampire alone, by the ritual. Names refused: Belladonna, Atropa, Arile, Vespera.
+
+**Why she survives (agreed 2026-12-30):** in Eldoria magic is thin; she takes rather than asks, and there is little to take. In Nythoria the
+dark is everywhere: the magic she was made for. The beast is wounded, and this time she does not hesitate. Then she must still learn, hide and
+fight her way to a shelter. Why she embraces the dark: the one time she held back cost her Tavi. Why she hates Eldrin: he stopped
+her, and he knows it. Sorel was right that she is dangerous, and wrong to fear her instead of teaching her.
+Her first words when they meet again: **"I could have saved him."** She still wears Tavi's bronze leaf.
 
 ## How it plays
 A lesson, an errand, then freedom; nothing is missed for good. Elira and Tavi come along. Each has a few quests of their own, so
