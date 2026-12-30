@@ -7,8 +7,9 @@
 | II | *Eldoria's Prophecy* (today's Acts I to III): he is 34 | Eldoria | 20 to 30 |
 | III | *The Prophecy of Darkness*: Eldrin and Seraphina; **the user's future album: do not invent its plot** | Nythoria | 30 and up |
 
-Finishing Book I unlocks Book II. Proposed: same hero, level, spells, goods and trades from one to the next; the world stays open;
-saves already in the Prophecy keep it. Seraphina and Anya get their own campaigns.
+**The campaigns are separate (the user, 2026-12-30).** *Eldoria's Prophecy* stays as it is, glade days included: they are its own
+tutorial. Eldrin's Campaign has its own beginning and its own lessons. Finishing it unlocks the Prophecy; saves already in the
+Prophecy keep it. Open: whether the hero's level and goods carry over; until decided, the Prophecy's levels are not touched. Seraphina and Anya get their own campaigns.
 
 ## Decided by the user
 - Eldrin and two friends suspect a teacher of dark magic; what they bring to light is not what they thought; terrible trouble; the
@@ -31,7 +32,7 @@ She and Tavi love each other. The beast bears Sorel's burned handprints.
 1. **One Free Place** (1 to 4; Thaloria, the Lower Town). A room for two above a shop. Errands to pay the rent, first class, Tavi.
    At night Elira does his homework better than he does. *Learn: moving, talking, trading, the map, first spell.*
 2. **Master Sorel** (4 to 7; the glade). Caught with a forbidden book (Elira's), Eldrin is punished with private lessons in Sorel's
-   tower. Today's glade days become those lessons. *Learn: tower, garden, potions, everyday spells, fighting.*
+   tower: new lessons, not the Prophecy's glade days. *Learn: fighting, spells, potions, wards.*
    Clues: his hands, a locked cellar, books on Nythoria.
 3. **Errands** (7 to 11; the Emerald Fields, the Heartlands, the Silver Coast). Sorel sends him for iron nails, black salt, red
    chalk. Elira finds the list in a book: a summoning. (The same list closes a door.) *Learn: the trades, the horse, wards.*
@@ -84,4 +85,4 @@ tower. A few lines to change, only with the user's yes.
 4. Lore check of every new name and place, `origin: "game"`, then the DB.
 5. Releases: proposed, chapters 1-2 first, to judge the tone on the phone; 1.0 = Books I and II.
 6. To build: companions who follow and fight, the lodging, classroom, iron rooms, the four marks, the beast, young Eldrin, Elira,
-   Tavi, Sorel, the scenes; the Prophecy's levels raised.
+   Tavi, Sorel, the scenes.
