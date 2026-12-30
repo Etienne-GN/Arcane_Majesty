@@ -110,6 +110,7 @@ export function createOptions({ quality, onQuality, onApply, onFps, onOnline, on
         }
         if (T('display')) {
         p.append(seg('Text size', [[1, 'Normal'], [1.15, 'Large'], [1.3, 'Larger']], settings.textSize, v => setSetting('textSize', v)));
+        p.append(seg('Companions (trial)', [['off', 'None'], ['tavi', 'Tavi'], ['elira', 'Elira'], ['both', 'Both']], settings.companions ?? 'off', v => setSetting('companions', v)));   /* (2026-12-30: tried in today's world, game/companions.js) */
         p.append(seg('Creature health bars', [[true, 'Shown'], [false, 'Hidden']], settings.healthBars !== false, v => setSetting('healthBars', v)));   /* (names and health over creatures: enemyCore.js) */
         p.append(seg('Coordinates', [[false, 'Hidden'], [true, 'Shown']], settings.showCoords, v => setSetting('showCoords', v)));
         p.append(seg('Frames per second', [[false, 'Hidden'], [true, 'Shown']], settings.showFps, v => { setSetting('showFps', v); onFps?.(v); }));

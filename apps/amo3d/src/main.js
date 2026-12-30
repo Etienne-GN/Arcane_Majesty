@@ -105,6 +105,9 @@ import { createTalkStage } from './game/talkStage.js';
 import { WX, stepWX } from './engine/weatherNow.js';
 import { AIR } from './engine/sceneAir.js';
 import { createComfort } from './game/comfort.js';
+import { createCompanions } from './game/companions.js';
+import taviCast from './content/cast/tavi.json';
+import eliraCast from './content/cast/elira.json';
 let roadStory = null, cinema = null, days = null;
 import { createVision } from './content/vision.js';
 import { populate, populateSteps, outdoors } from './content/actors/animals.js';
@@ -1033,7 +1036,7 @@ function clock(min = stats.gameMinutes ?? clockRules.START_MINUTES) {
     return { minutes: min, hour: clockRules.gameHour(min), weather: felt, sky: v ?? felt, voidMult: clockRules.isNight(min) ? clockRules.NIGHT_DAMAGE_MULT : 1 };
 }
 
-let comfort = null, simT = 0, airSlow = 0;
+let companions = null, comfort = null, simT = 0, airSlow = 0;
 const roofOver = (m, P) => { for (const st of m.stamps) if (st.built && st.map.roofAt) { const y = st.map.roofAt(P.x - st.ox, P.z - st.oz); if (y != null && y + st.oy > P.y + 1.5) return true; } return false; };
 function tick(dt) {
     dt = hitStopScale(dt);   // a heavy blow holds the world a moment
@@ -1207,7 +1210,7 @@ function tick(dt) {
     everyday?.update(dt, map, world.id);
     comfort.update(dt, { outdoor: !!map.terrain, roof: map.stamps ? roofOver(map, player.state.pos) : false, swimming: !!map.swimming?.(player.state.pos.x, player.state.pos.z) && !player.state.mounted, hour: now.hour, fire: (map.stations ?? []).some(q => /^(cook|campfire|fire|brazier)$/.test(q.mode) && Math.hypot(q.pos.x - player.state.pos.x, q.pos.z - player.state.pos.z) < 4.5) });
     const ctx = { ...now, message: hud.message, attunedGates: stats.attunedGates, player: player.state, camera,
-        flags: (stats.flags ??= {}), shake: a => cam.kick(a), customHero: CUSTOM, players: net.targets(), hurtRemote: (id, dmg, from) => net.hurtRemote(id, dmg, from),
+        flags: (stats.flags ??= {}), shake: a => cam.kick(a), customHero: CUSTOM, players: companions ? companions.targets(net.targets()) : net.targets(), hurtRemote: (id, dmg, from) => (companions?.owns(id) ? companions.hurt(id, dmg) : net.hurtRemote(id, dmg, from)),
         drainVigor: n => { stats.vigor = Math.max(0, stats.vigor - n); },
         onRetreat: () => { stats.flags.malphas_retreated = true; save(); }, map: world.current, coreOf,
         playerStatus: (id, ms) => player.addBuff(id, ms), dispelPlayer: () => player.dispelSelf(), fx: world.current.fx ?? fireballs, hurtPlayer: player.hurt, floater: hud.floater, onKill: player.onKill, dropLoot };
@@ -1240,6 +1243,7 @@ function tick(dt) {
     const booting = !document.body.classList.contains('booted');
     map.update(simT, dt, booting ? { ...ctx, player: { pos: p.pos, dead: true, speed: 0 }, hurtPlayer: () => false } : ctx);
     if (!map.streamStats) look.k = 0;   /* (indoors, a dungeon: none of the glade's look) */
+    companions?.update(dt, map, camera);
     stepRim(dt, hero.root, map.hittables ?? [], p.pos);
     stepBeasts(dt, beastRoots(map), p.pos);
     chapters?.update(dt, { ...ctx, t: simT });
@@ -1287,6 +1291,7 @@ function tick(dt) {
 }
 
 comfort = createComfort({ stats, hud, player });
+companions = createCompanions({ player, stats, hud, coreOf, looks: { tavi: taviCast.look, elira: eliraCast.look }, online: () => net.targets().length > 1, allowed: m => !!(m?.terrain || m?.mapInfo?.dungeon) && document.body.classList.contains('booted') });
 everyday = createEveryday({ player, hud, comfort, codex, onEvent: (k, d) => { days?.magic(k); questHooks.onEveryday?.(k, d); } });   /* (dry, move, still: game/everyday.js) */
 questHooks.everyday = (sp, lvl) => everyday.cast(sp, lvl);
 if ((stats.flags.hero?.id ?? 'eldrin') === 'eldrin') for (const id of ['drying_wind', 'guiding_hand', 'stilling']) if (!(stats.spells?.[id] > 0)) stats.learnSpell(id);
@@ -1317,7 +1322,7 @@ const loop = startLoop({ renderer, tick: dt => { perf.tickStart(); tick(dt); }, 
 
 // Handle for headless checks.
 window.__poc = {
-    get everyday() { return everyday; }, get cinema() { return cinema; }, get days() { return days; }, hands, get comfort() { return comfort; }, codex,
+    get everyday() { return everyday; }, get companions() { return companions; }, get cinema() { return cinema; }, get days() { return days; }, hands, get comfort() { return comfort; }, codex,
     climbTest: o => player.climb(o),
     look, setLook, fogCull, perf, measureLook: o => measureLook(perf, o),
     player: player.state, stats, input, cam, quality, save, skills, playerApi: player, quests,
