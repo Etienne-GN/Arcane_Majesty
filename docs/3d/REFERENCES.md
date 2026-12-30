@@ -14,6 +14,7 @@ Every sheet is 896×1200. The Sculptor shows a body's sheet in its reference win
 | elira_with_eldrin_reference.jpg | (2026-12-30) Elira and Eldrin together: how they stand side by side, their heights, the family look |
 | tavi_reference.jpg | (2026-12-30) **Tavi**, Eldrin's friend: long dark hair with a small braid, full beard, scars over the brow and cheeks, hazel eyes; olive leather jerkin and shirt, worn green cloak with a bronze leaf brooch, crossed straps, long dagger, fingerless gloves, pendant |
 | eldrin_elira_tavi_reference.jpg | (2026-12-30) the three together: heights, builds, colours side by side (put together to see them, not a scene of the story) |
+| sorel_reference.jpg | (2026-12-30) **Master Sorel**, the teacher: long white hair and beard in braids with metal rings, scars on the brow and cheek, calm grey-blue eyes; worn blue robe edged with bronze runes, fur-collared mantle, sun pendant, rings, marked hands on a twisted staff with a blue stone, potions and a strapped book at the belt |
 | reference_v2.jpg | Eldrin, Seraphina, Anya — "this is what I want" |
 | seraphina_rebel_reference.jpg | Seraphina Rebel (a variant of Seraphina) |
 | seraphina_rebel_painting.png | (2026-12-27) her face and mood: with the sheet above, what her new model follows (models/v2/seraphina_rebel_new.js) |

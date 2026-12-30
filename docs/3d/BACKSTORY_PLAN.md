@@ -23,7 +23,7 @@ saves already in the Prophecy keep it. Seraphina and Anya get their own campaign
 
 ## Proposed by Claude, not refused
 Elira is a year older and practically raised him; orphans of the Lower Town; the College had one free place and she let him have it.
-She and Tavi love each other. The beast bears Sorel's burned handprints. The closing door takes Elira's hand.
+She and Tavi love each other. The beast bears Sorel's burned handprints.
 
 ## The chapters
 **The rule of the whole book: every clue against Sorel is true, and every conclusion is wrong.**
@@ -40,12 +40,12 @@ She and Tavi love each other. The beast bears Sorel's burned handprints. The clo
 5. **The Four Marks** (14 to 17; four lands). Elira reads the marks as nails holding a gate open. The player breaks them, one by one,
    each a real victory with its own fight. **They were holding it shut: the player does this, not a cutscene.** The last one bleeds.
 6. **The Door** (17 to 20; one night, under the College). The iron rooms below the Archive. The door bursts. People die. The fight
-   cannot be won. Tavi dies in front of Elira. Sorel drives the beast back; it drags her through; her arm comes back through the
-   gap; Sorel, dying: "Close it." The player closes it.
+   cannot be won. Tavi dies in front of Elira. Sorel drives the beast back; it drags her through; her hand comes back through the
+   gap, and is dragged away again; Sorel, dying: "Close it." The player closes it.
 7. **No** (short). The College calls it a fire, relabels a shelf with the wrong date, and asks him to be quiet. The tower is his.
    Sorel's letter: he knew they were following him, he chose Eldrin to replace him, and he never said so. A clerk asks whether he
    has any family. "No."
-   **After the credits:** darkness. A girl with one hand gets up. Something is breathing. She opens the book. *Book II unlocked.*
+   **After the credits:** darkness. A girl gets up. Something is breathing. She opens the book. *Book II unlocked.*
 
 ## Elira's slope (seen by the player, never by Eldrin)
 Ch.1 she reads what he may not. Ch.2 the book was hers. Ch.3 she finds, too fast, what she is looking for. Ch.4 she uses it. Ch.5 she
@@ -61,7 +61,7 @@ live in Eldoria; the depths of the Sanguine Vaults are a thin place between the 
 All of it happens after Eldrin's campaign, off screen: the campaign only shows her getting up in the dark.
 **Their looks (the user, 2026-12-30)**: the pictures in docs/3d/characters (elira*, tavi_reference, eldrin_elira_tavi_reference) are how
 Eldrin, Elira and Tavi look *in this campaign*, at 18 or around: people aged faster. No younger versions to make.
-Lady Nightshade has both hands in hers. Proposed: she keeps both, with a scar round one wrist where the door closed on her.
+**Elira keeps both hands and has no scar** (the user). **Sorel**: sorel_reference.jpg; he looks calm and kind, not severe.
 **The name she goes by: Lady Nightshade** (the user): Eldrin recognizes it at once.
 Refused: her making herself a vampire alone, by the ritual. Names refused: Belladonna, Atropa, Arile, Vespera.
 
