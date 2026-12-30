@@ -4,12 +4,16 @@
 | | Campaign | Where | Levels (aim) |
 |---|---|---|---|
 | I | *Eldrin's Campaign*: he is 18 to 19 (~485 AGD) | Eldoria | 1 to 20 |
-| II | *Eldoria's Prophecy* (today's Acts I to III): he is 34 | Eldoria | as today, unless levels carry over |
+| II | *Eldoria's Prophecy* (today's Acts I to III): he is 34 | Eldoria | from about 20, enemies made stronger |
 | III | *The Prophecy of Darkness*: Eldrin and Seraphina; **the user's future album: do not invent its plot** | Nythoria | to decide |
 
 **The campaigns are separate (the user, 2026-12-30).** *Eldoria's Prophecy* stays as it is, glade days included: they are its own
 tutorial. Eldrin's Campaign has its own beginning and its own lessons. Finishing it unlocks the Prophecy; saves already in the
-Prophecy keep it. Open: whether the hero's level and goods carry over; until decided, the Prophecy's levels are not touched. Seraphina and Anya get their own campaigns.
+Prophecy keep it. **The hero keeps his level and equipment into the Prophecy, and its enemies are made stronger (the user)**: so its places are not for
+the base campaign. Eldrin's Campaign stays south of the Divide; the Summit, the Sanctuary, the Fire Gate, the Labyrinth and the Ruins are the
+Prophecy's. To solve when building: saves already in the Prophecy at level 6 to 8 must not meet level 20 enemies; the glade days'
+first fights must suit a trained hero.
+ Seraphina and Anya get their own campaigns.
 
 ## Decided by the user
 - Eldrin and two friends suspect a teacher of dark magic; what they bring to light is not what they thought; terrible trouble; the
