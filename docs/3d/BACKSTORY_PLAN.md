@@ -61,6 +61,7 @@ live in Eldoria; the depths of the Sanguine Vaults are a thin place between the 
 All of it happens after Eldrin's campaign, off screen: the campaign only shows her getting up in the dark.
 **Her look**: the user's three pictures, docs/3d/characters/elira*_reference.jpg (2026-12-30). Lady Nightshade has both hands in hers:
 the lost hand (Claude's proposal) is to be settled. They show adults; the campaign needs them both at 18 to 20.
+Tavi's: tavi_reference.jpg and the three together. He looks like a woodsman near 35, not a student: his age and place to be settled.
 **The name she goes by: Lady Nightshade** (the user): Eldrin recognizes it at once.
 Refused: her making herself a vampire alone, by the ritual. Names refused: Belladonna, Atropa, Arile, Vespera.
 
