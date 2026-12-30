@@ -9,6 +9,9 @@ Every sheet is 896×1200. The Sculptor shows a body's sheet in its reference win
 | base_male_reference_bald.jpg, base_female_reference_bald.jpg | (2026-12-07) one sheet per sex, no hair: front, side, back and a side without arms — the Sculptor's references |
 | base_male_reference.jpg, base_female_reference.jpg | the same sheets with the first sheet's hair laid on each figure (the female's ponytail) — shown when the hair is on |
 | eldrin_reference.png | (2026-12-27) "This is Eldrin": the picture his new model follows (models/v2/eldrin_new.js); replaces reference_v2 for him |
+| elira_reference.jpg | (2026-12-30) **Elira Nightshade**, Eldrin's sister, human: long wavy black hair with small braids and metal rings, blue eyes, tan skin; dark tooled-leather coat, worn scarf and torn cloak, crossed strap, layered belts, two daggers, pouch, engraved bracers |
+| elira_lady_nightshade_reference.jpg | (2026-12-30) **Lady Nightshade**, Elira turned vampire: same face, pale, glowing red eyes, small fangs, dark lips; the coat in deep red velvet, black lace cloak, ruby necklace, rings, dark nails, red smoke at her hands |
+| elira_with_eldrin_reference.jpg | (2026-12-30) Elira and Eldrin together: how they stand side by side, their heights, the family look |
 | reference_v2.jpg | Eldrin, Seraphina, Anya — "this is what I want" |
 | seraphina_rebel_reference.jpg | Seraphina Rebel (a variant of Seraphina) |
 | seraphina_rebel_painting.png | (2026-12-27) her face and mood: with the sheet above, what her new model follows (models/v2/seraphina_rebel_new.js) |

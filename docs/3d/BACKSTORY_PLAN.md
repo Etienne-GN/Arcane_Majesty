@@ -59,6 +59,8 @@ With the powers she already had, she becomes something very dangerous.
 Lore that allows it: the Crimson Remnants (what is left of Acheron's Crimson Covenant, hidden, enemies of Seraphina's rule). They
 live in Eldoria; the depths of the Sanguine Vaults are a thin place between the planes (world_lore.md), a possible way to them.
 All of it happens after Eldrin's campaign, off screen: the campaign only shows her getting up in the dark.
+**Her look**: the user's three pictures, docs/3d/characters/elira*_reference.jpg (2026-12-30). Lady Nightshade has both hands in hers:
+the lost hand (Claude's proposal) is to be settled. They show adults; the campaign needs them both at 18 to 20.
 **The name she goes by: Lady Nightshade** (the user): Eldrin recognizes it at once.
 Refused: her making herself a vampire alone, by the ritual. Names refused: Belladonna, Atropa, Arile, Vespera.
 
