@@ -3,8 +3,8 @@
 ## The books
 | | Campaign | Where | Levels (aim) |
 |---|---|---|---|
-| I | *Eldrin's Campaign*: he is 18 to 19 (~485 AGD) | Eldoria | 1 to 20 |
-| II | *Eldoria's Prophecy* (today's Acts I to III): he is 34 | Eldoria | from about 20, enemies made stronger |
+| I | *Eldrin's Campaign*: he is 18 to 19 (~485 AGD) | Eldoria | 1 to about 25 |
+| II | *Eldoria's Prophecy* (today's Acts I to III): he is 34 | Eldoria | from about 25, enemies made stronger |
 | III | *The Prophecy of Darkness*: Eldrin and Seraphina; **the user's future album: do not invent its plot** | Nythoria | to decide |
 
 **The campaigns are separate (the user, 2026-12-30).** *Eldoria's Prophecy* stays as it is, glade days included: they are its own
