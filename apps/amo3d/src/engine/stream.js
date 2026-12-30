@@ -156,7 +156,7 @@ export function stampHeights(worldH, stamps, B = 60, keepAt = null, forceAt = nu
 // Hooks for a real world (content/world/eldoria.js): spawn {x,z,facing}; clearAt(x,z) — no trees here (roads, a town's
 // plateau); groundColor(x,z,h,col) — paint a road or a place (return true when painted); places [{name,x,z}] — markers
 // standing where a place will be built (W2.1), named when you come near.
-export function createStreamWorld({ id = 'stream_test', name = 'Open world test', size = 4096, seed = 4242, heightAt = continentHeight(size), spawn = null, clearAt = null, groundColor = null, places = [], stamps = [], chart = null, mood = null, biomeAt = null, lookAt = null, grassClear = null, grassOn = null, waterTint = 0x2b6480, spawnWild = null, extraGather = [], haunts = [], walls = [], levelAt = null, roads = null, bake = null, landDress = null, steep = Infinity, steepOff = null, quality = { foliage: 1, shadows: true, shadowMap: 2048, shadowRange: 48, fogFar: 1, particles: 1 } } = {}) {
+export function createStreamWorld({ id = 'stream_test', name = 'Open world test', size = 4096, seed = 4242, heightAt = continentHeight(size), spawn = null, clearAt = null, groundColor = null, places = [], stamps = [], chart = null, mood = null, biomeAt = null, lookAt = null, grassClear = null, grassOn = null, waterTint = 0x2b6480, spawnWild = null, extraGather = [], haunts = [], walls = [], levelAt = null, roads = null, trails = null, bake = null, landDress = null, steep = Infinity, steepOff = null, quality = { foliage: 1, shadows: true, shadowMap: 2048, shadowRange: 48, fogFar: 1, particles: 1 } } = {}) {
     const scene = new THREE.Scene();
     // (2026-12-10) the per-frame matrix pass walks only what is shown: ~85% of the world's objects are hidden at any time
     // (sleeping places, far people, small props past their reach) and three updated them all. A hidden branch whose
@@ -199,6 +199,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     /* (2026-12-13, the user: "roads defined") each road a strip of its own on the near tiles (engine/roadStrips.js) */
     const roadStrips = roads ? createRoadStrips({ ...roads, TILE, half, skip: (x, z, h) => h < WATER + 0.8 || stamps.some(st => !st.overlay && inShape(st, x, z) && edgeDist(st, x, z) < -5) || !!roads.skip?.(x, z, h),   /* (none on water, none in a place but its first 5 m, under its ground: no gap where the land shows through at the outline; it has its own streets; past a signpost, a milestone or a farm it runs on: they stand on the land itself) */
         plainAt: (x, z) => { let k = 0; for (const st of stamps) if (!st.overlay && inRect(st, x, z, 20)) k = Math.max(k, 1 - sm(2, 18, edgeDist(st, x, z))); return k; } }) : null;
+    const footStrips = trails ? createRoadStrips({ ...trails, TILE, half, styleAt: () => 'dirt', hw: 0.8, narrow: true, plainAt: () => 1, skip: (x, z, h) => h < WATER + 0.5 || stamps.some(st => !st.overlay && inShape(st, x, z) && edgeDist(st, x, z) < -5) }) : null;   /* (worn trails: no ruts, no stones) */
     const cGrassA = new THREE.Color('#4d7a35'), cGrassB = new THREE.Color('#7aa04a'), cRock = new THREE.Color('#77726b'), cSand = new THREE.Color('#9a8a62'), cSnow = new THREE.Color('#e8ecf0'), col = new THREE.Color();
     const water = new THREE.Mesh(new THREE.PlaneGeometry(VIEWQ * TILE * 2.4, VIEWQ * TILE * 2.4).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: waterTint, transparent: true, opacity: 0.82, roughness: 0.12, metalness: 0.15 }));
     water.position.y = WATER; water.userData.dynamic = true; scene.add(water);
@@ -1005,7 +1006,7 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     // a tile's road strips; roadsOn: the neighbours whose ground they reach onto (2026-12-29, the user's picture: a hump on the
     // high road — an end laid on the next tile while that was still coarse, and never laid again once it was fine)
     const relay = new Set(); let reach = null;
-    function layRoads(t) { reach = new Set(); dropRoads(t); t.roads = roadStrips.build(t.tx, t.tz, groundSample); reach.delete(t.tx + ',' + t.tz); t.roadsOn = reach; reach = null; for (const m of t.roads) { scene.add(m); m.updateMatrixWorld(true); } }
+    function layRoads(t) { reach = new Set(); dropRoads(t); t.roads = roadStrips.build(t.tx, t.tz, groundSample); if (footStrips) t.roads.push(...footStrips.build(t.tx, t.tz, groundSample)); reach.delete(t.tx + ',' + t.tz); t.roadsOn = reach; reach = null; for (const m of t.roads) { scene.add(m); m.updateMatrixWorld(true); } }
     // (2026-12-13) the ground as drawn at a point: its tile's mesh when built, else the land itself
     function groundSample(x, z, out) {
         const key = `${Math.floor((x + half) / TILE)},${Math.floor((z + half) / TILE)}`, t = tiles.get(key), h = t?.sample?.(x, z, out); reach?.add(key);

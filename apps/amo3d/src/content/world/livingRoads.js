@@ -17,11 +17,11 @@ const kindOf = (id = '') => (id.startsWith('umbral') ? 'umbral' : GREEN.has(id) 
 
 // ---------- pieces ----------
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const sign = (map, K, x, z, text, extra = {}) => map.stations.push({ mode: 'sign', text, pos: V(x, K.H(x, z), z), ...extra });
+export const sign = (map, K, x, z, text, extra = {}) => map.stations.push({ mode: 'sign', text, pos: V(x, K.H(x, z), z), ...extra });
 const glow = new Map(); const lit = c => { if (!glow.has(c)) glow.set(c, new THREE.MeshBasicMaterial({ color: c, toneMapped: false })); return glow.get(c); };
-function rock(K, rng, x, z, s, tone = '#7d776e', moss = 0.3) { const o = K.put(rockGeometry(rng, { s, tone, moss, squash: 0.85 }), ROCK(), x, K.H(x, z) - s * 0.18, z, rng() * 6.28); K.post(x, z, s * 0.75, K.H(x, z) - 1, K.H(x, z) + s * 0.9); return o; }
+export function rock(K, rng, x, z, s, tone = '#7d776e', moss = 0.3) { const o = K.put(rockGeometry(rng, { s, tone, moss, squash: 0.85 }), ROCK(), x, K.H(x, z) - s * 0.18, z, rng() * 6.28); K.post(x, z, s * 0.75, K.H(x, z) - 1, K.H(x, z) + s * 0.9); return o; }
 let rockMat = null; const ROCK = () => (rockMat ??= new THREE.MeshLambertMaterial({ vertexColors: true }));
-function cairn(K, rng, x, z, n = 6, tone) { let y = K.H(x, z) - 0.1; for (let i = 0; i < n; i++) { const r = 0.55 * (1 - i / (n + 1.5)); const o = K.put(new THREE.IcosahedronGeometry(r, 1), mat(tone ?? (i % 2 ? C.stone : C.darkStone)), x + (rng() - 0.5) * 0.12, y + r * 0.42, z + (rng() - 0.5) * 0.12, rng() * 6); o.scale.y = 0.55; y += r * 0.72; } K.post(x, z, 0.55, y - 3, y); }
+export function cairn(K, rng, x, z, n = 6, tone) { let y = K.H(x, z) - 0.1; for (let i = 0; i < n; i++) { const r = 0.55 * (1 - i / (n + 1.5)); const o = K.put(new THREE.IcosahedronGeometry(r, 1), mat(tone ?? (i % 2 ? C.stone : C.darkStone)), x + (rng() - 0.5) * 0.12, y + r * 0.42, z + (rng() - 0.5) * 0.12, rng() * 6); o.scale.y = 0.55; y += r * 0.72; } K.post(x, z, 0.55, y - 3, y); }
 function wheel(K, x, y, z, ry, tilt = 0) { const o = K.put(new THREE.TorusGeometry(0.52, 0.06, 5, 16), mat(C.darkWood), x, y, z, ry); o.rotation.order = 'YXZ'; o.rotation.x = tilt; for (let i = 0; i < 3; i++) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.0, 0.05), mat(C.wood)); s.rotation.z = i * Math.PI / 3; o.add(s); } }
 /** A cart; broken: one wheel off, down on its corner. */
 function cart(K, x, z, ry, broken) {
@@ -60,7 +60,7 @@ const at = (a, r) => [Math.sin(a) * r, Math.cos(a) * r];
 // ---------- the scenes: [lands, reach, build(K, map, rng, o)] — o.road: the angle toward the road (or null), o.key, o.land ----------
 const NOTES = ['A page under a stone: "Third night. The rain got into the flour. We go back in the morning, whatever Hob says."', 'A page, much folded: "If you find the dog, he answers to Biscuit. He will follow anyone with cheese."', 'Scratched on a board: "WATER GOOD. DON\'T TRUST THE CROWS."', 'A tally cut into a log: nineteen strokes, then a drawing of a house.', 'A child\'s drawing under a pebble: three people, one horse, and a very large sun.'];
 const NAMES = ['Here lies Maud Fenn. She walked this road forty years and never once complained of it.', 'Tam Oakley, carter. The horse went home by itself.', 'No name: only a carved bird, and fresh flowers.', 'Two names, worn to nothing, on one stone.', 'Bram, a good dog.'];
-const SMALL = {
+export const SMALL = {
     cairn: ['green dry cold umbral', 5, (K, m, r, o) => { cairn(K, r, 0, 0, 5 + Math.floor(r() * 3), o.land === 'umbral' ? 0x3a3644 : null); }],
     old_wall: ['green cold umbral', 8, (K, m, r, o) => { const [x, z] = at(o.road + 1.57, 5); K.ruinWall(-x, -z, x * 0.6, z * 0.6, 1.3); rock(K, r, x * 0.9, z * 0.9, 0.5); }],
     lost_wheel: ['green dry', 4, (K, m, r) => { wheel(K, 0, K.H(0, 0) + 0.46, 0, r() * 6, -0.25); K.crate(0.9, 0.5, r() * 3, 0.6); }],
@@ -112,7 +112,7 @@ const WILDS = {   // off the roads: found, not passed
 WILDS.lone_grave = SMALL.lone_grave; WILDS.spring = SMALL.spring; WILDS.dead_tree = SMALL.dead_tree;
 
 /** Lay both planes' scenes. roads: curves [[x, z]…]; existing: stamps already there; avoid(x, z, m); landAt(x, z) → biome id; size: half the world. */
-export function livingStamps({ H, prepStamp, roads, existing, avoid, roadNear, riverDist, landAt, WATER = -2, half = 5400, plane = 'e', wilds = 90 }) {
+export function livingStamps({ H, prepStamp, roads, existing, avoid, roadNear, riverDist, landAt, WATER = -2, half = 5400, plane = 'e', wilds = 90, omit = [], off0 = 7.5, first = 90 })   /* (omit: scenes that make no sense here; off0: how far off the path a small one stands) */ {
     const out = [], B = 128, grid = new Map(), mine = new Map(), key = (i, j) => i * 4096 + j;
     const put = (x, z, r) => { const k = key(Math.floor(x / B), Math.floor(z / B)); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push([x, z, r]); };
     const free = (x, z, r, gap) => { const R = Math.ceil((gap + 90) / B), i = Math.floor(x / B), j = Math.floor(z / B); for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) for (const [px, pz, pr] of grid.get(key(i + a, j + b)) ?? []) if (Math.hypot(px - x, pz - z) < pr + r + gap) return false; return true; };
@@ -120,7 +120,7 @@ export function livingStamps({ H, prepStamp, roads, existing, avoid, roadNear, r
     const level = (x, z, r, max) => { const h = H(x, z); if (h < WATER + 1.2) return false; for (let a = 0; a < 6; a++) { const v = H(x + Math.cos(a * 1.047) * r, z + Math.sin(a * 1.047) * r); if (v < WATER + 0.7 || Math.abs(v - h) > max) return false; } return true; };
     const last = [];   // the last few kinds laid: never the same thing twice in a row
     function lay(table, x, z, road, seed, gap = 30) {
-        const land = kindOf(landAt(x, z)), names = Object.keys(table).filter(n => table[n][0].split(' ').includes(land) && !last.includes(n)); if (!names.length) return false;
+        const land = kindOf(landAt(x, z)), names = Object.keys(table).filter(n => table[n][0].split(' ').includes(land) && !last.includes(n) && !omit.includes(n)); if (!names.length) return false;
         const n = names[Math.floor(hash(seed * 1.7, x * 0.13) * names.length)], [, r, build] = table[n];
         if (!free(x, z, r, gap) || !level(x, z, r * 0.7, 0.5 + r * 0.24)) return false;
         const id = `live_${plane}_${n}_${Math.round(x)}_${Math.round(z)}`, rng0 = Math.floor(hash(x, z) * 1e6), R = r + 3;
@@ -130,12 +130,12 @@ export function livingStamps({ H, prepStamp, roads, existing, avoid, roadNear, r
         return true;
     }
     roads.forEach((c, ri) => {
-        let s = 0, next = 90 + hash(ri, 3.3) * 60, slot = Math.floor(hash(ri, 7.1) * 3), mark = 500;
+        let s = 0, next = first + hash(ri, 3.3) * 60, slot = Math.floor(hash(ri, 7.1) * 3), mark = 500;
         for (let i = 1; i < c.length - 1; i++) {
             s += Math.hypot(c[i][0] - c[i - 1][0], c[i][1] - c[i - 1][1]);
             if (s < next) continue;
             const dx = c[i + 1][0] - c[i - 1][0], dz = c[i + 1][1] - c[i - 1][1], L = Math.hypot(dx, dz) || 1, sd = hash(i, ri) < 0.5 ? 1 : -1, stop = slot % 3 === 2; let ok = false;
-            for (const sg of [sd, -sd]) { const nx = -dz / L * sg, nz = dx / L * sg, tab = stop ? STOP : SMALL, off = stop ? 13 : 7.5 + hash(ri, i) * 3, x = c[i][0] + nx * off, z = c[i][1] + nz * off;
+            for (const sg of [sd, -sd]) { const nx = -dz / L * sg, nz = dx / L * sg, tab = stop ? STOP : SMALL, off = stop ? 13 : off0 + hash(ri, i) * 3, x = c[i][0] + nx * off, z = c[i][1] + nz * off;
                 if (!avoid(x, z, 35) && roadNear(x, z) > off * 0.7 && riverDist(x, z) > 18 && lay(tab, x, z, Math.atan2(-nx, -nz), s + ri, 28)) { ok = true; break; } }
             next = s + (ok ? 125 + hash(i * 3.1, ri) * 60 : 24); if (ok) slot++;
             if (s > mark) for (const sg of [sd, -sd]) for (const off of [75, 105, 140]) { const x = c[i][0] - dz / L * sg * off, z = c[i][1] + dx / L * sg * off;

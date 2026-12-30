@@ -309,7 +309,7 @@ export function createChapters({ stats, hud, dialogue, quests, save, player, wor
         function spawnVoraun() {
             if (voraun) return;
             voraun = createDuelist({ scene: map.scene, map, at: { x: 0, z: -30, facing: Math.PI }, look: LOOKS.voraun, name: 'Voraun, the Silent Executioner', scale: 1.08, reach: 1.9, speed: 3.4,
-                def: { id: 'voraun', health: 420, damage: 20, xpReward: 700, lootTable: [] }, lowAt: 0.12, aura: 0x6a4aaa,
+                def: { id: 'voraun', health: 480, damage: 20, xpReward: 700, lootTable: [] }, lowAt: 0.12, aura: 0x6a4aaa,
                 onHit: h => { if (h.element) { h.label = 'turned back'; h.ctx?.hurtPlayer?.(Math.max(1, Math.round(h.dmg * 0.5)), voraun.pos); if (!st.reflectWarned) { st.reflectWarned = true; hud.message('Runic reflection — your spells come back at you. It will have to be steel.'); } } },
                 takeMult: h => (h.element ? 0 : 1),
                 onLow: () => { voraun.hold(true); st.voraun = 'end'; say([

@@ -52,7 +52,7 @@ function cobbleTex() {
 // curves: [[x, z]…] per road (already smooth); styleAt(x, z) → 'cobble' | 'dirt'; skip(x, z, h) → true where no strip
 // (inside a place, on water); colourAt(x, z, ground, out) → the bed's colour for that ground.
 // plainAt(x, z) → 0…1: how far its ruts and stones have faded there (it meets a place's own path, which has none)
-export function createRoadStrips({ curves, TILE, half, styleAt, skip, colourAt, plainAt = () => 0, hw = 2.7 }) {
+export function createRoadStrips({ curves, TILE, half, styleAt, skip, colourAt, plainAt = () => 0, hw = 2.7, narrow = false })   /* (narrow: a footpath — its soft edge close, its wavering small) */ {
     const mats = {
         dirt: stripLook(flat(0xffffff, { vertexColors: true, map: dirtTex(), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }), false),
         cobble: stripLook(flat(0xffffff, { vertexColors: true, map: cobbleTex(), polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -12 }), true),
@@ -105,10 +105,10 @@ export function createRoadStrips({ curves, TILE, half, styleAt, skip, colourAt, 
         const lay = (sec, style) => {   // its six vertices: the tile's own ground, the grass, bed edge, bed edge, the grass, the ground
             const buf = out[style], base = buf.p.length / 3, V = style === 'cobble' ? V_COBBLE : V_DIRT, lift = style === 'cobble' && sec.pave < 1 ? 0.015 : 0;
             sample(sec.x, sec.z, ground); colourAt(sec.x, sec.z, ground, bed, style);   // the bed's colour from the ground at its middle
-            const wl = hw + 0.35 * Math.sin(sec.s * 0.11) + 0.2 * Math.sin(sec.s * 0.37 + 1), wr = hw + 0.35 * Math.sin(sec.s * 0.13 + 2) + 0.2 * Math.sin(sec.s * 0.29);   /* (the edge wavers a little: no ruler line) */
+            const wv = narrow ? 0.45 : 1, wl = hw + wv * (0.35 * Math.sin(sec.s * 0.11) + 0.2 * Math.sin(sec.s * 0.37 + 1)), wr = hw + wv * (0.35 * Math.sin(sec.s * 0.13 + 2) + 0.2 * Math.sin(sec.s * 0.29));   /* (the edge wavers a little: no ruler line) */
             /* the grass beside it, taken 9 m out: nearer, the ground is painted with the road's earth (a point every 2.7 m), a wide
                blur that the strip's outer bands cover */
-            const wide = !crossing(sec.ri, sec.x, sec.z), side = (c, o) => { if (!wide || sample(sec.x + sec.nx * o, sec.z + sec.nz * o, c) == null) sample(sec.x + sec.nx * Math.sign(o) * (hw + VERGE), sec.z + sec.nz * Math.sign(o) * (hw + VERGE), c); };
+            const wide = !narrow && !crossing(sec.ri, sec.x, sec.z), side = (c, o) => { if (!wide || sample(sec.x + sec.nx * o, sec.z + sec.nz * o, c) == null) sample(sec.x + sec.nx * Math.sign(o) * (hw + VERGE), sec.z + sec.nz * Math.sign(o) * (hw + VERGE), c); };
             side(gl, -9.2); side(gr, 9.2);
             /* (in a narrow pass 9 m out is the rock wall: the greener ground at the road's own side, then) */
             if (wide) for (const [c, o] of [[gl, -4.4], [gr, 4.4]]) if (sample(sec.x + sec.nx * o, sec.z + sec.nz * o, near) != null && near.g / Math.max(near.r, 0.001) > 1.08 * c.g / Math.max(c.r, 0.001)) c.copy(near);

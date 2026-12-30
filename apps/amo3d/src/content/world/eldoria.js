@@ -12,6 +12,7 @@
 import { summitStamps } from './summitPass.js';
 import { waysideStamps, FIELD_COLOURS } from './wayside.js';
 import { livingStamps } from './livingRoads.js';
+import { TRAILS, footDist, footNear, trailStops } from './northTrails.js';
 import LAYOUT from './eldoria_layout.json';
 import ROUTED from './roads_routed.json';   // (the roads' courses found by tools/route_roads.mjs: round hills, along valleys — 0.61)
 import { fbm } from '../../engine/lib.js';
@@ -806,7 +807,12 @@ export function roadLife(stamps, heightAt) {
         // the living road (0.71, livingRoads.js): what there is to see, meet and find along the roads and between them
         const B = makeBiomes(stamps), far = (x, z, m) => nearTown(x, z, m) || z < northFoot(x) + 60 || x < westFoot(z) + 60 || (nearTrail(x, z, m + 20)?.d ?? 999) < m + 20 || Math.hypot(x - LAB.x, z - LAB.z) < 600 + m || polyDist(RIFT, x, z) < 120 + m || highRoadForce(x, z) > 0.02;
         const live = livingStamps({ H, prepStamp, roads: ROAD_CURVES, existing: stamps, avoid: far, roadNear, riverDist, landAt: (x, z) => B(x, z).biome?.id, WATER });
-        stamps.push(...live); added = added.concat(live); liveNear = live.near;
+        stamps.push(...live); added = added.concat(live);
+        // beyond the Divide: the worn trails' own stops, then what one meets along them (no carts, no trade, no road-guard: the pass is a footpath)
+        const stops = trailStops({ H, prepStamp, WATER }); stamps.push(...stops);
+        const north = livingStamps({ H, prepStamp, roads: TRAILS, existing: stamps, plane: 'n', wilds: 10, off0: 4.5, first: 60, omit: ['tinker', 'patrol', 'broken_cart', 'lost_wheel', 'beehives', 'old_well', 'crow_fence', 'shepherd', 'hermit_garden'], roadNear: footNear, riverDist, WATER, landAt: (x, z) => B(x, z).biome?.id,
+            avoid: (x, z, m) => z > -1985 || nearTown(x, z, Math.min(m, 16)) || x < 2300 || x > 4100 || z < -3100 || (nearTrail(x, z, m)?.d ?? 999) < Math.min(m, 20) });
+        stamps.push(...north); added = added.concat(stops, north); liveNear = (x, z) => live.near(x, z) || north.near(x, z) || stops.some(s => Math.hypot(s.ox - x, s.oz - z) < 6);
     } catch (e) { console.warn('[eldoria] the roads\' places failed', e); }
     choosing = false; MEMO_OUT.wayH = rec;
     if (import.meta.env.DEV && !useB && LAND_MEMO.wayH !== undefined && JSON.stringify(LAND_MEMO.wayH) !== JSON.stringify(rec)) console.warn('[land] the baked "wayH" is older than the land — rebake: npm run bake-land');
@@ -876,7 +882,7 @@ export function createEldoriaWorld({ quality } = {}) {
     // how much of the glade's day each land takes is its biome's own (mood.grade)
     const lookGlade = stamps.find(s => s.id === 'outdoor'), lookAt = () => 1;
     lookAt.open = (x, z) => (lookGlade ? smooth(0, 120, edgeDist(lookGlade, x, z)) : 1);   /* (0 in the glade's bowl, 1 in open country: thinner haze, long views) */
-    world = createStreamWorld({ bake: 'land/eldoria/', landDress: { copses, dressTile, wildMaterial }, lookAt, grassClear: (x, z) => roadDist(x, z) < 2.7 || lateDist(x, z) < 4, steep: 1.1, steepOff: (x, z) => (nearTrail(x, z, 8)?.d ?? 99) < TRAIL_HALF + 0.6,   // (~48°: the horns of the Divide can't be climbed — you slide; the Summit's road always walks; 2026-12-06)
+    world = createStreamWorld({ bake: 'land/eldoria/', landDress: { copses, dressTile, wildMaterial }, lookAt, grassClear: (x, z) => roadDist(x, z) < 2.7 || footDist(x, z) < 1 || lateDist(x, z) < 4, steep: 1.1, steepOff: (x, z) => (nearTrail(x, z, 8)?.d ?? 99) < TRAIL_HALF + 0.6,   // (~48°: the horns of the Divide can't be climbed — you slide; the Summit's road always walks; 2026-12-06)
         walls: divideWalls(), levelAt: levelAtEldoria,
         /* (2026-12-13, the user: "roads defined") the roads as strips on the near ground (engine/roadStrips.js): cobbles
            near the towns, packed earth beyond — the earth darker or lighter than the land it crosses, so it always reads */
@@ -885,6 +891,7 @@ export function createEldoriaWorld({ quality } = {}) {
                 if (style === 'cobble') return out.set('#8a8680');
                 return roadEarth(x, z, out);
             } },
+        trails: { curves: TRAILS, colourAt: (x, z, ground, out) => roadEarth(x, z, out) },
         id: 'eldoria', name: 'Eldoria — the open world', seed: 501, size: 11200, heightAt, quality, stamps,
         spawn: gladeStart ?? { x: GLADE.x + 30, z: GLADE.z + 20, facing: toCity },
         mood: { fog: '#c8d2d8', fogNear: 180, fogFar: 760, fogMix: 0.5, farLand: true },
@@ -907,8 +914,8 @@ export function createEldoriaWorld({ quality } = {}) {
             } catch (e) { console.warn('[wild] could not spawn', type, e); }
             return [];
         },
-        chart: { pxPerM: 0.04, tileM: 4, detail: true, baked: 'eldoria', biomeLabels: biomeLabels(stamps), groundAt: (x, z) => (roadDist(x, z) < 6 ? 'road' : null) },
-        clearAt: (x, z) => roadDist(x, z) < 5 || liveNear(x, z) || highRoadClear(x, z) || lateDist(x, z) < 6 || gorgeSteep(x, z, eldoriaHeight) || Math.hypot(x - RELIQUARY.x, z - RELIQUARY.z) < 13 || (() => { const L = lakeInfo(x, z); return (L.beach > 0.3 && L.inside > -45) || (L.marsh > 0.4 && L.inside > -120 && fbm(x * 0.05, z * 0.05, 2) > 0.45); })() || Math.hypot(x - GLADE.x, z - GLADE.z) < 70 || riverDist(x, z) < 9 || (() => { const r = nearestRiver(riverProfiles(landHeight), x, z, 24); return !!r && r.d < r.w + 4; })() || polyDist(RIFT, x, z) < 34 || Math.hypot(x - OGATE.x, z - OGATE.z) < 26,   // (nothing grows in the Rift, nor on the Gate's pad)
+        chart: { pxPerM: 0.04, tileM: 4, detail: true, baked: 'eldoria', biomeLabels: biomeLabels(stamps), groundAt: (x, z) => (roadDist(x, z) < 6 || footDist(x, z) < 2.6 ? 'road' : null) },
+        clearAt: (x, z) => roadDist(x, z) < 5 || footDist(x, z) < 2.6 || liveNear(x, z) || highRoadClear(x, z) || lateDist(x, z) < 6 || gorgeSteep(x, z, eldoriaHeight) || Math.hypot(x - RELIQUARY.x, z - RELIQUARY.z) < 13 || (() => { const L = lakeInfo(x, z); return (L.beach > 0.3 && L.inside > -45) || (L.marsh > 0.4 && L.inside > -120 && fbm(x * 0.05, z * 0.05, 2) > 0.45); })() || Math.hypot(x - GLADE.x, z - GLADE.z) < 70 || riverDist(x, z) < 9 || (() => { const r = nearestRiver(riverProfiles(landHeight), x, z, 24); return !!r && r.d < r.w + 4; })() || polyDist(RIFT, x, z) < 34 || Math.hypot(x - OGATE.x, z - OGATE.z) < 26,   // (nothing grows in the Rift, nor on the Gate's pad)
         groundColor: function gc(x, z, h, col, noRoad) {
             /* (2026-12-10: slopes read from the land as drawn — a place's ground and the ring easing into it — not the raw land under it:
                round the East Road the raw hills against its levelled floor read as cliffs, and painted it the massif's violet rock) */
@@ -928,6 +935,7 @@ export function createEldoriaWorld({ quality } = {}) {
                 roadEarth(x, z, col);   // dirt: the same earth as the strips laid on it near you
                 return true;
             }
+            if (!noRoad && footDist(x, z) < 1.9) { if (!gc(x, z, h, col, true)) natural(x, z, h, col); col.lerp(roadEarth(x, z, landTmp), 0.4); return true; }   // a worn trail
             if (highRoadColor(x, z, () => Math.hypot(HS(x + 2, z) - h, HS(x, z + 2) - h) / 2, col)) return true;   // the high road's crags
             if (thaloriaColor(x, z, h, () => Math.hypot(HS(x + 2, z) - h, HS(x, z + 2) - h) / 2, col)) return true;   // the canyon's sandstone, the headland's flanks
             { const f = fieldAt(x, z); if (f) { const c = FIELD_COLOURS[f.f.kind]; col.set(c[f.row & 1]); return true; } }   // the farms' fields, in rows
