@@ -33,6 +33,7 @@ export function createGoal({ stats, quests, player, days = () => null }) {
         if (!q) return null;
         const step = QR.questSteps(q).find(s => (log[q.id]?.progress?.[s.id] ?? 0) < s.required);
         if (!step) return null;
+        if (days()?.mark) return days().mark({ ...step, label: step.label.replace(/\(\d+\/\d+\)/, '').trim() }, map, id);   /* (Eldrin's Campaign) */
         const sp = days()?.spot(step.id);
         if (sp) {   /* (the days in the glade) */
             const name = step.label.replace(/\(\d+\/\d+\)/, '').trim(), home = sp.map ?? 'eldoria', here = WORLDS.has(id) ? 'eldoria' : id;

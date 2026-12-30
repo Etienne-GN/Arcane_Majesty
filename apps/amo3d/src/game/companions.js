@@ -207,7 +207,7 @@ export function createCompanions({ player, stats, hud, looks, coreOf, online, al
         const st = document.getElementById('status'), r = st?.getBoundingClientRect(), on = list.length && !document.body.classList.contains('cinema') && r?.width;
         box.style.display = on ? 'flex' : 'none'; if (!on) { speech.style.opacity = 0; return; }
         const k = `${Math.round(r.right)},${Math.round(r.top)}`;
-        if (k !== box._k) { box._k = k; box.style.left = `${r.right + 14}px`; box.style.top = `${Math.max(6, r.top + 4)}px`; speech.style.left = `${r.right + 14}px`; speech.style.top = `${Math.max(6, r.top + 4) + 64}px`; }
+        if (k !== box._k) { box._k = k; box.style.left = `${r.left + 6}px`; box.style.top = `${r.bottom + 12}px`; speech.style.left = `${r.left + 4}px`; speech.style.top = `${r.bottom + 78}px`;   /* (under the bars: beside them they covered the hints on a phone) */ }
         for (const c of list) {
             const ready = c.charge >= 1 && !c.down, q = `${Math.round(c.charge * 40)}|${Math.round(c.hp / c.max * 50)}|${c.down}|${ready && fight > 0}`;
             if (q === c._q) continue; c._q = q;
@@ -216,12 +216,13 @@ export function createCompanions({ player, stats, hud, looks, coreOf, online, al
         }
     }
 
-    const wantIds = () => { const s = settings.companions ?? 'off'; return s === 'both' ? ['tavi', 'elira'] : COMPANIONS[s] ? [s] : []; };
+    let called = null;   /* (a quest's own call: ids, or null for the trial's setting) */
+    const wantIds = () => { if (called) return called; const s = settings.companions ?? 'off'; return s === 'both' ? ['tavi', 'elira'] : COMPANIONS[s] ? [s] : []; };
     addEventListener('keydown', e => { if (e.repeat || !list.length || /^(INPUT|TEXTAREA)$/.test(e.target?.tagName)) return; const c = list.find(x => x.def.key === e.code); if (c) art(c.id); });
 
     function clearFx() { for (const b of bolts) b.m.removeFromParent(); for (const k of marks) { k.m.material.dispose(); k.m.removeFromParent(); } bolts.length = marks.length = 0; }
     return {
-        list, art, hurt, say, foesNear,
+        list, art, hurt, say, foesNear, call(ids) { called = ids; },
         // who creatures may go for: this hero and the companions standing; while Tavi calls them, only him
         targets(base) {
             if (!list.length || !list[0].shown) return base;

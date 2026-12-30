@@ -76,13 +76,26 @@ const CSS = `
     background: #120a06e6; border: 1px solid #f3d88b66; border-radius: 6px; font: calc(16px * var(--ui, 1))/1.6 Georgia, serif; color: #eee6d2; text-align: center; }
 #titlescreen .panel.on { display: block; }
 #titlescreen .panel button { margin-top: 12px; }
+/* New Game: the heroes side by side, then the hero's stories beside their face */
+html body #titlescreen .panel.wide { width: min(800px, 94vw); box-sizing: border-box; }
+#titlescreen .heroes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+html body #titlescreen .panel button.choice.hero { margin: 4px 0; padding: 8px; text-align: center; display: flex; flex-direction: column; align-items: center; }
+html body #titlescreen .panel .hero .ct { font-size: calc(18px * var(--ui, 1)); }
+html body #titlescreen:has(.panel.wide.on) h1 { opacity: 0; transition: none; }
+#titlescreen .face { display: grid; place-items: center; width: 100%; aspect-ratio: 1; max-height: 38vh; box-sizing: border-box; background: #1c1420 center / cover no-repeat; border: 1px solid #f3d88b44; border-radius: 4px; font-size: 48px; color: #f3d88b88; }
+#titlescreen .hero .face { margin-bottom: 6px; }
+#titlescreen .stories { display: grid; grid-template-columns: minmax(110px, 28%) 1fr; gap: 16px; align-items: center; text-align: left; }
+#titlescreen .cg { display: block; font-size: calc(12px * var(--ui, 1)); letter-spacing: .14em; color: #c8a870; }
+html body #titlescreen .panel button.choice:disabled { opacity: .5; cursor: default; transform: none; box-shadow: none; }
+@media (max-height: 560px) { html body #titlescreen .panel.wide { max-height: 92vh; padding: 10px 18px; } #titlescreen .hero .face { max-height: 30vh; } html body #titlescreen .panel.wide .back { margin-top: 6px; } }
+@media (max-aspect-ratio: 1/1) { #titlescreen .heroes { grid-template-columns: 1fr 1fr; } #titlescreen .stories { grid-template-columns: 1fr; } #titlescreen .stories .face { width: 40%; margin: 0 auto; } }
 #titlescreen .ember { position: absolute; bottom: -10px; width: 3px; height: 3px; border-radius: 50%; background: #ffb060; box-shadow: 0 0 6px #ff8a2a;
     animation: rise linear forwards; }
 @keyframes rise { to { transform: translate(var(--dx), -105vh); opacity: 0; } }
 body.title-on .hud, body.title-on #hotbar, body.title-on #skills, body.title-on #touch, body.title-on #hands, body.title-on #floaters { display: none !important; }`;
 
 // coverShot(time, outPos, outLook) → true: the open world's shot (the Eldoria's Prophecy cover — the Citadel over the gorge).
-export function createTitle({ camera, hasSave, quality, onStart, onNewGame, onQuality, onOptions, onSlots, continueLabel = 'CONTINUE', coverShot = null, ready = null }) {
+export function createTitle({ camera, hasSave, quality, onStart, onNewGame, onQuality, onOptions, onSlots, continueLabel = 'CONTINUE', coverShot = null, ready = null, unlocked = () => true }) {
     const style = document.createElement('style');
     style.textContent = CSS;
     document.head.append(style);
@@ -133,45 +146,58 @@ export function createTitle({ camera, hasSave, quality, onStart, onNewGame, onQu
         const back = document.createElement('button');
         back.textContent = 'BACK';
         back.style.cssText = 'padding:7px 20px;font:calc(15px * var(--ui, 1)) Georgia,serif;letter-spacing:.15em;color:#f3e2b0;background:#2a1c10;border:1px solid #f3d88b66;cursor:pointer';
-        back.onclick = () => { panel.classList.remove('on'); menu.style.display = ''; };
+        back.onclick = () => { panel.classList.remove('on', 'wide'); menu.style.display = ''; };
         panel.append(back);
         panel.classList.add('on');
         menu.style.display = 'none';
     }
-    // New Game: the campaigns (only Eldrin's for now — more will join the list), or a hero of your own.
-    const CAMPAIGNS = [
-        { id: 'eldrin', title: "Eldoria's Prophecy", sub: 'Play Eldrin Nightshade, from the tower to the Heartstone' },
-        { id: 'tapestry', title: 'A Tapestry of Souls', sub: 'Before Eldoria\'s Prophecy — the Great Darkness, in the Underworld' },
+    // New Game (2026-12-30, the user): first who you play, then that hero's stories: the origin story first, the others locked
+    // until it is finished. An origin not written yet cannot be played, so it locks nothing.
+    const HEROES = [
+        { id: 'eldrin', name: 'Eldrin', sub: 'The mage of Thaloria', stories: [
+            { id: 'youth', origin: true, title: "Eldrin's Campaign", sub: 'The College, a sister, a friend, and a master nobody trusts. (Chapter one)' },
+            { id: 'eldrin', title: "Eldoria's Prophecy", sub: 'Fifteen years later: the vision, the road, the Heartstone', needs: 'youth' }] },
+        { id: 'seraphina', name: 'Seraphina', sub: 'The Queen of Carnage', stories: [
+            { origin: true, title: "Seraphina's Campaign", soon: true },
+            { id: 'seraphina', title: 'A Tapestry of Souls', sub: 'The Great Darkness, from near Ravenspire in Nythoria' }] },
+        { id: 'anya', name: 'Anya', sub: 'The Void-Echo', stories: [
+            { origin: true, title: "Anya's Campaign", soon: true },
+            { id: 'anya', title: 'A Tapestry of Souls', sub: 'The Great Darkness, from near Ravenspire in Nythoria' }] },
     ];
-    // A Tapestry of Souls: whose story (the album's two heroines)
-    function showTapestry() {
-        panel.textContent = '';
-        const h = document.createElement('div'); h.className = 'ph'; h.textContent = 'A TAPESTRY OF SOULS'; panel.append(h);
-        const intro = document.createElement('div'); intro.className = 'cs'; intro.style.cssText = 'text-align:center;margin:0 0 6px'; intro.textContent = 'Nyktoros awakens; the balance shatters. Choose whose thread to follow.'; panel.append(intro);
-        const pick = (title, sub, id) => { const b = document.createElement('button'); b.className = 'choice'; b.innerHTML = '<span class="ct"></span><span class="cs"></span>'; b.querySelector('.ct').textContent = title; b.querySelector('.cs').textContent = sub; b.onclick = () => onNewGame(id); panel.append(b); return b; };
-        const first = pick('Seraphina — the Queen of Carnage', 'Nythorian. Her story begins near Ravenspire, in Nythoria.', 'seraphina');
-        pick('Anya — the Void-Echo', 'Aurorian, a Void-Echo. Her story begins near Ravenspire, in Nythoria.', 'anya');
-        const back = document.createElement('button'); back.className = 'back'; back.textContent = 'BACK'; back.onclick = () => showNewGame(); panel.append(back);
+    const face = id => `<span class="face"${id ? ` style="background-image:url(./portraits/hero_${id}.webp)"` : ''}>${id ? '' : '+'}</span>`;
+    const open = (heading, wide) => {
+        panel.textContent = ''; panel.classList.toggle('wide', !!wide);
+        const h = document.createElement('div'); h.className = 'ph'; h.textContent = heading; panel.append(h);
+        panel.classList.add('on'); menu.style.display = 'none'; panel.scrollTop = 0;
+    };
+    const backTo = fn => { const b = document.createElement('button'); b.className = 'back'; b.textContent = 'BACK'; b.onclick = fn; panel.append(b); };
+    function showNewGame() {
+        open('WHO WILL YOU PLAY?', true);
+        const row = document.createElement('div'); row.className = 'heroes'; panel.append(row);
+        const card = (name, sub, id, fn) => {
+            const b = document.createElement('button'); b.className = 'choice hero';
+            b.innerHTML = `${face(id)}<span class="ct"></span><span class="cs"></span>`;
+            b.querySelector('.ct').textContent = name; b.querySelector('.cs').textContent = sub; b.onclick = fn; row.append(b); return b;
+        };
+        const first = HEROES.map(h => card(h.name, h.sub, h.id, () => showStories(h)))[0];
+        card('Your Own Hero', 'Made in the Forge', null, () => onNewGame('hero'));
+        backTo(() => { panel.classList.remove('on', 'wide'); menu.style.display = ''; });
         first.focus();
     }
-    function showNewGame() {
-        panel.textContent = '';
-        const h = document.createElement('div'); h.className = 'ph'; h.textContent = 'NEW GAME'; panel.append(h);
-        const choice = (title, sub, fn) => {
-            const b = document.createElement('button'); b.className = 'choice';
-            b.innerHTML = '<span class="ct"></span><span class="cs"></span>';
-            b.querySelector('.ct').textContent = title; b.querySelector('.cs').textContent = sub;
-            b.onclick = fn; panel.append(b); return b;
-        };
-        const g1 = document.createElement('div'); g1.className = 'pg'; g1.textContent = 'CAMPAIGNS'; panel.append(g1);
-        const first = CAMPAIGNS.map(c => choice(c.title, c.sub, () => (c.id === 'tapestry' ? showTapestry() : onNewGame(c.id))))[0];
-        const g2 = document.createElement('div'); g2.className = 'pg'; g2.textContent = 'FREE PLAY'; panel.append(g2);
-        choice('Your Own Hero', 'Make a character in the Forge, then begin in the Emerald Fields, the Shadow-Vale of Nythoria, or Thaloria', () => onNewGame('hero'));
-        const back = document.createElement('button'); back.className = 'back'; back.textContent = 'BACK';
-        back.onclick = () => { panel.classList.remove('on'); menu.style.display = ''; };
-        panel.append(back);
-        panel.classList.add('on');
-        menu.style.display = 'none';
+    function showStories(h) {
+        open(h.name.toUpperCase(), true);
+        const box = document.createElement('div'); box.className = 'stories'; box.innerHTML = `${face(h.id)}<div class="list"></div>`; panel.append(box);
+        const list = box.lastChild; let first = null;
+        for (const s of h.stories) {
+            const shut = s.soon || (s.needs && !unlocked(s.needs));
+            const b = document.createElement('button'); b.className = 'choice'; b.disabled = !!shut;
+            b.innerHTML = '<span class="cg"></span><span class="ct"></span><span class="cs"></span>';
+            b.querySelector('.cg').textContent = s.soon ? 'Origin story · still to be written' : s.origin ? 'Origin story' : shut ? 'Locked' : 'Campaign';
+            b.querySelector('.ct').textContent = s.title;
+            b.querySelector('.cs').textContent = s.soon ? '' : shut ? `Finish ${h.stories.find(o => o.id === s.needs).title} to unlock it` : s.sub;
+            b.onclick = () => onNewGame(s.id); list.append(b); if (!shut) first ??= b;
+        }
+        backTo(() => showNewGame());
         first?.focus();
     }
     const cont = button(continueLabel, () => start(), !hasSave);
@@ -200,7 +226,7 @@ export function createTitle({ camera, hasSave, quality, onStart, onNewGame, onQu
         if (isPhone()) { const n = document.createElement('div'); n.textContent = 'Notes and edits save only from the dev server on the PC.'; n.style.cssText = 'opacity:.7;font-size:.85em;margin-top:6px'; panel.append(n); }
         const back = document.createElement('button'); back.textContent = 'BACK';
         back.style.cssText = 'margin-top:10px;padding:7px 20px;font:calc(15px * var(--ui, 1)) Georgia,serif;letter-spacing:.15em;color:#f3e2b0;background:#2a1c10;border:1px solid #f3d88b66;cursor:pointer';
-        back.onclick = () => { panel.classList.remove('on'); menu.style.display = ''; };
+        back.onclick = () => { panel.classList.remove('on', 'wide'); menu.style.display = ''; };
         panel.append(back);
         panel.classList.add('on'); menu.style.display = 'none';
         panel.querySelector('button')?.focus();

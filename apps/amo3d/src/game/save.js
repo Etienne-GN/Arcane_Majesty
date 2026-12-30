@@ -60,6 +60,20 @@ export function saveGame(stats, location) {
     try { return SaveManager.save(stats, STORY, activeSlot()); } catch { return false; }
 }
 
+// Has a hero's origin story been finished in any save? (New Game's locks.) Remembered by itself, so that deleting the save does not
+// lock the next story again. A save already in Eldoria's Prophecy opens it too: it was playable before Eldrin's Campaign existed.
+const DONE_KEY = 'amo3d.storiesDone';
+export function finishStory(id) { let d = []; try { d = JSON.parse(store.get(DONE_KEY) ?? '[]'); } catch { d = []; } if (!d.includes(id)) store.set(DONE_KEY, JSON.stringify([...d, id])); }
+export function storyDone(id) {
+    try { if (JSON.parse(store.get(DONE_KEY) ?? '[]').includes(id)) return true; } catch { /* unreadable: look at the saves */ }
+    if (id !== 'youth') return false;
+    const done = listSaves().some(s => {
+        try { const raw = JSON.parse(store.get(keyOf(s.id)) ?? 'null'); if (!raw) return false; const f = (raw.flags ?? raw.stats?.flags ?? raw.data?.flags) ?? {}; return f.story === 'youth' ? !!f.youth_chapter : !f.hero || f.hero.id === 'eldrin'; } catch { return false; }
+    });
+    if (done) finishStory(id);
+    return done;
+}
+
 // ---- managing the list ----
 export function addSave(label = '') {
     const list = listSaves(), entry = { id: newId(), label };

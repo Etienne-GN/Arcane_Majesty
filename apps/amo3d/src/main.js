@@ -31,7 +31,7 @@ import { startLoop } from './engine/loop.js';
 import { createHud } from './game/hud.js';
 import { createPlayer, PX } from './game/player.js';
 import { createFireballs, FIREBALL, CASTABLE } from './game/fireball.js';
-import { loadGame, saveGame, deleteSave, activeSlot, setActiveSlot, slotInfo, addSave } from './game/save.js';
+import { loadGame, saveGame, deleteSave, activeSlot, setActiveSlot, slotInfo, addSave, storyDone, finishStory } from './game/save.js';
 import { createSlots } from './game/slots.js';
 import { createLoot } from './game/loot.js';
 import { createInventory } from './game/inventory.js';
@@ -98,6 +98,8 @@ import { createSanctuary, registerSanctuaryQuests } from './content/sanctuary.js
 import { createChapters, registerChapterQuests } from './content/chapters.js';
 import { createPrologue, registerPrologueQuests } from './content/prologue.js';
 import { createGladeDays, registerGladeDays } from './content/gladeDays.js';
+import { createYouth, registerYouth } from './content/youth.js';
+import { createYouthRoom, createYouthClass } from './content/youthRooms.js';
 import { createCinema } from './game/cinema.js';
 import { createHighRoadStory, titleViewUnlocked, viewShot } from './game/highRoadStory.js';
 import { VIEW as ROAD_VIEW } from './content/world/highRoad.js';
@@ -108,6 +110,7 @@ import { createComfort } from './game/comfort.js';
 import { createCompanions } from './game/companions.js';
 import taviCast from './content/cast/tavi.json';
 import eliraCast from './content/cast/elira.json';
+import sorelCast from './content/cast/sorel.json';
 let roadStory = null, cinema = null, days = null;
 import { createVision } from './content/vision.js';
 import { populate, populateSteps, outdoors } from './content/actors/animals.js';
@@ -267,13 +270,14 @@ if (!stats.flags?.hpPerLevel) { (stats.flags ??= {}).hpPerLevel = true; const ad
 if (params.get('hero') === 'new') {
     try { const h = JSON.parse(localStorage.getItem('amo3d.newHero')); if (h?.look) (stats.flags ??= {}).hero = h; } catch { /* none */ }
 }
+if (params.get('new') === '1' && params.get('story') === 'youth') (stats.flags ??= {}).story = 'youth';   /* (Eldrin's Campaign, content/youth.js) */
 const heroDef = stats.flags?.hero ?? null;
 OUT.setHero(heroDef);   // an Outlander on the other world (game/outsider.js)
 // ---- a hero of your own (the creator): a newcomer to Thaloria, not Eldrin ----
 // Wakes at the inn; a letter grants them the empty fine house on the guild road (thaloria_house_noble_c,
 // where no resident lives) — their home and respawn point. Eldrin's Tower is barred to them, Eldrin
 // finds their house locked, and Malphas cannot be beaten yet. Eldrin's story quests do not start.
-const CUSTOM = !!heroDef;
+const CUSTOM = !!heroDef, YOUTH = !CUSTOM && stats.flags?.story === 'youth', PROPHECY = !CUSTOM && !YOUTH;   /* (whose story runs: a hero's own, Eldrin's Campaign, Eldoria's Prophecy) */
 const PLAYER_HOME = 'thaloria_house_noble_c';
 function lockDoors(map, id) {
     for (const t of map.triggers ?? []) {
@@ -284,6 +288,7 @@ function lockDoors(map, id) {
         }
         if (t.to === 'tower' || t._was === 'tower') {
             if (CUSTOM) { t._was = 'tower'; t.to = null; t.label = "Eldrin's Tower — the door is barred"; }
+            else if (YOUTH) { t._was = 'tower'; t.to = null; t.label = 'A tower — nobody answers'; }
         }
         if (t.to === PLAYER_HOME || t._was === PLAYER_HOME) {
             t._was = PLAYER_HOME;
@@ -383,6 +388,7 @@ const world = createMapManager({
         the_summit: () => createMountain({ quality }),
         sylvan_sanctuary: () => createSanctuary({ quality }),
         citadel_library: () => createCitadelLibrary(),
+        youth_room: () => createYouthRoom(), youth_class: () => createYouthClass(),   /* (Eldrin's Campaign) */
         forbidden_archive: () => createForbiddenArchive(),
         ...Object.fromEntries(Object.keys(DUNGEONS).map(id => [id, () => buildDungeon(DUNGEONS[id])])),
         vision: () => createVision(),   // chapter 2: what the storm shows Eldrin
@@ -404,6 +410,7 @@ const world = createMapManager({
         const st = ow.ensureStamp(id);   // (built now if it was waiting for you to come near)
         if (!st) return null;
         if (at && !st.overlay) return { id: 'eldoria', at: { ...at, x: at.x + st.ox, z: at.z + st.oz, y: undefined } };   /* (an overlay place — the Summit's pass — is not the old map: its old positions mean nothing there; its start) */
+        days?.doors?.(ow);
         const key = `${id}:${sp}`;
         return { id: 'eldoria', spawn: ow.spawns[key] ? key : `${id}:start` };
     },
@@ -445,10 +452,11 @@ const world = createMapManager({
         lastLevel = map.levelName?.(player.state.pos.y) ?? '';
         codex?.visited(id, map.name);
         placeStory(id);
-        if (map.stamps) map.onPlace = (pid, name, st) => { placeStory(pid); hud.banner(name); codex?.visited(pid, name); if (!CUSTOM) chapters?.enter(st.map, pid, { off: st.off }); };   // the open world: a place walked into (and its chapter scene, in its frame)
+        if (map.stamps) map.onPlace = (pid, name, st) => { placeStory(pid); hud.banner(name); codex?.visited(pid, name); if (PROPHECY) chapters?.enter(st.map, pid, { off: st.off }); };   // the open world: a place walked into (and its chapter scene, in its frame)
         lockDoors(map, id);
-        if (!CUSTOM) prologue?.enter(map, id);   // chapters 1–2 and the threads between 3–6
-        if (!CUSTOM) chapters?.enter(map, id);   // Eldoria's Prophecy, chapters 6–12: the story's scenes on this map
+        if (YOUTH) days?.enter(map, id);
+        if (PROPHECY) prologue?.enter(map, id);   // chapters 1–2 and the threads between 3–6
+        if (PROPHECY) chapters?.enter(map, id);   // Eldoria's Prophecy, chapters 6–12: the story's scenes on this map
         if (CUSTOM && id === 'thaloria_inn' && !stats.flags.newcomer) newcomerMorning();
         hud.banner(lastLevel ? `${map.name} — ${lastLevel}` : map.name);
         save();
@@ -456,7 +464,7 @@ const world = createMapManager({
 });
 // Entering a place starts its part of the story (a map loaded, or — in the open world — the place walked into).
 function placeStory(id) {
-    if (CUSTOM) return;   // Eldrin's story — a hero of your own is not part of it
+    if (!PROPHECY) return;   // Eldrin's story — a hero of your own is not part of it
     // amo: entering Thaloria starts Act I's main quest, Odyssey's Dawn.
     if (id === 'thaloria' && !stats.questLog?.main_odysseys_dawn && !stats.questLog?.main_read_the_erasure) quests.start('main_odysseys_dawn');   // (old saves; a new campaign reaches it through chapters 1–3, content/prologue.js)
     // The mountain: Malphas haunts the pass ahead (amo's Act II main quest).
@@ -558,7 +566,7 @@ function whistleHint(p) {
     if (now < whistleNextAt || !at || Math.hypot(at.x - p.pos.x, at.z - p.pos.z) < 120) return false;
     whistleShowUntil = now + 5000; whistleNextAt = now + 300000; return true;
 }
-function whistleOk() { const p = player.state, at = stats.flags.horse; return !!(horse.model && at && world.id === 'eldoria' && !p.mounted && !p.drift && !p.diving && !world.current.swimming?.(p.pos.x, p.pos.z) && !horse.coming && (p.stillT ?? 0) > 1.2 && Math.hypot(at.x - p.pos.x, at.z - p.pos.z) > 25); }
+function whistleOk() { if (YOUTH) return false; const p = player.state, at = stats.flags.horse; return !!(horse.model && at && world.id === 'eldoria' && !p.mounted && !p.drift && !p.diving && !world.current.swimming?.(p.pos.x, p.pos.z) && !horse.coming && (p.stillT ?? 0) > 1.2 && Math.hypot(at.x - p.pos.x, at.z - p.pos.z) > 25); }
 function whistle() {
     const p = player.state, at = stats.flags.horse, m = world.current;
     if (Math.hypot(at.x - p.pos.x, at.z - p.pos.z) > 200) for (const a of [0, 0.6, -0.6, 1.2, -1.2, 3.14]) { const f = p.facing + Math.PI + a, x = p.pos.x + Math.sin(f) * 45, z = p.pos.z + Math.cos(f) * 45; if (!m.swimming?.(x, z)) { at.x = x; at.z = z; break; } }
@@ -698,7 +706,7 @@ const quests = createQuests({ stats, hud });
 const findGoal = createGoal({ stats, quests, player: player.state, days: () => days }), hints = createHints({ stats, input, player: player.state, cam, quests, goal: () => mapView.goal() }), goalMote = createGoalMote();   /* (0.71) the first hour: hints and the gold mark */
 mapView.goal = () => (settings.goalMark === false ? null : findGoal(world.current, mapView.mapId));
 registerSanctuaryQuests(stats);
-STORY.hero = () => (CUSTOM || stats.flags?.campaign_complete ? null : stats.level);   /* (the story's road follows him: bands.js) */
+STORY.hero = () => (!PROPHECY || stats.flags?.campaign_complete ? null : stats.level);   /* (the story's road follows him: bands.js) */
 registerPrologueQuests(stats);   // chapters 1–2 (the study, the vision)
 registerChapterQuests(stats);   // Eldoria's Prophecy, chapters 6–12   // game quests from the campaign spec, run by amo's quest manager as generated quests
 const bountyBoard = createBountyBoard({ stats, hud, save: () => save() });
@@ -775,7 +783,7 @@ const dialogue = createDialogue({
     onTalked: (npcId, name, start) => quests.afterTalk(npcId, name, start),
     onTeach: () => {},
 });
-stables = createStables({ stats, hud, dialogue, save: () => save(), buildHorse: o => horse.build?.(o) ?? null, isEldrin: () => !CUSTOM, moreChoices: (at, id, hasHorse) => [...(hasHorse ? cart?.stableChoices(at) ?? [] : []), ...(roadfolk?.carterChoices({ id, gate: at }, stables.gates()) ?? [])], onHorseChanged: () => { setHorseLook(); if (horse.station) horse.station.title = stables.active()?.name ?? 'Your horse'; }, callHere: callHorse });
+stables = createStables({ stats, hud, dialogue, save: () => save(), buildHorse: o => horse.build?.(o) ?? null, isEldrin: () => PROPHECY, moreChoices: (at, id, hasHorse) => [...(hasHorse ? cart?.stableChoices(at) ?? [] : []), ...(roadfolk?.carterChoices({ id, gate: at }, stables.gates()) ?? [])], onHorseChanged: () => { setHorseLook(); if (horse.station) horse.station.title = stables.active()?.name ?? 'Your horse'; }, callHere: callHorse });
 roadfolk = createRoadfolk({ stats, hud, dialogue, player, save: () => save(), buildHorse: o => horse.build?.(o) ?? null, saddleY: () => horse.saddle, townName: id => stables.townName(id) });   /* (0.68 H4) */
 boatmen = createBoatmen({ stats, hud, dialogue, save: () => save(), onHire: at => { const f = (stats.flags.vessels ??= {}); f.hired_boat = { x: at.x, z: at.z }; if (hiredBoat.station) { const i = world.current.stations.indexOf(hiredBoat.station); if (i >= 0) world.current.stations.splice(i, 1); hiredBoat.station = null; } placeBoat(hiredBoat); } });   /* (0.68 H6) */
 underwater = createUnderwater({ stats, hud, player, hurtPlayer: (d, from) => player.hurt(d, from), onSpots: () => gathering.setMap(world.current), sfx });   /* (0.68 H5) */
@@ -892,6 +900,7 @@ const CAMPAIGN_HEROES = { seraphina: { cast: seraphinaCast, classId: 'shadowblad
 const beginNew = () => {
     const ch = CAMPAIGN_HEROES[newKind];
     if (ch) { try { localStorage.setItem('amo3d.newHero', JSON.stringify({ name: ch.cast.name, classId: ch.classId, look: ch.cast.look, start: ch.start, campaign: 'tapestry', id: ch.cast.id })); } catch { /* storage blocked */ } location.href = `${location.pathname}?new=1&play=1&hero=new`; return; }
+    if (newKind === 'youth') { location.href = `${location.pathname}?new=1&play=1&story=youth`; return; }
     location.href = newKind === 'hero' ? 'forge.html?mode=create' : `${location.pathname}?new=1&play=1`;
 };
 const slots = createSlots({ onPlay: () => { location.href = `${location.pathname}?play=1`; }, onNew: () => { newKind = 'eldrin'; title?.showNewGame?.() ?? beginNew(); } });
@@ -953,7 +962,7 @@ const title = SHOW_TITLE ? createTitle({
     camera, hasSave: hadSave, quality, onOptions: () => options.toggle(true), onSlots: () => slots.toggle(true),
     coverShot: (time, pos, look) => coverShot(time, pos, look),
     continueLabel: activeInfo && !activeInfo.empty ? `CONTINUE — ${activeInfo.hero.toUpperCase()}, LV ${activeInfo.level}` : 'CONTINUE',
-    onNewGame: kind => startNewJourney(kind),
+    onNewGame: kind => startNewJourney(kind), unlocked: id => storyDone(id),
     onStart: () => { player.state.dead = null; hero.root.visible = true; },
     ready: () => worldReady(),
 }) : null;
@@ -1152,7 +1161,7 @@ function tick(dt) {
     if (player.state.mounted && act.gather && !fishFromBoat) { toggleMount(false); act.gather = false; }   // get down from the horse
     let station = (map.stations ?? []).filter(st => !st.hidden && Math.hypot(st.pos.x - pp.x, st.pos.z - pp.z) < 2.3 && (st.dive ? !!player.state.diving : Math.abs(st.pos.y - pp.y) < 1.6))   /* (a sunken chest: reached diving) */
         .reduce((b, st) => (!b || Math.hypot(st.pos.x - pp.x, st.pos.z - pp.z) < Math.hypot(b.pos.x - pp.x, b.pos.z - pp.z) ? st : b), null);   // the nearest, when two are close
-    let person = map.town ? map.town.nearestPerson(pp) : null;
+    let person = days?.person?.(pp) ?? (map.town ? map.town.nearestPerson(pp) : null);
     const aloft = !!player.state.drift || !!player.state.dead;   /* (nor when fallen: a gate's menu opened then held the return) */   /* (in the Aether Drift you are light and smoke in the sky: no one to talk to, nothing to read or pick — 2026-12-10) */
     if (aloft || player.state.climb) { station = null; person = null; }
     // Whichever is closer wins: a person standing by a chest or sign is still someone to talk to.
@@ -1166,7 +1175,7 @@ function tick(dt) {
       const facingFish = gathering.nearType === 'fishing' && np && stats.countItem('fishing_rod') > 0 && Math.cos(Math.atan2(np.x - pp.x, np.z - pp.z) - fa) > 0.5;
       if (gatherPrompt && (gathering.fishing || gathering.busy || facingFish || gathering.nearDist < Math.min(station ? Math.hypot(station.pos.x - pp.x, station.pos.z - pp.z) : Infinity, person ? Math.hypot(person.pos.x - pp.x, person.pos.z - pp.z) : Infinity))) { station = null; person = null; } }
     const rideWith = !station && !person && !gatherPrompt ? net.rideOffer(pp) : null;   /* (0.68 H7: a seat in another's boat or cart) */
-    const gatherText = fishFromBoat ? gatherPrompt : player.state.mounted ? (player.state.mounted.kind === 'boat' ? 'G — Step ashore' : player.state.mounted.kind === 'wagon' ? 'G — Speak to the carter' : player.state.mounted.kind === 'passenger' ? 'G — Step off' : 'G — Get down') : station ? STATION_PROMPT[station.mode] : person ? `G — Talk${personName ? ` to ${/^(Oren|Mother |Father |Brother |Sister |Old |The )/.test(personName) ? '' : 'the '}${personName}` : ''}` : gatherPrompt ?? (aloft ? null : rideWith ? `G — Ride with ${rideWith.name}` : whistleOk() ? WHISTLE_TEXT : null);
+    const gatherText = fishFromBoat ? gatherPrompt : player.state.mounted ? (player.state.mounted.kind === 'boat' ? 'G — Step ashore' : player.state.mounted.kind === 'wagon' ? 'G — Speak to the carter' : player.state.mounted.kind === 'passenger' ? 'G — Step off' : 'G — Get down') : station ? STATION_PROMPT[station.mode] : person ? `G — Talk${personName ? ` to ${/^(Oren|Tavi|Elira|Master |Mother |Father |Brother |Sister |Old |The )/.test(personName) ? '' : 'the '}${personName}` : ''}` : gatherPrompt ?? (aloft ? null : rideWith ? `G — Ride with ${rideWith.name}` : whistleOk() ? WHISTLE_TEXT : null);
     if (gatherText && !player.state.dead && (act.gather || (act.hop && input.device === 'gamepad'))) {
         if (station?.mode === 'chest') { seedChest(station); chests.toggle(station.key, station.title); }
         else if (station?.mode === 'sign') { dialogue.start([{ speaker: '', text: station.text }]); quests.manager.onReadSign(station.id ?? null); station.onUse?.({ quests, stats }); }
@@ -1246,9 +1255,9 @@ function tick(dt) {
     companions?.update(dt, map, camera);
     stepRim(dt, hero.root, map.hittables ?? [], p.pos);
     stepBeasts(dt, beastRoots(map), p.pos);
-    chapters?.update(dt, { ...ctx, t: simT });
+    if (!YOUTH) chapters?.update(dt, { ...ctx, t: simT });
     updateAmbience(dt, { outdoor: !booting && !!world.current?.terrain && !p.dead, umbral: map.plane === 'nythoria' || map.mood?.plane === 'nythoria', x: p.pos.x, y: p.pos.y, z: p.pos.z, hour: ctx.hour, weather: ctx.weather, wet: map.wading, swimming: !!map.swimming?.(p.pos.x, p.pos.z) });
-    if (!CUSTOM) prologue?.update(dt, { ...ctx, t: simT });
+    if (PROPHECY) prologue?.update(dt, { ...ctx, t: simT });
     updateEnemyMagic(dt, ctx);
     updateTorch(simT);   // enemy bolts in flight, their wards and the Void Aegis
     sweepPlates();
@@ -1294,16 +1303,17 @@ comfort = createComfort({ stats, hud, player });
 companions = createCompanions({ player, stats, hud, coreOf, looks: { tavi: taviCast.look, elira: eliraCast.look }, online: () => net.targets().length > 1, allowed: m => !!(m?.terrain || m?.mapInfo?.dungeon) && document.body.classList.contains('booted') });
 everyday = createEveryday({ player, hud, comfort, codex, onEvent: (k, d) => { days?.magic(k); questHooks.onEveryday?.(k, d); } });   /* (dry, move, still: game/everyday.js) */
 questHooks.everyday = (sp, lvl) => everyday.cast(sp, lvl);
-if ((stats.flags.hero?.id ?? 'eldrin') === 'eldrin') for (const id of ['drying_wind', 'guiding_hand', 'stilling']) if (!(stats.spells?.[id] > 0)) stats.learnSpell(id);
+if (!YOUTH && (stats.flags.hero?.id ?? 'eldrin') === 'eldrin') for (const id of ['drying_wind', 'guiding_hand', 'stilling']) if (!(stats.spells?.[id] > 0)) stats.learnSpell(id);
 talkStage = createTalkStage({ camera, player, body: () => model, hero: HERO_NAME });
-roadStory = createHighRoadStory({ stats, hud, camera, save: () => save(), active: !CUSTOM });
+roadStory = createHighRoadStory({ stats, hud, camera, save: () => save(), active: PROPHECY });
 addEventListener('pointerdown', () => { roadStory.tap(); cinema.tap(); });
 cinema = createCinema({ camera, world, arms: on => { if (on) showWeapons(); else hero.setWeapons(null, null); } });
-if (!CUSTOM && params.get('days') !== '0') { registerGladeDays(stats); days = createGladeDays({ stats, hud, dialogue, quests, save: () => save(), player, world, cinema, hands, everyday: () => everyday, onDone: () => prologue.enter(world.current, world.id) }); }
+if (YOUTH) { registerYouth(stats); days = createYouth({ stats, hud, dialogue, quests, save: () => save(), player, world, cinema, looks: { sis: eliraCast.look, tavi: taviCast.look, sorel: sorelCast.look }, companions: () => companions, onChapter: () => finishStory('youth') }); }   /* (the end of what is written opens the Prophecy; the whole campaign's end, once all seven chapters are in) */
+else if (PROPHECY && params.get('days') !== '0') { registerGladeDays(stats); days = createGladeDays({ stats, hud, dialogue, quests, save: () => save(), player, world, cinema, hands, everyday: () => everyday, onDone: () => prologue.enter(world.current, world.id) }); }
 prologue = createPrologue({ stats, hud, dialogue, quests, save: () => save(), player, world, sfx, days, cinema });
 chapters = createChapters({ stats, hud, dialogue, quests, save: () => save(), player, world, cam, cinema, relock: m => lockDoors(m, world.id) });
 if (REGIONS[params.get('region')] || ['the_summit', 'thaloria', 'east_road', 'outdoor', 'sylvan_sanctuary', 'tower'].includes(params.get('region'))) world.enter(params.get('region'), 'start');   // the editor's "Play here"
-else if (savedAt && world.maps && ['eldoria', 'nythoria', 'outdoor', 'tower', 'thaloria', 'east_road', 'the_summit', 'sylvan_sanctuary', 'citadel_library', 'forbidden_archive', ...Object.keys(DUNGEONS), ...Object.keys(interiorBuilders), ...Object.keys(REGIONS)].includes(savedAt.map)) world.enter(savedAt.map, null, savedAt);
+else if (savedAt && world.maps && ['eldoria', 'nythoria', 'outdoor', 'tower', 'thaloria', 'east_road', 'the_summit', 'sylvan_sanctuary', 'citadel_library', 'forbidden_archive', 'youth_room', 'youth_class', ...Object.keys(DUNGEONS), ...Object.keys(interiorBuilders), ...Object.keys(REGIONS)].includes(savedAt.map)) world.enter(savedAt.map, null, savedAt);
 else if (CUSTOM) {   // a hero of your own begins where they chose in the Forge (docs/3d/WORLD_PLAN.md): the Fields' village, the Shadow-Vale, or Thaloria's inn
     const where = heroDef.start ?? 'thaloria';
     if (where === 'fields') { stats.respawnPoint ??= { map: 'emerald_fields', spawn: 'village', label: "The Fields' village" }; world.enter('emerald_fields', 'village'); }
@@ -1313,6 +1323,7 @@ else if (CUSTOM) {   // a hero of your own begins where they chose in the Forge 
     else if (where === 'rift') { stats.respawnPoint ??= { map: 'nythoria', spawn: 'place:The Great Rift', label: 'The Great Rift' }; world.enter('nythoria', 'place:The Great Rift'); }   // Anya: where Vorgos's tear cast her
     else world.enter('thaloria_inn', 'enter');   // wakes at the inn (the newcomer's story)
 }
+else if (YOUTH) world.enter('thaloria', 'youth_market');
 else world.enter('outdoor', 'start');
 {   /* a save made high in the air (in the drift, before 0.56.5): set down on the ground, not woken in the fog */
     const p = player.state, m = world.current;

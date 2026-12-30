@@ -3,6 +3,7 @@
 //   day 1 An Ordinary Day: water, eggs, milk, wood, the garden, the broom (Guiding Hand), a meal, study, sleep
 //   day 2 Rain on the Vale: herbs in the rain, Drying Wind, an animal studied (Stilling), the boars, a potion, the stars
 // No waiting: every task done moves the sun on. Steps are told by tell(id); the gold mark reads spot(id).
+import { whenPlaying } from '../game/cinema.js';
 import * as THREE from 'three';
 
 const T = (id, label) => ({ id, type: 'talk', target: id, label, required: 1 });
@@ -111,7 +112,7 @@ export function createGladeDays({ stats, hud, dialogue, quests, save, player, wo
             if (f.glade_days === undefined) { const begun = Object.keys(stats.questLog ?? {}).some(k => k.startsWith('main_')); f.glade_days = begun || f.vision_seen || stats.level > 1 ? 'done' : 'new'; }
             if (f.glade_days === 'done') return false;
             if (id === 'tower') desks(map);
-            if (f.glade_days === 'new' && !cinema.on) { if (f.opening_seen) setTimeout(() => wake(1), 600); else setTimeout(opening, 50); }
+            if (f.glade_days === 'new' && !cinema.on) { if (f.opening_seen) whenPlaying(() => wake(1), 600); else whenPlaying(opening); }
             return true;
         },
         get on() { return flags().glade_days === 'on'; }, sleep, tell, makeRoom,

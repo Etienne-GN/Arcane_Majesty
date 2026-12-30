@@ -15,6 +15,10 @@ body.cinema > *:not(canvas):not(#cinema):not(#fade), body.cinema #minimap, body.
 #cinema h1 span { display: block; margin-top: .5em; font: italic clamp(17px, 2.8vw, 32px) Georgia, serif; letter-spacing: .12em; color: #fff0cc; } #cinema h1.on { opacity: 1; }
 #cinema p.on { opacity: 1; } #cinema small { position: absolute; right: 18px; bottom: 2.6vh; font: 14px Georgia, serif; color: #cfc4a6; opacity: 0; transition: opacity .3s; } #cinema small.on { opacity: 1; }`;
 
+/** Runs `fn` once the game is really being played. With no save the world behind the title is already a new game: a scene begun there
+ *  hides the menu and never moves on, a black screen for ever (a first install of 0.71.0; found 2026-12-30). */
+export function whenPlaying(fn, wait = 50) { const go = () => (document.body.classList.contains('title-on') ? setTimeout(go, 200) : fn()); setTimeout(go, wait); }
+
 export function createCinema({ camera, world, arms = () => {} }) {
     let run = null, el = null, black, cap, skip, card, tapped = false;
     const e = new THREE.Vector3(), l = new THREE.Vector3(), a = new THREE.Vector3();

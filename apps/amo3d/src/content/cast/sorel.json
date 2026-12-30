@@ -1,0 +1,67 @@
+{
+ "id": "sorel",
+ "name": "Master Sorel",
+ "origin": "game",
+ "lore": "A master of the College of Thaloria, feared by his students (Eldrin's Campaign).",
+ "look": {
+  "body": {
+   "preset": "elder_male",
+   "race": "human",
+   "height": 1.0,
+   "width": 1.0,
+   "skin": "#d2a184"
+  },
+  "face": {
+   "eyes": "#7f97a3"
+  },
+  "hair": {
+   "style": "long",
+   "color": "#c9c6bf"
+  },
+  "facialHair": {
+   "style": "full",
+   "color": "#d6d3cb"
+  },
+  "parts": {
+   "torso": {
+    "id": "none"
+   },
+   "legs": {
+    "id": "none"
+   },
+   "feet": {
+    "id": "none"
+   },
+   "arms": {
+    "id": "none"
+   },
+   "shoulders": {
+    "id": "none"
+   },
+   "waist": {
+    "id": "none"
+   },
+   "neck": {
+    "id": "none"
+   },
+   "headgear": {
+    "id": "none"
+   },
+   "cape": {
+    "id": "none"
+   },
+   "back": {
+    "id": "none"
+   },
+   "accessory": {
+    "id": "none"
+   },
+   "right": {
+    "id": "none"
+   },
+   "left": {
+    "id": "none"
+   }
+  }
+ }
+}

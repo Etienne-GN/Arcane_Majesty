@@ -3,6 +3,13 @@
 // The Deep Shaft under Iron Hollow — the miners' closed shaft where "something cracks the props at night":
 // level 1 the old workings, level 2 the deep gallery and what lives there.
 export const DUNGEONS = {
+    // Eldrin's Campaign, chapter 1: the flooded cellars under Thaloria's wharf (content/youth.js: the water, her hiding in it)
+    port_cellars: {
+        id: 'port_cellars', name: 'The Port Cellars', seed: 1203, level: 2, size: 22, rooms: 5, theme: 'mine',
+        enemies: { kinds: ['plague_rat'], per: [2, 3] }, boss: { kind: 'rot_toad', name: 'The Bilge-Mother' },
+        chests: ['health_potion', 'mana_potion', 'reed_fibre'], chestRooms: 1,
+        exit: { to: 'thaloria_lower', spawn: 'youth_cellar', label: 'Up to the wharf' },
+    },
     // (2026-12-05, autonomous run 2 — TODO §10 "more caves"; all game-only, origin: game; the new puzzle kinds)
     // The Drowned Grotto off Lake Aethera's shore: a flooded cave the lake's marsh-lights came out of; the fishers stay away.
     aethera_grotto: {
