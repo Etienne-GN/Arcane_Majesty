@@ -1,64 +1,44 @@
 {
  "id": "elira",
  "name": "Elira Nightshade",
+ "origin": "game",
+ "lore": "Eldrin's older sister, the best student of the College (Eldrin's Campaign).",
  "look": {
   "body": {
    "preset": "adult_female",
-   "race": "aurorian",
-   "height": 0.98,
-   "width": 0.9,
-   "skin": "#f4e8dc"
+   "race": "human",
+   "height": 0.99,
+   "width": 0.93,
+   "skin": "#c99a7c"
   },
   "face": {
-   "eyes": "#c6ccd6"
+   "eyes": "#4f86c4"
   },
   "hair": {
    "style": "long",
-   "color": "#ece6dc"
+   "color": "#14100f"
   },
   "facialHair": {
    "style": "none"
   },
   "parts": {
    "torso": {
-    "id": "leather_jerkin",
-    "colors": {
-     "primary": "#2a1e1a",
-     "collar": "#3a2420",
-     "trim": "#b89a5a",
-     "shirt": "#e8e2d8"
-    }
+    "id": "none"
    },
    "legs": {
-    "id": "skirt",
-    "colors": {
-     "primary": "#e2ddd2",
-     "trim": "#9a8a6a"
-    }
+    "id": "none"
    },
    "feet": {
-    "id": "riding_boots",
-    "colors": {
-     "primary": "#3a2a20",
-     "dark": "#1a1210"
-    }
+    "id": "none"
    },
    "arms": {
-    "id": "bracers",
-    "colors": {
-     "primary": "#3a2a20",
-     "sleeve": "#2a1e1a"
-    }
+    "id": "none"
    },
    "shoulders": {
     "id": "none"
    },
    "waist": {
-    "id": "belt",
-    "colors": {
-     "primary": "#3a2820",
-     "trim": "#9a8a6a"
-    }
+    "id": "none"
    },
    "neck": {
     "id": "none"
@@ -67,17 +47,13 @@
     "id": "none"
    },
    "cape": {
-    "id": "travelling_cloak",
-    "colors": {
-     "primary": "#1a1620",
-     "trim": "#6a3a9a"
-    }
+    "id": "none"
    },
    "back": {
     "id": "none"
    },
    "accessory": {
-    "id": "earrings"
+    "id": "none"
    },
    "right": {
     "id": "none"
@@ -86,9 +62,6 @@
     "id": "none"
    }
   },
-  "v2": "anya_rebel_new"
- },
- "note": "Look after the user's reference sheet (docs/3d/characters/), 2026-12-02 \u2014 no lore yet (check the lore DB before adding any).",
- "lore": "Eldrin's older sister, the best student of the College.",
- "origin": "game"
+  "v2": "elira"
+ }
 }

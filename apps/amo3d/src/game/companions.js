@@ -56,7 +56,7 @@ export function createCompanions({ player, stats, hud, looks, coreOf, online, al
         const b = document.createElement('button');
         b.style.cssText = `position:relative;width:calc(46px * var(--ui, 1));height:calc(46px * var(--ui, 1));border-radius:50%;border:2px solid ${def.color}88;background:#14101cd0;color:#f2ead8;padding:0;pointer-events:auto;touch-action:manipulation;font:calc(20px * var(--ui, 1)) Georgia,serif;overflow:visible`;
         b.setAttribute('aria-label', `${def.name}: ${def.art}`);
-        const face = document.createElement('span'); face.textContent = def.name[0]; face.style.cssText = 'position:absolute;inset:0;border-radius:50%;overflow:hidden;display:grid;place-items:center;background-size:cover';
+        const face = document.createElement('span'); face.style.color = 'transparent'; face.style.cssText = 'position:absolute;inset:0;border-radius:50%;overflow:hidden;display:grid;place-items:center;background-size:cover'; face.style.backgroundImage = `url(portraits/${id}.webp)`;
         const ring = document.createElement('span'); ring.style.cssText = 'position:absolute;inset:-5px;border-radius:50%;-webkit-mask:radial-gradient(closest-side,transparent 86%,#000 88%);mask:radial-gradient(closest-side,transparent 86%,#000 88%)';
         const hp = document.createElement('span'); hp.style.cssText = 'position:absolute;left:4px;right:4px;bottom:-9px;height:4px;border-radius:3px;background:#000a;overflow:hidden';
         const fill = document.createElement('span'); fill.style.cssText = 'display:block;height:100%;width:100%;background:linear-gradient(90deg,#8a1f1f,#e05a4a)'; hp.append(fill);
