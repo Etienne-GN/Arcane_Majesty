@@ -5,11 +5,11 @@
  "lore": "A master of the College of Thaloria, feared by his students (Eldrin's Campaign).",
  "look": {
   "body": {
-   "preset": "elder_male",
+   "preset": "adult_male",
    "race": "human",
-   "height": 1.0,
+   "height": 1.02,
    "width": 1.0,
-   "skin": "#d2a184"
+   "skin": "#c2947a"
   },
   "face": {
    "eyes": "#7f97a3"
@@ -19,8 +19,7 @@
    "color": "#c9c6bf"
   },
   "facialHair": {
-   "style": "full",
-   "color": "#d6d3cb"
+   "style": "none"
   },
   "parts": {
    "torso": {
@@ -62,6 +61,7 @@
    "left": {
     "id": "none"
    }
-  }
+  },
+  "v2": "sorel"
  }
 }
