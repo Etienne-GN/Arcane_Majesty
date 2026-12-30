@@ -59,7 +59,8 @@ With the powers she already had, she becomes something very dangerous.
 Lore that allows it: the Crimson Remnants (what is left of Acheron's Crimson Covenant, hidden, enemies of Seraphina's rule). They
 live in Eldoria; the depths of the Sanguine Vaults are a thin place between the planes (world_lore.md), a possible way to them.
 All of it happens after Eldrin's campaign, off screen: the campaign only shows her getting up in the dark.
-Refused: her making herself a vampire alone, by the ritual.
+**The name she goes by: Lady Nightshade** (the user): Eldrin recognizes it at once.
+Refused: her making herself a vampire alone, by the ritual. Names refused: Belladonna, Atropa, Arile, Vespera.
 
 ## How it plays
 A lesson, an errand, then freedom; nothing is missed for good. Elira and Tavi come along. Each has a few quests of their own, so
