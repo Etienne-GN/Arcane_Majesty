@@ -52,6 +52,13 @@ Ch.1 she reads what he may not. Ch.2 the book was hers. Ch.3 she finds, too fast
 enjoys it. Ch.6 it is what keeps her alive. In Nythoria she is not taken by the dark: she chooses it.
 If she returns around 600 AGD (the book's epilogue), the dark is also what kept her from ageing.
 
+## Elira a vampire (the user's idea, 2026-12-30: "she could become a vampire")
+Fits the lore (graph and world_lore.md): vampires exist since Acheron (~450 BGD), who made himself one by a ritual on Void energy, from
+blueprints; his Crimson Covenant survives as the Crimson Remnants, hidden, enemies of Seraphina's rule. Kael is a human vampire
+hybrid; his curse wakes ~600 AGD, the same time as the book's epilogue.
+Proposed by Claude: nobody bites her. Starving in the dark, she finishes the ritual herself, from the forbidden books. It explains why
+she lives a century on, and sets her against Seraphina, at Eldrin's side in *The Prophecy of Darkness*. Not canon before the user's yes.
+
 ## How it plays
 A lesson, an errand, then freedom; nothing is missed for good. Elira and Tavi come along. Each has a few quests of their own, so
 that losing them costs something. Every land has a reason to be visited; no going back and forth for levels.
