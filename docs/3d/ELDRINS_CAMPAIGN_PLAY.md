@@ -13,17 +13,15 @@ Where they disagree on how something is told, **this file wins**. All figures ar
 7. No new buttons on the phone.
 
 ## Elira and Tavi in play
-**Not a party** (the user, 2026-12-30, after the trial: "maybe some quests... Not all"). Eldrin plays alone by default. They join for certain quests and
-leave when these end; nobody follows him in free play. Which quests (proposed, not yet agreed):
+**Not a party** (the user, 2026-12-30, after the trial: "maybe some quests... Not all", then "I want them less"). Eldrin plays alone. They fight
+beside him **three times in the whole campaign** (proposed, not yet agreed):
 
-| | Who comes |
-|---|---|
-| 1 | both in the port cellars (the first fight side by side); Tavi alone for the snare thief |
-| 2 | nobody: Sorel's lessons are Eldrin's own. Tavi for his bear (side quest) |
-| 3 | nobody on the errands; both on the way home, for the sick wolf |
-| 4 | nobody in the city and the study; both at the farm |
-| 5 | Elira at the first mark, Tavi at the second, Eldrin alone at the third, both at the eleven houses |
-| 6 | both, until they are lost |
+1. **Chapter 1, the port cellars:** both. The first fight side by side.
+2. **Chapter 3, the sick wolf:** both. Elira drains it; "Elira, don't!"
+3. **Chapter 6, the door:** both, until they are lost.
+
+Everywhere else they are people, not fighters: at home, in class, at the tavern, at the dance, giving side quests. At the farm (4) they are in the scene,
+and Eldrin fights alone. In chapter 5 he goes into all four places alone; they wait at the way in and celebrate when he comes out.
 
 When they do come:
 - They follow, ride, climb, keep out of the way, and catch up by themselves. They cannot die; knocked down, they get up after the fight.
