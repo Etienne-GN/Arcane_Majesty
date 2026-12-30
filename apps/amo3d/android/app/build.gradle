@@ -5,7 +5,7 @@ def localVersionCode() {
         def p = ['git', 'describe', '--tags', '--abbrev=0', '--match', 'amo3d-v*'].execute(null, rootProject.projectDir)
         def out = p.text.trim(); p.waitFor()
         def v = out.replace('amo3d-v', '').tokenize('.').collect { it.toInteger() } + [0, 0, 0]
-        return v[0] * 10000 + v[1] * 100 + v[2] + 1
+        return v[0] * 10000 + v[1] * 100 + v[2]   // (the latest release's own number: one more, and the phone refused that release's next update as older; 2026-12-30)
     } catch (ignored) { return 1 }
 }
 

@@ -32,7 +32,7 @@ export function createSlots({ onPlay, onNew }) {
     root.id = 'slots';
     document.body.append(root);
     const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
-    let armed = null, editing = null;
+    let armed = null, editing = null, deleted = false;
 
     function render() {
         root.textContent = '';
@@ -61,12 +61,13 @@ export function createSlots({ onPlay, onNew }) {
             meta.append(el('div', 'd', info.empty ? 'Empty — no journey yet' : `${info.hero} · Level ${info.level} · ${info.place} · ${info.when}`));
             const b = el('div', 'b');
             const play = el('button', 'go', info.empty ? 'Start' : 'Play');
-            play.onclick = () => { setActiveSlot(entry.id); toggle(false); info.empty ? onNew(entry.id) : onPlay(entry.id); };
+            play.onclick = () => { setActiveSlot(entry.id); deleted = false; toggle(false); info.empty ? onNew(entry.id) : onPlay(entry.id); };
             const ren = el('button', null, 'Rename'); ren.onclick = () => { editing = entry.id; render(); };
             const cp = el('button', null, 'Copy'); cp.disabled = !!info.empty; cp.onclick = () => { copySave(entry.id); render(); };
             const del = el('button', 'del', armed === entry.id ? 'Really delete?' : 'Delete');
-            del.onclick = () => { if (armed === entry.id) { deleteSave(entry.id); armed = null; } else armed = entry.id; render(); };
-            b.append(play, ren, cp, del);
+            del.onclick = () => { if (armed === entry.id) { deleteSave(entry.id); armed = null; deleted = true; } else armed = entry.id; render(); };
+            /* (the list never holds nothing: its last, empty place has no journey in it to delete or name; the user, 2026-12-30: "unable to delete all my savegame") */
+            if (info.empty && list.length === 1) { meta.firstChild.textContent = 'No saves'; b.append(play); } else b.append(play, ren, cp, del);
             row.append(mv, meta, b);
             p.append(row);
         });
@@ -78,6 +79,7 @@ export function createSlots({ onPlay, onNew }) {
         armed = null; editing = null;
         root.classList.toggle('open', on);
         if (on) render();
+        else if (deleted) location.href = location.pathname;   /* (the title behind still held the deleted game, and offered to continue it) */
     }
     addEventListener('keydown', e => { if (e.code === 'Escape' && root.classList.contains('open') && !editing) toggle(false); });
     return { toggle, get open() { return root.classList.contains('open'); } };
