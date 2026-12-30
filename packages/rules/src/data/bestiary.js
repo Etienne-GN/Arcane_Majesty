@@ -72,7 +72,7 @@ export const BESTIARY_LORE = {
 };
 
 // Creatures not in ENEMY_TYPES with fixed stats (no level band).
-const FIXED_STATS = { void_general: { health: 350, damage: 20 } };
+const FIXED_STATS = { void_general: { health: 650, damage: 20 } };
 
 const titleCase = id => id.split('_').map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
 

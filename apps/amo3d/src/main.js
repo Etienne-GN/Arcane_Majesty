@@ -1163,7 +1163,7 @@ function tick(dt) {
       if (gatherPrompt && (gathering.fishing || gathering.busy || facingFish || gathering.nearDist < Math.min(station ? Math.hypot(station.pos.x - pp.x, station.pos.z - pp.z) : Infinity, person ? Math.hypot(person.pos.x - pp.x, person.pos.z - pp.z) : Infinity))) { station = null; person = null; } }
     const rideWith = !station && !person && !gatherPrompt ? net.rideOffer(pp) : null;   /* (0.68 H7: a seat in another's boat or cart) */
     const gatherText = fishFromBoat ? gatherPrompt : player.state.mounted ? (player.state.mounted.kind === 'boat' ? 'G — Step ashore' : player.state.mounted.kind === 'wagon' ? 'G — Speak to the carter' : player.state.mounted.kind === 'passenger' ? 'G — Step off' : 'G — Get down') : station ? STATION_PROMPT[station.mode] : person ? `G — Talk${personName ? ` to ${/^(Oren|Mother |Father |Brother |Sister |Old |The )/.test(personName) ? '' : 'the '}${personName}` : ''}` : gatherPrompt ?? (aloft ? null : rideWith ? `G — Ride with ${rideWith.name}` : whistleOk() ? WHISTLE_TEXT : null);
-    if (gatherText && (act.gather || (act.hop && input.device === 'gamepad'))) {
+    if (gatherText && !player.state.dead && (act.gather || (act.hop && input.device === 'gamepad'))) {
         if (station?.mode === 'chest') { seedChest(station); chests.toggle(station.key, station.title); }
         else if (station?.mode === 'sign') { dialogue.start([{ speaker: '', text: station.text }]); quests.manager.onReadSign(station.id ?? null); station.onUse?.({ quests, stats }); }
         else if (station?.mode === 'gate') travel.useGate(station.key);

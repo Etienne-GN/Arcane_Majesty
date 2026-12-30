@@ -53,8 +53,8 @@ export function setPlatesVisible(v) { if (plateLayer) plateLayer.style.display =
 // The level of the land where a creature is made (the open world sets it while it builds a place or spawns wildlife: bands.js)
 let levelCtx = null;
 export function setLevelContext(fn) { levelCtx = fn; }
-export function createEnemyCore({ type, name, pos, rng = Math.random, respawnS = 20, def = null, elite = null }) {
-    const BASE0 = def ?? ENEMY_TYPES[type], land = BASE0 && levelCtx, home = { x: pos.x, z: pos.z }, L = land ? land(home.x, home.z) : null;
+export function createEnemyCore({ type, name, pos, rng = Math.random, respawnS = 20, def = null, elite = null, levelled = true }) {   /* levelled: false — its own strength everywhere (Malphas) */
+    const BASE0 = def ?? ENEMY_TYPES[type], land = levelled && BASE0 && levelCtx, home = { x: pos.x, z: pos.z }, L = land ? land(home.x, home.z) : null;
     const jit = L ? Math.round((rng() - 0.5) * 2) : 0, levelNow = () => Math.max(1, Math.min(50, land(home.x, home.z) + jit));
     const BASE = L ? scaleToLevel(BASE0, levelNow()) : BASE0;   // (±1 round the land's level)   // def: a creature amo keeps outside ENEMY_TYPES (its boss)
     const DEF = elite ? { ...BASE, ...EL.eliteStats({ health: BASE.health, damage: BASE.damage, xpReward: BASE.xpReward }) } : BASE;

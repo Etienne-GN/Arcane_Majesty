@@ -87,7 +87,7 @@ export function createChapters({ stats, hud, dialogue, quests, save, player, wor
     function fireGate(map) {
         const st = { phase: 'wait' };
         const oren = createDuelist({ scene: map.scene, map, at: { x: 2.5, z: -6, facing: Math.PI }, look: LOOKS.oren, name: 'Oren', reach: 1.5, speed: 3.6, windup: 0.35,
-            def: { id: 'oren', health: 260, damage: 12, xpReward: 0, lootTable: [] }, lowAt: 0.45, onLow: () => endFight(), aura: 0x8a5aff });
+            def: { id: 'oren', health: 480, damage: 12, xpReward: 0, lootTable: [] }, lowAt: 0.45, onLow: () => endFight(), aura: 0x8a5aff });
         oren.hold(true); map.hittables.push(oren);
         function endFight() {
             if (st.phase !== 'fight') return;
@@ -103,6 +103,7 @@ export function createChapters({ stats, hud, dialogue, quests, save, player, wor
             ], () => {
                 const i = stats.inventory.findIndex(x => x.id === 'eldrins_journal'); if (i >= 0) stats.inventory.splice(i, 1);
                 oren.remove(); map.hittables.splice(map.hittables.indexOf(oren), 1);
+                stats.health = Math.max(stats.health, Math.ceil(stats.maxHealth * 0.4));   /* (time passes before he can stand) */
                 flags().oren_betrayal = true; hud.banner("Treachery's Bite"); step('ch6_betrayal', 'main_treacherys_bite');
                 hud.message('You are alone now. Go down through the gate of flame.');
             });
@@ -216,6 +217,7 @@ export function createChapters({ stats, hud, dialogue, quests, save, player, wor
             const p = me();
             if (story() && !f.halls_entered) {
                 f.halls_entered = true; step('ch7_halls', 'main_solitary_path');
+                stats.health = Math.max(stats.health, Math.ceil(stats.maxHealth * 0.85)); stats.mana = Math.max(stats.mana, Math.ceil(stats.maxMana * 0.85));   /* (he rests on the shelf: with what Oren had left him, the first Cinder-Soul killed him at one blow) */
                 say([
                     'A shelf of black rock a hundred paces below the first landing — the last place the grey light of the world reaches. You sit, because your body has agreed to nothing else since the landing.',
                     'You reach for the storm that called you by name. The Aether answers — the thin, strained music of the world — and the storm does not.',
@@ -304,7 +306,7 @@ export function createChapters({ stats, hud, dialogue, quests, save, player, wor
         let voraun = null, balrog = null, vorgos = null;
         function startVoraun() {
             voraun = createDuelist({ scene: map.scene, map, at: { x: 0, z: -30, facing: Math.PI }, look: LOOKS.voraun, name: 'Voraun, the Silent Executioner', scale: 1.08, reach: 1.9, speed: 3.4,
-                def: { id: 'voraun', health: 560, damage: 20, xpReward: 700, lootTable: [] }, lowAt: 0.12, aura: 0x6a4aaa,
+                def: { id: 'voraun', health: 420, damage: 20, xpReward: 700, lootTable: [] }, lowAt: 0.12, aura: 0x6a4aaa,
                 onHit: h => { if (h.element) { h.label = 'turned back'; h.ctx?.hurtPlayer?.(Math.max(1, Math.round(h.dmg * 0.5)), voraun.pos); if (!st.reflectWarned) { st.reflectWarned = true; hud.message('Runic reflection — your spells come back at you. It will have to be steel.'); } } },
                 takeMult: h => (h.element ? 0 : 1),
                 onLow: () => { voraun.hold(true); st.voraun = 'end'; say([

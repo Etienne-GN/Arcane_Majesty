@@ -1,6 +1,6 @@
 // Malphas, the Whisperer of Doubt — Void General, waiting on the Summit Pass (lore DB: "a feeding thing;
 // carries the winter like an instrument"; Eldrin breaks his illusion-hold and he retreats alive — the only
-// surviving General). The fight is amo's BossEnemy, numbers unchanged (350 HP, 20 damage, strike every
+// surviving General). The fight is amo's BossEnemy, numbers (650 HP: 350 fell in eight blows, 2026-12-29; 20 damage, strike every
 // 1.4 s, shadow burst every 4.2 s up close; 50%: enrage ×1.6 speed ×1.5 damage; 25%: void rain every 5.5 s
 // and a teleport every 7 s) plus his own: at 75% he splits into illusions — only the real one casts a
 // shadow (Aether Sight) — whose blows drain Vigor instead of health; the winter closes in as he weakens.
@@ -11,7 +11,7 @@ import { createEnemyCore, PX } from './enemyCore.js';
 import { flat } from '../../engine/lib.js';
 import { humanV2 } from './humanRig.js';
 
-const DEF = { name: 'Malphas', health: 350, damage: 20, speed: 42, sightRange: 260, attackRange: 52, xpReward: 280, lootTable: [] };
+const DEF = { name: 'Malphas', health: 650, damage: 20, speed: 42, sightRange: 260, attackRange: 52, xpReward: 280, lootTable: [] };
 const SPEED = (DEF.speed / PX) * 1.6, REACH = 2.2, BURST_R = 4.6, ARENA = 10, LEASH = 24;
 
 // Character models: New (2026-11-27, the user: "Malphas is an abomination — he is supposed to be humanoid, rework him"):
@@ -50,7 +50,7 @@ export function createMalphas({ scene, map, at, rng = Math.random }) {
     const real = body(false);
     scene.add(real.root);
     real.root.visible = false;
-    const core = createEnemyCore({ type: 'void_general', name: 'Malphas · Whisperer of Doubt', pos, rng, respawnS: Infinity, def: DEF });
+    const core = createEnemyCore({ type: 'void_general', name: 'Malphas · Whisperer of Doubt', pos, rng, respawnS: Infinity, def: DEF, levelled: false });   /* (scaled to the land while this file counts from DEF: he began the fight wounded, two phases skipped: 2026-12-29) */
     const s = core.s;
     const st = { mode: 'dormant', t: 0, heading: 0, cd: 1.5, burstCd: 3, rainCd: 0, tpCd: 0, phase: 1, enraged: false, said: {}, swing: null, burst: null, rains: [], illusions: [], whiteout: 0, fled: false };
     st.pos = pos;
