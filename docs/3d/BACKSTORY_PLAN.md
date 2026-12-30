@@ -4,8 +4,8 @@
 | | Campaign | Where | Levels (aim) |
 |---|---|---|---|
 | I | *Eldrin's Campaign*: he is 18 to 19 (~485 AGD) | Eldoria | 1 to 20 |
-| II | *Eldoria's Prophecy* (today's Acts I to III): he is 34 | Eldoria | 20 to 30 |
-| III | *The Prophecy of Darkness*: Eldrin and Seraphina; **the user's future album: do not invent its plot** | Nythoria | 30 and up |
+| II | *Eldoria's Prophecy* (today's Acts I to III): he is 34 | Eldoria | as today, unless levels carry over |
+| III | *The Prophecy of Darkness*: Eldrin and Seraphina; **the user's future album: do not invent its plot** | Nythoria | to decide |
 
 **The campaigns are separate (the user, 2026-12-30).** *Eldoria's Prophecy* stays as it is, glade days included: they are its own
 tutorial. Eldrin's Campaign has its own beginning and its own lessons. Finishing it unlocks the Prophecy; saves already in the
