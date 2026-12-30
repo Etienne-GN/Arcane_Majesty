@@ -17,7 +17,7 @@ end without being lost, bored or stopped, and the three great moments are scenes
 - [x] 4. (2026-12-29, the bake to follow) **Beyond the mountains**: worn trails (not roads) Summit → Sanctuary → Fire Gate → Labyrinth → Ruins, a few people and
       finds along them, unnamed. The land must be baked again once.
 - [x] 5. (2026-12-29: the trails' four stops, one after each hard thing) **Rhythm**: after each fight a quiet beat (a place to sit, a view, a line of the journal); read against the book's chapters.
-- [ ] 6. Saves of 0.71 load, notes, land and map baked, tag. The push last, with the user's yes.
+- [ ] 6. (2026-12-29/30: Low and High played to the end by script; land and map baked; the 0.70.0 save loads, no 0.71 fixture; local tag; the push waits for the user) Saves of 0.71 load, notes, land and map baked, tag. The push last, with the user's yes.
 
 ## Rules
 Commit locally; the push asks the user, alone and last. The book wins over the album; nobody speaks of songs. No new named place or
