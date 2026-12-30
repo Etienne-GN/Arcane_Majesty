@@ -10,6 +10,16 @@ They end up in terrible trouble: the boy dies, the girl is lost and turns bad fo
 Eldrin. The secret is linked to Nythoria and to what Eldrin later studies in the tower, which the teacher leaves him.
 Eldrin never speaks of it, out of guilt. "A dark backstory for a future hero, I kinda like it."
 
+## Decided by the user (2026-12-29)
+- **The three people** as sketched: the teacher, cold, exact, never praises, burned hands he never explains; the boy, funny, brave
+  without thinking, the one who makes school feel like home; the girl, the most gifted, first to say "let's follow him", a little
+  too fascinated by the dark books.
+- **The girl is Eldrin's sister** ("Woah man I like this"), and **she comes back later**.
+  With it, as proposed: orphans of the Lower Town, she a year older, she practically raised him; the College had one free place and
+  she let him have it; she learns in secret from his notes. She and the boy love each other; he dies protecting her. The book
+  never names any family of Eldrin's (searched), so his silence is that he hides he ever had a sister. Last line of the campaign:
+  asked if he has family, he answers "No." Small touches in the Prophecy: a second cup, a name he will not say.
+
 ## Added by Claude (liked in outline, details open)
 - Every clue truly makes the teacher look guilty. He was keeping a door to Nythoria **closed**; by stopping him, they open it.
 - The teacher holds the door and shouts at Eldrin to close it. Eldrin closes it with the girl still on the other side.
@@ -32,9 +42,9 @@ A few lines to change, with the user's yes. Also ch01 and ch11: "thirty years" i
 
 ## Open
 1. Does Eldrin know the girl is alive when he closes the door? (Claude's suggestion: yes, he hears her.)
-2. Names and characters of the teacher, the boy and the girl.
+2. Names of the teacher, the boy and the sister.
 3. What the teacher taught, and who emptied the shelf of the Archive (ch01: Eldrin does not know).
-4. What comes through the door; what the girl becomes, and in which campaign she returns.
+4. What comes through the door; what the sister becomes in Nythoria, when she returns, and whether she can still be saved.
 5. What the player does chapter by chapter, over the whole map, levels 1 to about 20.
 6. Place in the releases; Seraphina's and Anya's campaigns.
 All new names and places: `origin: "game"`, after the canon check with the user.
