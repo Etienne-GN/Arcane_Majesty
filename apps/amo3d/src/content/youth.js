@@ -7,6 +7,7 @@ import { whenPlaying } from '../game/cinema.js';
 import { createCharacter } from './models/character.js';
 import { buildAjar, buildHatch } from './youthRooms.js';
 import { lookFor } from './actors/villagers.js';
+import { createSides, SIDE_QUESTS } from './youthSides.js';
 
 export const SIS = 'Elira';
 const T = (id, label, required = 1) => ({ id, type: 'talk', target: id, label, required });
@@ -208,11 +209,11 @@ export function createYouth({ stats, hud, dialogue, quests, save, player, world,
     function book() {
         say(['Under the mat, a book. Old, no title, half its pages cut out.', ['Eldrin', 'Where did you get this?'], [SIS, 'From a shelf nobody was using.'], ['Eldrin', 'They\'d throw you out. *You*. They\'d have to teach the rest of us instead.'], [SIS, 'Half of it is missing. Doesn\'t that make you want to know who was so afraid of it?'], 'She falls asleep. You mean to put it back in the morning. You slip it into your satchel.'], () => soon(() => {
             tell('y1_book'); F().youth_chapter = 1; onChapter?.(); setHour(6.5); save();
-            cinema.play({ shots: [{ len: 6, free: true, eye: [V(2.2, 2.3, 2.2), V(2.4, 2.5, 2.4)], look: V(-1, 0.5, 0), title: ['Three Ways', 'End of chapter one'] }], onEnd: () => hud.message('Chapter two is still being written. The city is yours meanwhile.') }); }));
+            cinema.play({ shots: [{ len: 6, free: true, eye: [V(2.2, 2.3, 2.2), V(2.4, 2.5, 2.4)], look: V(-1, 0.5, 0), title: ['Three Ways', 'End of chapter one'] }], onEnd: () => hud.message('Chapter two is still being written. The city is yours meanwhile. ' + SIS + ' is at the bookseller\'s, Tavi on the quay.') }); }));
     }
     // ---------- who stands where ----------
     function place(why) {
-        const m = world.current, s = now(); if (!m || world.id !== 'eldoria' || active() !== 'main_y_three_ways') { if (log('main_y_three_ways')?.status === 'completed') away('tavi', 'sis'); return; }
+        const m = world.current, s = now(); if (!m || world.id !== 'eldoria' || active() !== 'main_y_three_ways') { if (log('main_y_three_ways')?.status === 'completed') sides.place(m); return; }
         const town = has('y1_satchel'); if (town) { put('landlady', m, ...AT.landlady, 1.4, T2.landlady); put('porter', m, ...AT.porter, Math.PI, T2.porter); put('baker', m, ...AT.baker, -1.57, T2.baker); put('smith', m, ...AT.smith, Math.PI, T2.smith); }
         const i = ORDER.indexOf(s);
         if (i >= 1 && i <= ORDER.indexOf('y1_climb')) put('sis', m, ...AT.sis, 1.5, T2.sis); else away('sis');
@@ -229,6 +230,8 @@ export function createYouth({ stats, hud, dialogue, quests, save, player, world,
         if (now() !== 'y1_quay') return say([['Tavi', SCARS[Math.floor(Math.random() * SCARS.length)]]]);
         say(['Feet over the water, you count the coins into three heaps.', ['Tavi', 'Three ways.'], [SIS, 'You did half the work.'], ['Tavi', 'I ate half the bread.'], [SIS, 'We have the exercise for tomorrow. A candle, from across the room. Come home, Eldrin.', [{ text: 'Go home with her', onPick: () => soon(() => { tell('y1_quay'); tell('y1_home'); setHour(22); go('youth_room', 'bed', () => room(world.current)); }) }, { text: 'Stay a while' }]]]);
     }
+    const sides = createSides({ sis: SIS, stats, hud, quests, save, player, world, say, soon, call, put, away, cast, coin, ground, dialogue });
+    sides.friends = () => friends(world.id); const friends = id => companions()?.call(id === 'port_cellars' && now() === 'y1_cellar' ? ['tavi', 'elira'] : sides.ids());
     /** The doors and arrivals of the chapter, in the open world. */
     function doors(ow) {
         if (!ow.spawns['thaloria_lower:youth_room']) Object.assign(ow.spawns, { 'thaloria_lower:youth_room': { x: AT.door[0] + 2.2, z: AT.door[1], facing: Math.PI / 2 }, 'thaloria_lower:youth_cellar': { x: AT.cellar[0] + 5, z: AT.cellar[1], facing: Math.PI / 2 }, 'thaloria:youth_market': { x: RUN[0][0] - 6, z: RUN[0][1] - 0.5, facing: Math.PI / 2 } });
@@ -242,7 +245,7 @@ export function createYouth({ stats, hud, dialogue, quests, save, player, world,
         enter(map, id) {
             if (map.stamps) doors(map); asking = null;
             const back = id === 'port_cellars' ? { map: 'thaloria_lower', spawn: 'youth_cellar', label: 'the cellar door' } : { map: 'youth_room', spawn: 'bed', label: 'the room above the shop' };   // (a fall wakes him here, until he chooses a cairn of his own)
-            if (!stats.respawnPoint || stats.respawnPoint.youth) stats.respawnPoint = { ...back, youth: true }; companions()?.call(id === 'port_cellars' && now() === 'y1_cellar' ? ['tavi', 'elira'] : null);
+            if (!stats.respawnPoint || stats.respawnPoint.youth) stats.respawnPoint = { ...back, youth: true }; friends(id);
             if (!F().youth_bread) { if (id === 'eldoria') whenPlaying(startBread); else whenPlaying(() => go('thaloria', 'youth_market'), 400); return true; }
             if (id === 'youth_room') { if (now()) room(map); } else if (id === 'youth_class') classroom(map); else if (id === 'citadel_library') library(map); else if (id === 'port_cellars') cellar(map); else if (map.stamps) place();
             return true;
@@ -254,6 +257,7 @@ export function createYouth({ stats, hud, dialogue, quests, save, player, world,
         spot: () => null,
         /** The gold mark: where the step is done, from wherever he stands. */
         mark(step, map, id) {
+            if (/^y[bs]_/.test(step.id)) { const t = map.stamps ? null : (map.triggers ?? []).find(q => q.to); return map.stamps ? sides.mark(step.id, step.label) : t ? { x: t.x, z: t.z, name: step.label } : null; }
             const name = step.label, w = map.stamps, at = (x, z) => ({ x, z, name }), out = () => { const t = (map.triggers ?? []).find(q => q.to); return t ? at(t.x, t.z) : null; }, s = step.id;
             if (s === 'y0_run') { const c = cast.sis; return c?.map === map ? at(c.pos.x, c.pos.z) : null; }
             const home = /^y1_(satchel|homework|book)$/.test(s); if (home) { if (id !== 'youth_room') return w ? at(...AT.door) : out(); const q = map.stations.find(q2 => !q2.hidden && /^youth/.test(q2.mode)); return q ? at(q.pos.x, q.pos.z) : null; }
@@ -267,10 +271,10 @@ export function createYouth({ stats, hud, dialogue, quests, save, player, world,
             if (lineT > 0 && (lineT -= dt) <= 0) line.style.opacity = 0;
             const m = world.current; if ((doorT -= dt) <= 0) { doorT = 1; if (m.stamps) doors(m); }
             for (const c of Object.values(cast)) if (c.map === m) stepBody(c, dt);
-            stepBread(dt); stepAsk(dt); stepCellar(dt);
+            stepBread(dt); stepAsk(dt); stepCellar(dt); sides.update(dt);
             const k = now(); if (k !== api._last) { api._last = k; if (m.stamps && k && k !== 'y0_run') place(); }
         },
     };
     return api;
 }
-export function registerYouth(stats) { stats.generatedQuests ??= {}; for (const [id, q] of Object.entries(YOUTH_QUESTS)) stats.generatedQuests[id] = JSON.parse(JSON.stringify(q)); }
+export function registerYouth(stats) { stats.generatedQuests ??= {}; for (const [id, q] of Object.entries({ ...YOUTH_QUESTS, ...SIDE_QUESTS })) stats.generatedQuests[id] = JSON.parse(JSON.stringify(q)); }

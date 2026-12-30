@@ -29,7 +29,7 @@ export function createGoal({ stats, quests, player, days = () => null }) {
     const mark = (o, name) => (o ? { x: o.x, y: o.y, z: o.z, name } : null);
     const near = list => { const p = player.pos; let b = null, bd = Infinity; for (const o of list) { const d = Math.hypot(o.pos.x - p.x, o.pos.z - p.z); if (d < bd) { bd = d; b = o; } } return b; };
     function find(map, id) {
-        const log = stats.questLog ?? {}, q = quests.manager.getActiveQuests().find(x => x.type === 'main');
+        const log = stats.questLog ?? {}, q = quests.manager.getActiveQuests().find(x => x.type === 'main') ?? (days()?.mark ? quests.manager.getActiveQuests().find(x => /^side_y_/.test(x.id)) : null);   /* (Eldrin's Campaign: his friends' own quests, between two chapters) */
         if (!q) return null;
         const step = QR.questSteps(q).find(s => (log[q.id]?.progress?.[s.id] ?? 0) < s.required);
         if (!step) return null;

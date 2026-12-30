@@ -1304,7 +1304,7 @@ companions = createCompanions({ player, stats, hud, coreOf, looks: { tavi: taviC
 everyday = createEveryday({ player, hud, comfort, codex, onEvent: (k, d) => { days?.magic(k); questHooks.onEveryday?.(k, d); } });   /* (dry, move, still: game/everyday.js) */
 questHooks.everyday = (sp, lvl) => everyday.cast(sp, lvl);
 if (!YOUTH && (stats.flags.hero?.id ?? 'eldrin') === 'eldrin') for (const id of ['drying_wind', 'guiding_hand', 'stilling']) if (!(stats.spells?.[id] > 0)) stats.learnSpell(id);
-talkStage = createTalkStage({ camera, player, body: () => model, hero: HERO_NAME });
+talkStage = createTalkStage({ camera, player, body: () => model, hero: HERO_NAME, other: (name, at) => [...(companions?.list ?? []).map(c => ({ name: c.def.name, model: c.model, pos: c.pos, ok: c.shown && !c.down })), ...Object.values(days?.people ?? {}).map(c => ({ name: c.r.npc.name, model: c.model, pos: c.pos, ok: c.shown && c.map === world.current && !c.model.root.rotation.x }))].find(c => c.ok && c.name === name && Math.hypot(c.pos.x - at.x, c.pos.z - at.z) < 9) ?? null });
 roadStory = createHighRoadStory({ stats, hud, camera, save: () => save(), active: PROPHECY });
 addEventListener('pointerdown', () => { roadStory.tap(); cinema.tap(); });
 cinema = createCinema({ camera, world, arms: on => { if (on) showWeapons(); else hero.setWeapons(null, null); } });

@@ -1156,6 +1156,8 @@ export function createStreamWorld({ id = 'stream_test', name = 'Open world test'
     const map = {
         id, name, scene, heightAt, terrain: true, addTrees, get colliders() { return []; },   // (per point: coll(x, z))
         addWall, addClearing, haunts,
+        /** A quest's own creatures, already made at world positions: they live with the rest, and do not come back. */
+        addFoes(list) { for (const h of list) { if (h.root) h.root.userData.dynamic = true; wild.push({ h, kind: 'beast', haunt: {} }); } refreshLife(); },
         camera: { maxDist: 30, pitch: 0.38, dist: 9 },
         // Swimming (Phase 13, first pass): deep water no longer stops you — you float, head and shoulders above it.
         groundAt: (x, z, y) => {   // the land, or a place's own deck above it (the bridge by Eldrin's Tower…), or the water's surface to swim at

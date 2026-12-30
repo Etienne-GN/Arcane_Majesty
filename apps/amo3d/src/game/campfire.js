@@ -29,7 +29,7 @@ const MODES = {
 };
 function byTrade(trades, maxTier = 9) { return craftingRecipes.CRAFTING_RECIPES.filter(r => trades.includes(TR.recipeTrade(r)) && (r.tier ?? 1) <= maxTier); }
 export const STATION_PROMPT = {
-    youth_satchel: 'G — Take your satchel', youth_candle: 'G — Ask the candle', youth_book: 'G — Look under the mat',
+    youth_satchel: 'G — Take your satchel', youth_candle: 'G — Ask the candle', youth_book: 'G — Look under the mat', youth_snare: 'G — Look at the snare', youth_shed: 'G — Look behind the crates',
     desk_study: 'G — Study', stargaze: 'G — Watch the stars', ladder_up: 'G — Climb up', ladder_down: 'G — Climb down',
     portal: 'G — Step through the Obsidian Gate',
     mount: 'G — Ride your horse',
