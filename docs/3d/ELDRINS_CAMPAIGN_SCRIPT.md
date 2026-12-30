@@ -1,4 +1,4 @@
-# Eldrin's Campaign: the script (chapters 1 and 2 second draft, chapter 3 first draft, 2026-12-30, for the user to correct)
+# Eldrin's Campaign: the script (chapters 1 and 2 second draft, chapters 3 and 4 first draft, 2026-12-30, for the user to correct)
 
 The story and its rules are in BACKSTORY_PLAN.md. Nothing here is built. `origin: "game"`, lore check before the database.
 
@@ -354,13 +354,125 @@ Everything she has said is true. **End of chapter 3.** In the street below, a la
 
 ---
 
+# Chapter 4: What He Does at Night
+
+Levels 11 to 14. Thaloria by night, Whisper-Wood, the Weeping Stones. **The rule of the chapter:** they see everything, and they see it
+one hour too late.
+
+## 4.1 The lantern
+The chase begins where chapter 3 ended. **[Play]** Follow the lantern through the sleeping city: keep to the shadows, stop when he stops.
+**[Learn]** moving unseen. If he sees the player, he only waits, and walks another way; the night is lost, and can be tried again.
+
+At the west gate the guard opens before Sorel has knocked. No question, no word. He has done it for years.
+
+> **Tavi:** The *guard's* in on it.
+> **Eldrin:** Or he's a guard, and it's a gate.
+> **Elira:** Whose side are you on?
+
+They lose him at the edge of the wood. The horse he took has left its tracks, and Tavi can read them.
+
+## 4.2 The study
+Tomorrow Sorel teaches until noon. Tavi will be late, at length, with a bear. **[Play]** Eldrin and Elira search the study.
+
+- a map of Eldoria with four small red crosses, and a fifth, larger, on Thaloria itself;
+- a list of names, nineteen years long, each with a sum of money, paid every autumn. *(The families. One line reads "the boy, College fees".
+  Elira reads out the names. She does not read out that line: she has seen it, and says "just accounts".)*
+- a drawer of small things: a child's shoe, a thimble, a wooden horse, each tied with a label and a date.
+
+> **Eldrin:** What are they?
+> **Elira:** What do people keep, Eldrin? When they've done something?
+
+**[Seed]** He keeps one thing from each place he reached too late. Elira hides the line about Tavi to spare him. It is the one mistake
+in the campaign made out of love: had she read it out, they would have asked Sorel, and nobody would have died.
+
+## 4.3 Into the trees
+Whisper-Wood, evening. Tavi leads. He has stopped joking. **[Play]** Tracking: broken fern, a hoof, wax from a lantern. Small pale things
+move between the trunks that no longer look like animals. The nearer the farm, the fewer birds.
+
+> **Elira:** You've been here.
+> **Tavi:** Near here.
+> **Elira:** Tavi.
+> **Tavi:** Later. I promise. Walk where I walk.
+
+She takes his hand. She does not let go of it until the farm.
+
+## 4.4 The farm
+A light in the yard. The gate is torn off. Inside the house the table is laid for five.
+We do not see the dead. We see the door, the table, a lamp still swinging, and the three faces.
+
+In the yard stands Sorel, with his sleeves pushed up and blood to the elbows. At his feet is something large, under a cloak.
+He is breathing like a man who has run a long way. He wipes his hands, slowly, on the grass. Then he goes into the house, comes out
+with a small wooden spoon, looks at it, and puts it in his pocket.
+
+> **Elira:** *(barely a sound)* He *kept* something.
+
+He takes nails from the sack, and salt, and chalk, and kneels by the well. **[Play]** Stay hidden. The player may come closer, and see him
+draw the figure, and hear him speak to the house: a few words, too low. *(If very close: "Forgive me. I was at the other one.")*
+
+When he has gone, Tavi walks to the door frame and puts his hand on it. Four deep cuts in the oak. He holds his fingers against the marks
+on his own face. They fit.
+
+> **Eldrin:** Tavi?
+> **Tavi:** It's the same. *(then)* It's the same, and he was here.
+
+**[Play]** What is under the cloak is not quite dead. The hardest fight so far. When it falls it comes apart like wet ash, and leaves nothing
+they could show to anyone.
+
+## 4.5 The Weeping Stones
+They ride until morning, and stop among the standing stones, because the horses will not go on. No one can sleep. Tavi sits apart.
+Elira goes and sits beside him, and says nothing for a long time.
+
+> **Tavi:** Aren't you going to ask?
+> **Elira:** No.
+> *(He leans his head on her shoulder. After a while she kisses his forehead, on the scar. Then he turns, and she kisses him.)*
+
+Eldrin, who has gone to fetch water, turns round and goes to fetch some more.
+
+By the tallest stone he finds iron in the ground, a ring of black salt, a red figure. **The first of the four crosses.** The stone
+is cold, and the air above it trembles.
+
+## 4.6 "Ask me."
+The next lesson. Sorel has washed. He sets Eldrin an exercise, watches him do it badly, and stops him.
+
+> **Sorel:** You have something to ask me.
+> **[Play]** **Ask him:** *"Where were you, three nights ago?"* or **lie:** *"No, Master."*
+
+- **If he asks:** a long silence. *"If I told you, you would feel obliged to help me. You are very young, Eldrin. I had hoped to give you one
+  more year."* He will say no more, and Eldrin tells the others, and Elira says: *"One more year until* what*?"*
+- **If he lies:** *"I see,"* says Sorel, and his face is, for a moment, very tired. *"You go pale when you lie. Did you know? You should take
+  care whom you travel with."*
+
+**[Seed]** In the Prophecy, Oren tells him the same thing in the same words. In either case Sorel now knows that they know. He says nothing. It
+is his mistake, and he will write it down.
+
+## 4.7 The figure on the wall
+Their room, night. Elira has drawn Sorel's figure on the wall from memory. One line of it is missing: Eldrin has not seen it done, and
+says so.
+
+> **Elira:** Then we'll learn what it does without.
+
+She does not ask it. She takes. The candle goes out. The wall is not a wall. For the space of a breath there is a depth in it, and cold,
+and a grey plain under no sky, and very far off something lifts its head.
+
+**[Play]** The Lock. Draw it, hold it, while it comes nearer. The wall is a wall again. All down the plaster, on *their* side, four cuts.
+
+> **Eldrin:** We could have been killed.
+> **Elira:** *(her eyes are shining)* It opens. That's what they are. That's what they're all *for*. He isn't mending anything, Eldrin. He's
+> holding four doors open, and people are being *fed* to it.
+> **Tavi:** *(from the corner, in a voice they do not know)* Then we shut them.
+
+She is wrong by one line. **End of chapter 4.**
+
+---
+
 # To settle with the user
 1. The tone: enough humour, enough shadow?
 2. Tavi's story: Sorel saved him as a child and pays for his place, and neither says so.
 3. Sorel kind to everybody but guarded with Elira.
 4. The one choice (2.1), and what Elira says of it in chapter 5.
 5. The landlady, the porter, the smith, the salt-woman and the brother have no names yet.
-6. The wolves' ground, the monks' house by the Silverrun and the salt cove: which exist in the game, which must be built (not checked).
+6. Chapter 4: the farm shows no dead bodies, only the laid table and their faces: is that strong enough?
+7. The wolves' ground, the monks' house by the Silverrun and the salt cove: which exist in the game, which must be built (not checked).
 
 # To build for chapters 1 and 2
 Models: Elira, Tavi, Sorel, the landlady, the porter. Places: the room, the classroom, Sorel's study, the port cellar, the tower as
