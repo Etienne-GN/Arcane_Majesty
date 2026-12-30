@@ -10,15 +10,13 @@ import { armoury } from '@rules';
 
 const { ITEMS } = itemRules;
 // The figure's slots: where each sits round it (grid column / row), and the shape shown while it is empty.
-const WORN = [   /* (0.66 Armoury: shirt and trousers under the armour; each shoulder, arm and wrist a slot of its own) */
-    ['shoulderL', 'Left shoulder', 1, 1, 'itm_pauldron'], ['head', 'Head', 2, 1, 'itm_headgear_01'], ['shoulderR', 'Right shoulder', 3, 1, 'itm_pauldron'],
-    ['weapon', 'Right hand', 1, 2, 'sword'], ['neck', 'Neck', 2, 2, 'itm_necklace_01'], ['offHand', 'Left hand', 3, 2, 'shield'],
-    ['armL', 'Left arm', 1, 3, 'itm_gauntlet'], ['body', 'Chest', 2, 3, 'itm_leather_armor'], ['armR', 'Right arm', 3, 3, 'itm_gauntlet'],
-    ['wristL', 'Left wrist', 1, 4, 'itm_ring_01'], ['shirt', 'Shirt', 2, 4, 'itm_leather_armor'], ['wristR', 'Right wrist', 3, 4, 'itm_ring_01'],
-    ['ring1', 'Ring', 1, 5, 'itm_ring_01'], ['waist', 'Waist', 2, 5, 'itm_pouch'], ['ring2', 'Ring', 3, 5, 'itm_ring_01'],
-    ['accessory1', 'Accessory', 1, 6, 'itm_necklace_01'], ['legs', 'Legs', 2, 6, 'itm_greaves'], ['accessory2', 'Accessory', 3, 6, 'itm_necklace_01'],
-    ['back', 'Back', 1, 7, 'itm_leather_armor'], ['trousers', 'Trousers', 2, 7, 'itm_greaves'], ['quiver', 'Quiver', 3, 7, 'ammo'],
-    ['feet', 'Feet', 2, 8, 'itm_boots'],
+const WORN = [   /* (0.66 Armoury: shirt and trousers under the armour; each shoulder, arm and wrist a slot of its own) (2026-12-29, the user: too much scrolling: all 22 on one screen, 4 by 6, from head to feet, what has two sides at the edges) */
+    ['shoulderL', 'Left shoulder', 1, 1, 'itm_pauldron'], ['head', 'Head', 2, 1, 'itm_headgear_01'], ['neck', 'Neck', 3, 1, 'itm_necklace_01'], ['shoulderR', 'Right shoulder', 4, 1, 'itm_pauldron'],
+    ['armL', 'Left arm', 1, 2, 'itm_gauntlet'], ['body', 'Chest', 2, 2, 'itm_leather_armor'], ['shirt', 'Shirt', 3, 2, 'itm_leather_armor'], ['armR', 'Right arm', 4, 2, 'itm_gauntlet'],
+    ['wristL', 'Left wrist', 1, 3, 'itm_ring_01'], ['waist', 'Waist', 2, 3, 'itm_pouch'], ['back', 'Back', 3, 3, 'itm_leather_armor'], ['wristR', 'Right wrist', 4, 3, 'itm_ring_01'],
+    ['offHand', 'Left hand', 1, 4, 'shield'], ['legs', 'Legs', 2, 4, 'itm_greaves'], ['trousers', 'Trousers', 3, 4, 'itm_greaves'], ['weapon', 'Right hand', 4, 4, 'sword'],
+    ['ring1', 'Ring', 1, 5, 'itm_ring_01'], ['feet', 'Feet', 2, 5, 'itm_boots'], ['quiver', 'Quiver', 3, 5, 'ammo'], ['ring2', 'Ring', 4, 5, 'itm_ring_01'],
+    ['accessory1', 'Accessory', 2, 6, 'itm_necklace_01'], ['accessory2', 'Accessory', 3, 6, 'itm_necklace_01'],
 ];
 const FILTERS = [['all', 'All'], ['weapons', 'Weapons'], ['wear', 'Wear'], ['use', 'Potions & food'], ['learning', 'Scrolls & books'], ['materials', 'Materials']];
 const STAT = { strength: 'STR', intelligence: 'INT', stamina: 'STA', agility: 'AGI', maxHealth: 'Health', maxMana: 'Mana', defense: 'Defence', speed: 'Speed', vigor: 'Vigor', manaRegen: 'Mana regen', crit: 'Critical' };
@@ -41,10 +39,11 @@ const CSS = `
 #inv .cols { display: grid; grid-template-columns: auto 1fr minmax(220px, 300px); gap: 12px; min-height: 0; }
 #inv .col { min-height: 0; overflow: auto; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: #c8965a66 transparent; }
 #inv h3 { margin: 2px 0 6px; font-weight: normal; font-style: italic; font-size: calc(16px * var(--ui, 1)); color: #e8c890; }
-#inv .worn { position: relative; display: grid; grid-template-columns: repeat(3, calc(66px * var(--ui, 1))); grid-auto-rows: calc(84px * var(--ui, 1)); gap: 4px 8px; padding: 4px 6px; }
-#inv .figure { position: absolute; left: 50%; top: 4px; width: 160px; height: calc(500px * var(--ui, 1)); transform: translateX(-50%); opacity: .14; pointer-events: none; }
+#inv { --under: calc(18px * var(--ui, 1)); --above: calc(60px * var(--ui, 1)); --tile: min(calc(58px * var(--ui, 1)), calc((min(640px, 100vh - 24px) - 38px - var(--above)) / 6 - var(--under) - 5px)); }
+#inv .worn { position: relative; display: grid; width: max-content; grid-template-columns: repeat(4, max(var(--tile), calc(var(--under) * 3.7))); grid-auto-rows: calc(var(--tile) + var(--under)); gap: 5px; padding: 3px 4px; }
+#inv .figure { position: absolute; left: 50%; top: 2%; width: 60%; height: 96%; transform: translateX(-50%); opacity: .14; pointer-events: none; }
 #inv .slot { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
-#inv .slot .tile { width: calc(58px * var(--ui, 1)); height: calc(58px * var(--ui, 1)); border-radius: 10px; display: grid; place-items: center; background: #0005; border: 2px solid #c8965a44; box-sizing: border-box; }
+#inv .slot .tile { width: var(--tile); height: var(--tile); flex: none; border-radius: 10px; display: grid; place-items: center; background: #0005; border: 2px solid #c8965a44; box-sizing: border-box; }
 #inv .slot.empty .tile { border-style: dashed; } #inv .slot.empty .iglyph { width: 60%; height: 60%; opacity: .28; }
 #inv .slot .iicon { width: 100%; height: 100%; }
 #inv .slot .lbl { font-size: calc(12px * var(--ui, 1)); color: #d8c09a; white-space: nowrap; }
@@ -73,7 +72,7 @@ const CSS = `
 #inv .card .hint { font-family: 'IM Fell English', Georgia, serif; font-style: italic; font-size: calc(16px * var(--ui, 1)); color: #6a4a2a; }
 @media (max-width: 760px) { #inv .cols { grid-template-columns: 1fr; } #inv .col { overflow: visible; } #inv .bag { height: auto; max-height: calc(100vh - 16px); overflow: auto; } }
 @media (max-height: 480px) { #inv .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } #inv .filters button { flex: none; padding: 6px 11px; } #inv .grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  #inv .worn { grid-auto-rows: calc(76px * var(--ui, 1)); } #inv .slot .tile { width: calc(52px * var(--ui, 1)); height: calc(52px * var(--ui, 1)); } }`;
+  #inv { --under: 0px; --above: calc(36px * var(--ui, 1)); } #inv .slot .lbl, #inv .worn-title { display: none; } #inv .slot.empty .iglyph { opacity: .55; } }`;   /* (a phone: no names under the tiles, the card says which place it is) */
 
 const FIGURE = '<svg viewBox="0 0 60 125" class="figure"><circle cx="30" cy="14" r="10" fill="#f3d88b"/><path d="M14 30 Q30 22 46 30 L52 70 L44 72 L42 50 L40 122 L32 122 L30 80 L28 122 L20 122 L18 50 L16 72 L8 70Z" fill="#f3d88b"/></svg>';
 
@@ -91,6 +90,7 @@ export function createInventory({ stats, hud, onDrop, hotbar = null }) {
     const svg = html => { const s = document.createElement('span'); s.innerHTML = html; return s.firstChild; };   // our own generated SVG only
 
     function render() {
+        const was = ['.grid', '.filters'].map(q => { const e = root.querySelector(q); return e ? [e.parentElement.scrollTop, e.scrollLeft] : [0, 0]; });   /* (a tap must not throw the list back to its top) */
         root.textContent = '';
         const bag = el('div', 'bag');
         const close = el('button', 'close', '✕'); close.title = 'Close'; close.onclick = toggle;
@@ -104,7 +104,7 @@ export function createInventory({ stats, hud, onDrop, hotbar = null }) {
 
         const cols = el('div', 'cols');
         // What you wear, round the figure.
-        const left = el('div', 'col'); left.append(el('h3', null, 'Worn'));
+        const left = el('div', 'col'); left.append(el('h3', 'worn-title', 'Worn'));
         const worn = el('div', 'worn'); worn.append(svg(FIGURE));
         for (const [slot, label, c, r, shape] of WORN) {
             const id = stats.equipment[slot], def = id && ITEMS[id];
@@ -120,7 +120,7 @@ export function createInventory({ stats, hud, onDrop, hotbar = null }) {
         // The pockets.
         const mid = el('div', 'col');
         const fl = el('div', 'filters');
-        for (const [id, label] of FILTERS) { const b = el('button', filter === id ? 'on' : '', label); b.onclick = () => { filter = id; render(); }; fl.append(b); }
+        for (const [id, label] of FILTERS) { const b = el('button', filter === id ? 'on' : '', label); b.onclick = () => { filter = id; mid.scrollTop = 0; render(); }; fl.append(b); }
         mid.append(fl);
         const grid = el('div', 'grid'), shown = stats.inventory.filter(it => filter === 'all' || groupOf(ITEMS[it.id]) === filter);
         for (const it of shown) {
@@ -141,12 +141,14 @@ export function createInventory({ stats, hud, onDrop, hotbar = null }) {
         cols.append(left, mid, right);
         bag.append(cols, close);
         root.append(bag);
+        mid.scrollTop = was[0][0]; fl.scrollLeft = was[1][1];
     }
 
     function card() {
         const box = el('div', 'card');
         const id = selected?.from === 'slot' ? stats.equipment[selected.slot] : selected?.id;
         const def = id && ITEMS[id];
+        if (selected?.from === 'slot') box.append(el('div', 'kind', WORN.find(w => w[0] === selected.slot)?.[1] ?? ''));
         if (!def || (selected.from === 'bag' && !stats.inventory.some(i => i.id === id))) {
             box.append(el('div', 'hint', selected?.from === 'slot' ? 'Nothing worn there. Choose something in the satchel to put it on.' : 'Tap anything — in the satchel or on you — to see what it is and what you can do with it.'));
             return box;
