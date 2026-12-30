@@ -13,8 +13,8 @@ Where they disagree on how something is told, **this file wins**. All figures ar
 7. No new buttons on the phone.
 
 ## Elira and Tavi in play
-**Not a party** (the user, 2026-12-30, after the trial: "maybe some quests... Not all", then "I want them less"). Eldrin plays alone. They fight
-beside him **three times in the whole campaign** (proposed, not yet agreed):
+**Not a party** (the user, 2026-12-30, after the trial: "maybe some quests... Not all", then "I want them less"). Eldrin plays alone. In the main
+story they fight beside him **three times** (proposed); the rest is the player's choice, below:
 
 1. **Chapter 1, the port cellars:** both. The first fight side by side.
 2. **Chapter 3, the sick wolf:** both. Elira drains it; "Elira, don't!"
@@ -22,6 +22,13 @@ beside him **three times in the whole campaign** (proposed, not yet agreed):
 
 Everywhere else they are people, not fighters: at home, in class, at the tavern, at the dance, giving side quests. At the farm (4) they are in the scene,
 and Eldrin fights alone. In chapter 5 he goes into all four places alone; they wait at the way in and celebrate when he comes out.
+
+**By choice** (the user, 2026-12-30: "optional side quest with each or both of them, or we can ask them to come on some quests"):
+- **Their own side quests**, all optional: some with Tavi, some with Elira, a few with both.
+- **Asking them along:** on some quests, marked in the journal, the player can go and ask one or both before leaving. They come for that quest, then go
+  home. Never needed to win; the quest is set for Eldrin alone, and its foes grow a little for each friend who comes. What changes is what they say, and
+  sometimes a way only they can open (Tavi reads tracks, Elira reads old writing).
+- They can say no, with a reason (a lesson, a quarrel, the hour). Never in Sorel's lessons, the city by night, the study or the four marks.
 
 When they do come:
 - They follow, ride, climb, keep out of the way, and catch up by themselves. They cannot die; knocked down, they get up after the fight.
