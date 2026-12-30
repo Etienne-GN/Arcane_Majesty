@@ -80,3 +80,16 @@ iron rooms; the Bilge-Mother, the wolf, the farm's creature, the beast; stealth'
 1. **Companions**, tried in today's world with Tavi and Elira (built 2026-12-30, off by default). For certain quests only: a quest calls them and sends them home.
 2. **Chapter 1**, whole, on the phone. The user judges.
 3. The rest, a chapter at a time.
+
+## Built (2026-12-30)
+- **Chapter 1, whole:** the chase, the room, the errands, the class, the first candle, the port cellars (both friends), the quay, the homework, the book.
+  `src/content/youth.js`, `youthRooms.js`; the cellars in `dungeons.js`.
+- **Side quests, once the chapter is told** (`youthSides.js`): **Half a Book** (Elira): follow the bookseller's boy unseen; he hears you close by, and looks
+  back at some corners. The rules of chapter 4's lantern, tried small. **The Snare Thief** (Tavi; Elira too if you ask her: one wolf more, other lines).
+  The snares are on the slope east of the port, not in the Emerald Fields: those are 5 km off, and he has no horse before chapter 3.
+- **New Game asks who you play, then their stories:** origin story first, the others locked until it is told. For now the Prophecy opens at the end of
+  chapter 1; that moves to the end of the campaign once all seven chapters exist. Seraphina's and Anya's origin stories are shown as still to be written,
+  so *A Tapestry of Souls* stays open for them.
+- **Master Sorel's model** (`models/v2/sorel.js`), after the user's picture.
+- The sister is **Elira** (the user, 2026-12-30: "Keep Elira for now"; other names refused).
+
