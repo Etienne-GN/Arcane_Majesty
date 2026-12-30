@@ -98,6 +98,8 @@ export function moveSave(id, dir) {
     if (i < 0 || j < 0 || j >= list.length) return;
     [list[i], list[j]] = [list[j], list[i]]; writeList(list);
 }
+/** Does any save hold this story flag? */
+export const anySaveFlag = f => listSaves().some(s => { try { return !!JSON.parse(store.get(keyOf(s.id)) ?? 'null')?.flags?.[f]; } catch { return false; } });
 export function deleteSave(id = activeSlot(), { keepEntry = false } = {}) {
     store.del(keyOf(id));
     if (keepEntry) return;

@@ -2,6 +2,7 @@
 // a rockfall has closed the river road, so he climbs by the old high road — and at its top the whole view opens: the
 // camera leaves him for a moment, the game's name comes up over the Citadel (the user: "like they do in the ffvii games").
 // From then on the river road is clear, and the title screen shows this view. Not for a hero of your own (no rockfall).
+import { anySaveFlag } from './save.js';
 import * as THREE from 'three';
 import { mulberry32, flat } from '../engine/lib.js';
 import { placeRock, mergeRocks } from '../content/rockShapes.js';
@@ -9,8 +10,8 @@ import { fallenLog } from '../content/gladeProps.js';
 import { VIEW, ROCKFALL } from '../content/world/highRoad.js';
 import { edgeDist } from '../engine/stream.js';
 
-const KEY = 'amo3d_title_view';   // the title screen's view, unlocked on this device
-export const titleViewUnlocked = () => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } };
+/** The title screen's view over the Citadel: while a save has seen it from the high road. No such save: Eldrin's Tower (the user, 2026-12-30: it stayed after all saves were deleted). */
+export const titleViewUnlocked = () => anySaveFlag('high_road_view');
 const EYE = new THREE.Vector3(VIEW.x + 5, VIEW.h + 7.5, VIEW.z + 1), LOOK = new THREE.Vector3(1296, 50, -1668);
 // the album cover's framing (2026-12-28, chosen by the user): out over the river, looking west — the Citadel right of the middle
 // over its fall, the ship on the water, the mountains behind. The rest of the cover (crags, mist, clouds, lettering) comes later.
@@ -88,7 +89,7 @@ export function createHighRoadStory({ stats, hud, camera, save, active }) {
         run = { t: 0 }; from.copy(camera.position); fromQ.copy(camera.quaternion);
         if (!el) { const st = document.createElement('style'); st.textContent = CSS; document.head.append(st); el = document.createElement('div'); el.id = 'viewtitle'; const h = document.createElement('h1'), s = document.createElement('p'); h.textContent = 'Arcane Majesty'; s.textContent = "Eldoria's Prophecy"; el.append(h, s); document.body.append(el); }
         document.body.classList.add('title-on', 'view-scene');
-        flags().high_road_view = true; try { localStorage.setItem(KEY, '1'); } catch { /* no storage: the title keeps the tower */ }
+        flags().high_road_view = true;
         open(); save();
     }
     function end() { run = null; seen = true; el?.classList.remove('on'); document.body.classList.remove('title-on', 'view-scene'); hud.message('The road goes down to the Lower Town. The title screen now opens on this view.'); }
