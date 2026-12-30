@@ -1,4 +1,4 @@
-# Eldrin's Campaign: the script (chapters 1 and 2 second draft, chapters 3 and 4 first draft, 2026-12-30, for the user to correct)
+# Eldrin's Campaign: the script (chapters 1 and 2 second draft, chapters 3 to 5 first draft, 2026-12-30, for the user to correct)
 
 The story and its rules are in BACKSTORY_PLAN.md. Nothing here is built. `origin: "game"`, lore check before the database.
 
@@ -442,7 +442,7 @@ The next lesson. Sorel has washed. He sets Eldrin an exercise, watches him do it
 - **If he lies:** *"I see,"* says Sorel, and his face is, for a moment, very tired. *"You go pale when you lie. Did you know? You should take
   care whom you travel with."*
 
-**[Seed]** In the Prophecy, Oren tells him the same thing in the same words. In either case Sorel now knows that they know. He says nothing. It
+**[Seed]** In the Prophecy, Oren tells him almost the same thing. In either case Sorel now knows that they know. He says nothing. It
 is his mistake, and he will write it down.
 
 ## 4.7 The figure on the wall
@@ -462,6 +462,112 @@ and a grey plain under no sky, and very far off something lifts its head.
 > **Tavi:** *(from the corner, in a voice they do not know)* Then we shut them.
 
 She is wrong by one line. **End of chapter 4.**
+
+---
+
+# Chapter 5: The Four Marks
+
+Levels 14 to 17. Four lands, in any order for the first three; the fourth is always last. **The rule of the chapter: it feels like winning.**
+Every mark is a place to explore, a fight, and a reward; the music rises, the three embrace. And each time, one small thing is wrong,
+and nobody says it aloud.
+
+**Why Sorel does not stop them:** each time a mark breaks, his hands burn. He believes the thing below is growing stronger, and rides
+to mend one while they break the next. He does not suspect children. He suspects himself, of being old.
+
+## 5.1 The plan
+The room. Tavi has pushed the table against the wall with the four cuts.
+
+> **Elira:** Four crosses. We break them, whatever he feeds goes hungry, and *then* we tell the College, with something to show.
+> **Eldrin:** And the fifth? The one on Thaloria?
+> **Elira:** That's where he lives, isn't it? More or less.
+> **Eldrin:** I could write to the brother at Silverrun. He might know the page.
+> **Elira:** Write, then. We'll be done before he's finished arguing.
+
+**[Play]** The player writes the letter, and sends it. **[Seed]** It will be answered.
+
+## 5.2 The first three
+Breaking a mark: **[Play]** scatter the salt, rub out the chalk, then draw the nails, one by one, by hand. Each comes out harder than the
+last. It is always the player who pulls. Never a scene that does it for him.
+
+- **The Weeping Stones.** Things of ash rise from the ground as the nails come out. Afterwards the stones stop weeping. For the first time
+  in living memory they are dry. *Wrong: there is not one bird.*
+- **The drowned stair** (the Sunken Temple, the Heartlands). A flooded hall, a guardian of stone. *It is guarding the mark. It
+  fights like something that begs them to leave.* **Wrong:** when it falls, it falls across the salt, as if to cover it.
+- **The salt cove** (the Silver Coast). A fight in the rising tide. Elira takes the strength out of three creatures at once, and laughs aloud with
+  joy. *Wrong: at Port Silver, the salt-woman has shut her door, and will not open it. "What have you* done*?"* she says, through the wood.
+
+Between them, the player still goes to his lessons. The first time, Sorel has a cloth round one hand. The second time, both. The third
+time he forgets the exercise in the middle of it, and stands looking at the cellar door.
+
+> **Eldrin:** Are you ill, Master?
+> **Sorel:** Only behind with my work. *(then, with an effort)* You are doing well, Eldrin. I ought to have said so before.
+
+It is the only praise he has ever given. The player has two nails in his satchel.
+
+## 5.3 The fire
+The last night before the fourth. A camp at the edge of Whisper-Wood. Bread, broken in three.
+
+> **Elira:** So. What *did* happen to your face?
+> *(Eldrin waits for the joke. It does not come.)*
+> **Tavi:** There were eleven houses. Ours was by the water. My mother heard the dogs stop. She put me under the floor, and she put her
+> hand on the boards, over my face, so I'd know she was there. *(he looks at his own hand)* Then the hand went.
+> **Tavi:** I came out too soon. That's what these are. Then there was a man. I never saw him. I saw his hands. They were burning, like
+> lamps, and he picked me up with them, and it didn't hurt. He walked till morning. He was crying. I thought: *that's strange, he
+> doesn't even know us.*
+> **Eldrin:** Did you ever find him?
+> **Tavi:** I used to think I'd know him if he lit a fire. *(he laughs, a little)* It *was* a goose, one time. That one on the ear.
+
+He unpins the bronze leaf, turns it over, and fastens it to Elira's cloak. His fingers are too big for the pin. She does it for him.
+
+> **Tavi:** It was hers. It ought to be on somebody.
+
+**[Play]** The player keeps the fire. Later, when Tavi sleeps, Elira speaks, of the day at the gate:
+
+- *(if he said "It's mine" at once)* **Elira:** You didn't even breathe. "It's mine." I've been angry about it ever since. Nobody asked you to
+  be brave *for* me.
+- *(if he said nothing)* **Elira:** You waited. I counted. It was six heartbeats. I don't mind, you know. I'd just like you to know I counted.
+> **Eldrin:** I'd do it again.
+> **Elira:** I know. That's what frightens me. *(then)* When this is over, I want the bed.
+
+## 5.4 Eleven houses
+The fourth cross is in a clearing, by water. Eleven low mounds under the fern, and in the middle of them, iron, salt and chalk, and fresh
+flowers. Tavi knows where he is before they do.
+
+> **Tavi:** He put it *here*.
+> **Eldrin:** Tavi, the flowers. Somebody has been...
+> **Tavi:** On top of them, Eldrin.
+
+**[Play]** The hardest fight of the four; then the nails. Elira is spent, and Tavi's hands are shaking. **The player pulls them alone.**
+The first. The second. The third comes out wet. The ground is bleeding, dark and slow, round the hole.
+
+> **Eldrin:** This isn't right.
+> **Tavi:** Finish it. *Please.*
+
+**[Play]** The game waits. There is no other thing to do in the clearing; the paths are open, and lead back to it. The player pulls the last nail.
+
+Nothing happens. The wood is perfectly quiet. Elira begins to laugh with relief, and Tavi sits down among the mounds, and weeps, and is
+happy. They have won.
+
+## 5.5 The letter
+Thaloria, evening, two days later. They have bought a cake. On the mat, inside the door, lies a letter in a cramped, kind hand.
+**[Play]** Open it. The player reads it himself; no voice reads it to him.
+
+> *My dear quarrelsome friend,*
+> *You will be furious: I have your page. Ours was never cut. You had the sentence nearly right, and you had it upside down.*
+> *"Set at the four corners, the way stands **closed**, for as long as one remains to mend it."*
+> *It is a lock, you see, not a key! Four nails hold the door, and the door itself is a fifth place, "under the house of learning".
+> I do hope nobody has been moving them about.*
+> *You owe me a candle.*
+
+The cake is on the table. Nobody speaks.
+
+> **Elira:** No.
+> **Eldrin:** *(he puts the nails down, one by one, beside the cake)* He was mending them.
+> **Tavi:** *(slowly)* The flowers.
+
+A long way below the city, something knocks, once. All the dogs of Thaloria stop barking.
+
+**End of chapter 5.**
 
 ---
 
