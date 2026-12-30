@@ -104,7 +104,6 @@ export function createYouth({ stats, hud, dialogue, quests, save, player, world,
         m.pane.material.color.set(night ? 0x141c30 : 0x8fa6c4); m.candle.set(!night && s === 'y1_satchel');
         if (s === 'y1_book') { const c = put('sis', m, A.x, A.z + 0.82, 0, null, { y: 0.3 }); c.model.root.rotation.x = -Math.PI / 2; }   // in bed, on her back
         else if (s === 'y1_satchel' || night) put('sis', m, A.x + 0.75, A.z + (night ? 0.2 : -0.1), 1.2, () => say([[SIS, { y1_book: 'Mm. Sleeping.', y1_homework: 'Go on. I\'m not looking.', y1_satchel: 'The satchel, Eldrin. By the table. Where it always is.' }[now()] ?? 'Down you go. I\'ll be along when my boots agree to it.']]));
-        if (s === 'y1_book') { const c = put('sis', m, A.x, A.z + 0.82, 0, null, { y: 0.3 }); c.model.root.rotation.x = -Math.PI / 2; }   // in bed, on her back
          else away('sis');
     }
     // ---------- asking a flame: stand still and wait. To push is to fail ----------
@@ -201,7 +200,7 @@ export function createYouth({ stats, hud, dialogue, quests, save, player, world,
             cinema.play({ shots: [
                 { len: 3, free: true, eye: [V(2.4, 1.9, 1.9), V(2.0, 1.7, 1.4)], look: world.current.candle.g.position.clone(), text: 'She does not even turn her head.' },
                 { len: 8, map: 'eldoria', spawn: 'thaloria_lower:youth_room', eye: [V(1415, 11, -1692), V(1415, 14.5, -1698)], look: [V(1415, 3, -1668), V(1415, 2, -1640)], text: 'The candle lights. So does the one across the street, and the next, and every candle down the lane to the river.',
-                    start: m => { for (let i = 0; i < 16; i++) { const s = i % 2 ? 1 : -1, z = -1684 + i * 2.7, g = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffc860, toneMapped: false })), y = ground(m, 1415 + s * 6.3, z) + 1.7 + (i % 3) * 0.35; g.position.set(1415 + s * 6.35, y, z); g.visible = false; const halo = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffa840, transparent: true, opacity: 0.22, depthWrite: false })); g.add(halo); m.scene.add(g); glows.push(g); } },
+                    start: m => { for (let i = 0; i < 16; i++) { const s = i % 2 ? 1 : -1, z = -1684 + i * 2.7, g = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffc860, toneMapped: false })), y = ground(m, 1415 + s * 6.3, z) + 1.7 + (i % 3) * 0.35; g.position.set(1415 + s * 6.35, y, z); g.visible = false; const halo = new THREE.Mesh(new THREE.SphereGeometry(1.05, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffa840, transparent: true, opacity: 0.22, depthWrite: false })); g.add(halo); m.scene.add(g); glows.push(g); } },
                     step: k => glows.forEach((g, i) => { g.visible = k > 0.12 + i * 0.043; }) },
             ], onEnd: () => { for (const g of glows) g.removeFromParent(); go('youth_room', 'bed', () => { room(world.current); world.current.candle.set(true); say(['Somewhere in the dark, a dog begins to bark.', ['Eldrin', 'How did you do that?'], 'She is looking at her hand. She is not frightened. That is what you will remember.', [SIS, 'I don\'t know.'], [SIS, 'Isn\'t it lovely?']], () => soon(() => { tell('y1_homework'); room(world.current); })); }); } });
         }));

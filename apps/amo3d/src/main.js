@@ -404,7 +404,7 @@ const world = createMapManager({
     // every way into one of those places — a door, a stair, a gate, a cairn, an old save — arrives in the open world at
     // that place's own arrival point (or the saved spot, moved into world coordinates). Their old standalone maps retire.
     redirect(id, sp, from, at) {
-        if (id === 'eldoria' && typeof sp === 'string' && sp.includes(':')) { world.maps.eldoria?.ensureStamp?.(sp.split(':')[0]); return null; }   // arriving at a place not built yet: build it first
+        if (id === 'eldoria' && typeof sp === 'string' && sp.includes(':')) { if (YOUTH) days?.doors?.(world.maps.eldoria ??= createEldoriaWorld({ quality })); world.maps.eldoria?.ensureStamp?.(sp.split(':')[0]); return null; }   // arriving at a place not built yet: build it first
         if (!OPEN_WORLD_IDS.has(id)) return null;
         const ow = (world.maps.eldoria ??= createEldoriaWorld({ quality }));
         const st = ow.ensureStamp(id);   // (built now if it was waiting for you to come near)
