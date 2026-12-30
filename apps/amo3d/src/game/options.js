@@ -1,7 +1,7 @@
 // Options (O / touch MENU → Options / the title's OPTIONS): graphics quality, music volume, text size, camera
 // sensitivity and invert, FPS counter, and the controls for keyboard, touch and gamepad.
 import { settings, setSetting } from '../engine/settings.js';
-import { checkForUpdate, openDownload, latestKnown, lastError, VERSION } from './updates.js';
+import { checkForUpdate, openDownload, latestKnown, lastError, VERSION, BUILD, when, updateFrom, setUpdateFrom, updateServer, setUpdateServer } from './updates.js';
 import { PRESETS, getTweaks, setTweaks } from '../engine/quality.js';
 import { LOOK_PARTS, look, setLook } from '../engine/look.js';
 import { ACTIONS, HOLD_MS, mapFor, modeOf, bind, resetMap, padCapture, label as padLabel } from '../engine/padmap.js';
@@ -226,16 +226,30 @@ export function createOptions({ quality, onQuality, onApply, onFps, onOnline, on
         if (T('about')) {
         // The app's version, and the newest release on GitHub (CI builds it from a tag; the download installs over this one).
         p.append(el('h3', null, 'Version'));
-        const ver = el('div', 'note', `This is version ${VERSION}.`);
+        const ver = el('div', 'note', `This is ${VERSION === 'dev' ? 'a test build' : `version ${VERSION}`}, built ${when(BUILD)}.`);
         const chk = el('button', null, 'Check for updates');
         chk.style.cssText = 'margin: 4px 0 8px; padding: 8px 14px; border-radius: 8px; font: inherit; cursor: pointer;';
-        chk.onclick = async () => {
-            ver.textContent = 'Asking GitHub…';
+        const check = async () => {
+            const srv = updateFrom() === 'server'; ver.textContent = srv ? `Asking ${updateServer()}…` : 'Asking GitHub…';
             const u = await checkForUpdate({ force: true });
-            if (u) { ver.textContent = `Version ${u.version} is available.`; chk.textContent = `Download version ${u.version}`; chk.onclick = () => openDownload(u); }
-            else ver.textContent = lastError() ? `Could not reach GitHub (${lastError()}).` : `You have the newest version${latestKnown() ? ` (${latestKnown()})` : ''}.`;
+            if (u) { ver.textContent = u.title ? `${u.title}.` : `Version ${u.version} is available.`; chk.textContent = u.title ? 'Download it' : `Download version ${u.version}`; chk.onclick = () => openDownload(u); }
+            else ver.textContent = lastError() ? (srv ? `The server: ${lastError()}.` : `Could not reach GitHub (${lastError()}).`) : `You have the newest version${latestKnown() ? ` (${latestKnown()})` : ''}.`;
         };
-        p.append(ver, chk);
+        chk.onclick = check;
+        const from = el('div');
+        const drawFrom = () => {
+            from.textContent = '';
+            from.append(seg('Updates come from', [['github', 'GitHub'], ['server', 'My server']], updateFrom(), v => { setUpdateFrom(v); render(); }));
+            if (updateFrom() !== 'server') { from.append(el('div', 'note', 'The finished versions, for everyone.')); return; }
+            const row = el('div', 'row'), inp = el('input');
+            Object.assign(inp, { type: 'text', value: updateServer(), maxLength: 80, spellcheck: false, autocapitalize: 'off' });
+            inp.style.cssText = 'flex:1;min-width:0;padding:7px 9px;font:inherit;color:#fff;background:#0b0a10;border:1px solid #eee6d244;border-radius:7px';
+            inp.onchange = () => { setUpdateServer(inp.value); inp.value = updateServer(); chk.textContent = 'Check for updates'; chk.onclick = check; };
+            row.append(el('span', null, 'Server address'), inp);
+            from.append(row, el('div', 'note', 'The newest build on your PC: same Wi-Fi, game server running.'));
+        };
+        drawFrom();
+        p.append(ver, from, chk);
         }
         if (T('controls')) {
         p.append(seg('Next step (gold mark)', [[true, 'Shown'], [false, 'Hidden']], settings.goalMark !== false, v => setSetting('goalMark', v)));

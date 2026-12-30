@@ -5,7 +5,7 @@ import { settings, onSettingChange } from '../engine/settings.js';
 // and "Echoes of Stone" plays (it starts on the first key/tap — browsers block sound before that).
 // Continue / New Game fly the camera down to Eldrin and hand over control.
 import * as THREE from 'three';
-import { checkForUpdate, openDownload, isPhone, VERSION } from './updates.js';
+import { checkForUpdate, openDownload, isPhone, VERSION, updateFrom } from './updates.js';
 import { ELDRIN, toWorld } from '../content/eldrinVale.js';
 import titleTrack from '../../media/title_echoes_of_stone.mp3?url';   // the master the user supplied
 import sigilUrl from '../../media/title_sigil.webp?url';
@@ -243,9 +243,9 @@ export function createTitle({ camera, hasSave, quality, onStart, onNewGame, onQu
     const howto = button('HOW TO PLAY', () => { location.href = 'manual.html'; });   // the player's manual (manual.html)
     howto.classList.add('link');
     // A newer release on GitHub (phone builds made by CI only): offer it under the menu.
-    if (isPhone() && VERSION !== 'dev') checkForUpdate().then(u => {
+    if (isPhone() && (VERSION !== 'dev' || updateFrom() === 'server')) checkForUpdate().then(u => {
         if (!u) return;
-        const up = button(`UPDATE — VERSION ${u.version}`, () => openDownload(u));
+        const up = button(u.title ? 'UPDATE — NEW BUILD' : `UPDATE — VERSION ${u.version}`, () => openDownload(u));
         up.classList.add('link'); up.style.color = '#ffd76a';
     });
     if (!hasSave) cont.style.display = 'none';   // no save yet: no Continue at all

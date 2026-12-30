@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync, unlinkSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { networkInterfaces } from 'node:os';
+import { execFileSync } from 'node:child_process';
 
 const rules = fileURLToPath(new URL('../../packages/rules/index.js', import.meta.url));
 const castDir = fileURLToPath(new URL('./src/content/cast', import.meta.url));
@@ -345,7 +346,11 @@ function jsonDirApi(route, dir, label, { keepHistory = false } = {}) {
     };
 }
 
+// The release a local build was made after ('' without git tags, as in CI): it is not offered older ones, which Android would refuse.
+const baseTag = (() => { try { return execFileSync('git', ['describe', '--tags', '--abbrev=0', '--match', 'amo3d-v*'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } })();
+
 export default defineConfig({
+    define: { 'import.meta.env.VITE_BASE_TAG': JSON.stringify(baseTag), 'import.meta.env.VITE_APP_BUILD': JSON.stringify(process.env.AMO_BUILD ?? String(Date.now())) },   // when this app was built: what an update from the server is compared with (game/updates.js)
     base: './',   // relative paths, so the build also runs from a phone's file system (Capacitor)
     resolve: {
         // amo's engine-free rules, shared through packages/rules — no copies.

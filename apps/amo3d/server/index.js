@@ -6,7 +6,7 @@
 //   node server/index.js        (port 3003; AMO3D_PORT to change)
 import { createServer } from 'node:http';
 import { createServer as createSecureServer } from 'node:https';
-import { readFileSync } from 'node:fs';
+import { createReadStream, readFileSync, statSync } from 'node:fs';
 import { Server } from 'socket.io';
 
 const PORT = +(process.env.AMO3D_PORT ?? 3003);
@@ -30,7 +30,18 @@ const httpServer = (TLS ? (fn => createSecureServer(TLS, fn)) : createServer)((r
         res.end(JSON.stringify({ players: players.size, list: [...players.values()].map(p => ({ name: p.name, map: p.map, level: p.level })) }));
         return;
     }
-    res.writeHead(404); res.end();
+    // The newest build for the phones set to update from this server (tools/publish_app.mjs puts it there). These two files only.
+    const file = { '/app/latest.json': 'application/json', '/app/latest.apk': 'application/vnd.android.package-archive' }[req.url];
+    if (file && req.method === 'GET') {
+        const path = new URL(`.${req.url}`, import.meta.url);
+        let size; try { size = statSync(path).size; } catch { size = null; }
+        if (size != null) {
+            res.writeHead(200, { 'Content-Type': file, 'Content-Length': size, 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
+            createReadStream(path).on('error', () => res.destroy()).pipe(res);
+            return;
+        }
+    }
+    res.writeHead(404, { 'Access-Control-Allow-Origin': '*' }); res.end();
 });
 // Any origin: the game is served by Vite in development, from the phone app (capacitor://, https://localhost)
 // and from a PC build. Nothing here is privileged — it is a relay of positions and chat.
