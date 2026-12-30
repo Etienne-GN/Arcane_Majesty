@@ -12,13 +12,26 @@ Where they disagree on how something is told, **this file wins**. All figures ar
 6. Every lesson is used within minutes, for real.
 7. No new buttons on the phone.
 
-## Elira and Tavi in play (new: the game has no companions yet)
+## Elira and Tavi in play
+**Not a party** (the user, 2026-12-30, after the trial: "maybe some quests... Not all"). Eldrin plays alone by default. They join for certain quests and
+leave when these end; nobody follows him in free play. Which quests (proposed, not yet agreed):
+
+| | Who comes |
+|---|---|
+| 1 | both in the port cellars (the first fight side by side); Tavi alone for the snare thief |
+| 2 | nobody: Sorel's lessons are Eldrin's own. Tavi for his bear (side quest) |
+| 3 | nobody on the errands; both on the way home, for the sick wolf |
+| 4 | nobody in the city and the study; both at the farm |
+| 5 | Elira at the first mark, Tavi at the second, Eldrin alone at the third, both at the eleven houses |
+| 6 | both, until they are lost |
+
+When they do come:
 - They follow, ride, climb, keep out of the way, and catch up by themselves. They cannot die; knocked down, they get up after the fight.
 - **Tavi** stands in front: draws enemies to him, holds a big one still. **Elira** stays at range: fast, strikes the one the player strikes.
 - **Together:** their two small portraits stand by the health bars. When one glows, a tap calls it. *Tavi holds, Eldrin strikes. Elira feeds
   Eldrin's next spell.* Learned in chapter 1, better at each chapter.
 - **Elira's gift grows** where the player can feel it: from chapter 3 her call also drains. It is the strongest thing in the game. The grass goes grey.
-- **After chapter 6 the portraits are gone.** Two empty places by the health bars for the whole of chapter 7.
+- Their portraits show only while they are there. In chapter 7 there are places where they used to wait for him, and nobody waits.
 - They speak up: a secret nearby (Tavi reads tracks), a lore stone (Elira reads anything).
 
 ## Levels
@@ -59,6 +72,6 @@ Companions (the big one); a second campaign with its own start, saves and lock; 
 iron rooms; the Bilge-Mother, the wolf, the farm's creature, the beast; stealth's small parts; seven chapters of quests.
 
 ## Build order
-1. **Companions**, tried in today's world with Tavi and Elira. If fighting beside them is not fun, everything else waits.
+1. **Companions**, tried in today's world with Tavi and Elira (built 2026-12-30, off by default). For certain quests only: a quest calls them and sends them home.
 2. **Chapter 1**, whole, on the phone. The user judges.
 3. The rest, a chapter at a time.
